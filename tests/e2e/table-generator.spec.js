@@ -234,3 +234,51 @@ test('open row menu retains the shared row hover and has only row type commands'
   await expect(menu).toBeHidden();
   await expect.poll(color).toEqual(idle);
 });
+
+
+test('row hover blends with each semantic base in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const add = page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' });
+  await add.click();
+  await add.click();
+  await expect(rows).toHaveCount(3);
+  await rows.nth(1).hover();
+  await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
+  await expect(rows.nth(1)).toHaveAttribute('data-pg-entry-kind', 'subheader');
+  const colors = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).backgroundColor));
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => document.activeElement?.blur());
+    const idle = [], hovered = [];
+    for (let i = 0; i < 3; i++) {
+      const row = rows.nth(i);
+      await page.mouse.move(5, 5);
+      const base = await colors(row);
+      expect(new Set(base).size).toBe(1);
+      idle.push(base[0]);
+      await row.hover();
+      const state = await colors(row);
+      expect(new Set(state).size).toBe(1);
+      expect(state[0]).not.toBe(base[0]);
+      hovered.push(state[0]);
+      // Resolve the exact blend in the current theme without depending on
+      // the browser's serialization of rgb() versus color(srgb ...).
+      const expected = await row.evaluate(el => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 6%)';
+        el.cells[0].append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      });
+      expect(state[0]).toBe(expected);
+    }
+    expect(new Set(idle).size).toBe(3);
+    expect(new Set(hovered).size).toBe(3);
+  }
+});

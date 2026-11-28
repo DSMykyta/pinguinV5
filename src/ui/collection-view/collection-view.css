@@ -124,12 +124,14 @@
   color: var(--pg-color-text-primary);
 }
 .pg-table tbody th > strong { font-weight: 900; }
+/* A single translucent state layer over each row's own opaque base.
+ * Hover, focus, menu and drag do not stack or erase the row's semantic tone. */
 .pg-table tbody tr:hover :is(td, th),
 .pg-table tbody tr:has(.pg-collection-view__row-menu[data-pg-open='true']) :is(td, th),
 .pg-table tbody tr[data-pg-drag-item='active'] :is(td, th),
-.pg-table tbody tr[data-pg-drag-item='settling'] :is(td, th) { background-color: var(--pg-color-hover); }
+.pg-table tbody tr[data-pg-drag-item='settling'] :is(td, th),
 .pg-table tbody tr:has([data-pg-action='cell-edit-inline'] [contenteditable]:focus) :is(td, th) {
-  background-color: var(--pg-color-hover);
+  background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 6%);
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] > .pg-collection-view__cell-content,
 .pg-table tbody [data-pg-action='cell-edit-inline'] > strong > .pg-collection-view__cell-content {
@@ -373,8 +375,8 @@
 .pg-collection-view[data-pg-row-actions='true'] .pg-collection-view__table thead th:last-child {
   z-index: 4;
 }
-.pg-collection-view__table tbody tr[data-pg-selected='true'] td {
-  background: var(--pg-color-selected);
+.pg-collection-view__table tbody tr[data-pg-selected='true'] {
+  --pg-table-row-background: var(--pg-color-selected);
 }
 
 /* Hover disclosure never changes a column's geometry. Keyboard focus opens
