@@ -53,9 +53,9 @@ test('real instruments page has a native table without framed fields or demo con
   await rows.nth(1).getByRole('textbox', { name: 'Назва' }).fill('Білки');
   await expect(rows.nth(1).getByRole('textbox', { name: 'Назва' })).toHaveText('Білки');
   await expect(amount).toHaveText('25 г');
-  await rows.nth(1).hover();
-  await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Перемістити вище' }).click();
+  const handle = rows.nth(1).getByRole('button', { name: 'Перемістити рядок' });
+  await handle.focus();
+  await handle.press('ArrowUp');
   await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Білки');
   await page.goto('/tools');
   await expect(page.locator('#pg-tools-panel-tables .pg-tools-toast-demo')).toBeVisible();
@@ -202,4 +202,35 @@ test('pointer drag moves the actual opaque row and shifts its neighbors before d
   await page.mouse.up();
   await expect(rows.last()).toHaveAttribute('data-pg-entry-id', id);
   await expect(moving).not.toHaveAttribute('data-pg-drag-item');
+});
+
+
+test('open row menu retains the shared row hover and has only row type commands', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
+  const row = rows.last();
+  const name = row.getByRole('textbox', { name: 'Назва' });
+  await name.fill('Білки');
+  await name.evaluate(el => el.blur());
+  await page.mouse.move(5, 5);
+  const color = () => row.locator(':scope > td').evaluateAll(cells => cells.map(cell => getComputedStyle(cell).backgroundColor));
+  const idle = await color();
+  await row.hover();
+  const hover = await color();
+  expect(hover).not.toEqual(idle);
+  await row.getByRole('button', { name: 'Дії рядка' }).click();
+  const menu = page.getByRole('menu', { name: 'Дії рядка' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem')).toHaveCount(3);
+  await expect(menu.getByRole('menuitem', { name: /Перемістити/ })).toHaveCount(0);
+  await page.mouse.move(5, 5);
+  await expect(menu).toBeVisible();
+  await expect.poll(color).toEqual(hover);
+  await expect(row.getByRole('button', { name: 'Перемістити рядок' })).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect.poll(color).toEqual(idle);
 });

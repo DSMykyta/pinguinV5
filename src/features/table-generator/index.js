@@ -57,6 +57,7 @@ export function createTableGenerator() {
       action: 'move-row', tooltip: true, onClick: () => menu.open(),
     });
     handle.dataset.pgDragHandle = '';
+    handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
     rail.append(handle);
 
     function cell(key, label) {
@@ -123,17 +124,8 @@ export function createTableGenerator() {
         { label: 'Заголовок', value: 'header' },
         { label: 'Підзаголовок', value: 'subheader' },
         { label: 'Звичайний', value: 'data' },
-        { label: 'Перемістити вище', value: 'up', icon: 'arrow-up' },
-        { label: 'Перемістити нижче', value: 'down', icon: 'arrow-down' },
       ],
-      onSelect(action) {
-        if (['header', 'subheader', 'data'].includes(action)) {
-          setKind(action);
-          return;
-        }
-        const index = model.getSnapshot().entries.findIndex(item => item.id === entry.id);
-        reorder.move(row, index + (action === 'up' ? -1 : 1));
-      },
+      onSelect: setKind,
     });
     menu.trigger.replaceChildren(createIcon('ellipsis'));
     menu.trigger.classList.add('pg-mini-button');

@@ -171,6 +171,22 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
     listen(view, 'scroll', render, { capture: true, passive: true });
   }
 
+  // Keyboard access belongs to the shared handle, not to a feature menu.
+  container.addEventListener('keydown', event => {
+    if (session || !['ArrowUp', 'ArrowDown'].includes(event.key) ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const handle = event.target.closest?.(HANDLE);
+    if (!handle || handle.matches(':disabled, [aria-disabled="true"]')) return;
+    const list = items();
+    const from = list.findIndex(item => item.contains(handle));
+    if (from < 0) return;
+    event.preventDefault();
+    clearSettling();
+    if (commit(list[from], from + (event.key === 'ArrowUp' ? -1 : 1))) {
+      handle.focus({ preventScroll: true });
+      handle.scrollIntoView({ block: 'nearest' });
+    }
+  }, { signal });
   container.addEventListener('pointerdown', pointerDown, { signal });
   container.addEventListener('click', event => {
     if (!suppressClick || event.detail === 0) return;
