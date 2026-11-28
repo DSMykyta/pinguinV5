@@ -77,4 +77,4 @@ Regression checks: shared height on all six form controls; both screen sizes and
 
 ## Дія підпису та split-сегменти (2026-11-28)
 
-Field приймає `labelAction` — готову нативну кнопку зі спільного Button; вона замінює info, не вкладається в label. Input, Select та Listbox передають цей параметр; disabled вимикає дію. `segment: 'start'|'end'` — opt-in геометрія стику за чинним Split Button (зовнішні повні радіуси, внутрішні 4px, відкритий початковий сегмент округлюється). Не змінює інші поля. Select/Listbox підтримують `labelPresentation: 'sr-only'` для складеної групи. Див. [CompoundField](compound-field.md).
+Field приймає `labelAction` — готову нативну кнопку зі спільного Button; вона замінює info, не вкладається в label. Input, Select та Listbox передають цей параметр; disabled вимикає дію. `segment: 'start'` — opt-in геометрія тільки компактного Select (зовнішні повні радіуси, внутрішні 4px, відкритий сегмент округлюється). Ширина задається композицією рівно в висоту поля. Сусідній Input лишається звичайним Field. Не змінює інші поля. Select/Listbox підтримують `labelPresentation: 'sr-only'` для складеної групи. Див. [CompoundField](compound-field.md).

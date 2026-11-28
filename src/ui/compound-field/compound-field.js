@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — COMPOUND FIELD                                                                          ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Композиції двомовного поля й split-введення.                                              ║
- * ║ ЗАЛЕЖНОСТІ: Input, Select, Field, спільний Button.                                                     ║
+ * ║ ЗАЛЕЖНОСТІ: Input, Select, Field, Button, Badge.                                                     ║
  * ║ ПУБЛІЧНИЙ API: createBilingualField(), createSplitInput().                                             ║
  * ║ ПРИНЦИП: Без власних popup, field skin або сервісу перекладу.                                          ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
@@ -11,6 +11,8 @@
 
 import { createInput } from '../input/input.js';
 import { createSelect } from '../select/select.js';
+import { createIconButton } from '../button/button.js';
+import { createBadge } from '../badge/badge.js';
 
 let sequence = 0;
 function group(label, variant) {
@@ -19,7 +21,7 @@ function group(label, variant) {
   element.className = 'pg-compound-field pg-compound-field--' + variant;
   element.setAttribute('role', 'group');
   const heading = document.createElement('span');
-  heading.className = 'pg-compound-field__label';
+  heading.className = 'pg-field__label';
   heading.id = 'pg-compound-field-' + (++sequence) + '-label';
   heading.textContent = label;
   element.setAttribute('aria-labelledby', heading.id);
@@ -38,7 +40,7 @@ export function createBilingualField({
   const buttons = {};
   const controller = new AbortController();
   const status = document.createElement('p');
-  status.className = 'pg-compound-field__status';
+  status.className = 'pg-field-support pg-compound-field__status';
   status.setAttribute('role', 'status');
   let busy = false;
   const getValue = () => ({ uk: fields.uk.getValue(), ru: fields.ru.getValue() });
@@ -79,17 +81,15 @@ export function createBilingualField({
   }
   for (const to of ['uk', 'ru']) {
     const from = to === 'uk' ? 'ru' : 'uk';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'pg-button pg-button--quiet';
-    button.textContent = names[from] + ' → ' + names[to];
-    button.setAttribute('aria-label', 'Перекласти ' + names[from] + ' → ' + names[to]);
-    button.addEventListener('click', () => void run(to), { signal: controller.signal });
+    const button = createIconButton({
+      label: 'Перекласти ' + names[from] + ' → ' + names[to],
+      icon: 'translate', variant: 'mini', tooltip: true,
+      onClick: () => void run(to),
+    });
     buttons[to] = button;
-    const language = document.createElement('span');
-    language.className = 'pg-compound-field__language';
-    language.textContent = names[to];
-    language.setAttribute('aria-hidden', 'true');
+    const { element: language } = createBadge({
+      variant: 'text', value: to === 'uk' ? 'UA' : 'RU', decorative: true,
+    });
     const input = createInput({
       label: label + ' (' + names[to] + ')', labelPresentation: 'sr-only',
       name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled,
@@ -121,7 +121,7 @@ export function createSplitInput({
   });
   const input = createInput({
     label: inputLabel, labelPresentation: 'sr-only', name, value, placeholder, disabled,
-    segment: 'end', onInput: notify,
+    onInput: notify,
   });
   const getValue = () => ({ selection: select.getValue(), value: input.getValue() });
   controls.append(select.element, input.element);

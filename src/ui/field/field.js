@@ -30,7 +30,7 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
   if (labelAction != null && !(labelAction instanceof HTMLButtonElement)) throw new TypeError('Field label action requires a button');
   if (labelAction && info) throw new TypeError('Field label action replaces info');
   if (labelAction && labelPresentation !== 'visible') throw new TypeError('Field label action needs a visible label');
-  if (segment != null && !['start', 'end'].includes(segment)) throw new TypeError('Invalid field segment');
+  if (segment != null && segment !== 'start') throw new TypeError('Invalid field segment');
 
   const field = document.createElement('div');
   field.className = 'pg-field';

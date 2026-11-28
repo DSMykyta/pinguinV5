@@ -4,7 +4,7 @@ The application uses Google's **Material Symbols Rounded** (24px SVGs) from the 
 
 ## Decision: local SVGs instead of a font
 
-For the current small set of 30 icons, individual source SVG paths embedded in one module avoid a large full icon font, external Google Fonts requests, layout shifts from late-loading fonts, runtime network dependencies and extra packages. Vite bundles only this local icon module. Styling remains CSS-driven via `currentColor` and `.pg-icon`.
+For the current small set of icons, individual source SVG paths embedded in one module avoid a large full icon font, external Google Fonts requests, layout shifts from late-loading fonts, runtime network dependencies and extra packages. Vite bundles only this local icon module. Styling remains CSS-driven via `currentColor` and `.pg-icon`.
 
 The Material Symbols font is still an appropriate option if future screens need hundreds of dynamically selected icon names. If that becomes necessary, self-host a **subsetted WOFF2** font rather than load the entire catalog. Do not mix the two strategies within the same UI unless the requirements change.
 
@@ -34,3 +34,5 @@ Do not use font-dependent glyphs (e.g. `×`, `✓`, `↑`, `↓`, `↕`, `+`, `�
 Shared Field's `trailing: 'caret'` draws the non-interactive `expand-more` via `createIcon`, retaining the same hit area and active rotation for Select, Listbox, and Combobox. Both Listbox and Tag Field must reuse the existing `pg-button--chip-remove` button skin and the same `x` icon; option/check menus use `check`. Icon geometry is owned by the icon registry; size and states by the relevant shared component CSS. Maintain accessible names on actual buttons and hide decorative icons from assistive technology.
 
 **Regression gate:** `npm run check:icons` verifies static `createIcon` names against the registry and rejects new font-glyph buttons, CSS-generated checkmarks, or new inline SVG icons outside the icon factory. E2E must also verify pointer hit areas and icon rendering in both themes; the static check does not substitute for browser testing.
+
+`translate` — official Material Symbols Rounded translate, used by the existing mini IconButton in bilingual fields. Source: https://github.com/google/material-design-icons/blob/master/symbols/web/translate/materialsymbolsrounded/translate_24px.svg.

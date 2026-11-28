@@ -22,7 +22,7 @@ export function createInput({
   label, id, name, variant = 'floating', type = 'text', labelPresentation = 'visible',
   value = '', placeholder = '', description = '', error = '', errorPresentation = 'inline',
   required = false, disabled = false, readOnly = false,
-  autocomplete, inputMode, clearable, leading, trailing, info, labelAction, segment, onInput, onChange,
+  autocomplete, inputMode, clearable, leading, trailing, info, labelAction, onInput, onChange,
   rotatingPlaceholder, placeholderHistoryKey, placeholderInterval, placeholderSave = 'change',
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Input label must be a non-empty string');
@@ -90,7 +90,7 @@ export function createInput({
   // All variants share the exact same frame/label layout; search only adds an icon.
   const frame = createFieldFrame({
     label, control: input, controlId: inputId, labelPresentation,
-    leading: addons, trailing: suffixes, info, labelAction, segment,
+    leading: addons, trailing: suffixes, info, labelAction,
   });
   frame.field.classList.add('pg-input__field');
   frame.label.classList.add('pg-input__label');
