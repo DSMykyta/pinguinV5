@@ -30,19 +30,19 @@ test('real instruments page has a native table without framed fields or demo con
   await expect(amount).toHaveText('25 г');
   await expect(panel.locator('.pg-cell-editor, input, textarea')).toHaveCount(0);
   await first.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   await expect(first.locator('th')).toHaveCount(2);
   await expect(first.locator('th > strong')).toHaveCount(0);
   await expect(amount).toHaveText('25 г');
   await first.hover();
   await first.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Звичайний', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).click();
   await expect(first.locator('th')).toHaveCount(0);
   await expect(first.locator('td')).toHaveCount(4);
   await expect(name).toHaveText('Пищевая ценность');
   await first.hover();
   await first.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Заголовок', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Заголовок', exact: true }).click();
   await expect(first.locator('th > strong')).toHaveCount(2);
   await expect(amount).toHaveText('25 г');
   await page.locator('[data-pg-action="aside-toggle"]').click();
@@ -149,7 +149,7 @@ test('only adjacent editable data cells have short vertical dividers', async ({ 
   }
   await rows.first().hover();
   await rows.first().getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   expect((await inspect(rows.first()))[2].width).toBe('1px');
 });
 
@@ -224,8 +224,8 @@ test('open row menu retains the shared row hover and has only row type commands'
   await row.getByRole('button', { name: 'Дії рядка' }).click();
   const menu = page.getByRole('menu', { name: 'Дії рядка' });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveCount(4);
-  await expect(menu.getByRole('menuitem', { name: /Перемістити/ })).toHaveCount(0);
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
+  await expect(menu.getByRole('menuitemradio', { name: /Перемістити/ })).toHaveCount(0);
   await page.mouse.move(5, 5);
   await expect(menu).toBeVisible();
   await expect.poll(color).toEqual(hover);
@@ -247,7 +247,7 @@ test('row hover blends with each semantic base in light and dark themes', async 
   await expect(rows).toHaveCount(3);
   await rows.nth(1).hover();
   await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   await expect(rows.nth(1)).toHaveAttribute('data-pg-entry-kind', 'subheader');
   const colors = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).backgroundColor));
   for (const theme of ['light', 'dark']) {
@@ -320,16 +320,16 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(3))).toEqual(bottom);
   await separator.hover();
   await separator.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Звичайний', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).click();
   await expect(separator.getByRole('textbox')).toHaveCount(2);
   await separator.getByRole('textbox', { name: 'Назва' }).fill('Збережений текст');
   await separator.hover();
   await separator.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Порожній', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Порожній', exact: true }).click();
   await expect(separator.getByRole('textbox')).toHaveCount(0);
   await separator.hover();
   await separator.getByRole('button', { name: 'Дії рядка' }).click();
-  await page.getByRole('menuitem', { name: 'Звичайний', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).click();
   await expect(separator.getByRole('textbox', { name: 'Назва' })).toHaveText('Збережений текст');
   expect(await corners(rows.nth(0))).toEqual(top);
   expect(await corners(rows.nth(1))).toEqual(['0px','0px','0px','0px','1px']);
@@ -412,4 +412,39 @@ test('row controls fade together and delete changes to danger on interaction', a
   expect((await row.boundingBox()).width).toBe(width);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const controls of [leading, trailing]) await expect(controls).toHaveCSS('transition-duration', '0s');
+});
+
+
+test('row type menu shows exactly one persistent checkmark independently for each row', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const first = rows.first();
+  const open = async row => {
+    await row.hover();
+    await row.getByRole('button', { name: 'Дії рядка' }).click();
+    return page.getByRole('menu', { name: 'Дії рядка' });
+  };
+  const selected = async (menu, label) => {
+    await expect(menu.locator('[role="menuitemradio"][aria-checked="true"]')).toHaveCount(1);
+    await expect(menu.getByRole('menuitemradio', { name: label, exact: true })).toHaveAttribute('aria-checked', 'true');
+  };
+  let menu = await open(first);
+  await selected(menu, 'Заголовок');
+  await menu.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).hover();
+  await selected(menu, 'Заголовок');
+  await menu.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
+  await expect(first).toHaveAttribute('data-pg-entry-kind', 'subheader');
+  menu = await open(first);
+  await selected(menu, 'Підзаголовок');
+  await menu.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
+  menu = await open(first);
+  await selected(menu, 'Підзаголовок');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
+  menu = await open(rows.last());
+  await selected(menu, 'Звичайний');
+  await page.keyboard.press('Escape');
+  menu = await open(first);
+  await selected(menu, 'Підзаголовок');
 });

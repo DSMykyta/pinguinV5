@@ -15,7 +15,7 @@ import { positionPopup } from '../position/position-popup.js';
 import { dismissOnOutsideScroll } from '../position/dismiss-on-scroll.js';
 
 let sequence = 0;
-const allowed = new Set(['action', 'navigation', 'check']);
+const allowed = new Set(['action', 'navigation', 'check', 'radio']);
 const HOVER_GRACE = 220;
 const TYPEAHEAD_IDLE = 550;
 
@@ -46,6 +46,9 @@ function normalizeEntries(items, stack = new Set()) {
     };
   });
   stack.delete(items);
+  if (entries.filter(entry => entry.type === 'radio' && entry.checked).length > 1) {
+    throw new TypeError('Only one radio item may be checked per menu level');
+  }
   return entries;
 }
 
@@ -109,15 +112,16 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
       button.type = 'button';
       button.className = 'pg-menu__item pg-button pg-button--list-item';
       button.textContent = entry.label;
-      if (entry.icon && entry.type !== 'check') {
+      const checkable = entry.type === 'check' || entry.type === 'radio';
+      if (entry.icon && !checkable) {
         button.prepend(createIcon(entry.icon));
         button.classList.add('pg-menu__item--with-icon');
       }
       button.dataset.pgValue = entry.value;
       button.disabled = entry.disabled;
       button.tabIndex = -1;
-      button.setAttribute('role', entry.type === 'check' ? 'menuitemcheckbox' : 'menuitem');
-      if (entry.type === 'check') {
+      button.setAttribute('role', entry.type === 'radio' ? 'menuitemradio' : entry.type === 'check' ? 'menuitemcheckbox' : 'menuitem');
+      if (checkable) {
         button.setAttribute('aria-checked', String(entry.checked));
         button.append(createIcon('check'));
       }
@@ -150,6 +154,12 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
         if (entry.type === 'check') {
           entry.checked = !entry.checked;
           button.setAttribute('aria-checked', String(entry.checked));
+        } else if (entry.type === 'radio') {
+          nodeEntries.forEach((choice, index) => {
+            if (choice.type !== 'radio') return;
+            choice.checked = choice === entry;
+            node.buttons[index].setAttribute('aria-checked', String(choice.checked));
+          });
         }
         close(true);
         onSelect?.(entry.value, { ...entry }, event);

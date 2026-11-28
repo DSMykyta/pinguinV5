@@ -152,10 +152,10 @@ export function createTableGenerator() {
     const menu = createMenu({
       label: 'Дії рядка', align: 'end',
       items: [
-        { label: 'Заголовок', value: 'header' },
-        { label: 'Підзаголовок', value: 'subheader' },
-        { label: 'Звичайний', value: 'data' },
-        { label: 'Порожній', value: 'separator' },
+        { label: 'Заголовок', value: 'header', type: 'radio', checked: entry.kind === 'header' },
+        { label: 'Підзаголовок', value: 'subheader', type: 'radio', checked: entry.kind === 'subheader' },
+        { label: 'Звичайний', value: 'data', type: 'radio', checked: entry.kind === 'data' },
+        { label: 'Порожній', value: 'separator', type: 'radio', checked: entry.kind === 'separator' },
       ],
       onSelect: setKind,
     });
