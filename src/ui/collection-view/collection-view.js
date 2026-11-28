@@ -18,6 +18,7 @@ import { createIcon } from '../icon/icon.js';
 import { createCollectionHeader } from './collection-header.js';
 import { getFilterValue, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
 import { createPagination } from '../pagination/pagination.js';
+import { createCellEditor } from '../cell-editor/cell-editor.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
 const DENSITIES = new Set(['compact', 'comfortable']);
@@ -52,7 +53,7 @@ export function createCollectionView({
   label,rows=[],columns,getRowId=row=>row.id,renderTile,
   modes=['table'],initialMode='table',initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',
-  onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onDensityChange,onFiltersChange,
+  onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,
 }={}) {
   if(typeof label!=='string'||!label.trim())throw new TypeError('Collection label is required');
   if(typeof getRowId!=='function')throw new TypeError('getRowId must be a function');
@@ -104,6 +105,8 @@ export function createCollectionView({
   const editColumnKey=columns.find(column=>column.primary)?.key??columns[0].key;
   let editClickTimer=null;
   const rowControls=[];
+  const cellEditor = typeof onEditCell === 'function' && columns.some(column=>column.editable)
+    ? createCellEditor({host:element}) : null;
   let dataset=[];
   let currentMode=initialMode;
   let currentDensity=density;
@@ -264,6 +267,7 @@ export function createCollectionView({
     let selector=null;
     if(active.matches('.pg-checkbox__control'))selector='.pg-checkbox__control';
     else if(active.matches('.pg-menu__trigger,.pg-menu__item'))selector='.pg-menu__trigger';
+    else if(active.matches('[data-pg-action="cell-edit"]'))selector='[data-pg-column="'+CSS.escape(active.dataset.pgColumn)+'"]';
     else if(active.matches('[data-pg-action="row-edit"]'))selector='[data-pg-action="row-edit"]';
     else if(active.matches('.pg-collection-view__tile-open'))selector='.pg-collection-view__tile-open';
     if(!selector)return null;
@@ -329,6 +333,7 @@ export function createCollectionView({
   }
   function cleanupRows() {
     cancelPendingEdit();
+    cellEditor?.close({immediate:true,restore:false,notify:false});
     rowControls.forEach(({checkbox,menu,tileCheckbox,tileMenu,rowController})=>{
       rowController?.abort();
       checkbox?.destroy();menu?.destroy();
@@ -379,7 +384,33 @@ export function createCollectionView({
         span.className='pg-collection-view__cell-content';
         appendContent(span,value);
         if(!(value instanceof Node)&&value!=null)span.title=String(value);
-        if(typeof onEditRow==='function'&&column.key===editColumnKey) {
+        if(cellEditor && column.editable && !(value instanceof Node)) {
+          td.dataset.pgAction='cell-edit';
+          td.tabIndex=0;
+          td.setAttribute('aria-label',column.label+': '+String(value??'')+'. Подвійний клік або F2 для редагування');
+          const openCell=()=>{
+            cancelPendingEdit();
+            closeHeaders();
+            const spec=column.editable;
+            cellEditor.open({
+              anchor:td,label:column.label,value:row[column.key],
+              type:spec.type??'text',min:spec.min,max:spec.max,step:spec.step??1,
+              onSave(next){
+                const latest=dataset.find(item=>String(getRowId(item))===id);
+                if(!latest)return false;
+                const result=onEditCell({row:latest,column:column.key,value:next});
+                if(result===false||typeof result==='string'||result?.then)return result;
+                dataset=dataset.map(item=>String(getRowId(item))===id?{...item,[column.key]:next}:item);
+                sortedCache=null;
+              },
+              onClosed:()=>{renderData();if(selectable&&selected.size)notifySelection();},
+            });
+          };
+          td.addEventListener('dblclick',event=>{event.preventDefault();openCell();},{signal:rowController.signal});
+          td.addEventListener('keydown',event=>{
+            if(event.key==='F2'||event.key==='Enter'){event.preventDefault();openCell();}
+          },{signal:rowController.signal});
+        } else if(typeof onEditRow==='function'&&column.key===editColumnKey) {
           // No edit icon or overlay: the selectable text itself is the action.
           // Pointer dragging/double-click selects text; a single click edits.
           span.classList.add('pg-collection-view__editable-name');
@@ -544,6 +575,7 @@ export function createCollectionView({
   function setDensity(next) {
     if(!DENSITIES.has(next))throw new RangeError('Unsupported collection density');
     if(next===currentDensity)return false;
+    cellEditor?.close({immediate:true,restore:false});
     currentDensity=next;
     // CSS-only: no row render, no new data state, no focus or scroll reset.
     element.dataset.pgDensity=next;
@@ -577,7 +609,7 @@ export function createCollectionView({
     setPageSize:pageControl.setPageSize,setRows,
     destroy(){
       for(const {control} of headers.values())control.destroy();
-      controller.abort();cleanupRows();allCheckbox?.destroy();
+      cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
       pageControl.destroy();switcher?.destroy();element.remove();
     },
   });

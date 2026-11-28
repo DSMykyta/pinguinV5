@@ -116,3 +116,7 @@
 
 | Pagination | `src/ui/pagination` | [Shared numbered pages, ellipsis and page size](pagination.md) |
 | Segmented Switch | `src/ui/segment-switch` | [Native radio choice with sliding plate](segment-switch.md) |
+
+## Floating Cell Editor
+
+[Cell Editor](cell-editor.md) — редагування поверх клітинки за подвійним кліком, з чинними NumberField/Input, mini IconButton save/x та горизонтальним RevealPanel.

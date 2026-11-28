@@ -18,6 +18,7 @@ let nextNumberId = 0;
 export function createNumberField({
   label, id, name, value = null, min, max, step = 1, unit = '',
   leading, trailing, showSteppers = true, required = false,
+  labelPresentation = 'visible', compact = false,
   disabled = false, readOnly = false, description = '', error = '',
   onInput, onChange,
 } = {}) {
@@ -34,7 +35,7 @@ export function createNumberField({
   const element = document.createElement('div');
   element.className = 'pg-number-field';
   // Shared feedback geometry is owned by Field rather than this component.
-  element.classList.add('pg-field-layout');
+  if (!compact) element.classList.add('pg-field-layout');
   const input = document.createElement('input');
   input.className = 'pg-number-field__control';
   input.type = 'number';
@@ -74,7 +75,7 @@ export function createNumberField({
     postfix.push(steps);
   }
   const frame = createFieldFrame({
-    label, control: input, controlId: uid, leading, trailing: postfix,
+    label, control: input, controlId: uid, leading, trailing: postfix, labelPresentation,
   });
   frame.field.classList.add('pg-number-field__field');
   frame.setDisabled(disabled);

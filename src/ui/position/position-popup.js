@@ -95,8 +95,8 @@ export function positionPopup({
   if (!(anchor instanceof HTMLElement) || !(popup instanceof HTMLElement)) {
     throw new TypeError('Popup positioning requires anchor and popup elements');
   }
-  if (!['block', 'inline'].includes(placement)) throw new TypeError('Unknown popup placement');
-  const native = preferAbove ? null : tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
+  if (!['block', 'inline', 'overlap'].includes(placement)) throw new TypeError('Unknown popup placement');
+  const native = preferAbove || placement === 'overlap' ? null : tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
     maxWidth, preferredWidth, align, gap, edge, placement, inlineAnchor });
   if (native) return native;
   // Preserve the legacy clamp for unsupported browsers, virtual cursor
@@ -109,6 +109,19 @@ export function positionPopup({
   const desiredWidth = matchWidth
     ? rect.width
     : Math.min(maxWidth, Math.max(minWidth, preferredWidth ?? rect.width));
+  if (placement === 'overlap') {
+    const width = Math.min(widthLimit, desiredWidth);
+    const left = Math.max(edge, Math.min(rect.left, viewportWidth - edge - width));
+    popup.style.position = 'fixed';
+    popup.style.width = width + 'px';
+    popup.style.minWidth = '0';
+    popup.style.left = left + 'px';
+    popup.style.maxHeight = Math.max(0, Math.min(maxHeight, viewportHeight - 2 * edge)) + 'px';
+    const height = popup.getBoundingClientRect().height;
+    const top = Math.max(edge, Math.min(rect.top + (rect.height - height) / 2, viewportHeight - edge - height));
+    popup.style.top = top + 'px';
+    return { direction: 'overlap', top, left, width, height };
+  }
   // The existing block popup remains unchanged. Submenus request inline
   // placement and reuse this same geometry owner, including viewport flip.
   if (placement === 'inline') {

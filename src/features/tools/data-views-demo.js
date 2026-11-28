@@ -93,8 +93,8 @@ function renderTile(brand) {
 const COLUMNS = Object.freeze([
   { key: 'name', label: 'Бренд', primary: true },
   { key: 'category', label: 'Категорія', muted: true },
-  { key: 'products', label: 'Товари', align: 'end' },
-  { key: 'skus', label: 'SKU', align: 'end' },
+  { key: 'products', label: 'Товари', align: 'end', editable: { type: 'number', min: 0 } },
+  { key: 'skus', label: 'SKU', align: 'end', editable: { type: 'number', min: 0 } },
   { key: 'marketplace', label: 'Канали продажу' },
   { key: 'country', filterable: true, label: 'Країна' },
   { key: 'status', filterable: true, label: 'Статус', render: renderStatus },
@@ -242,6 +242,10 @@ export function createDataViewsDemo() {
     density:pageControls.initialDensity,
     onDensityChange:pageControls.onDensityChange,
     selectable:true,pageSize:25,
+    onEditCell:({row,column,value})=>{
+      records=records.map(item=>item.id===row.id?{...item,[column]:value}:item);
+      details.textContent='Збережено локально: '+row.name;
+    },
     onEditRow:row=>{ void editRecord(row).catch(error=>console.error('Brand edit failed:',error)); },
     rowActions:[
       {value:'details',label:'Переглянути деталі'},

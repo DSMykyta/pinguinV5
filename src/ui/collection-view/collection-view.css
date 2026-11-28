@@ -345,3 +345,10 @@
     pointer-events: none;
   }
 }
+
+/* The editable cell remains an ordinary table cell, without layout changes. */
+.pg-collection-view__table td[data-pg-action='cell-edit'] { cursor: text; }
+.pg-collection-view__table td[data-pg-action='cell-edit']:focus-visible {
+  outline: 2px solid var(--pg-color-focus);
+  outline-offset: -2px;
+}

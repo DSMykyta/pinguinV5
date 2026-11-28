@@ -133,6 +133,12 @@
 - `src/ui/button/button.css`
 - `src/ui/button/button.js`
 
+### src/ui/cell-editor — Floating Cell Editor, редагування без reflow
+
+- `src/ui/cell-editor/cell-editor.css`
+- `src/ui/cell-editor/cell-editor.js`
+- [Контракт](cell-editor.md)
+
 ### src/ui/checkbox — Множинний вибір, indeterminate
 
 - `src/ui/checkbox/checkbox.css`

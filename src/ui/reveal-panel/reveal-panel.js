@@ -15,7 +15,7 @@
 export function createRevealPanel({
   element, direction = 'top', focusTarget = null, initialVisible = false,
 } = {}) {
-  if (!(element instanceof HTMLElement) || !['top', 'bottom'].includes(direction) ||
+  if (!(element instanceof HTMLElement) || !['top', 'bottom', 'left', 'right'].includes(direction) ||
       (focusTarget !== null && !(focusTarget instanceof HTMLElement))) {
     throw new TypeError('Reveal panel requires an HTMLElement, valid direction and optional focus target');
   }

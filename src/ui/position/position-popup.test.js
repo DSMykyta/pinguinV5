@@ -113,3 +113,12 @@ test('preferred upward placement opens above even when both sides fit', () => {
     220, 100, { preferAbove: true });
   assert.equal(fallback.direction, 'down');
 });
+
+test('overlap placement anchors to the cell and clamps near the viewport edge', () => {
+  const pos = position({left:300,top:250,right:400,bottom:296,width:100,height:46},180,40,{placement:'overlap'});
+  assert.equal(pos.direction,'overlap');
+  assert.equal(pos.left,300);
+  assert.equal(pos.top,253);
+  const edge = position({left:700,top:250,right:800,bottom:296,width:100,height:46},180,40,{placement:'overlap'});
+  assert.equal(edge.left,612);
+});
