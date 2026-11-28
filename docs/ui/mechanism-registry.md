@@ -27,6 +27,8 @@
 
 - `src/features/tools/advanced-field-demo.css`
 - `src/features/tools/advanced-field-demo.js`
+- `src/features/tools/badge-demo.css`
+- `src/features/tools/badge-demo.js`
 - `src/features/tools/button-demo.css`
 - `src/features/tools/button-demo.js`
 - `src/features/tools/collection-page-controls.js`
@@ -112,6 +114,12 @@
 - `src/ui/split-button/split-button.js`
 - `src/ui/split-button/split-button.css`
 - [Контракт](split-button.md)
+
+### src/ui/badge — Пасивні індикатори Dot, Numeric, Text; overlay та статуси
+
+- `src/ui/badge/badge.css`
+- `src/ui/badge/badge.js`
+- [Контракт і дослідження](badge.md)
 
 ### src/ui/button-group — Групи кнопок і навігаційні групи
 

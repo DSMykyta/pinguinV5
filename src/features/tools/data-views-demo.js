@@ -10,6 +10,7 @@
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createBadge } from '../../ui/badge/badge.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createSelect } from '../../ui/select/select.js';
 import { createCollectionPageControls } from './collection-page-controls.js';
@@ -61,7 +62,9 @@ function node(tag, part, text) {
 }
 
 function renderStatus(brand) {
-  const badge = node('span', 'status', brand.status);
+  const { element: badge } = createBadge({ variant: 'text', value: brand.status,
+    tone: brand.status === 'Активний' ? 'success' : 'neutral' });
+  badge.classList.add('pg-tools-data-views__status');
   badge.dataset.pgStatus = brand.status === 'Активний' ? 'active'
     : brand.status === 'Чернетка' ? 'draft' : 'archived';
   return badge;

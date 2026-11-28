@@ -1,0 +1,133 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BADGE                                                                                   ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Спільний пасивний індикатор Dot, Numeric, Text.                                           ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: .pg-badge, .pg-badge__anchor, data-pg-tone/appearance.                                  ║
+ * ║ ПРИНЦИП: Overlay не змінює геометрію або клікабельність власника.                                      ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-badge {
+  --pg-badge-solid: var(--pg-color-text-secondary);
+  --pg-badge-on-solid: var(--pg-color-surface);
+  --pg-badge-soft: var(--pg-color-selected);
+  --pg-badge-on-soft: var(--pg-color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-radius: var(--pg-radius-full);
+  background: var(--pg-badge-solid);
+  color: var(--pg-badge-on-solid);
+  font-size: 11px;
+  font-weight: 560;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: inherit;
+}
+
+.pg-badge[data-pg-tone='main'] {
+  --pg-badge-solid: var(--pg-tone-main-solid);
+  --pg-badge-on-solid: var(--pg-tone-main-on-solid);
+  --pg-badge-soft: var(--pg-tone-main-soft);
+  --pg-badge-on-soft: var(--pg-tone-main-on-soft);
+}
+
+.pg-badge[data-pg-tone='secondary'] {
+  --pg-badge-solid: var(--pg-tone-secondary-solid);
+  --pg-badge-on-solid: var(--pg-tone-secondary-on-solid);
+  --pg-badge-soft: var(--pg-tone-secondary-soft);
+  --pg-badge-on-soft: var(--pg-tone-secondary-on-soft);
+}
+
+.pg-badge[data-pg-tone='tertiary'] {
+  --pg-badge-solid: var(--pg-tone-tertiary-solid);
+  --pg-badge-on-solid: var(--pg-tone-tertiary-on-solid);
+  --pg-badge-soft: var(--pg-tone-tertiary-soft);
+  --pg-badge-on-soft: var(--pg-tone-tertiary-on-soft);
+}
+
+.pg-badge[data-pg-tone='danger'] {
+  --pg-badge-solid: var(--pg-tone-danger-solid);
+  --pg-badge-on-solid: var(--pg-tone-danger-on-solid);
+  --pg-badge-soft: var(--pg-tone-danger-soft);
+  --pg-badge-on-soft: var(--pg-tone-danger-on-soft);
+}
+
+.pg-badge[data-pg-tone='warning'] {
+  --pg-badge-solid: var(--pg-tone-warning-solid);
+  --pg-badge-on-solid: var(--pg-tone-warning-on-solid);
+  --pg-badge-soft: var(--pg-tone-warning-soft);
+  --pg-badge-on-soft: var(--pg-tone-warning-on-soft);
+}
+
+.pg-badge[data-pg-tone='success'] {
+  --pg-badge-solid: var(--pg-tone-success-solid);
+  --pg-badge-on-solid: var(--pg-tone-success-on-solid);
+  --pg-badge-soft: var(--pg-tone-success-soft);
+  --pg-badge-on-soft: var(--pg-tone-success-on-soft);
+}
+
+.pg-badge[data-pg-tone='info'] {
+  --pg-badge-solid: var(--pg-tone-info-solid);
+  --pg-badge-on-solid: var(--pg-tone-info-on-solid);
+  --pg-badge-soft: var(--pg-tone-info-soft);
+  --pg-badge-on-soft: var(--pg-tone-info-on-soft);
+}
+
+.pg-badge[data-pg-appearance='soft'] {
+  background: var(--pg-badge-soft);
+  color: var(--pg-badge-on-soft);
+}
+
+.pg-badge--dot {
+  inline-size: 6px;
+  block-size: 6px;
+}
+
+.pg-badge--numeric {
+  min-inline-size: 16px;
+  block-size: 16px;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-badge--text {
+  min-block-size: 23px;
+  padding: 2px 8px;
+  line-height: 1.45;
+}
+
+.pg-badge__anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.pg-badge__anchor > .pg-badge {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -4px;
+  inset-inline-start: calc(100% - 7px);
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--pg-color-surface);
+}
+
+.pg-badge__anchor > .pg-badge--dot {
+  inset-block-start: -1px;
+  inset-inline-start: calc(100% - 3px);
+}
+
+.pg-badge[hidden] { display: none; }
+
+@media (forced-colors: active) {
+  .pg-badge { border: 1px solid CanvasText; }
+  .pg-badge--dot { background: CanvasText; forced-color-adjust: none; }
+}

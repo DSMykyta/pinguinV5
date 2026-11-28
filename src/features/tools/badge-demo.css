@@ -1,0 +1,21 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BADGE DEMO LAYOUT                                                                       ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщує приклади Badge у вкладці Елементи.                                               ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: .pg-tools-badge-demo, __row.                                                            ║
+ * ║ ПРИНЦИП: Не перевизначає вигляд індикатора.                                                            ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-badge-demo { margin-block-start: var(--pg-space-10); }
+.pg-tools-badge-demo h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.pg-tools-badge-demo > p { margin: var(--pg-space-2) 0 var(--pg-space-5); }
+.pg-tools-badge-demo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pg-space-5);
+  padding-block: var(--pg-space-2);
+}
