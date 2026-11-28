@@ -64,6 +64,13 @@ export function createTableGenerator() {
       dragged = entry.id;
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData('text/plain', entry.id);
+      // The handle initiates the drag, but its preview is the complete row.
+      const rect = row.getBoundingClientRect();
+      event.dataTransfer.setDragImage(
+        row,
+        Math.round(Math.max(0, Math.min(rect.width, event.clientX - rect.left))),
+        Math.round(Math.max(0, Math.min(rect.height, event.clientY - rect.top))),
+      );
     }, { signal });
     handle.addEventListener('dragend', () => { dragged = null; }, { signal });
     row.addEventListener('dragover', event => {

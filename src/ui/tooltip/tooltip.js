@@ -257,6 +257,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   doc.addEventListener('focusin', onFocusIn, { signal });
   doc.addEventListener('focusout', onFocusOut, { signal });
   doc.addEventListener('pointerdown', onPointerDown, { signal });
+  doc.addEventListener('dragstart', hide, { signal });
   doc.addEventListener('click', onClick, { signal });
   doc.addEventListener('visibilitychange', onVisibilityChange, { signal });
   // Dialog announces top-layer changes, so pending hints and background

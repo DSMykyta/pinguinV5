@@ -152,3 +152,33 @@ test('only adjacent editable data cells have short vertical dividers', async ({ 
   await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
   expect((await inspect(rows.first()))[2].width).toBe('1px');
 });
+
+
+test('drag handle uses the whole rendered row as its native drag image', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(1);
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
+  await expect(rows).toHaveCount(2);
+  await rows.nth(1).getByRole('textbox', { name: 'Назва' }).fill('Білки');
+  await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('25 г');
+  const result = await rows.nth(1).evaluate(row => {
+    const handle = row.querySelector('[data-pg-action="move-row"]');
+    const bounds = row.getBoundingClientRect();
+    const button = handle.getBoundingClientRect();
+    const data = new DataTransfer();
+    let image;
+    data.setDragImage = (node, x, y) => {
+      image = { wholeRow: node === row, width: node.getBoundingClientRect().width,
+        name: node.cells[1].textContent, amount: node.cells[2].textContent, x, y };
+    };
+    handle.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data,
+      clientX: button.left + button.width / 2, clientY: button.top + button.height / 2 }));
+    handle.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: data }));
+    return { image, width: bounds.width, offsetX: Math.round(button.left + button.width / 2 - bounds.left),
+      offsetY: Math.round(button.top + button.height / 2 - bounds.top) };
+  });
+  expect(result.image).toEqual({ wholeRow: true, width: result.width, name: 'Білки',
+    amount: '25 г', x: result.offsetX, y: result.offsetY });
+});
