@@ -131,7 +131,7 @@
 .pg-table tbody tr[data-pg-drag-item='active'] :is(td, th),
 .pg-table tbody tr[data-pg-drag-item='settling'] :is(td, th),
 .pg-table tbody tr:has([data-pg-action='cell-edit-inline'] [contenteditable]:focus) :is(td, th) {
-  background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 6%);
+  background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 3%);
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] > .pg-collection-view__cell-content,
 .pg-table tbody [data-pg-action='cell-edit-inline'] > strong > .pg-collection-view__cell-content {

@@ -270,7 +270,7 @@ test('row hover blends with each semantic base in light and dark themes', async 
       // the browser's serialization of rgb() versus color(srgb ...).
       const expected = await row.evaluate(el => {
         const probe = document.createElement('span');
-        probe.style.backgroundColor = 'color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 6%)';
+        probe.style.backgroundColor = 'color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 3%)';
         el.cells[0].append(probe);
         const value = getComputedStyle(probe).backgroundColor;
         probe.remove();
