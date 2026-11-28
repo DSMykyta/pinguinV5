@@ -55,23 +55,3 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-cell-editor__field { animation: none; }
 }
-
-/* Direct cell editing uses the table's existing row surface, typography and gutter. */
-.pg-cell-editor__inline {
-  display: block;
-  box-sizing: border-box;
-  inline-size: 100%;
-  min-inline-size: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: inherit;
-}
-.pg-cell-editor__inline::placeholder { color: var(--pg-color-text-muted); }
-.pg-cell-editor__inline:focus-visible {
-  outline: 2px solid var(--pg-color-focus);
-  outline-offset: 2px;
-}

@@ -499,6 +499,7 @@
   color: var(--pg-color-accent);
   outline: 0;
 }
+.pg-button--list-item[data-pg-align='start'] { justify-content: flex-start; }
 .pg-button--list-item:disabled { opacity: .45; }
 .pg-button--list-item[role='menuitemcheckbox'] > .pg-icon {
   inline-size: 16px; block-size: 16px;

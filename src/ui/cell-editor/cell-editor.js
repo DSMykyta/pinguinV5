@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Редагування значення поверх нерухомої клітинки.                                           ║
  * ║ ЗАЛЕЖНОСТІ: Input, NumberField, IconButton, RevealPanel, positionPopup.                                ║
- * ║ ПУБЛІЧНИЙ API: createCellEditor(), createInlineCellInput().                                    ║
+ * ║ ПУБЛІЧНИЙ API: createCellEditor({host}).open(), close(), destroy().                                    ║
  * ║ ПРИНЦИП: Дані належать викликачу, жодних змін геометрії таблиці.                                       ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -75,7 +75,7 @@ export function createCellEditor({ host } = {}) {
     if (!active || active.closing) return;
     const { field, onSave } = active;
     const value = field.getValue();
-    if (!field.input.validity.valid || value === null || (typeof value === 'string' && !value.trim())) {
+    if (!field.input.validity.valid || value === null || (!active.allowEmpty && typeof value === 'string' && !value.trim())) {
       field.setError('Введіть допустиме значення.');
       field.input.focus({ preventScroll: true });
       return;
@@ -94,12 +94,12 @@ export function createCellEditor({ host } = {}) {
     }
   }
   function open({ anchor, focusTarget = anchor, label, value, type = 'text', min, max,
-    step = 1, onSave, onClosed } = {}) {
+    step = 1, allowEmpty = false, onSave, onClosed } = {}) {
     if (!(anchor instanceof HTMLElement) || typeof label !== 'string' ||
         typeof onSave !== 'function' || !['text', 'number'].includes(type)) throw new TypeError('Invalid cell editor configuration');
     close({ immediate: true, restore: false });
     if (!anchor.isConnected) return;
-    const config = { label, value, labelPresentation: 'sr-only', required: true,
+    const config = { label, value, labelPresentation: 'sr-only', required: !allowEmpty,
       onInput: () => field.setError('') };
     const field = type === 'number'
       ? createNumberField({ ...config, min, max, step, compact: true, showSteppers: false })
@@ -117,7 +117,7 @@ export function createCellEditor({ host } = {}) {
     );
     rail.append(actions);
     const reveal = createRevealPanel({ element: actions, direction: 'left', focusTarget });
-    session = { anchor, focusTarget, field, rail, reveal, onSave, onClosed, closing: false, saved: false };
+    session = { anchor, focusTarget, field, rail, reveal, onSave, onClosed, allowEmpty, closing: false, saved: false };
     panel.setAttribute('aria-label', 'Редагувати: ' + label);
     anchor.dataset.pgEditing = 'true';
     panel.replaceChildren(fieldHost, rail);
@@ -153,20 +153,4 @@ export function createCellEditor({ host } = {}) {
     close({ immediate: true, restore: false, notify: false });
     visibility.disconnect(); controller.abort(); panel.remove();
   } });
-}
-
-/** Direct editing for document tables: no popup, submit requirement or Field frame. */
-export function createInlineCellInput({ label, value = '', placeholder = '', onInput, signal } = {}) {
-  if (typeof label !== 'string' || !label.trim() || typeof onInput !== 'function') {
-    throw new TypeError('Inline cell input requires label and callback');
-  }
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.className = 'pg-cell-editor__inline';
-  input.setAttribute('aria-label', label);
-  input.autocomplete = 'off';
-  input.value = String(value);
-  input.placeholder = placeholder;
-  input.addEventListener('input', () => onInput(input.value), { signal });
-  return input;
 }
