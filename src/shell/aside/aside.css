@@ -66,30 +66,12 @@
   gap: 2px;
 }
 
-.pg-aside__item {
-  display: flex;
-  align-items: center;
-  min-height: 42px;
-  gap: 11px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  font-size: 13px;
-  color: var(--pg-color-text-primary);
-  transition: background-color var(--pg-duration-fast) ease;
-}
-
-.pg-aside__item:hover,
-.pg-aside__item:focus-visible { background: var(--pg-color-hover); }
-
-.pg-aside__item-icon { width: 17px; height: 17px; color: var(--pg-color-icon); }
-
 @media (max-width: 640px) {
   .pg-aside { right: 8px; top: 64px; width: min(302px, calc(100vw - 16px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pg-aside, .pg-shell[data-pg-aside-state='closed'] .pg-aside,
-  .pg-aside__item { transition: none; }
+  .pg-aside, .pg-shell[data-pg-aside-state='closed'] .pg-aside { transition: none; }
 }
 
 /* One optional contextual content slot, owned and supplied by the active page. */

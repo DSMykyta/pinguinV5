@@ -3,13 +3,13 @@
  * ║ PINGUIN NEXT — CONTEXT POPOVER                                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Створює компактне контекстне меню.                                                    ║
- * ║ ЗАЛЕЖНОСТІ: Спільні SVG-іконки.                                                                    ║
+ * ║ ЗАЛЕЖНОСТІ: Shared Link, Button, SizeTransition.                                                                    ║
  * ║ ПУБЛІЧНИЙ API: createAside(), setPinned(), setContext().                                                                      ║
  * ║ ПРИНЦИП: Закріплення змінює лише layout; вигляд aside залишається незмінним.                                                              ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createIcon } from '../../ui/icon/icon.js';
+import { createLink } from '../../ui/link/link.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createSizeTransition } from '../../ui/size-transition/size-transition.js';
 
@@ -72,19 +72,11 @@ export function createAside({ onPinToggle }) {
     controlsHost.hidden = !controls;
     list.hidden = Boolean(controls);
     for (const link of links) {
-    const item = document.createElement('a');
-    item.className = 'pg-aside__item';
-    item.href = link.url;
-    item.target = '_blank';
-    item.rel = 'noopener noreferrer';
-
-    const symbol = createIcon(link.icon);
-    symbol.classList.add('pg-aside__item-icon');
-
-    const label = document.createElement('span');
-    label.textContent = link.label;
-
-    item.append(symbol, label);
+    const item = createLink({
+      label: link.label, href: link.url, icon: link.icon,
+      variant: 'row', newTab: true,
+    });
+    item.classList.add('pg-aside__item');
     list.append(item);
   }
     // New content enters from the pinned upper edge while the aside's

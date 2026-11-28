@@ -45,6 +45,8 @@
 - `src/features/tools/index.js`
 - `src/features/tools/input-demo.css`
 - `src/features/tools/input-demo.js`
+- `src/features/tools/link-demo.css`
+- `src/features/tools/link-demo.js`
 - `src/features/tools/listbox-demo.css`
 - `src/features/tools/listbox-demo.js`
 - `src/features/tools/manifest.js`
@@ -203,6 +205,12 @@
 - `src/ui/input/password-input.js`
 - `src/ui/input/placeholder-history.js`
 - `src/ui/input/rotating-placeholder.js`
+
+### src/ui/link — Текстові посилання, зовнішній перехід та контекстний рядок
+
+- `src/ui/link/link.css`
+- `src/ui/link/link.js`
+- [Контракт і дослідження](link.md)
 
 ### src/ui/listbox — Вибір зі списку, chips
 

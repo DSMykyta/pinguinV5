@@ -36,6 +36,7 @@ button, input, select, textarea { font: inherit; }
 
 button { cursor: pointer; }
 
+/* Navigation components own their skin; unclassed href anchors use shared Link CSS. */
 a { color: inherit; text-decoration: none; }
 
 :where(button, a, input, select, textarea):focus-visible {

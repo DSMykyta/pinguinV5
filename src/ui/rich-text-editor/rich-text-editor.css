@@ -106,7 +106,6 @@
   border-inline-start: 3px solid var(--pg-color-border-strong); padding-inline-start: var(--pg-space-4);
   color: var(--pg-color-text-secondary);
 }
-.pg-rich-text-editor .pg-rich-text-editor__input a { color: var(--pg-color-accent); text-decoration: underline; }
 .pg-rich-text-editor .pg-rich-text-editor__input pre {
   border-radius: var(--pg-radius-sm); padding: var(--pg-space-3);
   background: var(--pg-color-surface-soft); overflow: auto;

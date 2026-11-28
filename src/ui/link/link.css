@@ -1,0 +1,80 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — LINK                                                                                    ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Єдине оформлення текстових посилань та рядків переходу.                                   ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css, foundation focus.                                                   ║
+ * ║ ПУБЛІЧНИЙ API: a[href] без класу, .pg-link, .pg-link--row.                                             ║
+ * ║ ПРИНЦИП: Нативний anchor, без локальних скінів, без зміни геометрії при hover.                         ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+:where(a[href]:not([class])), .pg-link {
+  color: var(--pg-color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 0.075em;
+  text-underline-offset: 0.18em;
+  text-decoration-skip-ink: auto;
+  overflow-wrap: anywhere;
+  border-radius: 2px;
+  transition: color var(--pg-duration-fast) var(--pg-ease);
+}
+
+:where(a[href]:not([class])):is(:hover, :focus-visible),
+.pg-link:is(:hover, :focus-visible) {
+  color: var(--pg-color-focus);
+  text-decoration-thickness: 0.13em;
+}
+
+:where(a[href]:not([class])):active, .pg-link:active {
+  color: var(--pg-color-text-primary);
+  text-decoration-thickness: 0.18em;
+}
+
+.pg-link__indicator {
+  display: inline-block;
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  vertical-align: -0.08em;
+  margin-inline-start: 0.25em;
+}
+
+.pg-link--row {
+  display: flex;
+  align-items: center;
+  min-block-size: 42px;
+  min-inline-size: 0;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--pg-color-text-primary);
+  text-decoration: none;
+  transition: background-color var(--pg-duration-fast) var(--pg-ease),
+    color var(--pg-duration-fast) var(--pg-ease);
+}
+
+.pg-link--row:is(:hover, :focus-visible) {
+  color: var(--pg-color-text-primary);
+  background: var(--pg-color-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 0.075em;
+}
+
+.pg-link--row:active {
+  color: var(--pg-color-accent);
+  background: var(--pg-color-accent-soft);
+}
+
+.pg-link__leading {
+  inline-size: 17px;
+  block-size: 17px;
+  color: var(--pg-color-icon);
+}
+
+.pg-link--row .pg-link__label { min-inline-size: 0; flex: 1; }
+.pg-link--row .pg-link__indicator { margin-inline-start: auto; color: var(--pg-color-icon); }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a[href]:not([class])), .pg-link { transition: none; }
+}
