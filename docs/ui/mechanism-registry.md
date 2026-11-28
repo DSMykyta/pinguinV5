@@ -32,6 +32,8 @@
 - `src/features/tools/button-demo.css`
 - `src/features/tools/button-demo.js`
 - `src/features/tools/collection-page-controls.js`
+- `src/features/tools/complex-structures-demo.css`
+- `src/features/tools/complex-structures-demo.js`
 - `src/features/tools/data-views-demo.css`
 - `src/features/tools/data-views-demo.js`
 - `src/features/tools/dialog-demo.css`
@@ -156,6 +158,12 @@
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
 - `src/ui/collection-view/collection-view.js`
+
+### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією
+
+- `src/ui/compound-field/compound-field.css`
+- `src/ui/compound-field/compound-field.js`
+- [Контракт](compound-field.md)
 
 ### src/ui/combobox — Поле з пошуком і варіантами
 

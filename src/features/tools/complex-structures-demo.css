@@ -1,0 +1,13 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMPLEX STRUCTURES LAYOUT                                                               ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщує три композиції у робочій області.                                                ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: .pg-tools-complex-structures-demo.                                                      ║
+ * ║ ПРИНЦИП: Тільки розташування.                                                                          ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-complex-structures-demo { display: grid; gap: var(--pg-space-5); max-inline-size: 680px; min-inline-size: 0; }
+.pg-tools-complex-structures-demo > p { margin: 0; font-size: 12px; color: var(--pg-color-text-secondary); }

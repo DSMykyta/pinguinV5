@@ -74,3 +74,7 @@ Regression checks: shared height on all six form controls; both screen sizes and
 ## Інформація у підписі та поверхня списку (2026-11-27)
 
 `createFieldFrame({info})` та `createInput({info})` можуть показати на правому краю рядка підпису маленьку іконку Material `info` розміром із текст (13px). Це інформаційний елемент, не кнопка в полі; підказку показує чинний Tooltip. Текст також доступний через `aria-describedby`; прихований опис не резервує рядка під полем. Без `info` DOM і геометрія підпису незмінні. У спільному `pg-field__option` прибрано індивідуальні радіуси: Listbox, Select і Combobox використовують рівні стики рядків; зовнішні радіуси popup збережено.
+
+## Дія підпису та split-сегменти (2026-11-28)
+
+Field приймає `labelAction` — готову нативну кнопку зі спільного Button; вона замінює info, не вкладається в label. Input, Select та Listbox передають цей параметр; disabled вимикає дію. `segment: 'start'|'end'` — opt-in геометрія стику за чинним Split Button (зовнішні повні радіуси, внутрішні 4px, відкритий початковий сегмент округлюється). Не змінює інші поля. Select/Listbox підтримують `labelPresentation: 'sr-only'` для складеної групи. Див. [CompoundField](compound-field.md).

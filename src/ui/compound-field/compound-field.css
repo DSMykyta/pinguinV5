@@ -1,0 +1,29 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMPOUND FIELD                                                                          ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Групування двомовних і split-полів, без зміни скінів.                                     ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css, shared Field.                                                       ║
+ * ║ ПУБЛІЧНИЙ API: .pg-compound-field та частини.                                                          ║
+ * ║ ПРИНЦИП: Лише композиція; рамка та стани належать Field.                                               ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-compound-field { display: grid; gap: 6px; min-inline-size: 0; }
+.pg-compound-field__label {
+  padding-inline: 2px; font-size: 13px; font-weight: 450; line-height: 1.4;
+  color: var(--pg-color-text-secondary);
+}
+.pg-compound-field__controls { display: grid; gap: var(--pg-space-1); min-inline-size: 0; }
+.pg-compound-field--split .pg-compound-field__controls {
+  grid-template-columns: minmax(88px, 24%) minmax(0, 1fr);
+  gap: 2px; align-items: start;
+}
+.pg-compound-field__language {
+  padding-inline-end: var(--pg-space-1);
+  color: var(--pg-color-text-secondary); font-size: 12px;
+}
+.pg-compound-field__status {
+  margin: 0; color: var(--pg-color-text-secondary); font-size: 12px;
+}
+.pg-compound-field__status:empty { display: none; }

@@ -140,7 +140,7 @@ test('complex structures has an independent workspace and existing demos remain 
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   const panel = page.locator('#pg-tools-panel-complex-structures');
   await expect(panel.getByRole('heading', { name: 'Складні структури' })).toBeVisible();
-  await expect(panel.locator('.pg-page__body')).toBeEmpty();
+  await expect(panel.locator('.pg-tools-complex-structures-demo')).toBeVisible();
   await expect(page.locator('#pg-tools-panel-elements')).toBeHidden();
   await expect(page.locator('#pg-aside-panel .pg-aside__heading')).toHaveText('Складні структури');
   await page.getByRole('tab', { name: 'Елементи', exact: true }).click();

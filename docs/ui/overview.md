@@ -17,6 +17,10 @@
 
 Назви компонентів і класів: lowercase kebab-case, `pg-` + BEM; поведінковий стан — `data-pg-state`; Google Material Symbols Rounded зберігаються локально в `src/ui/icon/material-symbols.js` і створюються тільки через `src/ui/icon/icon.js` ([контракт](icons.md)). Візуальний стан не є бізнес-станом. У файлів є шапка з призначенням, залежностями, API та принципами.
 
+## Складені поля
+
+[CompoundField](compound-field.md) — двомовне поле й split Select + Input. Field підтримує дію в рядку підпису замість info; використовуються чинні Input, Select, Listbox, Button та Dialog.
+
 ## Badge
 
 [Badge](badge.md) — пасивний Dot, Numeric і Text; накладення на іконку без зміни її геометрії, спільні semantic tones. Статуси колекцій використовують Text. SelectionActions та pagination зберігають власні текстові лічильники.

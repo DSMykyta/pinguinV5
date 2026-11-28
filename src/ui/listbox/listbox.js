@@ -38,6 +38,7 @@ export function createListbox({
   label, id, name, options = [], value = [], multiple = false, searchable = false,
   selectAll = false, placeholder = 'Оберіть значення',
   description = '', error = '', disabled = false, required = false, onChange,
+  labelPresentation = 'visible', labelAction, segment,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Listbox label is required');
   const uid = id || 'pg-listbox-' + (++sequence);
@@ -57,7 +58,7 @@ export function createListbox({
   display.className = 'pg-listbox__value';
   display.id = uid + '-value';
   trigger.append(display);
-  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing:'caret'});
+  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing:'caret',labelPresentation,labelAction,segment});
   frame.field.classList.add('pg-listbox__field');
   frame.label.id = uid + '-label';
   trigger.setAttribute('aria-labelledby', frame.label.id + ' ' + display.id);

@@ -36,6 +36,8 @@ const cssOwnerByPrefix = new Map([
   ['pg-page', 'src/ui/page/page.css'],
   ['pg-link', 'src/ui/link/link.css'],
   ['pg-badge', 'src/ui/badge/badge.css'],
+  ['pg-compound-field', 'src/ui/compound-field/compound-field.css'],
+  ['pg-tools-complex-structures-demo', 'src/features/tools/complex-structures-demo.css'],
   ['pg-tools-badge-demo', 'src/features/tools/badge-demo.css'],
   ['pg-tools-link-demo', 'src/features/tools/link-demo.css'],
   ['pg-split-button', 'src/ui/split-button/split-button.css'],

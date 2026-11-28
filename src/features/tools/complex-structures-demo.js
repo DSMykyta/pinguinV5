@@ -1,0 +1,82 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMPLEX STRUCTURES DEMO                                                                 ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Три робочі композиції полів з референсів.                                                 ║
+ * ║ ЗАЛЕЖНОСТІ: CompoundField, Input, Select, Button, Dialog.                                              ║
+ * ║ ПУБЛІЧНИЙ API: createComplexStructuresDemo().                                                          ║
+ * ║ ПРИНЦИП: Дані лише демонстраційні; жодного нового popup або API перекладу.                             ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import { createBilingualField, createSplitInput } from '../../ui/compound-field/compound-field.js';
+import { createInput } from '../../ui/input/input.js';
+import { createSelect } from '../../ui/select/select.js';
+import { createIconButton } from '../../ui/button/button.js';
+import { showDialog } from '../../ui/dialog/dialog.js';
+
+const phrases = [
+  { uk: 'Текст перед назвою', ru: 'Текст перед названием' },
+  { uk: 'Вміст порції', ru: 'Содержание порции' },
+  { uk: 'Розмір порції', ru: 'Размер порции' },
+];
+
+export function createComplexStructuresDemo() {
+  const element = document.createElement('section');
+  element.className = 'pg-tools-complex-structures-demo';
+  const bilingual = createBilingualField({
+    label: 'Текст перед назвою', name: 'demo-prefix',
+    value: { uk: phrases[0].uk, ru: '' },
+    translate({ from, to, text }) {
+      const match = phrases.find(item => item[from].toLocaleLowerCase() === text.trim().toLocaleLowerCase());
+      if (!match) throw new Error('Демо: доступні три фрази — Текст перед назвою, Вміст порції, Розмір порції.');
+      return match[to];
+    },
+  });
+  let disposed = false;
+  let adding = false;
+  let options = [{ label: '1 шт', value: '1 шт' }, { label: '2 шт', value: '2 шт' }];
+  const add = createIconButton({
+    label: 'Додати варіант вмісту порції', icon: 'plus', variant: 'micro', tooltip: true,
+    onClick: () => void addOption(),
+  });
+  const portion = createSelect({
+    label: 'Вміст порції', labelAction: add, options, value: '2 шт', description: 'Содержание порции',
+  });
+  async function addOption() {
+    if (adding || disposed) return;
+    adding = true;
+    const field = createInput({ label: 'Новий варіант', required: true, placeholder: 'Наприклад, 3 шт' });
+    try {
+      await showDialog({
+        title: 'Додати варіант', content: field.element, confirmText: 'Додати', cancelText: 'Скасувати',
+        validate() {
+          const next = field.getValue().trim();
+          const error = !next ? 'Введіть значення.' : options.some(item => item.value === next) ? 'Такий варіант уже є.' : '';
+          field.setError(error);
+          return !error;
+        },
+        onConfirm() {
+          if (disposed) return true;
+          const next = field.getValue().trim();
+          options = [...options, { label: next, value: next }];
+          portion.setOptions(options, next);
+          return true;
+        },
+      });
+    } finally { field.destroy(); adding = false; }
+  }
+  const split = createSplitInput({
+    label: 'Пошук по артикулу', selectLabel: 'Режим пошуку',
+    inputLabel: 'Артикул', placeholder: 'Пошук по артикулу',
+    options: [{ label: '*–*', value: 'contains' }, { label: '=', value: 'exact' }, { label: '≠', value: 'not-equal' }],
+    selection: 'contains',
+  });
+  const hint = document.createElement('p');
+  hint.textContent = 'Демо перекладу: три фіксовані фрази, без зовнішнього сервісу.';
+  element.append(bilingual.element, hint, portion.element, split.element);
+  return Object.freeze({
+    element,
+    destroy() { disposed = true; bilingual.destroy(); portion.destroy(); split.destroy(); element.remove(); },
+  });
+}

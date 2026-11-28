@@ -25,6 +25,7 @@ import { createMenuDemo } from './menu-demo.js';
 import { createButtonDemo } from './button-demo.js';
 import { createLinkDemo } from './link-demo.js';
 import { createBadgeDemo } from './badge-demo.js';
+import { createComplexStructuresDemo } from './complex-structures-demo.js';
 import { createImageFieldDemo } from './image-field-demo.js';
 import { createDataViewsDemo } from './data-views-demo.js';
 import { createMediaLibraryDemo } from './media-library-demo.js';
@@ -46,6 +47,7 @@ import './menu-demo.css';
 import './button-demo.css';
 import './link-demo.css';
 import './badge-demo.css';
+import './complex-structures-demo.css';
 import './image-field-demo.css';
 import './data-views-demo.css';
 import './media-library-demo.css';
@@ -83,8 +85,8 @@ const TABS = Object.freeze([
     id: 'complex-structures',
     label: 'Складні структури',
     icon: 'layers',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/mechanism-registry.md',
-    sourceLabel: 'Реєстр механізмів',
+    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/compound-field.md',
+    sourceLabel: 'Складені поля',
   },
   {
     id: 'texts',
@@ -133,6 +135,8 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   ]);
   const elementsPage = createPageView({ title: 'Елементи' });
   const complexStructuresPage = createPageView({ title: 'Складні структури' });
+  const complexStructuresDemo = createComplexStructuresDemo();
+  complexStructuresPage.body.append(complexStructuresDemo.element);
   const richTextEditorDemo = createRichTextEditorDemo();
   const fieldDemo = createFieldDemo();
   const advancedDemo = createAdvancedFieldDemo();
@@ -218,6 +222,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     navigationDemo.destroy();
     foilDemo.destroy();
     carouselDemo.destroy();
+    complexStructuresDemo.destroy();
     fieldDemo.destroy();
     advancedDemo.destroy();
     listboxDemo.destroy();

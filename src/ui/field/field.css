@@ -226,3 +226,22 @@
 .pg-field-support[hidden], .pg-field-support > [hidden] { display: none; }
 .pg-field-support__description { color: var(--pg-color-text-secondary); }
 .pg-field-support__error { color: var(--pg-color-input-error); }
+
+/* Split fields use the same outline and the Split Button outer/inner corner logic. */
+.pg-field[data-pg-segment='start'] .pg-field__surface {
+  border-start-start-radius: var(--pg-radius-full);
+  border-end-start-radius: var(--pg-radius-full);
+  border-start-end-radius: var(--pg-space-1);
+  border-end-end-radius: var(--pg-space-1);
+  transition: border-color var(--pg-duration-fast) ease, box-shadow var(--pg-duration-fast) ease,
+    border-radius var(--pg-motion-spatial-selection-duration) var(--pg-motion-spatial-ease);
+}
+.pg-field[data-pg-segment='end'] .pg-field__surface {
+  border-start-start-radius: var(--pg-space-1);
+  border-end-start-radius: var(--pg-space-1);
+  border-start-end-radius: var(--pg-radius-full);
+  border-end-end-radius: var(--pg-radius-full);
+}
+.pg-field[data-pg-segment='start'][data-pg-active='true'] .pg-field__surface { border-radius: var(--pg-radius-full); }
+.pg-field[data-pg-segment='start'] .pg-field__trailing--decorative { inline-size: 28px; }
+.pg-field[data-pg-segment='start'] .pg-field__surface:has(> .pg-field__trailing--decorative) .pg-field__control { padding-inline-end: 28px; }

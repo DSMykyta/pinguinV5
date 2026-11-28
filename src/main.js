@@ -12,6 +12,7 @@
 import './styles/foundation.css';
 import './ui/link/link.css';
 import './ui/badge/badge.css';
+import './ui/compound-field/compound-field.css';
 import './ui/position/popup-surface.css';
 import './ui/button/button.css';
 import './ui/button-group/button-group.css';

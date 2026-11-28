@@ -21,15 +21,21 @@ function slotNodes(value) {
   return items;
 }
 
-export function createFieldFrame({ label, control, controlId, leading, trailing, info, labelPresentation = 'visible' } = {}) {
+export function createFieldFrame({ label, control, controlId, leading, trailing, info, labelAction, segment, labelPresentation = 'visible' } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Field label is required');
   if (!(control instanceof HTMLElement)) throw new TypeError('Field control must be an HTMLElement');
   if (typeof controlId !== 'string' || !controlId.trim()) throw new TypeError('Field controlId is required');
   if (!['visible', 'sr-only'].includes(labelPresentation)) throw new TypeError('Invalid label presentation');
 
+  if (labelAction != null && !(labelAction instanceof HTMLButtonElement)) throw new TypeError('Field label action requires a button');
+  if (labelAction && info) throw new TypeError('Field label action replaces info');
+  if (labelAction && labelPresentation !== 'visible') throw new TypeError('Field label action needs a visible label');
+  if (segment != null && !['start', 'end'].includes(segment)) throw new TypeError('Invalid field segment');
+
   const field = document.createElement('div');
   field.className = 'pg-field';
   field.dataset.pgFilled = 'false';
+  if (segment) field.dataset.pgSegment = segment;
 
   const caption = document.createElement('label');
   caption.className = 'pg-field__label';
@@ -54,6 +60,11 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
     glyph.setAttribute('data-pg-tooltip-always', '');
     glyph.append(createIcon('info'));
     labelRow.append(caption, glyph);
+  }
+  if (labelAction) {
+    labelRow = document.createElement('div');
+    labelRow.className = 'pg-field__label-row';
+    labelRow.append(caption, labelAction);
   }
   if (infoText) {
     infoDescriptionId = controlId + '-info';
@@ -102,7 +113,10 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
     setTrailing(value) { setSlot(trail, value); },
     setFilled(value) { field.dataset.pgFilled = String(Boolean(value)); },
     setActive(value) { field.dataset.pgActive = String(Boolean(value)); },
-    setDisabled(value) { field.dataset.pgDisabled = String(Boolean(value)); },
+    setDisabled(value) {
+      field.dataset.pgDisabled = String(Boolean(value));
+      if (labelAction) labelAction.disabled = Boolean(value);
+    },
     setReadOnly(value) { field.dataset.pgReadonly = String(Boolean(value)); },
     setError(value) { field.dataset.pgState = value ? 'error' : 'ready'; },
     destroy() {},
