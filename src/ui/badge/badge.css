@@ -2,7 +2,7 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — BADGE                                                                                   ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Спільний пасивний індикатор Dot, Numeric, Text.                                           ║
+ * ║ ПРИЗНАЧЕННЯ: Спільний пасивний індикатор Dot, Numeric, Text, Split.                                           ║
  * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css.                                                                     ║
  * ║ ПУБЛІЧНИЙ API: .pg-badge, .pg-badge__anchor, data-pg-tone/appearance.                                  ║
  * ║ ПРИНЦИП: Overlay не змінює геометрію або клікабельність власника.                                      ║
@@ -130,4 +130,21 @@
 @media (forced-colors: active) {
   .pg-badge { border: 1px solid CanvasText; }
   .pg-badge--dot { background: CanvasText; forced-color-adjust: none; }
+}
+
+/* Split only owns the joint geometry; both parts remain ordinary Text badges. */
+.pg-badge__split {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+.pg-badge__split > .pg-badge:first-child {
+  border-start-end-radius: var(--pg-space-1);
+  border-end-end-radius: var(--pg-space-1);
+}
+.pg-badge__split > .pg-badge:last-child {
+  border-start-start-radius: var(--pg-space-1);
+  border-end-start-radius: var(--pg-space-1);
 }

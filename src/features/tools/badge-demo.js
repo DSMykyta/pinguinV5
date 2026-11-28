@@ -2,14 +2,14 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — BADGE DEMO                                                                              ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Демонструє Dot, Numeric, Text та зміну кількості.                                         ║
+ * ║ ПРИЗНАЧЕННЯ: Демонструє Dot, Numeric, Text, Split та зміну кількості.                                         ║
  * ║ ЗАЛЕЖНОСТІ: Shared Badge, Button, Icon.                                                                ║
  * ║ ПУБЛІЧНИЙ API: createBadgeDemo().                                                                      ║
  * ║ ПРИНЦИП: Тестові дії лише у робочій області.                                                           ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createBadge } from '../../ui/badge/badge.js';
+import { createBadge, createSplitBadge } from '../../ui/badge/badge.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
 
@@ -39,6 +39,20 @@ export function createBadgeDemo() {
   reset.textContent = 'Скинути';
   reset.addEventListener('click', () => counter.setValue(0));
   row.append(dot.element, counter.element, status.element, neutral.element, add, subtract, overflow, reset);
-  element.append(title, hint, row);
+  const splitTitle = document.createElement('p');
+  splitTitle.textContent = 'Split Badge';
+  const splitRow = document.createElement('div');
+  splitRow.className = 'pg-tools-badge-demo__row';
+  const id = createSplitBadge({ start: { value: 'ID' }, end: { value: 20954 } });
+  const language = createSplitBadge({
+    start: { value: 'UA', tone: 'main' },
+    end: { value: 'RU', tone: 'main', appearance: 'soft' },
+  });
+  const stock = createSplitBadge({
+    start: { value: 'Залишок' },
+    end: { value: 24, tone: 'success' },
+  });
+  splitRow.append(id.element, language.element, stock.element);
+  element.append(title, hint, row, splitTitle, splitRow);
   return element;
 }

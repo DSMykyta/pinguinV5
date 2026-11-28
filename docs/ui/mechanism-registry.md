@@ -117,7 +117,7 @@
 - `src/ui/split-button/split-button.css`
 - [Контракт](split-button.md)
 
-### src/ui/badge — Пасивні індикатори Dot, Numeric, Text; overlay та статуси
+### src/ui/badge — Пасивні індикатори Dot, Numeric, Text, Split; overlay та статуси
 
 - `src/ui/badge/badge.css`
 - `src/ui/badge/badge.js`

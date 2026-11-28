@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Створює пасивні індикатори та оновлює значення.                                           ║
  * ║ ЗАЛЕЖНОСТІ: DOM, WAAPI, спільні motion і semantic tokens.                                              ║
- * ║ ПУБЛІЧНИЙ API: createBadge(), formatBadgeCount().                                                      ║
+ * ║ ПУБЛІЧНИЙ API: createBadge(), createSplitBadge(), formatBadgeCount().                                                      ║
  * ║ ПРИНЦИП: Дані та доступне ім'я інтерактивного власника визначає викликач.                              ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -82,4 +82,42 @@ export function createBadge({
   }
   setValue(value ?? (variant === 'numeric' ? 0 : variant === 'dot' ? true : ''));
   return Object.freeze({ element, badge, setValue, getValue: () => current });
+}
+
+/** Two existing Text badges with split geometry; neither segment is a button. */
+export function createSplitBadge({ start, end, label = '', decorative = false } = {}) {
+  function text(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) value = String(value);
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new TypeError('Split Badge requires two non-empty values');
+    }
+    return value.trim();
+  }
+  if (!start || !end) throw new TypeError('Split Badge requires start and end');
+  const first = createBadge({
+    variant: 'text', value: text(start.value), tone: start.tone ?? 'neutral',
+    appearance: start.appearance ?? 'soft', decorative,
+  });
+  const second = createBadge({
+    variant: 'text', value: text(end.value), tone: end.tone ?? 'secondary',
+    appearance: end.appearance ?? 'solid', decorative,
+  });
+  const element = document.createElement('span');
+  element.className = 'pg-badge__split';
+  if (decorative) element.setAttribute('aria-hidden', 'true');
+  else if (label) {
+    element.setAttribute('role', 'group');
+    element.setAttribute('aria-label', label);
+  }
+  element.append(first.element, second.element);
+  return Object.freeze({
+    element,
+    getValue: () => ({ start: first.getValue(), end: second.getValue() }),
+    setValue(next) {
+      const left = text(next?.start);
+      const right = text(next?.end);
+      first.setValue(left);
+      second.setValue(right);
+    },
+  });
 }

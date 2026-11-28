@@ -60,3 +60,31 @@ test('badge uses the existing secondary tone in light and dark', async ({ page }
     })).toBe(true);
   }
 });
+
+test('split badge reuses text badges with independent tones and joined geometry', async ({ page }) => {
+  await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи' }).click();
+  const split = page.locator('.pg-tools-badge-demo .pg-badge__split');
+  await expect(split).toHaveCount(3);
+  const first = split.first();
+  const parts = first.locator(':scope > .pg-badge--text');
+  await expect(parts).toHaveText(['ID', '20954']);
+  await expect(parts.first()).toHaveAttribute('data-pg-tone', 'neutral');
+  await expect(parts.last()).toHaveAttribute('data-pg-tone', 'secondary');
+  await expect(first).toHaveCSS('column-gap', '2px');
+  await expect(parts.first()).toHaveCSS('border-start-end-radius', '4px');
+  await expect(parts.last()).toHaveCSS('border-start-start-radius', '4px');
+  await expect(parts.first()).toHaveCSS('border-start-start-radius', '9999px');
+  await expect(parts.last()).toHaveCSS('border-start-end-radius', '9999px');
+  expect((await parts.first().boundingBox()).height).toBe((await parts.last().boundingBox()).height);
+  await expect(first.locator('button, [tabindex]')).toHaveCount(0);
+  const dynamic = await page.evaluate(async () => {
+    const { createSplitBadge } = await import('/src/ui/badge/badge.js');
+    const b = createSplitBadge({start:{value:'ID'},end:{value:12}});
+    b.setValue({start:'SKU',end:0});
+    try { b.setValue({start:'Змінено',end:''}); } catch {}
+    return { values:b.getValue(), text:b.element.textContent };
+  });
+  expect(dynamic.values).toEqual({start:'SKU',end:'0'});
+  expect(dynamic.text).toBe('SKU0');
+});

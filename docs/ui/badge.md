@@ -24,3 +24,11 @@
 ## Перевірка
 
 Node test: формат чисел, межі. Playwright: zero, 99+, коло/капсула, розмір anchor, aria, semantic tones, reduced motion, сумісність status. Запуск: npm run check; npm run test:e2e -- tests/e2e/badge.spec.js tests/e2e/semantic-colors.spec.js. Браузерний огляд потрібен окремо.
+
+## Split Badge (2026-11-28)
+
+[Shields.io Static Badge](https://shields.io/badges/) демонструє пару label/value з незалежним кольором частин. У Pinguin використовуємо власну геометрію Split Button: 2px між частинами, зовнішні повні радіуси, внутрішні 4px. Обидві частини — існуючий Text Badge (23px), без нових кольорів, кнопок чи механізмів.
+
+`createSplitBadge({start:{value,tone,appearance},end:{value,tone,appearance},label,decorative})` повертає `{element,getValue,setValue}`. Значення — непорожній рядок або скінченне число; setValue({start,end}) перевіряє обидва значення до оновлення. Початок за замовчуванням neutral-soft, кінець secondary-solid. Кольори та appearance незалежні; label необов'язковий, decorative приховує від AT. Не інтерактивний, без tab stop, hover-ефектів чи меню. Для дій використовувати Button.
+
+Демо: Інструменти → Елементи → Badge → Split Badge: ID/20954, UA/RU, Залишок/24. Окремі звичайні Badge залишаються незмінними.
