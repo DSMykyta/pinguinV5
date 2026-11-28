@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Єдина спливаюча підказка для елементів інтерфейсу.                                   ║
  * ║ ЗАЛЕЖНОСТІ: DOM, CSS компонента та data-pg-tooltip.                                                ║
- * ║ ПУБЛІЧНИЙ API: initTooltips() → dispose().                                                         ║
+ * ║ ПУБЛІЧНИЙ API: initTooltips({ implicitHint }) → dispose().                                                         ║
  * ║ ПРИНЦИП: Делеговані події, поведінка legacy, жодних браузерних title-плашок.                      ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -15,10 +15,11 @@
  * gentle scale/opacity entrance, and works with dynamically created controls.
  * Keyboard focus gets the same tooltip beside its element.
  */
-export function initTooltips({ doc = document, view = window } = {}) {
+export function initTooltips({ doc = document, view = window, implicitHint = null } = {}) {
   const controller = new view.AbortController();
   const { signal } = controller;
-  const SELECTOR = '[data-pg-tooltip], [data-pg-tooltip-collapsed], [data-tooltip], [title]';
+  const SELECTOR = ['[data-pg-tooltip], [data-pg-tooltip-collapsed], [data-tooltip], [title]',
+    implicitHint?.selector].filter(Boolean).join(', ');
   const OFFSET = 15;
   const EDGE = 8;
 
@@ -34,6 +35,7 @@ export function initTooltips({ doc = document, view = window } = {}) {
   let previousDescription = null;
   const targetObserver = new view.MutationObserver(() => {
     if (target && (!shouldShow(target) || !resolveTarget(target))) hide();
+    else if (target && tooltip) { tooltip.textContent = textFor(target); position(); }
   });
 
   function resolveTarget(node) {
@@ -56,7 +58,8 @@ export function initTooltips({ doc = document, view = window } = {}) {
   }
 
   function textFor(element) {
-    return element.dataset.pgTooltip ?? element.dataset.pgTooltipCollapsed ?? element.dataset.tooltip ?? '';
+    return element.dataset.pgTooltip ?? element.dataset.pgTooltipCollapsed ?? element.dataset.tooltip ??
+      (element.matches(implicitHint?.selector || ':not(*)') ? implicitHint.text(element) : '');
   }
 
   function shouldShow(element) {
@@ -72,6 +75,7 @@ export function initTooltips({ doc = document, view = window } = {}) {
     const clipped = element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1 ||
       element.clientHeight > 0 && element.scrollHeight > element.clientHeight + 1;
     if (clipped) return true;
+    if (element.matches(implicitHint?.selector || ':not(*)') && implicitHint.text(element)) return true;
     if (!element.hasAttribute('data-pg-tooltip-always') && !element.hasAttribute('data-tooltip-always')) return false;
     // Explicit hints are for missing information, not a second copy of a visible label.
     const visibleText = element.innerText?.trim().replace(/\s+/g, ' ') ?? '';
@@ -185,7 +189,7 @@ export function initTooltips({ doc = document, view = window } = {}) {
     target = element;
     targetObserver.observe(element, { attributes: true, attributeFilter: [
       'aria-expanded', 'aria-haspopup', 'aria-disabled', 'disabled', 'hidden', 'inert',
-      'data-pg-tooltip', 'data-tooltip', 'data-pg-tooltip-always', 'data-tooltip-always',
+      'data-pg-tooltip', 'data-tooltip', 'data-pg-tooltip-always', 'data-tooltip-always', 'href',
     ] });
     mode = nextMode;
     timer = view.setTimeout(show, nextMode === 'focus' ? 70 : 140);

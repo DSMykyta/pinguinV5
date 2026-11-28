@@ -11,16 +11,17 @@
 
 ## Рішення
 
-Один CSS-власник: `src/ui/link/link.css`. Використовує бренд `--pg-color-accent` (#113855 / #7bbad4), focus, hover та motion tokens. Немає нових кольорів чи залежностей. Текстові посилання завжди підкреслені; hover/focus змінює товщину лінії та колір без зміни розміру тексту. Active має виразніше підкреслення. Visited має той самий вигляд: робочі дані можуть змінюватися. Row зберігає геометрію aside, має hover-підкладку, underline при hover/focus і активний accent-soft. Нова вкладка — спільний Material Symbols `external-link` та повідомлення в доступному імені. Нативний focus ring foundation і reduced motion збережено.
+Один CSS-власник: `src/ui/link/link.css`. За референсом власника від 2026-11-28 звичайний текст успадковує колір оточення і має крапкове підкреслення ([MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-decoration-style)). Hover/focus — secondary: контрастний `--pg-tone-secondary-solid` для тексту і `--pg-tone-secondary-base` для крапок. Active зберігає крапковий стиль. Row зберігає геометрію aside, крапки на текстовій мітці, hover-підкладку і secondary-soft при натисканні. Для зовнішнього переходу або нової вкладки фабрика використовує наявний Material Symbol `arrow-up`, повернутий на 45°, без рамки. SVG 1em × 1em, vertical-align: middle, у рядку — flex align-items: center. Стрілка успадковує колір тексту. Нативний focus ring foundation і reduced motion збережено. Нових токенів, іконок та залежностей немає.
 
 ## API
 
 - Нативний `<a href="...">Назва</a>` без CSS-класу або з `class="pg-link"` — inline-вигляд. Anchor без href не є посиланням.
 - `createLink({ label, href, variant = 'inline', icon, newTab = false })` повертає HTMLAnchorElement. `variant: 'row'` — контекстний рядок, опційна провідна іконка. `newTab: true` — target, rel, іконка і повідомлення для скринридера. Не підміняє нативну навігацію, контекстне меню, Ctrl+click чи Enter.
+- `externalLinkHint` — провайдер для спільного Tooltip, підключений у main. Для зовнішніх HTTP(S) адрес іншого origin (включно з нативними anchor редактора) показує повний URL при hover або клавіатурному фокусі. Внутрішні посилання не отримують URL-підказки. Escape закриває підказку; успадковано чинну поведінку Tooltip. Це текстова підказка, без інтерактивних кнопок, favicon або мережевих запитів. Стрілка належить DOM фабрики; сирий HTML редактора не декорується службовими SVG, щоб зберегти чистий експорт.
 - URL дозволені http/https, mailto, tel, відносні адреси та фрагменти; недопустимі схеми відхиляються. Текст задається textContent. Редактор зберігає власний HTML sanitizer, не додає службові класи в експорт.
 - Sidebar та інші спеціалізовані навігаційні контроли з власними класами не перефарбовуються. Для дії без переходу використовувати Button. Не створювати disabled anchor з фіктивним href; за відсутності ресурсу показувати текст.
 - Демо: /tools → Елементи → Посилання. Aside споживає row; rich text і звичайний HTML споживають CSS напряму. Не імпортувати feature або Shell з Link.
 
 ## Перевірка
 
-E2E: inline underline, hover без зміни геометрії, light/dark, keyboard focus, нова вкладка та rel, row в aside, ізоляція Sidebar. Ручний огляд у браузері: довгі адреси/переноси, контраст на фактичних поверхнях, reduced motion. `npm run check`, `npm run test:e2e -- tests/e2e/link.spec.js`. Написаний тест не означає виконаний тест.
+E2E: крапкове підкреслення, secondary hover без зміни геометрії, light/dark, keyboard focus, стрілка 1em, URL-підказка лише для зовнішнього переходу, нова вкладка та rel, row в aside, ізоляція Sidebar. Ручний огляд у браузері: довгі адреси/переноси, контраст на фактичних поверхнях, reduced motion. `npm run check`, `npm run test:e2e -- tests/e2e/link.spec.js`. Написаний тест не означає виконаний тест.

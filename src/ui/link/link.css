@@ -10,33 +10,36 @@
  */
 
 a:where([href]:not([class])), .pg-link {
-  color: var(--pg-color-accent);
-  text-decoration: underline;
+  color: inherit;
+  text-decoration: underline dotted;
   text-decoration-thickness: 0.075em;
   text-underline-offset: 0.18em;
   text-decoration-skip-ink: auto;
   overflow-wrap: anywhere;
   border-radius: 2px;
-  transition: color var(--pg-duration-fast) var(--pg-ease);
+  transition: color var(--pg-duration-fast) var(--pg-ease),
+    text-decoration-color var(--pg-duration-fast) var(--pg-ease);
 }
 
 a:where([href]:not([class])):is(:hover, :focus-visible),
 .pg-link:is(:hover, :focus-visible) {
-  color: var(--pg-color-focus);
-  text-decoration-thickness: 0.13em;
+  color: var(--pg-tone-secondary-solid);
+  text-decoration-color: var(--pg-tone-secondary-base);
 }
 
 a:where([href]:not([class])):active, .pg-link:active {
-  color: var(--pg-color-text-primary);
-  text-decoration-thickness: 0.18em;
+  color: var(--pg-tone-secondary-solid);
+  text-decoration-thickness: 0.13em;
 }
 
 .pg-link__indicator {
   display: inline-block;
-  inline-size: 0.9em;
-  block-size: 0.9em;
-  vertical-align: -0.08em;
-  margin-inline-start: 0.25em;
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: middle;
+  margin-inline-start: 0.2em;
+  color: currentColor;
+  transform: rotate(45deg);
 }
 
 .pg-link--row {
@@ -55,15 +58,14 @@ a:where([href]:not([class])):active, .pg-link:active {
 }
 
 .pg-link--row:is(:hover, :focus-visible) {
-  color: var(--pg-color-text-primary);
+  color: var(--pg-tone-secondary-solid);
   background: var(--pg-color-hover);
-  text-decoration: underline;
-  text-decoration-thickness: 0.075em;
+  text-decoration: none;
 }
 
 .pg-link--row:active {
-  color: var(--pg-color-accent);
-  background: var(--pg-color-accent-soft);
+  color: var(--pg-tone-secondary-solid);
+  background: var(--pg-tone-secondary-soft);
 }
 
 .pg-link__leading {
@@ -72,8 +74,18 @@ a:where([href]:not([class])):active, .pg-link:active {
   color: var(--pg-color-icon);
 }
 
-.pg-link--row .pg-link__label { min-inline-size: 0; flex: 1; }
-.pg-link--row .pg-link__indicator { margin-inline-start: auto; color: var(--pg-color-icon); }
+.pg-link--row .pg-link__label {
+  min-inline-size: 0;
+  flex: 1;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 0.075em;
+  text-underline-offset: 0.18em;
+}
+.pg-link--row:is(:hover, :focus-visible) .pg-link__label {
+  text-decoration-color: var(--pg-tone-secondary-base);
+}
+.pg-link--row .pg-link__indicator { margin-inline-start: auto; }
+
 
 @media (prefers-reduced-motion: reduce) {
   a:where([href]:not([class])), .pg-link { transition: none; }

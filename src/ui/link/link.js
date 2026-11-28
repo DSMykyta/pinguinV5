@@ -4,12 +4,28 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Створює нативні посилання з опційною іконкою та новою вкладкою.                           ║
  * ║ ЗАЛЕЖНОСТІ: ../icon/icon.js; DOM URL.                                                                  ║
- * ║ ПУБЛІЧНИЙ API: createLink({ label, href, variant, icon, newTab }).                                     ║
+ * ║ ПУБЛІЧНИЙ API: createLink(), externalLinkHint.                                     ║
  * ║ ПРИНЦИП: Зберігає браузерну навігацію та відхиляє небезпечні URL.                                      ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createIcon } from '../icon/icon.js';
+
+function externalUrl(element) {
+  try {
+    const url = new URL(element.getAttribute('href') ?? '', element.ownerDocument.baseURI);
+    const origin = new URL(element.ownerDocument.URL).origin;
+    return ['http:', 'https:'].includes(url.protocol) && url.origin !== origin ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+// Generic shared Tooltip consumes this provider; Link owns no popup or listeners.
+export const externalLinkHint = Object.freeze({
+  selector: 'a[href]:not([class]), a.pg-link[href]',
+  text: externalUrl,
+});
 
 export function createLink({ label, href, variant = 'inline', icon, newTab = false }) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Link requires a label');
@@ -35,7 +51,9 @@ export function createLink({ label, href, variant = 'inline', icon, newTab = fal
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', label + ' (відкриється у новій вкладці)');
-    const indicator = createIcon('external-link');
+  }
+  if (newTab || externalUrl(link)) {
+    const indicator = createIcon('arrow-up');
     indicator.classList.add('pg-link__indicator');
     link.append(indicator);
   }

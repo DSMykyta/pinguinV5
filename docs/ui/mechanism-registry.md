@@ -206,7 +206,7 @@
 - `src/ui/input/placeholder-history.js`
 - `src/ui/input/rotating-placeholder.js`
 
-### src/ui/link — Текстові посилання, зовнішній перехід та контекстний рядок
+### src/ui/link — Крапкові текстові посилання, зовнішня стрілка, контекстний рядок і URL-провайдер Tooltip
 
 - `src/ui/link/link.css`
 - `src/ui/link/link.js`

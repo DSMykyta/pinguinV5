@@ -63,6 +63,7 @@ import './shell/shell.css';
 
 import { mountShell } from './shell/shell.js';
 import { initTooltips } from './ui/tooltip/tooltip.js';
+import { externalLinkHint } from './ui/link/link.js';
 import { mountToasts } from './ui/toast/toast.js';
 import { mountDialogs } from './ui/dialog/dialog.js';
 import { showWelcomeDialog } from './ui/welcome-dialog/welcome-dialog.js';
@@ -72,7 +73,7 @@ import {
 
 const isWelcomeEntry = window.location.pathname === '/';
 const host = document.getElementById('app');
-const disposeTooltips = initTooltips();
+const disposeTooltips = initTooltips({ implicitHint: externalLinkHint });
 const disposeToasts = mountToasts();
 const disposeDialogs = mountDialogs();
 const unmountShell = mountShell(host);

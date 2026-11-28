@@ -19,9 +19,14 @@ test('inline links have visible affordance, theme colors and stable hover geomet
   const external = demo.getByRole('link', { name: /зовнішнім посиланням/ });
   await expect(native).toHaveCSS('text-decoration-line', 'underline');
   await expect(external).toHaveCSS('text-decoration-line', 'underline');
+  await expect(native).toHaveCSS('text-decoration-style', 'dotted');
+  await expect(external).toHaveCSS('text-decoration-style', 'dotted');
   await expect(external).toHaveAttribute('target', '_blank');
   await expect(external).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(external.locator('.pg-link__indicator')).toHaveCount(1);
+  const indicator = external.locator('.pg-link__indicator');
+  expect(await indicator.evaluate(el => parseFloat(getComputedStyle(el).width))).toBeCloseTo(await external.evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 1);
+  await expect(indicator).toHaveCSS('vertical-align', 'middle');
   const colors = [];
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
@@ -29,11 +34,20 @@ test('inline links have visible affordance, theme colors and stable hover geomet
     const initial = await native.evaluate(el => ({
       color: getComputedStyle(el).color,
       thickness: getComputedStyle(el).textDecorationThickness,
+      secondary: getComputedStyle(el).getPropertyValue('--pg-tone-secondary-solid').trim(),
       width: el.getBoundingClientRect().width,
     }));
     colors.push(initial.color);
     await native.hover();
-    await expect.poll(() => native.evaluate(el => getComputedStyle(el).textDecorationThickness)).not.toBe(initial.thickness);
+    await expect.poll(() => native.evaluate(el => {
+      const sample = document.createElement('span');
+      sample.style.color = 'var(--pg-tone-secondary-solid)';
+      el.parentElement.append(sample);
+      const equal = getComputedStyle(el).color === getComputedStyle(sample).color;
+      sample.remove();
+      return equal;
+    })).toBe(true);
+    await expect(native).toHaveCSS('text-decoration-style', 'dotted');
     expect((await native.boundingBox()).width).toBeCloseTo(initial.width, 1);
   }
   expect(colors[0]).not.toBe(colors[1]);
@@ -41,6 +55,13 @@ test('inline links have visible affordance, theme colors and stable hover geomet
   await page.keyboard.press('Tab');
   await expect(external).toBeFocused();
   await expect(external).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('#pg-global-tooltip')).toHaveText(await external.getAttribute('href'));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pg-global-tooltip')).toHaveCount(0);
+  await external.hover();
+  await expect(page.locator('#pg-global-tooltip')).toHaveText(await external.getAttribute('href'));
+  await native.hover();
+  await expect(page.locator('#pg-global-tooltip')).toHaveCount(0);
 });
 
 test('aside uses shared link rows; sidebar remains navigation', async ({ page }) => {
@@ -49,8 +70,9 @@ test('aside uses shared link rows; sidebar remains navigation', async ({ page })
   const row = page.locator('#pg-aside-panel .pg-link--row').first();
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute('target', '_blank');
-  await expect(row).toHaveCSS('text-decoration-line', 'none');
+  await expect(row.locator('.pg-link__label')).toHaveCSS('text-decoration-style', 'dotted');
   await row.hover();
-  await expect(row).toHaveCSS('text-decoration-line', 'underline');
+  await expect(row.locator('.pg-link__label')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(page.locator('#pg-global-tooltip')).toHaveText(await row.getAttribute('href'));
   await expect(page.locator('.pg-sidebar__link').first()).not.toHaveClass(/(?:^|\s)pg-link(?:\s|$)/);
 });
