@@ -81,7 +81,10 @@ export function createTableGenerator() {
     });
     handle.dataset.pgDragHandle = '';
     handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
-    rail.append(handle);
+    const leadingControls = document.createElement('div');
+    leadingControls.className = 'pg-collection-view__row-controls';
+    leadingControls.append(handle);
+    rail.append(leadingControls);
 
     function cell(key, label) {
       let td = row.insertCell();
@@ -161,9 +164,10 @@ export function createTableGenerator() {
     menu.trigger.setAttribute('aria-label', 'Дії рядка');
     menu.element.classList.add('pg-collection-view__row-menu');
     const remove = createIconButton({
-      label: 'Видалити рядок', icon: 'x', variant: 'mini',
+      label: 'Видалити рядок', icon: 'x', variant: 'mini', tone: 'danger', appearance: 'ghost',
       action: 'delete-row', tooltip: true, onClick: () => removeRow(entry.id),
     });
+    remove.dataset.pgToneIdle = 'neutral';
     const rowControls = document.createElement('div');
     rowControls.className = 'pg-collection-view__row-controls';
     rowControls.append(menu.element, remove);

@@ -948,9 +948,14 @@
 }
 :is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='ghost'] {
   background: transparent;
-  color: var(--pg-button-tone-on-soft);
+  color: var(--pg-button-tone-idle-ink, var(--pg-button-tone-on-soft));
   border-color: transparent;
   filter: none;
+}
+/* Opt-in: neutral ghost at rest, semantic color on interaction.
+ * The regular ghost contract and all other appearances remain unchanged. */
+:is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='ghost'][data-pg-tone-idle='neutral'] {
+  --pg-button-tone-idle-ink: var(--pg-color-icon);
 }
 
 /* Includes mini pressed/open, Menu focus and persistent selected controls. */

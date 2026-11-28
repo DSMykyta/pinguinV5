@@ -44,3 +44,5 @@
 2. Перевіряти semantic tokens light/dark, наявні Dialog/Menu/SelectionActions/mini та небезпечний hover, збереження кольору при швидкій зміні вибору; чекати доступного focus і disabled.
 3. `npm run check`, `npm run test:e2e`, браузерний огляд light/dark. GitHub commit ≠ локальний запуск тестів ≠ browser QA.
 4. Фізичні межі компонентів не змінюються. Окремих FAB, Menu, Confirm, Toast, інструментальних макетів та анімацій не додавати.
+
+Для чинного `ghost` доступний опційний `data-pg-tone-idle='neutral'`: у спокої використовується нейтральний колір іконки, а hover/focus/active застосовують уже наявний semantic tone та state layer. Без атрибута ghost лишається кольоровим у спокої. Перший споживач — × видалення рядка (`danger`). Власник стилю button.css.

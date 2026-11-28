@@ -403,11 +403,6 @@
 /* Hover disclosure never changes a column's geometry. Keyboard focus opens
  * the same controls; touch/no-hover devices keep them fully visible. */
 @media (hover: hover) and (pointer: fine) {
-  .pg-table [data-pg-action='move-row'] { opacity: 0; }
-  .pg-table tr:hover [data-pg-action='move-row'],
-  .pg-table tr:has(.pg-collection-view__row-menu[data-pg-open='true']) [data-pg-action='move-row'],
-  .pg-table tr[data-pg-drag-item='active'] [data-pg-action='move-row'],
-  .pg-table [data-pg-action='move-row']:focus-visible { opacity: 1; }
   .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table .pg-collection-view__selection-cell .pg-checkbox {
     opacity: 0;
   }
@@ -420,18 +415,27 @@
     opacity: 1;
   }
 
-  .pg-table tbody .pg-collection-view__actions-cell > .pg-collection-view__row-controls { opacity: 0; }
-  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active']) .pg-collection-view__actions-cell > .pg-collection-view__row-controls,
-  .pg-table tbody .pg-collection-view__actions-cell:is(:focus-within, :has(.pg-collection-view__row-menu[data-pg-open='true'])) > .pg-collection-view__row-controls { opacity: 1; }
-  .pg-table tbody tr:not(:hover, [data-pg-drag-item='active']) .pg-collection-view__actions-cell:not(:focus-within, :has(.pg-collection-view__row-menu[data-pg-open='true'])) > .pg-collection-view__row-controls { pointer-events: none; }
-
-  .pg-table tbody .pg-collection-view__row-menu { opacity: 0; }
-  .pg-table tbody tr:hover .pg-collection-view__row-menu,
-  .pg-table tbody tr[data-pg-drag-item='active'] .pg-collection-view__row-menu,
-  .pg-table tbody .pg-collection-view__actions-cell:focus-within .pg-collection-view__row-menu,
-  .pg-table tbody .pg-collection-view__row-menu[data-pg-open='true'] { opacity: 1; }
-  .pg-table tbody tr:not(:hover) .pg-collection-view__actions-cell:not(:focus-within) .pg-collection-view__row-menu:not([data-pg-open='true']) {
+  /* Animate one wrapper per control group, not the nested buttons/menu.
+   * Opacity preserves the fixed hit targets, anchors and column widths. */
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    opacity: 0;
     pointer-events: none;
+    transition: opacity var(--pg-motion-effects-fast-duration) var(--pg-motion-effects-ease);
+  }
+  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]:focus-visible),
+  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu),
+  .pg-table tbody .pg-collection-view__actions-cell:focus-within > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    transition: none;
   }
 }
 

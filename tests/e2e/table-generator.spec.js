@@ -229,7 +229,7 @@ test('open row menu retains the shared row hover and has only row type commands'
   await page.mouse.move(5, 5);
   await expect(menu).toBeVisible();
   await expect.poll(color).toEqual(hover);
-  await expect(row.getByRole('button', { name: 'Перемістити рядок' })).toHaveCSS('opacity', '1');
+  await expect(row.locator('.pg-collection-view__selection-cell > .pg-collection-view__row-controls')).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect.poll(color).toEqual(idle);
@@ -371,4 +371,45 @@ test('two row actions share fixed space and deletion restores rounded groups', a
   await expect(rows.first().locator(':scope > :is(td,th)').first()).toHaveCSS('border-bottom-left-radius', '16px');
   await expect(rows.first().locator(':scope > :is(td,th)').last()).toHaveCSS('border-bottom-width', '1px');
   await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Пищевая ценность');
+});
+
+
+test('row controls fade together and delete changes to danger on interaction', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
+  const row = rows.last();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(5, 5);
+  const leading = row.locator('.pg-collection-view__selection-cell > .pg-collection-view__row-controls');
+  const trailing = row.locator('.pg-collection-view__actions-cell > .pg-collection-view__row-controls');
+  const remove = row.getByRole('button', { name: 'Видалити рядок' });
+  for (const controls of [leading, trailing]) {
+    await expect(controls).toHaveCSS('opacity', '0');
+    await expect(controls).toHaveCSS('transition-property', 'opacity');
+    await expect(controls).toHaveCSS('transition-duration', '0.15s');
+  }
+  const width = (await row.boundingBox()).width;
+  await row.hover();
+  for (const controls of [leading, trailing]) await expect(controls).toHaveCSS('opacity', '1');
+  const idle = await remove.evaluate(el => getComputedStyle(el).color);
+  await expect(remove).toHaveAttribute('data-pg-tone', 'danger');
+  await remove.hover();
+  const expected = await remove.evaluate(el => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--pg-tone-danger-on-soft)';
+    el.append(probe);
+    const result = getComputedStyle(probe).color;
+    probe.remove();
+    return result;
+  });
+  await expect(remove).toHaveCSS('color', expected);
+  expect(expected).not.toBe(idle);
+  await page.mouse.move(5, 5);
+  for (const controls of [leading, trailing]) await expect(controls).toHaveCSS('opacity', '0');
+  expect((await row.boundingBox()).width).toBe(width);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const controls of [leading, trailing]) await expect(controls).toHaveCSS('transition-duration', '0s');
 });
