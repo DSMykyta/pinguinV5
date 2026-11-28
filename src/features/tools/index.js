@@ -1,8 +1,8 @@
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ PINGUIN NEXT — TOOLS NAVIGATION TEST                                                              ║
+ * ║ PINGUIN NEXT — TOOLS COMPOSITION                                                              ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Реєструє демонстраційні вкладки, незалежні області та контекст aside.                            ║
+ * ║ ПРИЗНАЧЕННЯ: Компонує редактор таблиць, демонстрації та контекст aside.                            ║
  * ║ ЗАЛЕЖНОСТІ: UI page, UI tabs, контекстні callbacks від Shell.                                           ║
  * ║ ПУБЛІЧНИЙ API: mount(host, context).                                                               ║
  * ║ ПРИНЦИП: Окремі вкладки й контекст; жодних макетів непрацюючих редакторів.                        ║
@@ -10,6 +10,7 @@
  */
 
 import { showWelcomeDialog } from '../../ui/welcome-dialog/welcome-dialog.js';
+import { createTableGenerator } from '../table-generator/index.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { createPageView } from '../../ui/page/page.js';
 import { createToastDemo } from './toast-demo.js';
@@ -114,7 +115,7 @@ const TABS = Object.freeze([
 
 export function mount(host, { setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext, localNavigation }) {
   // Each tab owns a separate persistent workspace (not shared placeholder DOM).
-  const tablePage = createPageView({ title: 'Таблиці' });
+  const tablePage = createTableGenerator();
   const waveProgressDemo = createWaveProgressDemo();
   const thinkingProgressDemo = createThinkingProgressDemo();
   const welcome = document.createElement('button');
@@ -123,8 +124,6 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   welcome.dataset.pgAction = 'welcome-dialog';
   welcome.textContent = 'Вітання Pinguin V6';
   welcome.addEventListener('click', () => { void showWelcomeDialog(); });
-  tablePage.body.append(createToastDemo(), waveProgressDemo.element,
-    thinkingProgressDemo.element, welcome);
   // The table itself is the page surface; there is no duplicate title or card.
   const dataViewsDemo = createDataViewsDemo();
   const mediaLibraryDemo = createMediaLibraryDemo();
@@ -134,6 +133,8 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     ['media-library', mediaLibraryDemo],
   ]);
   const elementsPage = createPageView({ title: 'Елементи' });
+  elementsPage.body.append(createToastDemo(), waveProgressDemo.element,
+    thinkingProgressDemo.element, welcome);
   const complexStructuresPage = createPageView({ title: 'Складні структури' });
   const complexStructuresDemo = createComplexStructuresDemo();
   complexStructuresPage.body.append(complexStructuresDemo.element);
@@ -179,6 +180,10 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
       setFooterContent(collection?.footerContent ?? null);
       setPageFabContext(collection?.getPageFabContext() ?? null);
       setSearchContext(collection?.getSearchContext() ?? false);
+      if (id === 'tables') {
+        setAsideContext(tablePage.getAsideContext());
+        return;
+      }
       if (collection) {
         setAsideContext(collection.getAsideContext());
         return;
@@ -214,6 +219,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     setFooterContent(null);
     setPageFabContext(null);
     setSearchContext(null);
+    tablePage.destroy();
     waveProgressDemo.destroy();
     thinkingProgressDemo.destroy();
     dataViewsDemo.destroy();

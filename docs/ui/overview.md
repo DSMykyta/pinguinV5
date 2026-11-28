@@ -95,10 +95,10 @@
 | Textarea | `src/ui/textarea` | [Multiline native editor, auto-height and count](textarea.md) |
 | Number Field | `src/ui/number-field` | [Native numeric steps, units and validation](number-field.md) |
 | Slider | `src/ui/slider` | [Material 3: native range, розділена шкала, вертикальна ручка](slider.md) |
-| Wave Progress | `src/ui/wave-progress` | [Безшовна 20px CSS-маска, визначений/невизначений прогрес](wave-progress.md); демо у «Таблицях» |
+| Wave Progress | `src/ui/wave-progress` | [Безшовна 20px CSS-маска, визначений/невизначений прогрес](wave-progress.md); демо у «Елементах» |
 | Password Input | `src/ui/input/password-input.js` | [Глобальне парольне поле](password-input.md) з reveal toggle, autofill та тихою доступною валідацією |
 | CloudGradient | `src/ui/cloud-gradient` | [Оригінальна WebGL-хмарка для `/login-demo`](cloud-gradient.md); експеримент Aurora у `trash/` |
-| Thinking Progress — «Думання» | `src/ui/thinking-progress` | [Тонкий безперервний градієнт із м’якими краями](thinking-progress.md); демо у «Таблицях» |
+| Thinking Progress — «Думання» | `src/ui/thinking-progress` | [Тонкий безперервний градієнт із м’якими краями](thinking-progress.md); демо у «Елементах» |
 | Checkbox | `src/ui/checkbox` | [Native two-state and mixed-state control](choice-controls.md) |
 | Switch | `src/ui/switch` | [Native on/off semantics, async rollback](choice-controls.md) |
 | Radio Group | `src/ui/radio-group` | [Native exclusive selection with fieldset/legend](choice-controls.md) |
@@ -110,7 +110,7 @@
 
 ## Незалежні вкладки та Dialog
 
-`Таблиці` та `Текст` мають **окремі DOM-панелі та власні елементи createPageView**. Перемикання не змішує стан інструментів; активна панель видима, інша прихована. Toast демонструється у «Таблицях», інформаційний Dialog — у «Тексті». Confirm/видалення тестуються без окремої дублюючої кнопки: через спільні дії вибраних записів у «Макетах даних» та «Медіатеці». Перелік актуальних універсальних механізмів і меж див. у [аудиті](cleanup-audit.md).
+`Таблиці` та `Текст` мають **окремі DOM-панелі та власні елементи createPageView**. Перемикання не змішує стан інструментів; активна панель видима, інша прихована. Toast, Wave, Thinking, Welcome та інформаційний Dialog демонструються у «Елементах». «Таблиці» містять [початковий генератор складу](table-generator.md). Confirm/видалення тестуються без окремої дублюючої кнопки: через спільні дії вибраних записів у «Макетах даних» та «Медіатеці». Перелік актуальних універсальних механізмів і меж див. у [аудиті](cleanup-audit.md).
 
 Для Dialog: [специфікація](dialog.md), `src/ui/dialog/dialog.js`, `src/ui/dialog/dialog.css`, `tests/e2e/dialog.spec.js`. Тло затемнює один native `::backdrop` без live blur; дані й фокус ізольовані браузерним `showModal()`. Кольори в `src/styles/tokens.css`.
 

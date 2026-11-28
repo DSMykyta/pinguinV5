@@ -13,6 +13,7 @@ import { test, expect } from '@playwright/test';
 
 test('welcome is a buttonless standard Dialog with the shared CloudGradient', async ({ page }) => {
   await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const trigger = page.getByRole('button', { name: 'Вітання Pinguin V6' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Pinguin V6' });

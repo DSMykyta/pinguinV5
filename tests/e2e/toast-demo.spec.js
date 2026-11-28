@@ -14,12 +14,13 @@ import { test, expect } from '@playwright/test';
 test('Tools canvas exposes a real isolated Toast trigger without changing Shell', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
 
   const main = page.locator('.pg-shell__content');
   const demo = main.locator('.pg-tools-toast-demo');
   const trigger = demo.locator('[data-pg-action="toast-demo"]');
 
-  await expect(main.locator('#pg-tools-panel-tables .pg-page')).toBeVisible();
+  await expect(main.locator('#pg-tools-panel-elements .pg-page')).toBeVisible();
   await expect(demo).toBeVisible();
   await expect(demo.locator('.pg-tools-toast-demo__label')).toHaveText('Тест Toast');
   await expect(trigger).toHaveAttribute('aria-label', 'Показати Toast');
@@ -42,12 +43,14 @@ test('Tools canvas exposes a real isolated Toast trigger without changing Shell'
 test('Toast demo stays inside canvas on mobile, independent from tab selection', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const trigger = page.locator('[data-pg-action="toast-demo"]');
   await expect(trigger).toBeVisible();
-  await page.getByRole('tab', { name: 'Елементи' }).click();
-  await expect(trigger).toBeHidden();
-  await expect(page.locator('[data-pg-action="dialog-demo-info"]')).toBeVisible();
   await page.getByRole('tab', { name: 'Таблиці' }).click();
+  await expect(trigger).toBeHidden();
+  await expect(page.locator('[data-pg-action="dialog-demo-info"]')).toBeHidden();
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  await expect(page.locator('[data-pg-action="dialog-demo-info"]')).toBeVisible();
   await expect(trigger).toBeVisible();
   await trigger.click();
   await expect(page.locator('.pg-toast__message')).toHaveText('Зміни збережено');
@@ -60,6 +63,7 @@ test('Toast demo stays inside canvas on mobile, independent from tab selection',
 test('repeated clicks on the demo button create separate visible Toasts and overflow into FIFO', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const button = page.locator('[data-pg-action="toast-demo"]');
   const messages = page.locator('.pg-toast__message');
   const toasts = page.locator('.pg-toast[data-pg-pending="false"]');
