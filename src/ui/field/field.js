@@ -30,8 +30,8 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
   if (labelAction != null && !(labelAction instanceof HTMLButtonElement)) throw new TypeError('Field label action requires a button');
   if (labelAction && info) throw new TypeError('Field label action replaces info');
   if (labelAction && labelPresentation !== 'visible') throw new TypeError('Field label action needs a visible label');
-  if (embedded && (labelPresentation !== 'sr-only' || info || labelAction || leading || trailing !== 'caret' || !(control instanceof HTMLButtonElement))) {
-    throw new TypeError('Embedded field requires a compact button with a hidden label and caret');
+  if (embedded && (labelPresentation !== 'sr-only' || info || labelAction || leading || trailing != null || !(control instanceof HTMLButtonElement))) {
+    throw new TypeError('Embedded field requires a compact button with a hidden label and no accessories');
   }
 
   const field = document.createElement('div');
@@ -89,7 +89,6 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
   const trail = document.createElement('div');
   trail.className = 'pg-field__trailing';
 
-  let embeddedCaret;
   function setSlot(slot, value) {
     // The literal 'caret' is a shared decorative dropdown accessory.
     // Unlike an interactive trailing button it must never capture clicks.
@@ -98,13 +97,6 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
     if (decorative) {
       contents[0].classList.add('pg-field__caret');
       contents[0].setAttribute('aria-hidden', 'true');
-    }
-    if (embedded && slot === trail) {
-      embeddedCaret?.remove();
-      embeddedCaret = decorative ? contents[0] : null;
-      if (embeddedCaret) control.append(embeddedCaret);
-      slot.hidden = true;
-      return;
     }
     slot.classList.toggle('pg-field__trailing--decorative', decorative);
     slot.replaceChildren(...contents);
