@@ -95,7 +95,7 @@ test('document row fills its entire width and outer corners follow its first and
     const s = getComputedStyle(cell);
     return { tone: s.backgroundColor, tl: s.borderTopLeftRadius, tr: s.borderTopRightRadius,
       bl: s.borderBottomLeftRadius, br: s.borderBottomRightRadius, line: s.backgroundImage,
-      size: s.backgroundSize, position: s.backgroundPosition, border: s.borderBottomWidth };
+      size: s.backgroundSize, position: s.backgroundPosition, border: s.borderBottomWidth, borderColor: s.borderBottomColor };
   }));
   await expect(rows).toHaveCount(1);
   await page.mouse.move(10, 10);
@@ -118,9 +118,7 @@ test('document row fills its entire width and outer corners follow its first and
   expect(cells[3].tr).toBe('16px');
   expect(cells[0].bl).toBe('0px');
   expect(cells[3].br).toBe('0px');
-  expect(cells.every(c => c.line.includes('linear-gradient') && c.size.endsWith('1px'))).toBe(true);
-  expect(cells[0].position).toBe('100% 100%');
-  expect(cells[3].position).toBe('0% 100%');
+  expect(cells.every(c => c.line === 'none' && c.border === '1px' && c.borderColor !== 'rgba(0, 0, 0, 0)')).toBe(true);
   const middle = await inspect(rows.nth(1));
   expect(middle.every(c => [c.tl,c.tr,c.bl,c.br].every(radius => radius === '0px'))).toBe(true);
   const last = await inspect(rows.last());
@@ -128,5 +126,29 @@ test('document row fills its entire width and outer corners follow its first and
   expect(last[3].tr).toBe('0px');
   expect(last[0].bl).toBe('16px');
   expect(last[3].br).toBe('16px');
-  expect(last.every(c => c.line === 'none')).toBe(true);
+  expect(last.every(c => c.line === 'none' && c.border === '0px')).toBe(true);
+});
+
+
+test('only adjacent editable data cells have short vertical dividers', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(1);
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
+  await expect(rows).toHaveCount(2);
+  const inspect = row => row.evaluate(el => [...el.cells].map(cell => {
+    const s = getComputedStyle(cell, '::before');
+    return { content: s.content, width: s.width, top: s.top, bottom: s.bottom, pointer: s.pointerEvents };
+  }));
+  for (const row of [rows.first(), rows.last()]) {
+    const cells = await inspect(row);
+    expect(cells[2]).toMatchObject({ content: '""', width: '1px', top: '12px', bottom: '12px', pointer: 'none' });
+    expect([cells[0], cells[1], cells[3]].every(c => c.content === 'none')).toBe(true);
+  }
+  await rows.first().hover();
+  await rows.first().getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('menuitem', { name: 'Підзаголовок', exact: true }).click();
+  expect((await inspect(rows.first()))[2].width).toBe('1px');
 });

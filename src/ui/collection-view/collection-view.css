@@ -91,25 +91,6 @@
   white-space: nowrap;
 }
 .pg-table tbody tr:last-child :is(td, th) { border-block-end: 0; }
-/* Headerless document tables use the same row geometry, with a single
- * inset 1px divider assembled by the existing cells. No extra DOM or clipping.
- * Leave the collection's sticky header and full-width dividers unchanged. */
-.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th) {
-  border-block-end-color: transparent;
-  background-image: linear-gradient(var(--pg-color-border), var(--pg-color-border));
-  background-repeat: no-repeat;
-  background-origin: border-box;
-  background-size: 100% 1px;
-  background-position: center bottom;
-}
-.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th):first-child {
-  background-size: calc(100% - var(--pg-collection-cell-padding-inline)) 1px;
-  background-position: right bottom;
-}
-.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th):last-child {
-  background-size: calc(100% - var(--pg-collection-cell-padding-inline)) 1px;
-  background-position: left bottom;
-}
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */
 .pg-table__control-column { width: 44px; }
@@ -155,6 +136,20 @@
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
   outline: none;
+}
+/* Only adjacent editable data cells have an inset vertical divider.
+ * Ordinary row borders remain full width, including action columns. */
+.pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline'] {
+  position: relative;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: var(--pg-space-3);
+  inline-size: 1px;
+  background-color: var(--pg-color-border-strong);
+  pointer-events: none;
 }
 .pg-collection-view__table th:first-child, .pg-collection-view__table td:first-child {
   position: sticky; left: 0; z-index: 1;
