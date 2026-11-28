@@ -90,9 +90,12 @@
   background-color: var(--pg-table-row-background, var(--pg-color-page));
   white-space: nowrap;
 }
-.pg-table tbody tr:last-child :is(td, th),
-.pg-table tbody tr[data-pg-table-separator] > :is(td, th),
-.pg-table tbody tr:has(+ tr[data-pg-table-separator]) > :is(td, th) { border-block-end: 0; }
+.pg-collection-view__table tbody tr:last-child :is(td, th) { border-block-end: 0; }
+/* Document rows, including the separator and final row, retain their bottom
+ * divider. A leading separator also has a top boundary, without double lines. */
+.pg-table tbody tr:first-child[data-pg-table-separator] > :is(td, th) {
+  border-block-start: 1px solid var(--pg-color-border);
+}
 .pg-table tbody tr[data-pg-table-separator] > :is(td, th) {
   --pg-table-row-background: var(--pg-color-page);
 }
@@ -100,6 +103,9 @@
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */
 .pg-table__control-column { width: 44px; }
+.pg-table__control-column[data-pg-actions-count='2'] {
+  width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+}
 .pg-table > thead > tr:first-child > :is(th, td):first-child,
 .pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator]) > :is(td, th):first-child,
 .pg-table tbody tr[data-pg-table-separator] + tr:not([data-pg-table-separator]) > :is(td, th):first-child {
@@ -359,6 +365,11 @@
   padding-inline: 6px !important;
   text-align: center !important;
 }
+.pg-collection-view__actions-cell[data-pg-actions-count='2'] {
+  width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+  min-width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+  max-width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+}
 .pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table th:first-child,
 .pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table td:first-child {
   min-width: 44px;
@@ -408,6 +419,11 @@
   .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table tbody .pg-collection-view__selection-cell:focus-within .pg-checkbox {
     opacity: 1;
   }
+
+  .pg-table tbody .pg-collection-view__actions-cell > .pg-collection-view__row-controls { opacity: 0; }
+  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active']) .pg-collection-view__actions-cell > .pg-collection-view__row-controls,
+  .pg-table tbody .pg-collection-view__actions-cell:is(:focus-within, :has(.pg-collection-view__row-menu[data-pg-open='true'])) > .pg-collection-view__row-controls { opacity: 1; }
+  .pg-table tbody tr:not(:hover, [data-pg-drag-item='active']) .pg-collection-view__actions-cell:not(:focus-within, :has(.pg-collection-view__row-menu[data-pg-open='true'])) > .pg-collection-view__row-controls { pointer-events: none; }
 
   .pg-table tbody .pg-collection-view__row-menu { opacity: 0; }
   .pg-table tbody tr:hover .pg-collection-view__row-menu,

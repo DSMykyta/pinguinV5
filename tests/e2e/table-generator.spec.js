@@ -126,7 +126,7 @@ test('document row fills its entire width and outer corners follow its first and
   expect(last[3].tr).toBe('0px');
   expect(last[0].bl).toBe('16px');
   expect(last[3].br).toBe('16px');
-  expect(last.every(c => c.line === 'none' && c.border === '0px')).toBe(true);
+  expect(last.every(c => c.line === 'none' && c.border === '1px')).toBe(true);
 });
 
 
@@ -301,9 +301,9 @@ test('separator splits rounded groups and remains movable and reversible', async
     return [first.borderTopLeftRadius, last.borderTopRightRadius, first.borderBottomLeftRadius, last.borderBottomRightRadius, first.borderBottomWidth];
   });
   const top = ['16px','16px','0px','0px','1px'];
-  const bottom = ['0px','0px','16px','16px','0px'];
-  const single = ['16px','16px','16px','16px','0px'];
-  const empty = ['0px','0px','0px','0px','0px'];
+  const bottom = ['0px','0px','16px','16px','1px'];
+  const single = ['16px','16px','16px','16px','1px'];
+  const empty = ['0px','0px','0px','0px','1px'];
   expect(await corners(rows.nth(0))).toEqual(top);
   expect(await corners(rows.nth(1))).toEqual(bottom);
   expect(await corners(rows.nth(2))).toEqual(empty);
@@ -339,4 +339,36 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(3))).toEqual(bottom);
   expect(await corners(rows.nth(4))).toEqual(empty);
   expect(await corners(rows.nth(5))).toEqual(empty);
+});
+
+
+test('two row actions share fixed space and deletion restores rounded groups', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('button', { name: 'Видалити рядок' })).toBeDisabled();
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  await aside.getByRole('button', { name: 'Розділювач', exact: true }).click();
+  await aside.getByRole('button', { name: 'Новий рядок' }).click();
+  await expect(rows).toHaveCount(3);
+  const gap = rows.nth(1);
+  await gap.hover();
+  const menu = gap.getByRole('button', { name: 'Дії рядка' });
+  const remove = gap.getByRole('button', { name: 'Видалити рядок' });
+  await expect(remove).toBeEnabled();
+  const [a, b] = await Promise.all([menu.boundingBox(), remove.boundingBox()]);
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
+  await remove.click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().locator(':scope > :is(td,th)').first()).toHaveCSS('border-bottom-left-radius', '0px');
+  await rows.last().hover();
+  await rows.last().getByRole('button', { name: 'Видалити рядок' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('button', { name: 'Видалити рядок' })).toBeDisabled();
+  await expect(rows.first().locator(':scope > :is(td,th)').first()).toHaveCSS('border-bottom-left-radius', '16px');
+  await expect(rows.first().locator(':scope > :is(td,th)').last()).toHaveCSS('border-bottom-width', '1px');
+  await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Пищевая ценность');
 });

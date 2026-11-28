@@ -30,13 +30,14 @@ export function createTableGenerator() {
   const amountColumn = document.createElement('col');
   const trailing = document.createElement('col');
   leading.className = trailing.className = 'pg-table__control-column';
+  trailing.dataset.pgActionsCount = '2';
   columns.append(leading, nameColumn, amountColumn, trailing);
   const body = document.createElement('tbody');
   table.append(columns, body);
   element.append(table);
   const rows = new Map();
   const resize = new ResizeObserver(() => {
-    const available = Math.max(0, element.clientWidth - 88);
+    const available = Math.max(0, element.clientWidth - leading.getBoundingClientRect().width - trailing.getBoundingClientRect().width);
     nameColumn.style.width = available * .7 + 'px';
     amountColumn.style.width = available * .3 + 'px';
   });
@@ -46,7 +47,28 @@ export function createTableGenerator() {
     onMove: ({ item, to }) => { model.moveEntry(item.dataset.pgEntryId, to); },
   });
 
+  function updateDeleteButtons() {
+    for (const { remove } of rows.values()) remove.disabled = rows.size === 1;
+  }
+
+  function removeRow(id) {
+    const record = rows.get(id);
+    if (!record || rows.size === 1) return;
+    reorder.cancel();
+    const next = record.row.nextElementSibling ?? record.row.previousElementSibling;
+    if (!model.removeEntry(id)) return;
+    record.menu.destroy();
+    record.controller.abort();
+    record.row.remove();
+    rows.delete(id);
+    updateDeleteButtons();
+    next?.querySelector('[contenteditable]:not([hidden]), [data-pg-drag-handle]')?.focus({ preventScroll: true });
+  }
+
   function appendEntry(entry) {
+    reorder.cancel();
+    const rowController = new AbortController();
+    const signal = rowController.signal;
     const row = body.insertRow();
     row.dataset.pgEntryId = entry.id;
     row.dataset.pgEntryKind = entry.kind;
@@ -123,6 +145,7 @@ export function createTableGenerator() {
     }
     const actions = row.insertCell();
     actions.className = 'pg-collection-view__actions-cell';
+    actions.dataset.pgActionsCount = '2';
     const menu = createMenu({
       label: 'Дії рядка', align: 'end',
       items: [
@@ -137,8 +160,16 @@ export function createTableGenerator() {
     menu.trigger.classList.add('pg-mini-button');
     menu.trigger.setAttribute('aria-label', 'Дії рядка');
     menu.element.classList.add('pg-collection-view__row-menu');
-    actions.append(menu.element);
-    rows.set(entry.id, { row, menu });
+    const remove = createIconButton({
+      label: 'Видалити рядок', icon: 'x', variant: 'mini',
+      action: 'delete-row', tooltip: true, onClick: () => removeRow(entry.id),
+    });
+    const rowControls = document.createElement('div');
+    rowControls.className = 'pg-collection-view__row-controls';
+    rowControls.append(menu.element, remove);
+    actions.append(rowControls);
+    rows.set(entry.id, { row, menu, remove, controller: rowController });
+    updateDeleteButtons();
     return entry.kind === 'separator' ? handle : name.content;
   }
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
@@ -171,7 +202,10 @@ export function createTableGenerator() {
       reorder.destroy();
       resize.disconnect();
       controller.abort();
-      for (const { menu } of rows.values()) menu.destroy();
+      for (const { menu, controller: rowController } of rows.values()) {
+        rowController.abort();
+        menu.destroy();
+      }
       rows.clear();
       element.remove();
       controls.remove();
