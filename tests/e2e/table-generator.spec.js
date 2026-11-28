@@ -224,7 +224,7 @@ test('open row menu retains the shared row hover and has only row type commands'
   await row.getByRole('button', { name: 'Дії рядка' }).click();
   const menu = page.getByRole('menu', { name: 'Дії рядка' });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveCount(3);
+  await expect(menu.getByRole('menuitem')).toHaveCount(4);
   await expect(menu.getByRole('menuitem', { name: /Перемістити/ })).toHaveCount(0);
   await page.mouse.move(5, 5);
   await expect(menu).toBeVisible();
@@ -281,4 +281,62 @@ test('row hover blends with each semantic base in light and dark themes', async 
     expect(new Set(idle).size).toBe(3);
     expect(new Set(hovered).size).toBe(3);
   }
+});
+
+
+test('separator splits rounded groups and remains movable and reversible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const add = aside.getByRole('button', { name: 'Новий рядок' });
+  const gap = aside.getByRole('button', { name: 'Розділювач', exact: true });
+  await add.click();
+  await gap.click();
+  await add.click();
+  await expect(rows).toHaveCount(4);
+  const corners = row => row.evaluate(el => {
+    const first = getComputedStyle(el.cells[0]), last = getComputedStyle(el.cells[el.cells.length - 1]);
+    return [first.borderTopLeftRadius, last.borderTopRightRadius, first.borderBottomLeftRadius, last.borderBottomRightRadius, first.borderBottomWidth];
+  });
+  const top = ['16px','16px','0px','0px','1px'];
+  const bottom = ['0px','0px','16px','16px','0px'];
+  const single = ['16px','16px','16px','16px','0px'];
+  const empty = ['0px','0px','0px','0px','0px'];
+  expect(await corners(rows.nth(0))).toEqual(top);
+  expect(await corners(rows.nth(1))).toEqual(bottom);
+  expect(await corners(rows.nth(2))).toEqual(empty);
+  expect(await corners(rows.nth(3))).toEqual(single);
+  await expect(rows.nth(2).getByRole('textbox')).toHaveCount(0);
+  const id = await rows.nth(2).getAttribute('data-pg-entry-id');
+  const separator = page.locator('[data-pg-entry-id="' + id + '"]');
+  const handle = separator.getByRole('button', { name: 'Перемістити рядок' });
+  await handle.focus();
+  await handle.press('ArrowUp');
+  await expect(rows.nth(1)).toHaveAttribute('data-pg-table-separator', '');
+  expect(await corners(rows.nth(0))).toEqual(single);
+  expect(await corners(rows.nth(2))).toEqual(top);
+  expect(await corners(rows.nth(3))).toEqual(bottom);
+  await separator.hover();
+  await separator.getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('menuitem', { name: 'Звичайний', exact: true }).click();
+  await expect(separator.getByRole('textbox')).toHaveCount(2);
+  await separator.getByRole('textbox', { name: 'Назва' }).fill('Збережений текст');
+  await separator.hover();
+  await separator.getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('menuitem', { name: 'Порожній', exact: true }).click();
+  await expect(separator.getByRole('textbox')).toHaveCount(0);
+  await separator.hover();
+  await separator.getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('menuitem', { name: 'Звичайний', exact: true }).click();
+  await expect(separator.getByRole('textbox', { name: 'Назва' })).toHaveText('Збережений текст');
+  expect(await corners(rows.nth(0))).toEqual(top);
+  expect(await corners(rows.nth(1))).toEqual(['0px','0px','0px','0px','1px']);
+  await gap.click();
+  await gap.click();
+  await expect(rows).toHaveCount(6);
+  expect(await corners(rows.nth(3))).toEqual(bottom);
+  expect(await corners(rows.nth(4))).toEqual(empty);
+  expect(await corners(rows.nth(5))).toEqual(empty);
 });

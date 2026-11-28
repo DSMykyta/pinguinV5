@@ -50,6 +50,7 @@ export function createTableGenerator() {
     const row = body.insertRow();
     row.dataset.pgEntryId = entry.id;
     row.dataset.pgEntryKind = entry.kind;
+    row.toggleAttribute('data-pg-table-separator', entry.kind === 'separator');
     const rail = row.insertCell();
     rail.className = 'pg-collection-view__selection-cell';
     const handle = createIconButton({
@@ -90,13 +91,16 @@ export function createTableGenerator() {
       }, { signal });
 
       function setKind(kind) {
-        const tag = kind === 'data' ? 'td' : 'th';
+        const empty = kind === 'separator';
+        const tag = kind === 'data' || empty ? 'td' : 'th';
         if (td.localName !== tag) {
           const next = document.createElement(tag);
           td.replaceWith(next);
           td = next;
         }
-        td.dataset.pgAction = 'cell-edit-inline';
+        content.hidden = empty;
+        if (empty) delete td.dataset.pgAction;
+        else td.dataset.pgAction = 'cell-edit-inline';
         if (kind === 'header') {
           const strong = document.createElement('strong');
           strong.append(content);
@@ -113,6 +117,7 @@ export function createTableGenerator() {
     function setKind(kind) {
       model.updateEntry(entry.id, { kind });
       row.dataset.pgEntryKind = kind;
+      row.toggleAttribute('data-pg-table-separator', kind === 'separator');
       name.setKind(kind);
       amount.setKind(kind);
     }
@@ -124,6 +129,7 @@ export function createTableGenerator() {
         { label: 'Заголовок', value: 'header' },
         { label: 'Підзаголовок', value: 'subheader' },
         { label: 'Звичайний', value: 'data' },
+        { label: 'Порожній', value: 'separator' },
       ],
       onSelect: setKind,
     });
@@ -133,7 +139,7 @@ export function createTableGenerator() {
     menu.element.classList.add('pg-collection-view__row-menu');
     actions.append(menu.element);
     rows.set(entry.id, { row, menu });
-    return name.content;
+    return entry.kind === 'separator' ? handle : name.content;
   }
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
 
@@ -144,7 +150,13 @@ export function createTableGenerator() {
   add.dataset.pgAlign = 'start';
   add.append(createIcon('plus'), document.createTextNode('Новий рядок'));
   add.addEventListener('click', () => appendEntry(model.addEntry()).focus(), { signal });
-  controls.append(add);
+  const separator = document.createElement('button');
+  separator.type = 'button';
+  separator.className = 'pg-button pg-button--list-item';
+  separator.dataset.pgAlign = 'start';
+  separator.append(createIcon('minus'), document.createTextNode('Розділювач'));
+  separator.addEventListener('click', () => appendEntry(model.addEntry({ kind: 'separator' })).focus(), { signal });
+  controls.append(add, separator);
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,

@@ -90,22 +90,32 @@
   background-color: var(--pg-table-row-background, var(--pg-color-page));
   white-space: nowrap;
 }
-.pg-table tbody tr:last-child :is(td, th) { border-block-end: 0; }
+.pg-table tbody tr:last-child :is(td, th),
+.pg-table tbody tr[data-pg-table-separator] > :is(td, th),
+.pg-table tbody tr:has(+ tr[data-pg-table-separator]) > :is(td, th) { border-block-end: 0; }
+.pg-table tbody tr[data-pg-table-separator] > :is(td, th) {
+  --pg-table-row-background: var(--pg-color-page);
+}
+.pg-table tbody tr[data-pg-table-separator] [contenteditable][hidden] { display: none; }
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */
 .pg-table__control-column { width: 44px; }
 .pg-table > thead > tr:first-child > :is(th, td):first-child,
-.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child > :is(td, th):first-child {
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator]) > :is(td, th):first-child,
+.pg-table tbody tr[data-pg-table-separator] + tr:not([data-pg-table-separator]) > :is(td, th):first-child {
   border-start-start-radius: var(--pg-radius-lg);
 }
 .pg-table > thead > tr:first-child > :is(th, td):last-child,
-.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child > :is(td, th):last-child {
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator]) > :is(td, th):last-child,
+.pg-table tbody tr[data-pg-table-separator] + tr:not([data-pg-table-separator]) > :is(td, th):last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child :is(td, th):first-child {
+.pg-table tbody tr:last-child:not([data-pg-table-separator]) > :is(td, th):first-child,
+.pg-table tbody tr:not([data-pg-table-separator]):has(+ tr[data-pg-table-separator]) > :is(td, th):first-child {
   border-end-start-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child :is(td, th):last-child {
+.pg-table tbody tr:last-child:not([data-pg-table-separator]) > :is(td, th):last-child,
+.pg-table tbody tr:not([data-pg-table-separator]):has(+ tr[data-pg-table-separator]) > :is(td, th):last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
 /* A row owns its tone; the data and action cells paint the same surface. */
