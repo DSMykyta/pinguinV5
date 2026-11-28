@@ -11,10 +11,9 @@
 
 import { test, expect } from '@playwright/test';
 
-test('Elements adds Thinking beside Wave, with an accessible unknown progress and shared palette', async ({ page }) => {
+test('Tables adds Thinking beside Wave, with an accessible unknown progress and shared palette', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
-  const demo = page.locator('#pg-tools-panel-elements .pg-tools-thinking-progress-demo');
+  const demo = page.locator('#pg-tools-panel-tables .pg-tools-thinking-progress-demo');
   const bar = demo.getByRole('progressbar', { name: 'Думання', exact: true });
   await expect(demo.getByRole('heading', { name: 'Думання', exact: true })).toBeVisible();
   await expect(bar).toBeVisible();
@@ -42,16 +41,15 @@ test('Elements adds Thinking beside Wave, with an accessible unknown progress an
     expect(palette.mask).toContain('85%');
   }
 
-  await page.getByRole('tab', { name: 'Таблиці', exact: true }).click();
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   await expect(demo).toBeHidden();
-await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  await page.getByRole('tab', { name: 'Таблиці', exact: true }).click();
   await expect(bar).toBeVisible();
   await expect(page.locator('.pg-thinking-progress')).toHaveCount(1);
 });
 
 test('flow moves one complete color period at constant speed without moving its mask or layout', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const bar = page.getByRole('progressbar', { name: 'Думання', exact: true });
   await expect(bar).toBeVisible();
   const motion = await bar.evaluate(element => {
@@ -83,7 +81,6 @@ test('flow moves one complete color period at constant speed without moving its 
 test('bar fits mobile and pinned aside without changing its shared thickness', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const bar = page.getByRole('progressbar', { name: 'Думання', exact: true });
   await page.locator('[data-pg-action="aside-toggle"]').click();
   await page.locator('[data-pg-action="aside-pin"]').click();
@@ -103,7 +100,6 @@ test('bar fits mobile and pinned aside without changing its shared thickness', a
 test('reduced motion keeps the gradient visible and forced colors provides a visible system line', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const bar = page.getByRole('progressbar', { name: 'Думання', exact: true });
   const flow = bar.locator('.pg-thinking-progress__flow');
   await expect(bar).toBeVisible();
@@ -124,7 +120,6 @@ test('reduced motion keeps the gradient visible and forced colors provides a vis
 
 test('separate instances and destroy leave the original demo intact', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   await expect(page.getByRole('progressbar', { name: 'Думання', exact: true })).toBeVisible();
   const result = await page.evaluate(async () => {
     const { createThinkingProgress } = await import('/src/ui/thinking-progress/thinking-progress.js');

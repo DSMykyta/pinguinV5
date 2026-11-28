@@ -23,17 +23,7 @@
 - `src/features/login-demo/login-demo.css`
 - `src/features/login-demo/manifest.js`
 
-### src/features/table-generator — Генератор складу, незалежна модель та контекст
-
-[Контракт](table-generator.md)
-
-- `src/features/table-generator/aside.js`
-- `src/features/table-generator/editor.js`
-- `src/features/table-generator/index.js`
-- `src/features/table-generator/model.js`
-- `src/features/table-generator/table-generator.css`
-
-### src/features/tools — Композиція інструментів і демонстрацій (споживачі UI)
+### src/features/tools — Демонстрації, споживачі UI (не власники глобальних механізмів)
 
 - `src/features/tools/advanced-field-demo.css`
 - `src/features/tools/advanced-field-demo.js`

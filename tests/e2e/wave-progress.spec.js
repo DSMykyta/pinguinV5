@@ -11,10 +11,9 @@
 
 import { test, expect } from '@playwright/test';
 
-test('Elements shows the seamless wave and two accessible loading states', async ({ page }) => {
+test('Tables shows the seamless wave and two accessible loading states', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
-  const tables = page.locator('#pg-tools-panel-elements');
+  const tables = page.locator('#pg-tools-panel-tables');
   const demo = tables.locator('.pg-tools-wave-demo');
   const known = demo.getByRole('progressbar', { name: 'Демонстраційний прогрес' });
   const unknown = demo.getByRole('progressbar', { name: 'Завантаження без визначеного відсотка' });
@@ -53,15 +52,14 @@ test('Elements shows the seamless wave and two accessible loading states', async
   expect(sharedRail.waveDot).toEqual(['4px', '3px', '3px']);
   expect(sharedRail.waveDot).toEqual(sharedRail.sliderDot);
 
-  await page.getByRole('tab', { name: 'Таблиці', exact: true }).click();
+  await page.getByRole('tab', { name: 'Елементи' }).click();
   await expect(demo).toBeHidden();
-await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  await page.getByRole('tab', { name: 'Таблиці' }).click();
   await expect(demo).toBeVisible();
 });
 
 test('Slider changes percentage and the correct empty/complete track geometry', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const demo = page.locator('.pg-tools-wave-demo');
   const progress = demo.getByRole('progressbar', { name: 'Демонстраційний прогрес' });
   const slider = demo.getByRole('slider', { name: 'Прогрес' });
@@ -86,7 +84,6 @@ test('Slider changes percentage and the correct empty/complete track geometry', 
 
 test('Replay animates progress through the same component API', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const demo = page.locator('.pg-tools-wave-demo');
   const progress = demo.getByRole('progressbar', { name: 'Демонстраційний прогрес' });
 
@@ -100,7 +97,6 @@ test('Reduced motion and mobile preserve visible progress without animating', as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
 
   const demo = page.locator('.pg-tools-wave-demo');
   const known = demo.getByRole('progressbar', { name: 'Демонстраційний прогрес' });
@@ -117,7 +113,6 @@ test('Reduced motion and mobile preserve visible progress without animating', as
 
 test('Wave and Slider share green colors, typography and central size tokens in both themes', async ({ page }) => {
   await page.goto('/tools');
-  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   const demo = page.locator('.pg-tools-wave-demo');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);

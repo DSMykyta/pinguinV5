@@ -18,8 +18,7 @@ test('tools do not render gradient, cloud, Aurora or Sparkles demos', async ({ p
   await expect(tables.locator('[data-pg-action="animated-gradient-demo"]')).toHaveCount(0);
   await expect(tables.locator('[data-pg-action="aurora-gradient-demo"]')).toHaveCount(0);
   await expect(page.locator('.pg-animated-gradient, .pg-cloud-gradient, .pg-sparkles')).toHaveCount(0);
-  await expect(tables.locator('.pg-tools-toast-demo')).toHaveCount(0);
-  await expect(page.locator('#pg-tools-panel-elements .pg-tools-toast-demo')).toHaveCount(1);
+  await expect(tables.locator('.pg-tools-toast-demo')).toHaveCount(1);
 });
 
 test('login form keeps the established cloud while experimental gradients and sparkles stay parked', async ({ page }) => {
