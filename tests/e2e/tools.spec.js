@@ -131,3 +131,19 @@ test('Shell reveal stays independent of the chosen tab and its permanent context
   await expect(reveal).toBeHidden();
   await expect(contextButton).toBeVisible();
 });
+
+
+test('complex structures has an independent workspace and existing demos remain in Elements', async ({ page }) => {
+  await page.goto('/tools');
+  const tab = page.getByRole('tab', { name: 'Складні структури', exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  const panel = page.locator('#pg-tools-panel-complex-structures');
+  await expect(panel.getByRole('heading', { name: 'Складні структури' })).toBeVisible();
+  await expect(panel.locator('.pg-page__body')).toBeEmpty();
+  await expect(page.locator('#pg-tools-panel-elements')).toBeHidden();
+  await expect(page.locator('#pg-aside-panel .pg-aside__heading')).toHaveText('Складні структури');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  await expect(page.locator('#pg-tools-panel-elements .pg-tools-badge-demo')).toBeVisible();
+  await expect(panel).toBeHidden();
+});

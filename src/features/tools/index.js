@@ -2,7 +2,7 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — TOOLS NAVIGATION TEST                                                              ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Перевіряє вкладки «Таблиці», «Елементи», «Тексти» та контекст aside.                            ║
+ * ║ ПРИЗНАЧЕННЯ: Реєструє демонстраційні вкладки, незалежні області та контекст aside.                            ║
  * ║ ЗАЛЕЖНОСТІ: UI page, UI tabs, контекстні callbacks від Shell.                                           ║
  * ║ ПУБЛІЧНИЙ API: mount(host, context).                                                               ║
  * ║ ПРИНЦИП: Окремі вкладки й контекст; жодних макетів непрацюючих редакторів.                        ║
@@ -80,6 +80,13 @@ const TABS = Object.freeze([
     sourceLabel: 'Спільні UI-компоненти',
   },
   {
+    id: 'complex-structures',
+    label: 'Складні структури',
+    icon: 'layers',
+    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/mechanism-registry.md',
+    sourceLabel: 'Реєстр механізмів',
+  },
+  {
     id: 'texts',
     label: 'Тексти',
     icon: 'file-text',
@@ -125,6 +132,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     ['media-library', mediaLibraryDemo],
   ]);
   const elementsPage = createPageView({ title: 'Елементи' });
+  const complexStructuresPage = createPageView({ title: 'Складні структури' });
   const richTextEditorDemo = createRichTextEditorDemo();
   const fieldDemo = createFieldDemo();
   const advancedDemo = createAdvancedFieldDemo();
@@ -143,6 +151,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     ['data-views', dataViewsDemo.element],
     ['media-library', mediaLibraryDemo.element],
     ['elements', elementsPage],
+    ['complex-structures', complexStructuresPage],
     ['texts', richTextEditorDemo.element],
     ['navigation', navigationDemo.element],
     ['effects', effectsPage],
