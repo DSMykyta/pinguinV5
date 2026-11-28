@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-:where(a[href]:not([class])), .pg-link {
+a:where([href]:not([class])), .pg-link {
   color: var(--pg-color-accent);
   text-decoration: underline;
   text-decoration-thickness: 0.075em;
@@ -20,13 +20,13 @@
   transition: color var(--pg-duration-fast) var(--pg-ease);
 }
 
-:where(a[href]:not([class])):is(:hover, :focus-visible),
+a:where([href]:not([class])):is(:hover, :focus-visible),
 .pg-link:is(:hover, :focus-visible) {
   color: var(--pg-color-focus);
   text-decoration-thickness: 0.13em;
 }
 
-:where(a[href]:not([class])):active, .pg-link:active {
+a:where([href]:not([class])):active, .pg-link:active {
   color: var(--pg-color-text-primary);
   text-decoration-thickness: 0.18em;
 }
@@ -76,5 +76,5 @@
 .pg-link--row .pg-link__indicator { margin-inline-start: auto; color: var(--pg-color-icon); }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(a[href]:not([class])), .pg-link { transition: none; }
+  a:where([href]:not([class])), .pg-link { transition: none; }
 }
