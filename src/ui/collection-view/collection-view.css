@@ -99,6 +99,11 @@
 .pg-table tbody tr[data-pg-table-separator] > :is(td, th) {
   --pg-table-row-background: var(--pg-color-page);
 }
+/* Adjacent separators form one continuous gap; keep its outer boundaries.
+ * Preserve the border's allocated pixel to avoid row-height changes on reorder. */
+.pg-table tbody tr[data-pg-table-separator]:has(+ tr[data-pg-table-separator]) > :is(td, th) {
+  border-block-end-color: transparent;
+}
 .pg-table tbody tr[data-pg-table-separator] [contenteditable][hidden] { display: none; }
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */

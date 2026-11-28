@@ -339,6 +339,19 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(3))).toEqual(bottom);
   expect(await corners(rows.nth(4))).toEqual(empty);
   expect(await corners(rows.nth(5))).toEqual(empty);
+  const borders = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).borderBottomColor));
+  const transparent = 'rgba(0, 0, 0, 0)';
+  expect((await borders(rows.nth(4))).every(color => color === transparent)).toBe(true);
+  expect((await borders(rows.nth(3))).every(color => color !== transparent)).toBe(true);
+  expect((await borders(rows.nth(5))).every(color => color !== transparent)).toBe(true);
+  // Moving one separator away restores the previously hidden internal line.
+  const lastGap = rows.nth(5).getByRole('button', { name: 'Перемістити рядок' });
+  await lastGap.focus();
+  await lastGap.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(rows.nth(3)).toHaveAttribute('data-pg-table-separator', '');
+  await expect.poll(async () => (await borders(rows.nth(3))).every(color => color !== transparent)).toBe(true);
+  await expect.poll(async () => (await borders(rows.nth(5))).every(color => color !== transparent)).toBe(true);
 });
 
 
