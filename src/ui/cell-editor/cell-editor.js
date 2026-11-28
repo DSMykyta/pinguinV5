@@ -75,7 +75,7 @@ export function createCellEditor({ host } = {}) {
     if (!active || active.closing) return;
     const { field, onSave } = active;
     const value = field.getValue();
-    if (!field.input.validity.valid || value === null || (!active.allowEmpty && typeof value === 'string' && !value.trim())) {
+    if (!field.input.validity.valid || value === null || (typeof value === 'string' && !value.trim())) {
       field.setError('Введіть допустиме значення.');
       field.input.focus({ preventScroll: true });
       return;
@@ -94,12 +94,12 @@ export function createCellEditor({ host } = {}) {
     }
   }
   function open({ anchor, focusTarget = anchor, label, value, type = 'text', min, max,
-    step = 1, allowEmpty = false, onSave, onClosed } = {}) {
+    step = 1, onSave, onClosed } = {}) {
     if (!(anchor instanceof HTMLElement) || typeof label !== 'string' ||
         typeof onSave !== 'function' || !['text', 'number'].includes(type)) throw new TypeError('Invalid cell editor configuration');
     close({ immediate: true, restore: false });
     if (!anchor.isConnected) return;
-    const config = { label, value, labelPresentation: 'sr-only', required: !allowEmpty,
+    const config = { label, value, labelPresentation: 'sr-only', required: true,
       onInput: () => field.setError('') };
     const field = type === 'number'
       ? createNumberField({ ...config, min, max, step, compact: true, showSteppers: false })
@@ -117,7 +117,7 @@ export function createCellEditor({ host } = {}) {
     );
     rail.append(actions);
     const reveal = createRevealPanel({ element: actions, direction: 'left', focusTarget });
-    session = { anchor, focusTarget, field, rail, reveal, onSave, onClosed, allowEmpty, closing: false, saved: false };
+    session = { anchor, focusTarget, field, rail, reveal, onSave, onClosed, closing: false, saved: false };
     panel.setAttribute('aria-label', 'Редагувати: ' + label);
     anchor.dataset.pgEditing = 'true';
     panel.replaceChildren(fieldHost, rail);

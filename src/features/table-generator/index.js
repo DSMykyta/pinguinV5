@@ -3,14 +3,13 @@
  * ║ PINGUIN NEXT — TABLE GENERATOR                                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Композиція редактора складу і контекстних дій.                                        ║
- * ║ ЗАЛЕЖНОСТІ: Model, shared table, CellEditor, Menu, Button, Icon.                                  ║
+ * ║ ЗАЛЕЖНОСТІ: Model, shared table, editable text, Menu, Button, Icon.                                  ║
  * ║ ПУБЛІЧНИЙ API: createTableGenerator().                                                             ║
  * ║ ПРИНЦИП: Немає feature CSS, власного Shell або дубльованих UI-компонентів.                         ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createTableModel } from './model.js';
-import { createCellEditor } from '../../ui/cell-editor/cell-editor.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
@@ -34,7 +33,6 @@ export function createTableGenerator() {
   const body = document.createElement('tbody');
   table.append(columns, body);
   element.append(table);
-  const editor = createCellEditor({ host: element });
   const rows = new Map();
   const resize = new ResizeObserver(() => {
     const available = Math.max(0, element.clientWidth - 88);
@@ -83,49 +81,77 @@ export function createTableGenerator() {
     rail.append(handle);
 
     function cell(key, label) {
-      const td = row.insertCell();
-      if (entry.kind === 'header') td.dataset.pgPrimary = 'true';
-      td.dataset.pgAction = 'cell-edit';
-      td.tabIndex = 0;
+      let td = row.insertCell();
       const content = document.createElement('span');
       content.className = 'pg-collection-view__cell-content';
-      function render(value) {
-        content.textContent = value;
-        td.setAttribute('aria-label', label + ': ' + value + '. Подвійний клік або F2 для редагування');
-      }
-      render(entry[key]);
-      td.append(content);
-      function open() {
-        const latest = model.getSnapshot().entries.find(item => item.id === entry.id);
-        if (!latest) return;
-        editor.open({
-          anchor: td, label, value: latest[key], allowEmpty: true,
-          onSave(value) {
-            model.updateEntry(entry.id, { [key]: value });
-            render(value);
-          },
-        });
-      }
-      td.addEventListener('dblclick', open, { signal });
-      td.addEventListener('keydown', event => {
-        if (event.key === 'F2' || event.key === 'Enter') {
-          event.preventDefault();
-          open();
-        }
+      content.contentEditable = 'plaintext-only';
+      content.setAttribute('role', 'textbox');
+      content.setAttribute('aria-label', label);
+      content.setAttribute('aria-multiline', 'false');
+      content.textContent = entry[key];
+
+      // Ordinary document cells remain editable at all times. Native input,
+      // selection and IME events never rerender the row during normal typing.
+      content.addEventListener('beforeinput', event => {
+        if (['insertParagraph', 'insertLineBreak'].includes(event.inputType)) event.preventDefault();
       }, { signal });
-      return td;
+      content.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+      }, { signal });
+      content.addEventListener('input', () => {
+        const value = content.innerText.replace(/[\r\n]+/g, ' ');
+        // Normalize a multiline paste without accepting markup into the model.
+        if (content.textContent !== value || content.childElementCount) {
+          content.textContent = value;
+          const selection = content.ownerDocument.getSelection();
+          if (selection && content.contains(selection.anchorNode)) selection.collapse(content, content.childNodes.length);
+        }
+        model.updateEntry(entry.id, { [key]: value });
+      }, { signal });
+
+      function setKind(kind) {
+        const tag = kind === 'data' ? 'td' : 'th';
+        if (td.localName !== tag) {
+          const next = document.createElement(tag);
+          td.replaceWith(next);
+          td = next;
+        }
+        td.dataset.pgAction = 'cell-edit-inline';
+        if (kind === 'header') {
+          const strong = document.createElement('strong');
+          strong.append(content);
+          td.replaceChildren(strong);
+        } else {
+          td.replaceChildren(content);
+        }
+      }
+      setKind(entry.kind);
+      return { content, setKind };
     }
     const name = cell('name', 'Назва');
-    cell('value', 'Кількість');
+    const amount = cell('value', 'Кількість');
+    function setKind(kind) {
+      model.updateEntry(entry.id, { kind });
+      row.dataset.pgEntryKind = kind;
+      name.setKind(kind);
+      amount.setKind(kind);
+    }
     const actions = row.insertCell();
     actions.className = 'pg-collection-view__actions-cell';
     const menu = createMenu({
       label: 'Дії рядка', align: 'end',
       items: [
+        { label: 'Заголовок', value: 'header' },
+        { label: 'Підзаголовок', value: 'subheader' },
+        { label: 'Звичайний', value: 'data' },
         { label: 'Перемістити вище', value: 'up', icon: 'arrow-up' },
         { label: 'Перемістити нижче', value: 'down', icon: 'arrow-down' },
       ],
       onSelect(action) {
+        if (['header', 'subheader', 'data'].includes(action)) {
+          setKind(action);
+          return;
+        }
         const index = model.getSnapshot().entries.findIndex(item => item.id === entry.id);
         move(entry.id, index + (action === 'up' ? -1 : 1));
       },
@@ -136,7 +162,7 @@ export function createTableGenerator() {
     menu.element.classList.add('pg-collection-view__row-menu');
     actions.append(menu.element);
     rows.set(entry.id, { row, menu });
-    return name;
+    return name.content;
   }
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
 
@@ -161,7 +187,6 @@ export function createTableGenerator() {
     destroy() {
       resize.disconnect();
       controller.abort();
-      editor.destroy();
       for (const { menu } of rows.values()) menu.destroy();
       rows.clear();
       element.remove();

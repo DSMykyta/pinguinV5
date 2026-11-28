@@ -82,7 +82,7 @@
 }
 .pg-collection-view__table thead th[data-pg-align='end'],
 .pg-collection-view__table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
-.pg-table tbody td {
+.pg-table tbody :is(td, th) {
   height: var(--pg-collection-row-height);
   padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
   border-bottom: 1px solid var(--pg-color-border);
@@ -100,13 +100,36 @@
 .pg-collection-view__table thead th:last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child td:first-child {
+.pg-table tbody tr:last-child :is(td, th):first-child {
   border-end-start-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child td:last-child {
+.pg-table tbody tr:last-child :is(td, th):last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:hover td { background: var(--pg-color-hover); }
+.pg-table tbody th {
+  text-align: start;
+  font-weight: 700;
+  color: var(--pg-color-text-secondary);
+  background: var(--pg-color-surface-soft);
+}
+.pg-table tbody th:has(> strong) {
+  color: var(--pg-color-text-primary);
+  background: var(--pg-color-selected);
+}
+.pg-table tbody th > strong { font-weight: 900; }
+.pg-table tbody tr:hover :is(td, th) { background: var(--pg-color-hover); }
+.pg-table tbody tr:focus-within:has([data-pg-action='cell-edit-inline']) :is(td, th) {
+  background: var(--pg-color-hover);
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] > .pg-collection-view__cell-content,
+.pg-table tbody [data-pg-action='cell-edit-inline'] > strong > .pg-collection-view__cell-content {
+  display: block;
+  min-block-size: 1.4em;
+  cursor: text;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
+  outline: none;
+}
 .pg-collection-view__table th:first-child, .pg-collection-view__table td:first-child {
   position: sticky; left: 0; z-index: 1;
   min-width: 168px; max-width: 245px;
@@ -264,7 +287,7 @@
 }
 @container (max-width: 640px) {
   .pg-collection-view__table { min-width: 980px; }
-  .pg-collection-view__table thead th, .pg-table tbody td {
+  .pg-collection-view__table thead th, .pg-table tbody :is(td, th) {
     padding-inline: var(--pg-collection-mobile-cell-padding-inline);
   }
   .pg-collection-view__tiles {
