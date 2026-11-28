@@ -286,7 +286,7 @@ export function mountShell(host) {
   function refreshSearch() {
     const pages = pageRegistry.getNavigation().map(page => ({
       id: 'route:' + page.id,
-      label: page.title,
+      label: page.navigation.label ?? page.title,
       group: 'Розділ',
       activate: () => router.navigate(page.route),
     }));
@@ -353,7 +353,7 @@ export function mountShell(host) {
   const router = createRouter({
     browserWindow: window,
     registry: pageRegistry,
-    defaultRoute: '/tools',
+    defaultRoute: pageRegistry.getNavigation()[0]?.route ?? '/tools',
     onChange: pageOutlet.displayPage,
   });
 

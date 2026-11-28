@@ -16,6 +16,7 @@ export const manifest = Object.freeze({
   type: 'tool',
   navigation: {
     icon: 'layers',
+    label: 'Демонстрації',
     order: 10,
   },
   load: () => import('./index.js'),

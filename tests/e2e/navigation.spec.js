@@ -13,12 +13,14 @@ import { test, expect } from '@playwright/test';
 
 test('root redirects to Tools, without an Overview page', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page).toHaveURL(/\/instruments$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Інструменти' })).toBeVisible();
-  await expect(page.locator('#pg-tools-panel-tables .pg-page')).toBeVisible();
-  await expect(page.locator('#pg-tools-panel-elements .pg-page')).toBeHidden();
+  await expect(page.locator('#pg-instruments-panel-tables .pg-table')).toBeVisible();
+  await expect(page.locator('#pg-tools-panel-tables')).toHaveCount(0);
   const links = page.getByRole('navigation', { name: 'Інструменти' }).getByRole('link');
-  await expect(links).toHaveCount(2);
+  await expect(links).toHaveCount(3);
+  await expect(links.first()).toHaveAccessibleName('Інструменти');
+  await expect(links.nth(1)).toHaveAccessibleName('Демонстрації');
   await expect(links.first()).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: 'Огляд' })).toHaveCount(0);
 });
@@ -27,7 +29,7 @@ test('unknown route offers a working return to Tools', async ({ page }) => {
   await page.goto('/unknown-page');
   await expect(page.getByRole('heading', { name: 'Сторінку не знайдено' })).toBeVisible();
   await page.getByRole('link', { name: 'До інструментів' }).click();
-  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page).toHaveURL(/\/instruments$/);
 });
 
 test('search appears only for records that can be searched', async ({ page }) => {

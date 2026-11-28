@@ -17,6 +17,16 @@
 - `src/core/preferences.js`
 - `src/core/theme.js`
 
+### src/features/instruments — Робоча сторінка інструментів
+
+- `src/features/instruments/index.js`
+- `src/features/instruments/manifest.js`
+
+### src/features/table-generator — Незалежний документ складу
+
+- `src/features/table-generator/index.js`
+- `src/features/table-generator/model.js`
+
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
 
 - `src/features/login-demo/index.js`

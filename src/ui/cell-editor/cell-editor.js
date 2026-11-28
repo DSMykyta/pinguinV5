@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Редагування значення поверх нерухомої клітинки.                                           ║
  * ║ ЗАЛЕЖНОСТІ: Input, NumberField, IconButton, RevealPanel, positionPopup.                                ║
- * ║ ПУБЛІЧНИЙ API: createCellEditor({host}).open(), close(), destroy().                                    ║
+ * ║ ПУБЛІЧНИЙ API: createCellEditor(), createInlineCellInput().                                    ║
  * ║ ПРИНЦИП: Дані належать викликачу, жодних змін геометрії таблиці.                                       ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -153,4 +153,20 @@ export function createCellEditor({ host } = {}) {
     close({ immediate: true, restore: false, notify: false });
     visibility.disconnect(); controller.abort(); panel.remove();
   } });
+}
+
+/** Direct editing for document tables: no popup, submit requirement or Field frame. */
+export function createInlineCellInput({ label, value = '', placeholder = '', onInput, signal } = {}) {
+  if (typeof label !== 'string' || !label.trim() || typeof onInput !== 'function') {
+    throw new TypeError('Inline cell input requires label and callback');
+  }
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'pg-cell-editor__inline';
+  input.setAttribute('aria-label', label);
+  input.autocomplete = 'off';
+  input.value = String(value);
+  input.placeholder = placeholder;
+  input.addEventListener('input', () => onInput(input.value), { signal });
+  return input;
 }

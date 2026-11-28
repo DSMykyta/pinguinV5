@@ -31,16 +31,17 @@ function shouldInterceptNavigation(event) {
 
 function createSidebarLink(page, onNavigate) {
   const link = document.createElement('a');
+  const label = page.navigation.label ?? page.title;
   link.href = page.route;
   link.className = 'pg-sidebar__link pg-button--nav-item';
-  link.setAttribute('aria-label', page.title);
+  link.setAttribute('aria-label', label);
   // Visible navigation labels must not repeat themselves in tooltips.
-  link.dataset.pgTooltipCollapsed = page.title;
+  link.dataset.pgTooltipCollapsed = label;
   link.append(createIcon(page.navigation.icon));
 
   const text = document.createElement('span');
   text.className = 'pg-sidebar__link-text';
-  text.textContent = page.title;
+  text.textContent = label;
   link.append(text);
   link.addEventListener('click', event => {
     if (!shouldInterceptNavigation(event)) return;
@@ -69,14 +70,14 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   toggle.setAttribute('aria-controls', 'pg-sidebar-panel');
 
   const brand = document.createElement('a');
-  brand.href = '/tools';
+  brand.href = pages[0]?.route ?? '/tools';
   brand.className = 'pg-sidebar__brand';
   brand.setAttribute('aria-label', 'Pinguin — на головну');
   brand.textContent = 'pinguin';
   brand.addEventListener('click', event => {
     if (!shouldInterceptNavigation(event)) return;
     event.preventDefault();
-    onNavigate('/tools');
+    onNavigate(brand.getAttribute('href'));
   });
   top.append(toggle, brand);
 

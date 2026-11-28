@@ -70,7 +70,7 @@ export function createCollectionView({
   if(!DENSITIES.has(density))throw new RangeError('Unsupported collection density');
 
   const element=document.createElement('section');
-  element.className='pg-collection-view';
+  element.className='pg-collection-view pg-table-surface';
   element.setAttribute('aria-label',label);
   element.dataset.pgSelectable=String(Boolean(selectable));
   element.dataset.pgRowActions=String(rowActions.length>0);
@@ -82,9 +82,9 @@ export function createCollectionView({
   tableScroller.setAttribute('role','region');
   tableScroller.setAttribute('aria-label','Таблиця: '+label+'. Прокручуйте для перегляду стовпців.');
   const table=document.createElement('table');
-  table.className='pg-collection-view__table';
+  table.className='pg-collection-view__table pg-table';
   const caption=document.createElement('caption');
-  caption.className='pg-collection-view__caption';
+  caption.className='pg-collection-view__caption pg-table__caption';
   caption.textContent=label;
   const thead=document.createElement('thead');
   const heading=document.createElement('tr');

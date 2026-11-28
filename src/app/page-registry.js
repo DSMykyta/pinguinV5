@@ -3,13 +3,14 @@
  * ║ PINGUIN NEXT — PAGE REGISTRY                                                                       ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Валідує маніфести, маршрути та пункти меню.                                           ║
- * ║ ЗАЛЕЖНОСТІ: page-types, tools manifest.                                                         ║
+ * ║ ЗАЛЕЖНОСТІ: page-types, manifests інструментів і демонстрацій.                                                         ║
  * ║ ПУБЛІЧНИЙ API: createPageRegistry(), pageRegistry.                                                 ║
  * ║ ПРИНЦИП: Одне джерело істини для навігації.                                                        ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { isPageType } from './page-types.js';
+import { manifest as instrumentsManifest } from '../features/instruments/manifest.js';
 import { manifest as toolsManifest } from '../features/tools/manifest.js';
 import { manifest as loginDemoManifest } from '../features/login-demo/manifest.js';
 
@@ -79,4 +80,4 @@ export function createPageRegistry(manifests) {
 }
 
 /** Only shipped, functional pages belong here. */
-export const pageRegistry = createPageRegistry([toolsManifest, loginDemoManifest]);
+export const pageRegistry = createPageRegistry([instrumentsManifest, toolsManifest, loginDemoManifest]);

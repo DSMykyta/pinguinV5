@@ -11,11 +11,15 @@
  */
 
 /* Density is strictly collection-local. Default compact repeats approved geometry. */
-.pg-collection-view {
+.pg-table-surface {
   --pg-collection-row-height: 46px;
   --pg-collection-row-padding-block: 8px;
   --pg-collection-cell-padding-inline: 16px;
   --pg-collection-mobile-cell-padding-inline: 12px;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+.pg-collection-view {
   --pg-collection-tile-gap: 14px;
   --pg-collection-tile-gap-narrow: 10px;
   --pg-collection-tile-padding: 18px;
@@ -52,8 +56,8 @@
 }
 .pg-collection-view__table-scroll[hidden], .pg-collection-view__tiles[hidden],
 .pg-collection-view__empty[hidden] { display: none; }
-.pg-collection-view__table {
-  width: 100%; min-width: 1050px;
+.pg-table {
+  width: 100%;
   border-collapse: separate; border-spacing: 0;
   border-radius: var(--pg-radius-lg);
   /* Radius is rendered by edge cells; no overflow clip on the native table. */
@@ -62,7 +66,8 @@
   color: var(--pg-color-text-primary);
   font-size: 13px; line-height: 1.4;
 }
-.pg-collection-view__caption {
+.pg-collection-view__table { min-width: 1050px; }
+.pg-table__caption {
   position: absolute; width: 1px; height: 1px; padding: 0;
   margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
@@ -77,7 +82,7 @@
 }
 .pg-collection-view__table thead th[data-pg-align='end'],
 .pg-collection-view__table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
-.pg-collection-view__table tbody td {
+.pg-table tbody td {
   height: var(--pg-collection-row-height);
   padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
   border-bottom: 1px solid var(--pg-color-border);
@@ -85,7 +90,7 @@
   background: var(--pg-color-page);
   white-space: nowrap;
 }
-.pg-collection-view__table tbody tr:last-child td { border-block-end: 0; }
+.pg-table tbody tr:last-child td { border-block-end: 0; }
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */
 .pg-collection-view__table thead th:first-child {
@@ -94,13 +99,13 @@
 .pg-collection-view__table thead th:last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
-.pg-collection-view__table tbody tr:last-child td:first-child {
+.pg-table tbody tr:last-child td:first-child {
   border-end-start-radius: var(--pg-radius-lg);
 }
-.pg-collection-view__table tbody tr:last-child td:last-child {
+.pg-table tbody tr:last-child td:last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
-.pg-collection-view__table tbody tr:hover td { background: var(--pg-color-hover); }
+.pg-table tbody tr:hover td { background: var(--pg-color-hover); }
 .pg-collection-view__table th:first-child, .pg-collection-view__table td:first-child {
   position: sticky; left: 0; z-index: 1;
   min-width: 168px; max-width: 245px;
@@ -123,8 +128,8 @@
   outline-offset: 2px;
   border-radius: var(--pg-radius-sm);
 }
-.pg-collection-view__table [data-pg-primary='true'] { font-weight: 600; color: var(--pg-color-text-primary); }
-.pg-collection-view__table [data-pg-muted='true'] { color: var(--pg-color-text-secondary); }
+.pg-table [data-pg-primary='true'] { font-weight: 600; color: var(--pg-color-text-primary); }
+.pg-table [data-pg-muted='true'] { color: var(--pg-color-text-secondary); }
 .pg-collection-view__sort { flex: 1 1 auto; min-inline-size: 0; }
 .pg-collection-view__column-header { position:relative;display:flex;align-items:center;gap:4px;block-size:100%;min-inline-size:0; }
 .pg-collection-view__column-name { overflow:hidden;text-overflow:ellipsis;min-inline-size:0; }
@@ -257,7 +262,7 @@
 }
 @container (max-width: 640px) {
   .pg-collection-view__table { min-width: 980px; }
-  .pg-collection-view__table thead th, .pg-collection-view__table tbody td {
+  .pg-collection-view__table thead th, .pg-table tbody td {
     padding-inline: var(--pg-collection-mobile-cell-padding-inline);
   }
   .pg-collection-view__tiles {

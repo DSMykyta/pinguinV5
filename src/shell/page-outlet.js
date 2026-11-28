@@ -37,7 +37,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       content.replaceChildren(createRouteMessage(
         'Сторінку не знайдено',
         'Перевірте адресу або поверніться до інструментів.',
-        () => onNavigate('/tools'),
+        () => onNavigate('/instruments'),
       ));
       return;
     }
@@ -85,7 +85,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       content.replaceChildren(createRouteMessage(
         'Не вдалося відкрити сторінку',
         'Спробуйте відкрити інструменти.',
-        () => onNavigate('/tools'),
+        () => onNavigate('/instruments'),
       ));
     }
   }
