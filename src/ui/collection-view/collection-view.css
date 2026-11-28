@@ -87,17 +87,38 @@
   padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
   border-bottom: 1px solid var(--pg-color-border);
   /* Match the page while keeping sticky cells opaque during horizontal scroll. */
-  background: var(--pg-color-page);
+  background-color: var(--pg-table-row-background, var(--pg-color-page));
   white-space: nowrap;
 }
-.pg-collection-view__table tbody tr:last-child td { border-block-end: 0; }
+.pg-table tbody tr:last-child :is(td, th) { border-block-end: 0; }
+/* Headerless document tables use the same row geometry, with a single
+ * inset 1px divider assembled by the existing cells. No extra DOM or clipping.
+ * Leave the collection's sticky header and full-width dividers unchanged. */
+.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th) {
+  border-block-end-color: transparent;
+  background-image: linear-gradient(var(--pg-color-border), var(--pg-color-border));
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-size: 100% 1px;
+  background-position: center bottom;
+}
+.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th):first-child {
+  background-size: calc(100% - var(--pg-collection-cell-padding-inline)) 1px;
+  background-position: right bottom;
+}
+.pg-table:not(:has(> thead > tr)) > tbody > tr:not(:last-child) > :is(td, th):last-child {
+  background-size: calc(100% - var(--pg-collection-cell-padding-inline)) 1px;
+  background-position: left bottom;
+}
 /* The table owns its corners. Shell stays square and never clips scrollbar
  * tracks, sticky headers or the last action column. Logical corners work in RTL. */
 .pg-table__control-column { width: 44px; }
-.pg-collection-view__table thead th:first-child {
+.pg-table > thead > tr:first-child > :is(th, td):first-child,
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child > :is(td, th):first-child {
   border-start-start-radius: var(--pg-radius-lg);
 }
-.pg-collection-view__table thead th:last-child {
+.pg-table > thead > tr:first-child > :is(th, td):last-child,
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child > :is(td, th):last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
 .pg-table tbody tr:last-child :is(td, th):first-child {
@@ -106,20 +127,25 @@
 .pg-table tbody tr:last-child :is(td, th):last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
+/* A row owns its tone; the data and action cells paint the same surface. */
+.pg-table tbody tr:has(> th) {
+  --pg-table-row-background: var(--pg-color-surface-soft);
+}
+.pg-table tbody tr:has(> th > strong) {
+  --pg-table-row-background: var(--pg-color-selected);
+}
 .pg-table tbody th {
   text-align: start;
   font-weight: 700;
   color: var(--pg-color-text-secondary);
-  background: var(--pg-color-surface-soft);
 }
 .pg-table tbody th:has(> strong) {
   color: var(--pg-color-text-primary);
-  background: var(--pg-color-selected);
 }
 .pg-table tbody th > strong { font-weight: 900; }
-.pg-table tbody tr:hover :is(td, th) { background: var(--pg-color-hover); }
+.pg-table tbody tr:hover :is(td, th) { background-color: var(--pg-color-hover); }
 .pg-table tbody tr:focus-within:has([data-pg-action='cell-edit-inline']) :is(td, th) {
-  background: var(--pg-color-hover);
+  background-color: var(--pg-color-hover);
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] > .pg-collection-view__cell-content,
 .pg-table tbody [data-pg-action='cell-edit-inline'] > strong > .pg-collection-view__cell-content {

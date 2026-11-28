@@ -85,3 +85,48 @@ test('table geometry stays in workspace in pinned and narrow modes', async ({ pa
     })).toBe(70);
   }
 });
+
+
+test('document row fills its entire width and outer corners follow its first and last rows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const inspect = row => row.evaluate(el => [...el.cells].map(cell => {
+    const s = getComputedStyle(cell);
+    return { tone: s.backgroundColor, tl: s.borderTopLeftRadius, tr: s.borderTopRightRadius,
+      bl: s.borderBottomLeftRadius, br: s.borderBottomRightRadius, line: s.backgroundImage,
+      size: s.backgroundSize, position: s.backgroundPosition, border: s.borderBottomWidth };
+  }));
+  await expect(rows).toHaveCount(1);
+  await page.mouse.move(10, 10);
+  let cells = await inspect(rows.first());
+  expect(new Set(cells.map(c => c.tone)).size).toBe(1);
+  expect(cells[0].tl).toBe('16px');
+  expect(cells[3].tr).toBe('16px');
+  expect(cells[0].bl).toBe('16px');
+  expect(cells[3].br).toBe('16px');
+  expect(cells.every(c => c.line === 'none')).toBe(true);
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const add = page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' });
+  await add.click();
+  await add.click();
+  await page.mouse.move(10, 10);
+  await expect(rows).toHaveCount(3);
+  cells = await inspect(rows.first());
+  expect(new Set(cells.map(c => c.tone)).size).toBe(1);
+  expect(cells[0].tl).toBe('16px');
+  expect(cells[3].tr).toBe('16px');
+  expect(cells[0].bl).toBe('0px');
+  expect(cells[3].br).toBe('0px');
+  expect(cells.every(c => c.line.includes('linear-gradient') && c.size.endsWith('1px'))).toBe(true);
+  expect(cells[0].position).toBe('100% 100%');
+  expect(cells[3].position).toBe('0% 100%');
+  const middle = await inspect(rows.nth(1));
+  expect(middle.every(c => [c.tl,c.tr,c.bl,c.br].every(radius => radius === '0px'))).toBe(true);
+  const last = await inspect(rows.last());
+  expect(last[0].tl).toBe('0px');
+  expect(last[3].tr).toBe('0px');
+  expect(last[0].bl).toBe('16px');
+  expect(last[3].br).toBe('16px');
+  expect(last.every(c => c.line === 'none')).toBe(true);
+});
