@@ -378,6 +378,14 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   return Object.freeze({
     element, trigger, panel: root.panel, open, openAt, close,
+    setItemDisabled(value, disabled) {
+      // Root-level entries are addressed by value. Keep DOM and entry state in sync.
+      const index = entries.findIndex(entry => entry.value === String(value));
+      if (index < 0) return false;
+      entries[index].disabled = Boolean(disabled);
+      root.buttons[index].disabled = entries[index].disabled;
+      return true;
+    },
     destroy() {
       disposed = true;
       close();

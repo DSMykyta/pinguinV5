@@ -44,11 +44,19 @@ export function createTableGenerator() {
   resize.observe(element);
   const reorder = mountDragReorder({
     container: body, itemSelector: 'tr',
-    onMove: ({ item, to }) => { model.moveEntry(item.dataset.pgEntryId, to); },
+    onMove: ({ item, to }) => {
+      if (!model.moveEntry(item.dataset.pgEntryId, to)) return false;
+      updateAvailability();
+      return true;
+    },
   });
 
-  function updateDeleteButtons() {
-    for (const { remove } of rows.values()) remove.disabled = rows.size === 1;
+  function updateAvailability() {
+    separator.disabled = !model.canAdd('separator');
+    for (const [id, { remove, menu }] of rows) {
+      remove.disabled = !model.canRemove(id);
+      menu.setItemDisabled('separator', !model.canSetKind(id, 'separator'));
+    }
   }
 
   function removeRow(id) {
@@ -61,7 +69,7 @@ export function createTableGenerator() {
     record.controller.abort();
     record.row.remove();
     rows.delete(id);
-    updateDeleteButtons();
+    updateAvailability();
     next?.querySelector('[contenteditable]:not([hidden]), [data-pg-drag-handle]')?.focus({ preventScroll: true });
   }
 
@@ -140,11 +148,12 @@ export function createTableGenerator() {
     const name = cell('name', 'Назва');
     const amount = cell('value', 'Кількість');
     function setKind(kind) {
-      model.updateEntry(entry.id, { kind });
+      if (!model.updateEntry(entry.id, { kind })) return;
       row.dataset.pgEntryKind = kind;
       row.toggleAttribute('data-pg-table-separator', kind === 'separator');
       name.setKind(kind);
       amount.setKind(kind);
+      updateAvailability();
     }
     const actions = row.insertCell();
     actions.className = 'pg-collection-view__actions-cell';
@@ -173,11 +182,9 @@ export function createTableGenerator() {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController });
-    updateDeleteButtons();
+    updateAvailability();
     return entry.kind === 'separator' ? handle : name.content;
   }
-  for (const entry of model.getSnapshot().entries) appendEntry(entry);
-
   const controls = document.createElement('div');
   const add = document.createElement('button');
   add.type = 'button';
@@ -190,8 +197,12 @@ export function createTableGenerator() {
   separator.className = 'pg-button pg-button--list-item';
   separator.dataset.pgAlign = 'start';
   separator.append(createIcon('minus'), document.createTextNode('Розділювач'));
-  separator.addEventListener('click', () => appendEntry(model.addEntry({ kind: 'separator' })).focus(), { signal });
+  separator.addEventListener('click', () => {
+    const entry = model.addEntry({ kind: 'separator' });
+    if (entry) appendEntry(entry).focus();
+  }, { signal });
   controls.append(add, separator);
+  for (const entry of model.getSnapshot().entries) appendEntry(entry);
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,

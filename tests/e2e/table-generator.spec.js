@@ -334,24 +334,10 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(0))).toEqual(top);
   expect(await corners(rows.nth(1))).toEqual(['0px','0px','0px','0px','1px']);
   await gap.click();
-  await gap.click();
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(5);
+  await expect(gap).toBeDisabled();
   expect(await corners(rows.nth(3))).toEqual(bottom);
   expect(await corners(rows.nth(4))).toEqual(empty);
-  expect(await corners(rows.nth(5))).toEqual(empty);
-  const borders = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).borderBottomColor));
-  const transparent = 'rgba(0, 0, 0, 0)';
-  expect((await borders(rows.nth(4))).every(color => color === transparent)).toBe(true);
-  expect((await borders(rows.nth(3))).every(color => color !== transparent)).toBe(true);
-  expect((await borders(rows.nth(5))).every(color => color !== transparent)).toBe(true);
-  // Moving one separator away restores the previously hidden internal line.
-  const lastGap = rows.nth(5).getByRole('button', { name: 'Перемістити рядок' });
-  await lastGap.focus();
-  await lastGap.press('ArrowUp');
-  await page.keyboard.press('ArrowUp');
-  await expect(rows.nth(3)).toHaveAttribute('data-pg-table-separator', '');
-  await expect.poll(async () => (await borders(rows.nth(3))).every(color => color !== transparent)).toBe(true);
-  await expect.poll(async () => (await borders(rows.nth(5))).every(color => color !== transparent)).toBe(true);
 });
 
 
@@ -494,4 +480,37 @@ test('row actions fade after pointer selection without losing keyboard focus acc
   await expect(controls).toHaveCSS('opacity', '1');
   await page.mouse.click(5, 5);
   await expect(controls).toHaveCSS('opacity', '0');
+});
+
+
+test('separator adjacency is blocked by aside, type menu, delete and reorder', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const gap = aside.getByRole('button', { name: 'Розділювач', exact: true });
+  const add = aside.getByRole('button', { name: 'Новий рядок' });
+  await gap.click();
+  await expect(gap).toBeDisabled();
+  await add.click();
+  await expect(gap).toBeEnabled();
+  await gap.click();
+  await add.click();
+  await expect(rows).toHaveCount(5);
+  const middle = rows.nth(2);
+  await middle.hover();
+  await expect(middle.getByRole('button', { name: 'Видалити рядок' })).toBeDisabled();
+  await middle.getByRole('button', { name: 'Дії рядка' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Порожній', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  const ids = () => rows.evaluateAll(nodes => nodes.map(node => node.dataset.pgEntryId));
+  const before = await ids();
+  const handle = rows.nth(3).getByRole('button', { name: 'Перемістити рядок' });
+  await handle.focus();
+  await handle.press('ArrowUp');
+  expect(await ids()).toEqual(before);
+  await handle.press('ArrowDown');
+  await expect(rows.last()).toHaveAttribute('data-pg-table-separator', '');
+  await expect(gap).toBeDisabled();
+  await expect(rows.nth(2).getByRole('button', { name: 'Видалити рядок' })).toBeEnabled();
 });

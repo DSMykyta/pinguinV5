@@ -40,7 +40,37 @@ export function createTableModel() {
     if (index < 0) throw new RangeError('Unknown entry: ' + id);
     return index;
   }
+  // Structural rules belong to the document, not the visual gap or the drag UI.
+  function validOrder(list) {
+    return !list.some((entry, index) => entry.kind === 'separator' && list[index - 1]?.kind === 'separator');
+  }
+  function canInsert(index, kind) {
+    return kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index]?.kind !== 'separator');
+  }
+  function canAdd(kind = 'data') {
+    return canInsert(entries.length, kind);
+  }
+  function canSetKind(id, kind) {
+    const index = indexOf(id);
+    return kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index + 1]?.kind !== 'separator');
+  }
+  function canRemove(id) {
+    const index = indexOf(id);
+    return entries.length > 1 && !(entries[index - 1]?.kind === 'separator' && entries[index + 1]?.kind === 'separator');
+  }
+  function movedOrder(id, index) {
+    const from = indexOf(id);
+    if (!Number.isInteger(index) || index < 0 || index >= entries.length) throw new RangeError('Invalid destination');
+    const next = entries.slice();
+    next.splice(index, 0, next.splice(from, 1)[0]);
+    return next;
+  }
+  function canMove(id, index) {
+    return validOrder(movedOrder(id, index));
+  }
   function addEntry(fields = {}) {
+    validate(fields);
+    if (!canAdd(fields.kind)) return false;
     const entry = make(fields);
     entries.push(entry);
     return { ...entry };
@@ -48,6 +78,8 @@ export function createTableModel() {
   function insertEntry(id, position, fields = {}) {
     if (!['above', 'below'].includes(position)) throw new RangeError('Invalid position');
     const index = indexOf(id) + (position === 'below' ? 1 : 0);
+    validate(fields);
+    if (!canInsert(index, fields.kind)) return false;
     const entry = make(fields);
     entries.splice(index, 0, entry);
     return { ...entry };
@@ -55,19 +87,21 @@ export function createTableModel() {
   function updateEntry(id, fields) {
     validate(fields);
     const index = indexOf(id);
+    if (!canSetKind(id, fields.kind ?? entries[index].kind)) return false;
     entries[index] = { ...entries[index], ...fields };
     return { ...entries[index] };
   }
   function removeEntry(id) {
     const index = indexOf(id);
-    if (entries.length === 1) return false;
+    if (!canRemove(id)) return false;
     entries.splice(index, 1);
     return true;
   }
   function moveEntry(id, index) {
-    const from = indexOf(id);
-    if (!Number.isInteger(index) || index < 0 || index >= entries.length) throw new RangeError('Invalid destination');
-    if (from !== index) entries.splice(index, 0, entries.splice(from, 1)[0]);
+    const next = movedOrder(id, index);
+    if (!validOrder(next)) return false;
+    entries = next;
+    return true;
   }
   function reset() {
     entries = [];
@@ -77,5 +111,6 @@ export function createTableModel() {
   return Object.freeze({
     getSnapshot: () => ({ version: 1, entries: entries.map(entry => ({ ...entry })) }),
     addEntry, insertEntry, updateEntry, removeEntry, moveEntry, reset,
+    canAdd, canSetKind, canRemove, canMove,
   });
 }
