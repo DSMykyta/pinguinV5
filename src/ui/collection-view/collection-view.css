@@ -426,7 +426,9 @@
   .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
   .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]:focus-visible),
   .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu),
-  .pg-table tbody .pg-collection-view__actions-cell:focus-within > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+  /* A click restores DOM focus to the menu trigger. Only keyboard-visible
+   * focus, not ordinary pointer focus, should keep closed actions revealed. */
+  .pg-table tbody .pg-collection-view__actions-cell:has(:focus-visible) > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
     opacity: 1;
     pointer-events: auto;
   }

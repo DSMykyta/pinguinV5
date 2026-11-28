@@ -448,3 +448,37 @@ test('row type menu shows exactly one persistent checkmark independently for eac
   menu = await open(first);
   await selected(menu, 'Підзаголовок');
 });
+
+
+test('row actions fade after pointer selection without losing keyboard focus access', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const row = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const trigger = row.getByRole('button', { name: 'Дії рядка' });
+  const controls = row.locator('.pg-collection-view__actions-cell > .pg-collection-view__row-controls');
+  const menu = page.getByRole('menu', { name: 'Дії рядка' });
+  await row.hover();
+  await trigger.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(controls).toHaveCSS('opacity', '1');
+  await menu.getByRole('menuitemradio', { name: 'Порожній', exact: true }).click();
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await page.mouse.move(5, 5);
+  await expect(controls).toHaveCSS('opacity', '0');
+  await expect(controls).toHaveCSS('pointer-events', 'none');
+
+  // A real keyboard interaction still reveals the focused trigger.
+  await row.getByRole('button', { name: 'Перемістити рядок' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(trigger).toBeFocused();
+  await expect(controls).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(controls).toHaveCSS('opacity', '1');
+  await page.mouse.click(5, 5);
+  await expect(controls).toHaveCSS('opacity', '0');
+});
