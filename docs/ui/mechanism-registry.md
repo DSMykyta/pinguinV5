@@ -248,7 +248,7 @@
 - `src/ui/page/page.css`
 - `src/ui/page/page.js`
 
-### src/ui/pagination — Пагінація та розмір сторінки
+### src/ui/pagination — Пагінація, прямий перехід через трикрапку, спільний Footer
 
 - `src/ui/pagination/pagination.css`
 - `src/ui/pagination/pagination.js`

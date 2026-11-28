@@ -90,13 +90,13 @@ function tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
 export function positionPopup({
   anchor, popup, maxHeight = 320, matchWidth = true,
   minWidth = 170, maxWidth = 300, preferredWidth = null, align = 'start', gap = 4, edge = 8,
-  placement = 'block', inlineAnchor = anchor,
+  placement = 'block', inlineAnchor = anchor, preferAbove = false,
 } = {}) {
   if (!(anchor instanceof HTMLElement) || !(popup instanceof HTMLElement)) {
     throw new TypeError('Popup positioning requires anchor and popup elements');
   }
   if (!['block', 'inline'].includes(placement)) throw new TypeError('Unknown popup placement');
-  const native = tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
+  const native = preferAbove ? null : tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
     maxWidth, preferredWidth, align, gap, edge, placement, inlineAnchor });
   if (native) return native;
   // Preserve the legacy clamp for unsupported browsers, virtual cursor
@@ -149,7 +149,9 @@ export function positionPopup({
   const fullHeight = Math.min(maxHeight, popup.scrollHeight);
   const below = Math.max(0, viewportHeight - rect.bottom - gap - edge);
   const above = Math.max(0, rect.top - gap - edge);
-  const upward = fullHeight > below && above > below;
+  const upward = preferAbove
+    ? above >= fullHeight || above > below
+    : fullHeight > below && above > below;
   const available = upward ? above : below;
   popup.style.maxHeight = Math.max(0, Math.min(maxHeight, available)) + 'px';
 

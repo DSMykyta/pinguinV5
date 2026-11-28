@@ -14,6 +14,7 @@ import { createInput } from '../../ui/input/input.js';
 import { createSelect } from '../../ui/select/select.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
+import { createPagination } from '../../ui/pagination/pagination.js';
 
 const phrases = [
   { uk: 'Текст перед назвою', ru: 'Текст перед названием' },
@@ -74,9 +75,12 @@ export function createComplexStructuresDemo() {
   });
   const hint = document.createElement('p');
   hint.textContent = 'Демо перекладу: три фіксовані фрази, без зовнішнього сервісу.';
-  element.append(bilingual.element, hint, portion.element, split.element);
+  const paginationTitle = document.createElement('p');
+  paginationTitle.textContent = 'Демо пагінації: 1249 сторінок';
+  const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });
+  element.append(bilingual.element, hint, portion.element, split.element, paginationTitle, pagination.element);
   return Object.freeze({
     element,
-    destroy() { disposed = true; bilingual.destroy(); portion.destroy(); split.destroy(); element.remove(); },
+    destroy() { disposed = true; bilingual.destroy(); portion.destroy(); split.destroy(); pagination.destroy(); element.remove(); },
   });
 }

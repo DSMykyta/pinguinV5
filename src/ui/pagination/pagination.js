@@ -3,13 +3,19 @@
  * ║ PINGUIN NEXT — UNIVERSAL PAGINATION                                                                 ║
  * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Compact page navigation; page-size choice uses an adjacent instance of the shared FAB. ║
- * ║ ЗАЛЕЖНОСТІ: Стандартні API платформи; зовнішніх імпортів немає.                                     ║
+ * ║ ЗАЛЕЖНОСТІ: Button, NumberField, shared PopupSurface, positionPopup.                                     ║
  * ║ ПУБЛІЧНИЙ API: DEFAULT_PAGE_SIZES(), getPageNumbers(), createPagination()                           ║
  * ║ ПРИНЦИП: Native buttons and version-independent page math, without a second launcher. The caller    ║
  * ║ decides where the element is mounted (e.g. the Shell footer slot).                                  ║
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createIconButton } from '../button/button.js';
+import { createNumberField } from '../number-field/number-field.js';
+import { positionPopup } from '../position/position-popup.js';
+import { dismissOnOutsideScroll } from '../position/dismiss-on-scroll.js';
+
+let jumpSequence=0;
 export const DEFAULT_PAGE_SIZES=Object.freeze([10,25,50,100,0]);
 
 export function getPageNumbers(total,page,maxVisible=7) {
@@ -45,6 +51,95 @@ export function createPagination({
   let count=total,current=page,limit=pageSize;
   const pages=()=>limit===0?1:Math.max(1,Math.ceil(count/limit));
 
+  // One reusable non-modal popup per Pagination, shared by both ellipses.
+  const jumpPanel=document.createElement('div');
+  jumpPanel.className='pg-pagination__jump pg-popup-surface';
+  jumpPanel.id='pg-pagination-jump-'+(++jumpSequence);
+  jumpPanel.hidden=true;
+  jumpPanel.setAttribute('role','dialog');
+  jumpPanel.setAttribute('aria-label','Перейти до сторінки');
+  const supportsPopover=typeof jumpPanel.showPopover==='function';
+  if(supportsPopover) {
+    jumpPanel.setAttribute('popover','manual');
+    jumpPanel.dataset.pgPopupMotion='';
+  }
+  let jumpOwner=null;
+  const submit=createIconButton({
+    label:'Перейти', icon:'check', variant:'mini',
+    onClick:submitJump,
+  });
+  const jumpField=createNumberField({
+    label:'Номер сторінки', min:1, step:1, required:true,
+    showSteppers:false, trailing:submit,
+    onInput(){jumpField.setError('');},
+  });
+  jumpField.input.inputMode='numeric';
+  jumpPanel.append(jumpField.element);
+  element.append(jumpPanel);
+
+  const scrollDismiss=dismissOnOutsideScroll({
+    popup:jumpPanel,isOpen:()=>Boolean(jumpOwner),dismiss:()=>closeJump(),
+    signal:controller.signal,
+  });
+  function positionJump(){
+    if(!jumpOwner)return;
+    const result=positionPopup({
+      anchor:jumpOwner,popup:jumpPanel,matchWidth:false,
+      preferredWidth:220,align:'center',preferAbove:true,maxHeight:200,
+    });
+    jumpPanel.dataset.pgPopupDirection=result.direction;
+  }
+  function closeJump(restore=false){
+    if(!jumpOwner)return;
+    const owner=jumpOwner;
+    jumpOwner=null;
+    scrollDismiss.disarm();
+    owner.setAttribute('aria-expanded','false');
+    if(supportsPopover&&jumpPanel.matches(':popover-open'))jumpPanel.hidePopover();
+    jumpPanel.hidden=true;
+    if(restore&&owner.isConnected)owner.focus({preventScroll:true});
+  }
+  function openJump(owner){
+    if(jumpOwner===owner){closeJump(true);return;}
+    closeJump();
+    jumpOwner=owner;
+    owner.setAttribute('aria-expanded','true');
+    jumpField.input.max=String(pages());
+    jumpField.setValue(current);
+    jumpField.setError('');
+    jumpPanel.hidden=false;
+    if(supportsPopover)jumpPanel.showPopover();
+    positionJump();
+    jumpField.input.focus({preventScroll:true});
+    jumpField.input.select();
+    scrollDismiss.arm();
+  }
+  function submitJump(){
+    if(!jumpOwner)return;
+    const next=jumpField.getValue();
+    if(!Number.isSafeInteger(next)||next<1||next>pages()){
+      jumpField.setError('Введіть число від 1 до '+pages()+'.');
+      jumpField.focus();
+      return;
+    }
+    closeJump();
+    if(next!==current)setPage(next);
+    nav.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+  }
+  jumpPanel.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeJump(true);}
+    else if(event.key==='Enter'&&event.target===jumpField.input&&!event.isComposing){
+      event.preventDefault();submitJump();
+    }
+  },{signal:controller.signal});
+  document.addEventListener('pointerdown',event=>{
+    if(jumpOwner&&!jumpPanel.contains(event.target)&&!nav.contains(event.target))closeJump();
+  },{signal:controller.signal});
+  document.addEventListener('focusin',event=>{
+    if(jumpOwner&&!jumpPanel.contains(event.target)&&!nav.contains(event.target))closeJump();
+  },{signal:controller.signal});
+  window.addEventListener('resize',positionJump,{signal:controller.signal});
+
   function getState(){
     current=Math.max(1,Math.min(pages(),current));
     const start=count?(limit?(current-1)*limit:0):0;
@@ -67,6 +162,7 @@ export function createPagination({
   }
 
   function render(){
+    closeJump();
     const state=getState();
     const focusOwner=nav.contains(document.activeElement)?document.activeElement:null;
     const focusName=focusOwner?.getAttribute('aria-label')??null;
@@ -75,10 +171,13 @@ export function createPagination({
     addButton('‹','Попередня сторінка',current-1,current===1);
     for(const n of getPageNumbers(state.totalPages,current)){
       if(n==='…') {
-        const dots=document.createElement('span');
-        dots.className='pg-pagination__dots';
-        dots.textContent='...';
-        dots.setAttribute('aria-hidden','true');
+        const dots=createIconButton({
+          label:'Перейти до сторінки',icon:'ellipsis',variant:'mini',
+        });
+        dots.classList.add('pg-pagination__dots');
+        dots.setAttribute('aria-haspopup','dialog');
+        dots.setAttribute('aria-expanded','false');
+        dots.setAttribute('aria-controls',jumpPanel.id);
         nav.append(dots);
       } else addButton(String(n),'Сторінка '+n,n);
     }
@@ -111,6 +210,9 @@ export function createPagination({
   }
 
   nav.addEventListener('click',event=>{
+    const dots=event.target.closest('.pg-pagination__dots');
+    if(dots&&nav.contains(dots)){openJump(dots);return;}
+    closeJump();
     const button=event.target.closest('[data-pg-page-target]');
     if(!button||button.disabled||!nav.contains(button))return;
     setPage(Number(button.dataset.pgPageTarget));
@@ -118,6 +220,6 @@ export function createPagination({
   render();
   return Object.freeze({
     element,getState,setPage,setPageSize,setTotal,
-    destroy(){controller.abort();element.remove();},
+    destroy(){closeJump();controller.abort();jumpField.destroy();element.remove();},
   });
 }

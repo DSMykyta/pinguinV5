@@ -39,11 +39,16 @@
   margin-left:0;
 }
 
-.pg-pagination__dots{min-inline-size:13px;text-align:center;letter-spacing:1px;}
+.pg-pagination__jump {
+  position:fixed;
+  z-index:70;
+  padding:var(--pg-space-2);
+  overflow:auto;
+  min-inline-size:0;
+}
 @media(max-width:640px){
   .pg-pagination {column-gap:4px;}
   .pg-pagination__status {display:none;}
   .pg-pagination__pages{gap:0;padding:2px;}
   .pg-pagination { --pg-page-button-width: 29px; --pg-page-button-height: 32px; --pg-page-button-padding: 5px; }
-  .pg-pagination__dots{min-inline-size:9px;}
 }

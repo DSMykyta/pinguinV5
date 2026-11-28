@@ -34,3 +34,9 @@ The Shell footer height and right-rail width use the same `--pg-sidebar-compact-
 - Use the same semantic right inset (`--pg-space-3`, 12px) from **each respective zone boundary** in the compact right-rail layout, and validate actual gaps across layouts. The Footer FAB must never be positioned relative to the global FAB.
 - The page-size FAB stays in the Footer's pagination element; the existing actions FAB remains independently mounted in the Shell's aside rail.
 - Do not introduce per-feature FAB sizes, bottom offsets, or separate appearance rules.
+
+## Перехід за номером сторінки (2026-11-28)
+
+Трикрапка — наявна кругла mini IconButton (Material Symbol ellipsis). Обидві трикрапки відкривають один спільний popup конкретної пагінації з NumberField без степерів та mini IconButton check. PopupSurface і positionPopup забезпечують поверхню, анімацію, відкриття переважно догори і clamp до viewport. Enter або check переходить на цілий номер від 1 до totalPages; невалідне значення показує спільну помилку Field, Escape повертає фокус на трикрапку. Клік поза контролом, зовнішній scroll, зміна сторінки/кількості або destroy закривають popup. FAB і формат чисел незмінні. Демо: Інструменти → Складні структури, 1249 умовних сторінок без створення масиву записів.
+
+Джерела: [Carbon Pagination](https://www.carbondesignsystem.com/building-blocks/core/components/pagination/guidelines) — інтерактивна трикрапка; [Basis Pagination](https://design.basis.com/components/pagination) — прямий перехід через номер; [MDN button](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role) — фокус та клавіатурна доступність.

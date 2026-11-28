@@ -50,9 +50,11 @@ export function createListbox({
   // Shared feedback geometry is owned by Field rather than this component.
   if (embedded) element.dataset.pgEmbedded = 'true';
   else element.classList.add('pg-field-layout');
-  const trigger = document.createElement('button');
+  const trigger = embedded
+    ? createIconButton({ label, icon: 'sliders', variant: 'mini', tooltip: true })
+    : document.createElement('button');
   trigger.type = 'button';
-  trigger.className = embedded ? 'pg-listbox__trigger pg-button pg-button--quiet' : 'pg-listbox__trigger';
+  trigger.classList.add('pg-listbox__trigger');
   trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-controls', uid + '-options');
@@ -61,11 +63,11 @@ export function createListbox({
   const display = document.createElement('span');
   display.className = 'pg-listbox__value';
   display.id = uid + '-value';
-  trigger.append(display);
+  if (!embedded) trigger.append(display);
   const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing: embedded ? undefined : 'caret',labelPresentation: embedded ? 'sr-only' : labelPresentation,labelAction,embedded});
   frame.field.classList.add('pg-listbox__field');
   frame.label.id = uid + '-label';
-  trigger.setAttribute('aria-labelledby', frame.label.id + ' ' + display.id);
+  if (!embedded) trigger.setAttribute('aria-labelledby', frame.label.id + ' ' + display.id);
   frame.setDisabled(disabled);
   // Removable chips must be sibling buttons, NEVER nested in the trigger button.
   const selectionText = document.createElement('span');
@@ -241,6 +243,12 @@ export function createListbox({
       input.disabled = Boolean(disabled);
       holder.append(input);
     });
+    if (embedded) {
+      const selectedLabel = chosen[0]?.label;
+      const hint = selectedLabel ? label + ': ' + selectedLabel : label;
+      trigger.setAttribute('aria-label', hint);
+      trigger.dataset.pgTooltip = hint;
+    }
     frame.setFilled(chosen.length > 0);
     const hasHidden = multiple && chosen.length > 3;
     element.dataset.pgHasOverflow = String(hasHidden);

@@ -101,3 +101,15 @@ test('centered block popup clamps to viewport edges', () => {
     220, 100, { align: 'center' }, { width: 330, height: 500 });
   assert.equal(edge.left, 102);
 });
+
+
+test('preferred upward placement opens above even when both sides fit', () => {
+  const pos = position({ left: 300, top: 250, right: 332, bottom: 282, width: 32 },
+    220, 100, { align: 'center', preferAbove: true });
+  assert.equal(pos.direction, 'up');
+  assert.equal(pos.top, 146);
+  assert.equal(pos.left, 206);
+  const fallback = position({ left: 300, top: 30, right: 332, bottom: 62, width: 32 },
+    220, 100, { preferAbove: true });
+  assert.equal(fallback.direction, 'down');
+});
