@@ -11,9 +11,5 @@
 
 .pg-compound-field { display: grid; gap: 6px; min-inline-size: 0; }
 .pg-compound-field__controls { display: grid; gap: var(--pg-space-1); min-inline-size: 0; }
-.pg-compound-field--split .pg-compound-field__controls {
-  grid-template-columns: var(--pg-field-control-size) minmax(0, 1fr);
-  gap: 2px; align-items: start;
-}
 .pg-compound-field__status { margin: 0; }
 .pg-compound-field__status:empty { display: none; }

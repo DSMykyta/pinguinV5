@@ -21,7 +21,7 @@ function slotNodes(value) {
   return items;
 }
 
-export function createFieldFrame({ label, control, controlId, leading, trailing, info, labelAction, segment, labelPresentation = 'visible' } = {}) {
+export function createFieldFrame({ label, control, controlId, leading, trailing, info, labelAction, embedded = false, labelPresentation = 'visible' } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Field label is required');
   if (!(control instanceof HTMLElement)) throw new TypeError('Field control must be an HTMLElement');
   if (typeof controlId !== 'string' || !controlId.trim()) throw new TypeError('Field controlId is required');
@@ -30,12 +30,13 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
   if (labelAction != null && !(labelAction instanceof HTMLButtonElement)) throw new TypeError('Field label action requires a button');
   if (labelAction && info) throw new TypeError('Field label action replaces info');
   if (labelAction && labelPresentation !== 'visible') throw new TypeError('Field label action needs a visible label');
-  if (segment != null && segment !== 'start') throw new TypeError('Invalid field segment');
+  if (embedded && (labelPresentation !== 'sr-only' || info || labelAction || leading || trailing !== 'caret' || !(control instanceof HTMLButtonElement))) {
+    throw new TypeError('Embedded field requires a compact button with a hidden label and caret');
+  }
 
   const field = document.createElement('div');
   field.className = 'pg-field';
   field.dataset.pgFilled = 'false';
-  if (segment) field.dataset.pgSegment = segment;
 
   const caption = document.createElement('label');
   caption.className = 'pg-field__label';
@@ -77,17 +78,18 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
   }
 
   const surface = document.createElement('div');
-  surface.className = 'pg-field__surface';
+  surface.className = embedded ? 'pg-field__accessory' : 'pg-field__surface';
   const edit = document.createElement('div');
   edit.className = 'pg-field__edit';
   control.id = controlId;
-  control.classList.add('pg-field__control');
+  if (!embedded) control.classList.add('pg-field__control');
   edit.append(control);
   const lead = document.createElement('div');
   lead.className = 'pg-field__leading';
   const trail = document.createElement('div');
   trail.className = 'pg-field__trailing';
 
+  let embeddedCaret;
   function setSlot(slot, value) {
     // The literal 'caret' is a shared decorative dropdown accessory.
     // Unlike an interactive trailing button it must never capture clicks.
@@ -97,13 +99,21 @@ export function createFieldFrame({ label, control, controlId, leading, trailing,
       contents[0].classList.add('pg-field__caret');
       contents[0].setAttribute('aria-hidden', 'true');
     }
+    if (embedded && slot === trail) {
+      embeddedCaret?.remove();
+      embeddedCaret = decorative ? contents[0] : null;
+      if (embeddedCaret) control.append(embeddedCaret);
+      slot.hidden = true;
+      return;
+    }
     slot.classList.toggle('pg-field__trailing--decorative', decorative);
     slot.replaceChildren(...contents);
     slot.hidden = slot.childElementCount === 0;
   }
   setSlot(lead, leading);
   setSlot(trail, trailing);
-  surface.append(lead, edit, trail);
+  if (embedded) surface.append(control);
+  else surface.append(lead, edit, trail);
   field.append(labelRow, surface);
   if (infoDescription) field.append(infoDescription);
 

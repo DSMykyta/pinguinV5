@@ -125,3 +125,8 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* A compact Select in the leading slot of Input has no independent field outline.
+ * Button owns the trigger skin; popup retains normal readable width. */
+.pg-listbox[data-pg-embedded='true'] { align-self: center; gap: 0; }
+.pg-listbox[data-pg-embedded='true'] > .pg-listbox__panel { min-inline-size: 170px; }

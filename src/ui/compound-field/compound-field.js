@@ -117,14 +117,14 @@ export function createSplitInput({
   const notify = () => onChange?.(getValue());
   const select = createSelect({
     label: selectLabel, labelPresentation: 'sr-only', name: selectName,
-    options, value: selection, placeholder: null, disabled, segment: 'start', onChange: notify,
+    options, value: selection, placeholder: null, disabled, embedded: true, onChange: notify,
   });
   const input = createInput({
     label: inputLabel, labelPresentation: 'sr-only', name, value, placeholder, disabled,
-    onInput: notify,
+    leading: select.element, errorPresentation: 'sr-only', onInput: notify,
   });
   const getValue = () => ({ selection: select.getValue(), value: input.getValue() });
-  controls.append(select.element, input.element);
+  controls.append(input.element);
   return Object.freeze({
     element, getValue,
     setValue(next) { select.setValue(next.selection); input.setValue(next.value); },

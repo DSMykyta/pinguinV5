@@ -42,21 +42,35 @@ test('label plus opens shared dialog and adds a real option', async ({ page }) =
   await expect(page.getByRole('button', { name: /Вміст порції 3 шт/ })).toBeVisible();
 });
 
-test('split input uses a square leading Select and an ordinary Input', async ({ page }) => {
+test('split input has one outline with an embedded button and a readable popup', async ({ page }) => {
   const group = page.getByRole('group', { name: 'Пошук по артикулу' });
   const trigger = group.getByRole('button', { name: /Режим пошуку/ });
   const input = group.getByRole('textbox', { name: 'Артикул' });
+  const surface = group.locator('.pg-field__surface');
+  await expect(surface).toHaveCount(1);
+  await expect(surface.locator('.pg-field__leading .pg-listbox__trigger')).toBeVisible();
+  await expect(surface.locator('input.pg-input__control')).toBeVisible();
+  await expect(surface).toHaveCSS('border-radius', '10px');
+  await expect(trigger).toHaveClass(/pg-button--quiet/);
+  await expect(trigger.locator('.pg-field__caret')).toBeVisible();
+  await expect(trigger).toContainText('*–*');
+  expect(await trigger.locator('.pg-listbox__value').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await input.fill('AB-123');
   await trigger.click();
-  await page.getByRole('option', { name: '=', exact: true }).click();
+  const list = group.getByRole('listbox');
+  await expect(list).toBeVisible();
+  const popup = group.locator('.pg-listbox__panel');
+  const popupWidth = (await popup.boundingBox()).width;
+  expect(popupWidth).toBeGreaterThanOrEqual(169);
+  expect(popupWidth).toBeGreaterThan((await trigger.boundingBox()).width);
+  await list.getByRole('option', { name: '=', exact: true }).click();
   await expect(trigger).toContainText('=');
   await expect(input).toHaveValue('AB-123');
-  const surfaces = group.locator('.pg-field__surface');
-  await expect(surfaces.nth(0)).toHaveCSS('border-start-end-radius', '4px');
-  await expect(surfaces.nth(1)).toHaveCSS('border-start-start-radius', '10px');
-  await expect(surfaces.nth(1)).toHaveCSS('border-end-end-radius', '10px');
-  const size = await surfaces.nth(0).boundingBox();
-  expect(size.width).toBeCloseTo(size.height, 1);
-  await expect(surfaces.nth(0).locator('.pg-field__caret')).toBeVisible();
-  await expect(surfaces.nth(1).locator('.pg-field__caret')).toHaveCount(0);
+  await expect(surface).toHaveCount(1);
+  await trigger.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(trigger).toBeFocused();
 });

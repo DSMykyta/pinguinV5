@@ -38,17 +38,21 @@ export function createListbox({
   label, id, name, options = [], value = [], multiple = false, searchable = false,
   selectAll = false, placeholder = 'Оберіть значення',
   description = '', error = '', disabled = false, required = false, onChange,
-  labelPresentation = 'visible', labelAction, segment,
+  labelPresentation = 'visible', labelAction, embedded = false,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Listbox label is required');
+  if (embedded && (multiple || searchable || selectAll || required || description || error || labelAction)) {
+    throw new TypeError('Embedded Listbox is a compact single-choice accessory without independent feedback');
+  }
   const uid = id || 'pg-listbox-' + (++sequence);
   const element = document.createElement('div');
   element.className = 'pg-listbox';
   // Shared feedback geometry is owned by Field rather than this component.
-  element.classList.add('pg-field-layout');
+  if (embedded) element.dataset.pgEmbedded = 'true';
+  else element.classList.add('pg-field-layout');
   const trigger = document.createElement('button');
   trigger.type = 'button';
-  trigger.className = 'pg-listbox__trigger';
+  trigger.className = embedded ? 'pg-listbox__trigger pg-button pg-button--quiet' : 'pg-listbox__trigger';
   trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-controls', uid + '-options');
@@ -58,7 +62,7 @@ export function createListbox({
   display.className = 'pg-listbox__value';
   display.id = uid + '-value';
   trigger.append(display);
-  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing:'caret',labelPresentation,labelAction,segment});
+  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing:'caret',labelPresentation: embedded ? 'sr-only' : labelPresentation,labelAction,embedded});
   frame.field.classList.add('pg-listbox__field');
   frame.label.id = uid + '-label';
   trigger.setAttribute('aria-labelledby', frame.label.id + ' ' + display.id);
@@ -402,7 +406,7 @@ export function createListbox({
   }
   function position() {
     if (!opened || !hasPopover) return;
-    positionPopup({ anchor: frame.surface, popup: panel, maxHeight: 320 });
+    positionPopup({ anchor: frame.surface, popup: panel, maxHeight: 320, matchWidth: !embedded });
   }
   function positionTray() {
     if (!trayOpened) return;
