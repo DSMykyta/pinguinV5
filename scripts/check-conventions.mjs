@@ -33,6 +33,7 @@ const folderPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 // These components own their styles. Cross-component selectors belong in their
 // own CSS files, never in the global Shell stylesheet.
 const cssOwnerByPrefix = new Map([
+  ['pg-drag-reorder', 'src/ui/drag-reorder/drag-reorder.css'],
   ['pg-page', 'src/ui/page/page.css'],
   ['pg-link', 'src/ui/link/link.css'],
   ['pg-badge', 'src/ui/badge/badge.css'],

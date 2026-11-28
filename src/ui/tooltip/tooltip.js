@@ -63,7 +63,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   }
 
   function shouldShow(element) {
-    if (!element.isConnected || element.closest('[inert], [hidden]') ||
+    if (!element.isConnected || element.closest('[inert], [hidden], [data-pg-drag-state="active"]') ||
         element.matches(':disabled, [aria-disabled="true"]') ||
         (element.hasAttribute('aria-haspopup') && element.getAttribute('aria-expanded') === 'true')) return false;
     if (element.hasAttribute('data-pg-tooltip-collapsed')) {
@@ -258,6 +258,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   doc.addEventListener('focusout', onFocusOut, { signal });
   doc.addEventListener('pointerdown', onPointerDown, { signal });
   doc.addEventListener('dragstart', hide, { signal });
+  doc.addEventListener('pg:drag-start', hide, { signal });
   doc.addEventListener('click', onClick, { signal });
   doc.addEventListener('visibilitychange', onVisibilityChange, { signal });
   // Dialog announces top-layer changes, so pending hints and background

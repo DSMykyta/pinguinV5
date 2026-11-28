@@ -120,3 +120,5 @@
 ## Floating Cell Editor
 
 [Cell Editor](cell-editor.md) — редагування поверх клітинки за подвійним кліком, з чинними NumberField/Input, mini IconButton save/x та горизонтальним RevealPanel.
+
+**Drag Reorder** — [спільний механізм](drag-reorder.md) переміщення реальних елементів одновимірних вертикальних списків і таблиць. Підключений у робочому генераторі складу; без залежності від feature або її моделі.

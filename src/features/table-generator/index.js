@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — TABLE GENERATOR                                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Композиція редактора складу і контекстних дій.                                        ║
- * ║ ЗАЛЕЖНОСТІ: Model, shared table, editable text, Menu, Button, Icon.                                  ║
+ * ║ ЗАЛЕЖНОСТІ: Model, shared table, Drag Reorder, editable text, Menu, Button, Icon.                                  ║
  * ║ ПУБЛІЧНИЙ API: createTableGenerator().                                                             ║
  * ║ ПРИНЦИП: Немає feature CSS, власного Shell або дубльованих UI-компонентів.                         ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
@@ -13,6 +13,7 @@ import { createTableModel } from './model.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
+import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
 
 export function createTableGenerator() {
   const model = createTableModel();
@@ -40,14 +41,10 @@ export function createTableGenerator() {
     amountColumn.style.width = available * .3 + 'px';
   });
   resize.observe(element);
-  let dragged = null;
-
-  function move(id, index) {
-    const entries = model.getSnapshot().entries;
-    if (index < 0 || index >= entries.length) return;
-    model.moveEntry(id, index);
-    for (const item of model.getSnapshot().entries) body.append(rows.get(item.id).row);
-  }
+  const reorder = mountDragReorder({
+    container: body, itemSelector: 'tr',
+    onMove: ({ item, to }) => { model.moveEntry(item.dataset.pgEntryId, to); },
+  });
 
   function appendEntry(entry) {
     const row = body.insertRow();
@@ -59,32 +56,7 @@ export function createTableGenerator() {
       label: 'Перемістити рядок', icon: 'swap-vert', variant: 'mini',
       action: 'move-row', tooltip: true, onClick: () => menu.open(),
     });
-    handle.draggable = true;
-    handle.addEventListener('dragstart', event => {
-      dragged = entry.id;
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', entry.id);
-      // The handle initiates the drag, but its preview is the complete row.
-      const rect = row.getBoundingClientRect();
-      event.dataTransfer.setDragImage(
-        row,
-        Math.round(Math.max(0, Math.min(rect.width, event.clientX - rect.left))),
-        Math.round(Math.max(0, Math.min(rect.height, event.clientY - rect.top))),
-      );
-    }, { signal });
-    handle.addEventListener('dragend', () => { dragged = null; }, { signal });
-    row.addEventListener('dragover', event => {
-      if (dragged && dragged !== entry.id) {
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-      }
-    }, { signal });
-    row.addEventListener('drop', event => {
-      if (!dragged || dragged === entry.id) return;
-      event.preventDefault();
-      move(dragged, model.getSnapshot().entries.findIndex(item => item.id === entry.id));
-      dragged = null;
-    }, { signal });
+    handle.dataset.pgDragHandle = '';
     rail.append(handle);
 
     function cell(key, label) {
@@ -160,7 +132,7 @@ export function createTableGenerator() {
           return;
         }
         const index = model.getSnapshot().entries.findIndex(item => item.id === entry.id);
-        move(entry.id, index + (action === 'up' ? -1 : 1));
+        reorder.move(row, index + (action === 'up' ? -1 : 1));
       },
     });
     menu.trigger.replaceChildren(createIcon('ellipsis'));
@@ -192,6 +164,7 @@ export function createTableGenerator() {
       ],
     }),
     destroy() {
+      reorder.destroy();
       resize.disconnect();
       controller.abort();
       for (const { menu } of rows.values()) menu.destroy();

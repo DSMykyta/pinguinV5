@@ -124,7 +124,9 @@
   color: var(--pg-color-text-primary);
 }
 .pg-table tbody th > strong { font-weight: 900; }
-.pg-table tbody tr:hover :is(td, th) { background-color: var(--pg-color-hover); }
+.pg-table tbody tr:hover :is(td, th),
+.pg-table tbody tr[data-pg-drag-item='active'] :is(td, th),
+.pg-table tbody tr[data-pg-drag-item='settling'] :is(td, th) { background-color: var(--pg-color-hover); }
 .pg-table tbody tr:focus-within:has([data-pg-action='cell-edit-inline']) :is(td, th) {
   background-color: var(--pg-color-hover);
 }
@@ -379,6 +381,7 @@
 @media (hover: hover) and (pointer: fine) {
   .pg-table [data-pg-action='move-row'] { opacity: 0; }
   .pg-table tr:hover [data-pg-action='move-row'],
+  .pg-table tr[data-pg-drag-item='active'] [data-pg-action='move-row'],
   .pg-table [data-pg-action='move-row']:focus-visible { opacity: 1; }
   .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table .pg-collection-view__selection-cell .pg-checkbox {
     opacity: 0;
@@ -393,6 +396,7 @@
 
   .pg-table tbody .pg-collection-view__row-menu { opacity: 0; }
   .pg-table tbody tr:hover .pg-collection-view__row-menu,
+  .pg-table tbody tr[data-pg-drag-item='active'] .pg-collection-view__row-menu,
   .pg-table tbody .pg-collection-view__actions-cell:focus-within .pg-collection-view__row-menu,
   .pg-table tbody .pg-collection-view__row-menu[data-pg-open='true'] { opacity: 1; }
   .pg-table tbody tr:not(:hover) .pg-collection-view__actions-cell:not(:focus-within) .pg-collection-view__row-menu:not([data-pg-open='true']) {

@@ -168,6 +168,13 @@
 
 - `src/ui/code-surface/code-surface.css`
 
+### src/ui/drag-reorder — Вертикальне перетягування реальних елементів
+
+[Контракт](drag-reorder.md)
+
+- `src/ui/drag-reorder/drag-reorder.js`
+- `src/ui/drag-reorder/drag-reorder.css`
+
 ### src/ui/collection-view — Таблиці, плитки, сортування, фільтри, щільність
 
 - `src/ui/collection-view/collection-filters.js`

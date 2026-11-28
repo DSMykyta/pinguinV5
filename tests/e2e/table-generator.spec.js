@@ -154,31 +154,52 @@ test('only adjacent editable data cells have short vertical dividers', async ({ 
 });
 
 
-test('drag handle uses the whole rendered row as its native drag image', async ({ page }) => {
+test('pointer drag moves the actual opaque row and shifts its neighbors before drop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
-  await expect(rows).toHaveCount(1);
   await page.locator('[data-pg-action="aside-toggle"]').click();
-  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' }).click();
-  await expect(rows).toHaveCount(2);
+  const add = page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' });
+  await add.click();
+  await add.click();
+  await expect(rows).toHaveCount(3);
   await rows.nth(1).getByRole('textbox', { name: 'Назва' }).fill('Білки');
   await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('25 г');
-  const result = await rows.nth(1).evaluate(row => {
-    const handle = row.querySelector('[data-pg-action="move-row"]');
-    const bounds = row.getBoundingClientRect();
-    const button = handle.getBoundingClientRect();
-    const data = new DataTransfer();
-    let image;
-    data.setDragImage = (node, x, y) => {
-      image = { wholeRow: node === row, width: node.getBoundingClientRect().width,
-        name: node.cells[1].textContent, amount: node.cells[2].textContent, x, y };
-    };
-    handle.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data,
-      clientX: button.left + button.width / 2, clientY: button.top + button.height / 2 }));
-    handle.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: data }));
-    return { image, width: bounds.width, offsetX: Math.round(button.left + button.width / 2 - bounds.left),
-      offsetY: Math.round(button.top + button.height / 2 - bounds.top) };
-  });
-  expect(result.image).toEqual({ wholeRow: true, width: result.width, name: 'Білки',
-    amount: '25 г', x: result.offsetX, y: result.offsetY });
+  await rows.nth(2).getByRole('textbox', { name: 'Назва' }).fill('Жири');
+  const id = await rows.nth(1).getAttribute('data-pg-entry-id');
+  const moving = page.locator('[data-pg-entry-id="' + id + '"]');
+  const neighbor = rows.nth(2);
+  await moving.hover();
+  const handle = moving.getByRole('button', { name: 'Перемістити рядок' });
+  const [h, start, target] = await Promise.all([handle.boundingBox(), moving.boundingBox(), neighbor.boundingBox()]);
+  const x = h.x + h.width / 2;
+  const y = h.y + h.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + target.y - start.y + 5, { steps: 8 });
+  await expect(moving).toHaveAttribute('data-pg-drag-item', 'active');
+  await expect(moving).toHaveCSS('opacity', '1');
+  await expect(rows).toHaveCount(3);
+  await expect(moving.getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await expect.poll(async () => (await moving.boundingBox()).y - start.y).toBeGreaterThan(35);
+  await expect.poll(async () => (await neighbor.boundingBox()).y - target.y).toBeLessThan(-35);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(rows.last()).toHaveAttribute('data-pg-entry-id', id);
+  await expect(moving).not.toHaveAttribute('data-pg-drag-item');
+  await expect(rows.last().getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  // Escape restores the original position without committing another move.
+  await moving.hover();
+  const h2 = await handle.boundingBox();
+  await page.mouse.move(h2.x + h2.width / 2, h2.y + h2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(h2.x + h2.width / 2, h2.y + h2.height / 2 - 70, { steps: 6 });
+  await expect(moving).toHaveAttribute('data-pg-drag-item', 'active');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(rows.last()).toHaveAttribute('data-pg-entry-id', id);
+  await expect(moving).not.toHaveAttribute('data-pg-drag-item');
 });
