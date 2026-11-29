@@ -14,8 +14,8 @@ import assert from 'node:assert/strict';
 import { createTableModel } from './model.js';
 import { getTemplateEntries } from './templates.js';
 
-test('Russian lists match exact legacy order and flags', () => {
-  const expected = {"nutrition":["Калории","Жиры"," - насыщенные"," - транс-жиры","Холестерин","Углеводы"," - пищевые волокна"," - сахар","Белок","Соль"],"vitamins":["Витамин A","Витамин C","Витамин D","Витамин E","Витамин K","Витамин B1","Витамин B2","Витамин B3","Витамин B5","Витамин B6","Витамин B7","Витамин B9","Витамин B12"],"aminos":["Аланин","Аргинин","Аспарагин","Аспарагиновая кислота","Цистеин","Глутамин","Глутаминовая кислота","Глицин","Гистидин","Изолейцин","Лейцин","Лизин","Метионин","Фенилаланин","Пролин","Серин","Треонин","Триптофан","Тирозин","Валин"]};
+test('Russian lists match legacy order and approved labels', () => {
+  const expected = {"nutrition":["Калории","Жиры","- насыщенные","- транс-жиры","Холестерин","Углеводы","- пищевые волокна","- сахар","Белок","Соль"],"vitamins":["Витамин A","Витамин C","Витамин D","Витамин E","Витамин K","Витамин B1","Витамин B2","Витамин B3","Витамин B5","Витамин B6","Витамин B7","Витамин B9","Витамин B12"],"aminos":["Аланин","Аргинин","Аспарагин","Аспарагиновая кислота","Цистеин","Глутамин","Глутаминовая кислота","Глицин","Гистидин","Изолейцин","Лейцин","Лизин","Метионин","Фенилаланин","Пролин","Серин","Треонин","Триптофан","Тирозин","Валин"]};
   for (const [type, names] of Object.entries(expected)) {
     assert.deepEqual(getTemplateEntries(type, 'ru'), names.map(name => ({ name, isTemplate: true })));
     const added = createTableModel().addTemplate(type);
@@ -77,4 +77,29 @@ test('both languages, exact names and values survive changes and restore', () =>
   assert.equal(byId(manual.id).name, 'Білок');
   restored.setLanguage('ua');
   assert.deepEqual(restored.getSnapshot(), before);
+});
+
+test('hyphen prefixes have no leading space in either language, including restored drafts', () => {
+  for (const language of ['ua', 'ru']) {
+    const model = createTableModel();
+    model.setLanguage(language);
+    const rows = model.addTemplate('nutrition');
+    const stock = rows.filter(row => row.name.startsWith('- '));
+    assert.equal(stock.length, 4);
+    model.updateEntry(stock[0].id, { value: '0' });
+    const manual = model.addEntry({ name: ' - сахар' });
+    const edited = model.addEntry({ name: ' - моя назва', isTemplate: true });
+    const expected = model.getSnapshot();
+    const old = model.getSnapshot();
+    old.entries.forEach(row => { if (stock.some(s => s.id === row.id)) row.name = ' ' + row.name; });
+    const restored = createTableModel();
+    restored.restore(old);
+    assert.deepEqual(restored.getSnapshot(), expected);
+    restored.setLanguage(language === 'ua' ? 'ru' : 'ua');
+    const after = restored.getSnapshot().entries;
+    assert.equal(after.filter(row => row.name.startsWith('- ')).length, 4);
+    assert.equal(after.find(row => row.id === stock[0].id).value, '0');
+    assert.equal(after.find(row => row.id === manual.id).name, manual.name);
+    assert.equal(after.find(row => row.id === edited.id).name, edited.name);
+  }
 });

@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getTemplateEntries, translateTemplateName } from './templates.js';
+import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from './templates.js';
 import { isServingHeader, translateServing } from './serving-language.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
@@ -146,7 +146,7 @@ export function createTableModel() {
           ids.has(id)) throw new TypeError('Invalid draft row identity or fields');
       ids.add(id);
       maxId = Math.max(maxId, Number(id.slice(6)));
-      return { ...fields, id };
+      return { ...fields, name: normalizeTemplateName(fields), id };
     });
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
     const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === NUTRITION_TITLE.ua) ? 'ua' : 'ru');

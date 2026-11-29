@@ -957,7 +957,7 @@ test('serving language errors use shared field token and switch corrects known f
 });
 
 
-test('indented nutrition labels keep the same horizontal position during language reel', async ({ page }) => {
+test('hyphen-prefixed nutrition labels keep the same horizontal position during language reel', async ({ page }) => {
   await page.goto('/instruments');
   await page.locator('[data-pg-action="aside-toggle"]').click();
   await page.locator('#pg-aside-panel').getByRole('button', { name: 'Додати харчову цінність' }).click();
@@ -970,13 +970,13 @@ test('indented nutrition labels keep the same horizontal position during languag
       const hosts = [...document.querySelectorAll('.pg-vertical-reel__text-host[data-pg-rolling="true"]')];
       for (const host of hosts) {
         const target = host.querySelector('[contenteditable]');
-        if (!target?.textContent.startsWith(' - ')) continue;
+        if (!target?.textContent.startsWith('- ')) continue;
         const slots = [...host.querySelectorAll('.pg-vertical-reel__slot')];
         if (slots.length !== 2) continue;
         function hyphenOffset(node) {
           const range = document.createRange();
-          range.setStart(node.firstChild, 1);
-          range.setEnd(node.firstChild, 2);
+          range.setStart(node.firstChild, 0);
+          range.setEnd(node.firstChild, 1);
           return range.getBoundingClientRect().left - node.getBoundingClientRect().left;
         }
         window.__pgIndentedReels.push({
@@ -993,7 +993,7 @@ test('indented nutrition labels keep the same horizontal position during languag
     observer.observe(document.body, { childList: true, subtree: true });
   });
   await lang.getByText('UA', { exact: true }).click();
-  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText(' - насичені');
+  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText('- насичені');
   const measured = await page.evaluate(() => window.__pgIndentedReels);
   expect(measured.length).toBeGreaterThanOrEqual(4);
   for (const item of measured) {
@@ -1003,5 +1003,5 @@ test('indented nutrition labels keep the same horizontal position during languag
     expect(Math.abs(item.outgoing - item.live)).toBeLessThan(0.5);
   }
   await lang.getByText('RU', { exact: true }).click();
-  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText(' - насыщенные');
+  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText('- насыщенные');
 });

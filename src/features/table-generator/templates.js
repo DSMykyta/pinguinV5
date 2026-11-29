@@ -9,18 +9,18 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-// RU lists extracted verbatim from legacy gt-data-provider.js.
+// Legacy order and labels, with the approved removal of leading space before hyphens.
 const LISTS = {
   "ru": {
     "nutrition": [
       "Калории",
       "Жиры",
-      " - насыщенные",
-      " - транс-жиры",
+      "- насыщенные",
+      "- транс-жиры",
       "Холестерин",
       "Углеводы",
-      " - пищевые волокна",
-      " - сахар",
+      "- пищевые волокна",
+      "- сахар",
       "Белок",
       "Соль"
     ],
@@ -66,12 +66,12 @@ const LISTS = {
     "nutrition": [
       "Калорії",
       "Жири",
-      " - насичені",
-      " - трансжири",
+      "- насичені",
+      "- трансжири",
       "Холестерин",
       "Вуглеводи",
-      " - харчові волокна",
-      " - цукор",
+      "- харчові волокна",
+      "- цукор",
       "Білок",
       "Сіль"
     ],
@@ -135,11 +135,19 @@ export function getTemplateEntries(type, language) {
   return rows;
 }
 
+// Migrate only the four exact stock labels from older drafts, in either language.
+const HYPHEN_NAMES = new Set(Object.values(LISTS).flatMap(lists =>
+  lists.nutrition.filter(name => name.startsWith('- '))));
+export function normalizeTemplateName(entry) {
+  return entry.isTemplate && entry.name.startsWith(' - ') && HYPHEN_NAMES.has(entry.name.slice(1))
+    ? entry.name.slice(1) : entry.name;
+}
+
 // Recognize exact stock labels only. Edited names and amounts are preserved.
 export function translateTemplateName(entry, from, to) {
   if (entry.isTemplate) {
     for (const type of Object.keys(LISTS[from])) {
-      const index = LISTS[from][type].indexOf(entry.name);
+      const index = LISTS[from][type].indexOf(normalizeTemplateName(entry));
       if (index !== -1) return LISTS[to][type][index];
     }
   }
