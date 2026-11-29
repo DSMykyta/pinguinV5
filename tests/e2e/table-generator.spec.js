@@ -1075,3 +1075,34 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   await add.click();
   await expect(rows).toHaveCount(3);
 });
+
+
+test('aside grows to its natural content height and scrolls only at the viewport limit', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  await expect(aside).toBeVisible();
+  const metrics = () => aside.evaluate(el => ({
+    height: el.getBoundingClientRect().height,
+    bottom: el.getBoundingClientRect().bottom,
+    client: el.clientHeight, scroll: el.scrollHeight,
+    available: innerHeight - 12,
+  }));
+  // The full instrument Aside fits on a tall viewport.
+  await expect.poll(async () => { const m = await metrics(); return m.scroll - m.client; }).toBeLessThanOrEqual(1);
+  // Verify the shared shell limit with a larger contextual content block.
+  await aside.evaluate(el => {
+    const extra = document.createElement('div');
+    extra.style.height = '200px';
+    el.querySelector('.pg-aside__controls').append(extra);
+  });
+  await expect.poll(async () => (await metrics()).height).toBeGreaterThan(420);
+  await expect.poll(async () => { const m = await metrics(); return m.scroll - m.client; }).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1440, height: 380 });
+  await expect.poll(async () => { const m = await metrics(); return m.bottom - m.available; }).toBeLessThanOrEqual(1);
+  await expect.poll(async () => { const m = await metrics(); return m.scroll - m.client; }).toBeGreaterThan(0);
+  await aside.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect.poll(() => aside.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+});
