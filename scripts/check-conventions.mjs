@@ -50,6 +50,7 @@ const cssOwnerByPrefix = new Map([
   ['pg-search', 'src/shell/search/search.css'],
   ['pg-tabs', 'src/ui/tabs/tabs.css'],
   ['pg-aside', 'src/shell/aside/aside.css'],
+  ['pg-disclosure', 'src/ui/disclosure/disclosure.css'],
   ['pg-sidebar', 'src/shell/sidebar/sidebar.css'],
   ['pg-route-message', 'src/shell/route-message.css'],
   ['pg-data-row', 'src/ui/data-row/data-row.css'],

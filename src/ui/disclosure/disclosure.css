@@ -1,0 +1,35 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DISCLOSURE                                                                          ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Геометрія згортання та поворот індикатора.                                            ║
+ * ║ ЗАЛЕЖНОСТІ: Motion tokens, shared Button.                                                          ║
+ * ║ ПУБЛІЧНИЙ API: pg-disclosure.                                                                      ║
+ * ║ ПРИНЦИП: Одна interruptible анімація; без button skin.                                             ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-disclosure { min-inline-size: 0; }
+.pg-disclosure__heading { margin: 0; }
+.pg-disclosure__trigger { inline-size: 100%; }
+.pg-disclosure__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 14px;
+  block-size: 14px;
+  flex: 0 0 14px;
+  transition: transform var(--pg-motion-spatial-selection-duration) var(--pg-motion-spatial-ease);
+}
+.pg-disclosure__chevron > svg { inline-size: 100%; block-size: 100%; }
+.pg-disclosure[data-pg-expanded='true'] .pg-disclosure__chevron { transform: rotate(90deg); }
+.pg-disclosure__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--pg-motion-spatial-selection-duration) var(--pg-motion-spatial-ease);
+}
+.pg-disclosure[data-pg-expanded='true'] .pg-disclosure__panel { grid-template-rows: 1fr; }
+.pg-disclosure__inner { min-block-size: 0; min-inline-size: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-disclosure__chevron, .pg-disclosure__panel { transition: none; }
+}

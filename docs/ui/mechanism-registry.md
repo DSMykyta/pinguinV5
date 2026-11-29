@@ -353,6 +353,11 @@
 - `src/ui/vertical-reel/vertical-reel.css`
 - `src/ui/vertical-reel/vertical-reel.js`
 
+### src/ui/disclosure — Незалежне згортання груп
+
+- `src/ui/disclosure/disclosure.css`
+- `src/ui/disclosure/disclosure.js`
+
 ### src/ui/size-transition — Анімація зміни розміру
 
 - `src/ui/size-transition/size-transition.js`

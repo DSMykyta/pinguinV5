@@ -40,3 +40,7 @@ Material 3 розділяє рух на **spatial** (позиція, розмі�
 Винесено існуючу стрічку Markdown/HTML у `src/ui/vertical-reel`. Два слоти, обрізане нерухоме вікно, translateY(-50%)/0 та чинний spatial selection 280ms. `createVerticalReel` підтримує реверсивний перехід; `mountTextReel` тимчасово показує старий і новий текст із рухом униз, зберігаючи реальний editable node. На focus/pointerdown або повторній зміні стрічка прибирається; reduced motion — миттєва заміна. Єдиний CSS owner, незалежні екземпляри, без глобального менеджера. Споживачі: glyph редактора і заголовок складу.
 
 Vertical Reel для тексту успадковує фактичні computed typography/white-space/text-indent від цільового елемента в обидва слоти. Перший рядок має однаковий baseline, початкові пробіли не зникають на початку або наприкінці анімації. Геометрія glyph reel не змінена.
+
+## Disclosure
+
+`createDisclosure({label,content,expanded})` — незалежний компонент для будь-якого контейнера. Native button з aria-expanded/controls, aria-hidden та inert для закритого вмісту, відновлення фокусу до trigger. CSS grid 0fr↔1fr і поворот спільної стрілки на 90° використовують spatial selection tokens, реверсивні та підтримують reduced motion. Збереження DOM/обробників, без таймерів і глобального state.

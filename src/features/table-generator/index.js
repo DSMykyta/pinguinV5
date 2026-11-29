@@ -16,7 +16,8 @@ import { getTableResult } from './export.js';
 import { copyTableResult } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonColor } from '../../ui/button/button.js';
+import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
@@ -386,7 +387,9 @@ export function createTableGenerator() {
     section.append(label);
     return section;
   }
-  const rowGroup = group('Рядки');
+  const rowGroup = document.createElement('div');
+  rowGroup.className = 'pg-aside__list';
+  const rowDisclosure = createDisclosure({ label: 'Рядки', content: rowGroup, expanded: true });
   const ingredients = document.createElement('button');
   ingredients.type = 'button';
   ingredients.className = 'pg-button pg-button--list-item';
@@ -413,7 +416,7 @@ export function createTableGenerator() {
   templateGroup.append(templateToolbar);
   controls.className = 'pg-aside__list';
   const resultGroup = document.createElement('section');
-  resultGroup.className = 'pg-aside__list';
+  resultGroup.className = 'pg-aside__actions';
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot());
   let copying = false;
@@ -423,7 +426,8 @@ export function createTableGenerator() {
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'pg-button pg-button--list-item';
+    button.className = 'pg-button pg-button--secondary';
+    setButtonColor(button, { tone: 'main', appearance: 'soft' });
     button.dataset.pgAlign = 'start';
     button.dataset.pgAction = 'copy-' + format;
     button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
@@ -443,7 +447,12 @@ export function createTableGenerator() {
     }, { signal });
     resultGroup.append(button);
   }
-  controls.append(resultGroup, rowGroup, templateGroup);
+  const resultDivider = document.createElement('hr');
+  resultDivider.className = 'pg-aside__divider';
+  const templateDivider = document.createElement('hr');
+  templateDivider.className = 'pg-aside__divider';
+  controls.className = 'pg-aside__groups';
+  controls.append(resultGroup, resultDivider, rowDisclosure.element, templateDivider, templateGroup);
   // The active tool owns page shortcuts, even when no cell has focus.
   // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
@@ -539,6 +548,7 @@ export function createTableGenerator() {
       controller.abort();
       clearRows();
       languageSwitch.destroy();
+      rowDisclosure.destroy();
       headerActions.remove();
       element.remove();
       controls.remove();

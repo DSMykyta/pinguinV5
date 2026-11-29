@@ -82,3 +82,5 @@ Playwright: однакова геометрія 32×32px mini і спільно�
 ## Sort Button та Micro IconButton (2026-11-27)
 
 `createSortButton({label,onSort,align})` → `{element,labelElement,marker,setDirection}`. Напрямок `null|asc|desc` передає власник даних, callback отримує наступний напрямок. Кнопка містить текст і 12px trailing arrow; нейтральний індикатор видно на hover/focus або при активному напрямку. `align:'end'` виносить стрілку в правий gutter 16px, який повинен надати контейнер. `createIconButton({variant:'micro'})` — 24px коло та 12px іконка, 32px hit target для coarse pointer. Жодної локальної копії CSS. Обидва варіанти доступні у спільному демо кнопок.
+
+`data-pg-align='start'` — спільне вирівнювання тексту та іконки у базовій `.pg-button`. Копіювальні дії використовують secondary + `setButtonColor({tone:'main', appearance:'soft'})`; Disclosure використовує quiet Button, без локального skin.

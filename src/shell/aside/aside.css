@@ -83,3 +83,8 @@
   transform-origin:top right;
   contain:layout;
 }
+
+/* Shared contextual action groups, independent of the active feature. */
+.pg-aside__groups { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
+.pg-aside__actions { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
+.pg-aside__divider { margin: var(--pg-space-1) 0; border: 0; border-block-start: 1px solid var(--pg-color-border); }

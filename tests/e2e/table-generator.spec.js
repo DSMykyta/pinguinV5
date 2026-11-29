@@ -1047,3 +1047,31 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   await expect(page.getByText('Помилка копіювання', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__pgClipboard.length)).toBe(2);
 });
+
+
+test('shared disclosure hides rows without resetting data and leaves copy actions available', async ({ page }) => {
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const disclosure = aside.getByRole('button', { name: 'Рядки', exact: true });
+  const add = aside.getByRole('button', { name: 'Новий рядок', exact: true });
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+  await add.click();
+  await expect(rows).toHaveCount(2);
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+  const panel = aside.locator('.pg-disclosure__panel');
+  await expect(panel).toHaveJSProperty('inert', true);
+  await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
+  await expect(aside.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
+  await expect(aside.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
+  await expect(aside.locator('.pg-aside__divider')).toHaveCount(2);
+  await expect(aside.getByRole('button', { name: 'Додати харчову цінність' })).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await disclosure.press('Enter');
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+  await expect(add).toBeVisible();
+  await add.click();
+  await expect(rows).toHaveCount(3);
+});

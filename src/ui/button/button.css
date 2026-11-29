@@ -157,6 +157,8 @@
 }
 .pg-button:disabled { opacity: .5; cursor: not-allowed; }
 .pg-button[hidden], .pg-icon-button[hidden], .pg-mini-button[hidden] { display: none; }
+/* Shared alignment option for text-and-icon buttons. */
+.pg-button[data-pg-align='start'] { justify-content: flex-start; text-align: start; }
 
 /*
  * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
