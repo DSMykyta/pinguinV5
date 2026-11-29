@@ -376,3 +376,41 @@ test('desktop page scrollbar stays at screen edge and mirrors the active scrollp
   await expect(source).not.toHaveAttribute('data-pg-scrollbar-detached', '');
   await expect(source).not.toHaveCSS('scrollbar-width', 'none');
 });
+
+
+test('shared local navigation feathers its lower edge only while the active page is scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  const frame = page.locator('.pg-shell__local-nav-frame');
+  const source = page.locator('#pg-tools-panel-elements');
+  const main = page.locator('.pg-shell__content');
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  const initial = await main.boundingBox();
+  const glass = () => frame.evaluate(el => {
+    const s = getComputedStyle(el, '::after');
+    return { opacity: s.opacity, blur: s.backdropFilter, mask: s.maskImage, pointer: s.pointerEvents, height: s.height };
+  });
+  expect((await glass()).opacity).toBe('0');
+  await source.evaluate(el => { el.scrollTop = 250; });
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
+  expect(await glass()).toMatchObject({ opacity: '1', blur: 'blur(6px)', pointer: 'none', height: '22px' });
+  expect((await glass()).mask).toContain('linear-gradient');
+  expect((await main.boundingBox()).y).toBe(initial.y);
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  expect((await glass()).opacity).toBe('1');
+  await page.getByRole('tab', { name: 'Тексти', exact: true }).click();
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await source.evaluate(el => { el.scrollTop = 0; });
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  await source.evaluate(el => { el.scrollTop = 250; });
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
+  await page.goto('/instruments');
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  await page.goto('/login-demo');
+  await expect(frame).toBeHidden();
+});

@@ -77,6 +77,10 @@ export function mountShell(host) {
   const localNavigation = document.createElement('div');
   localNavigation.className = 'pg-shell__local-nav';
   localNavigation.id = 'pg-local-navigation';
+  // Separate the horizontal scrollport from its unclipped glass edge.
+  const localNavigationFrame = document.createElement('div');
+  localNavigationFrame.className = 'pg-shell__local-nav-frame';
+  localNavigationFrame.append(localNavigation);
 
   const headerActions = document.createElement('div');
   headerActions.className = 'pg-shell__header-actions';
@@ -264,11 +268,29 @@ export function mountShell(host) {
     }
   }
 
-  workspace.append(header, localNavigation, content, footer);
+  workspace.append(header, localNavigationFrame, content, footer);
   shell.append(sidebar.element, workspace, aside.element,
     asideFab.element, backdrop);
   host.replaceChildren(shell);
   const disposeEdgeScrollbar = mountEdgeScrollbar({ host: shell, container: content, media: viewport });
+
+  // Observe only the page's active primary scrollport, not nested editors,
+  // menus or the Aside. Hidden tab scroll positions never keep the glass on.
+  function syncLocalNavigationGlass() {
+    const source = [...content.querySelectorAll('[data-pg-scrollbar-primary]')]
+      .find(node => node.clientHeight > 0 && !node.closest('[hidden]')) ?? content;
+    localNavigationFrame.dataset.pgScrolled = String(source.scrollTop > .5);
+  }
+  const localNavigationEvents = new AbortController();
+  content.addEventListener('scroll', syncLocalNavigationGlass, {
+    capture: true, passive: true, signal: localNavigationEvents.signal,
+  });
+  const localNavigationObserver = new MutationObserver(syncLocalNavigationGlass);
+  localNavigationObserver.observe(content, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ['hidden', 'data-pg-scrollbar-primary'],
+  });
+  syncLocalNavigationGlass();
 
   function persist() {
     savePreferences(storage, preferences);
@@ -434,6 +456,8 @@ export function mountShell(host) {
   return function unmountShell() {
     isDisposed = true;
     disposeEdgeScrollbar();
+    localNavigationEvents.abort();
+    localNavigationObserver.disconnect();
     contextReveal.destroy();
     footerReveal.destroy();
     pageOutlet.dispose();
