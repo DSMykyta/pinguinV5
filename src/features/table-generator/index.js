@@ -68,7 +68,7 @@ export function createTableGenerator(overrides) {
   table.append(columns, body);
   element.append(table);
   const rows = new Map();
-  const hasRowHints = capabilities.nutrientMassShare || capabilities.essentialAminoAcidHints;
+  const hasRowHints = capabilities.nutrientMassShare || capabilities.essentialAminoAcidHints || capabilities.nutritionQualityHints;
   function syncRowHints() {
     if (!hasRowHints) return;
     const hints = getTableRowHints(model.getSnapshot().entries, capabilities);
@@ -154,8 +154,8 @@ export function createTableGenerator(overrides) {
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
       const textReel = mountTextReel(content);
-      const hintBadges = hasRowHints && key === 'value' ? createRowHintBadges() : null;
-      const cellLayout = hintBadges ? document.createElement('span') : null;
+      const hintBadges = (key === 'value' ? hasRowHints : capabilities.nutritionQualityHints) ? createRowHintBadges() : null;
+      let cellLayout = hintBadges ? document.createElement('span') : null;
       if (cellLayout) cellLayout.className = 'pg-table__cell-layout';
       function validateLanguage(state) {
         const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
@@ -234,8 +234,14 @@ export function createTableGenerator(overrides) {
           const title = document.createElement('h3');
           title.append(node); node = title;
         }
-        if (cellLayout && state.kind === 'data' && state.layout === 'two') {
-          cellLayout.replaceChildren(node, hintBadges.element);
+        const trailingTarget = cellLayout && !empty && !heading &&
+          (wide ? key === 'name' : key === 'value');
+        if (trailingTarget) {
+          // Preserve direct strong/em semantics and their existing tests.
+          const layoutTag = node.localName === 'strong' || node.localName === 'em' ? node.localName : 'span';
+          if (cellLayout.localName !== layoutTag) cellLayout = document.createElement(layoutTag);
+          cellLayout.className = 'pg-table__cell-layout';
+          cellLayout.replaceChildren(...(layoutTag === 'span' ? [node] : Array.from(node.childNodes)), hintBadges.element);
           td.replaceChildren(cellLayout);
         } else td.replaceChildren(node);
         validateLanguage(state);
@@ -367,7 +373,11 @@ export function createTableGenerator(overrides) {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      syncHints: amount.syncHints,
+      syncHints(hints) {
+        const wide = current.layout !== 'two' || current.kind === 'heading';
+        name.syncHints(wide ? hints : undefined);
+        amount.syncHints(wide ? undefined : hints);
+      },
       syncLanguage(next, animate = true) {
         if (current.name !== next.name) name.textReel.replace(next.name, { animate });
         if (current.value !== next.value) amount.textReel.replace(next.value, { animate });

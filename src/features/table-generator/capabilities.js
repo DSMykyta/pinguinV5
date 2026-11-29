@@ -20,7 +20,8 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   magicTemplateNormalization: true, // Єдині назви шаблону при імпорті.
   magicIngredientBlock: true, // Один багаторядковий блок інгредієнтів.
   nutrientMassShare: true, // Масова частка нутрієнтів від порції.
-  essentialAminoAcidHints: true, // EAA в документі та «Магії».
+  essentialAminoAcidHints: true, // EAA/BCAA в документі, EAA в «Магії».
+  nutritionQualityHints: true, // Твердження, NRV та перевірки складу з main.
 });
 
 export function resolveTableCapabilities(overrides = {}) {

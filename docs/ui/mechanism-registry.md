@@ -35,6 +35,13 @@
 - `src/features/table-generator/mass.js`
 - `src/features/table-generator/essential-amino-acids.js`
 - `src/features/table-generator/nutrient-mass-share.js`
+- `src/features/table-generator/nutrition-quantity.js`
+- `src/features/table-generator/nutrition-labels.js`
+- `src/features/table-generator/sugar-claims.js`
+- `src/features/table-generator/nutrition-references.js`
+- `src/features/table-generator/nutrition-claims.js`
+- `src/features/table-generator/nutrition-checks.js`
+- `src/features/table-generator/nutrition-quality.js`
 - `src/features/table-generator/row-hints.js`
 - `src/features/table-generator/row-hint-badges.js`
 - `src/features/table-generator/export.js`

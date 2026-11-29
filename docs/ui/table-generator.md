@@ -127,3 +127,6 @@ Aside: обидві кнопки копіювання використовуют
 
 
 Уточнення Badge за main: інформаційні підказки в кінці колонки кількості, `secondary/soft`. Опційний trailing layout належить спільній табличній поверхні CollectionView, не feature. Без зміни стилів самого Badge, ширини 70/30 чи редактора назви. За нормальної ширини підказка не додає рядок.
+
+
+Корекція етапу 08: `nutrientMassShare` лише БЖВ, цілі %; `essentialAminoAcidHints` EAA/BCAA; `nutritionQualityHints` третій незалежний ключ для додаткових Badge main. [Контракт](table-row-hints.md). Спільна геометрія, CSS не змінено.

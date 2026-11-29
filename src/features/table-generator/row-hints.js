@@ -3,23 +3,26 @@
  * ║ PINGUIN NEXT — TABLE ROW HINTS                                                                               ║
  * ╠══════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Композиція незалежних розрахунків.                                                              ║
- * ║ ЗАЛЕЖНОСТІ: Nutrient Mass Share, Essential Amino Acids.                                                      ║
+ * ║ ЗАЛЕЖНОСТІ: Nutrient Mass Share, Essential Amino Acids, Nutrition Quality.                                                      ║
  * ║ ПУБЛІЧНИЙ API: getTableRowHints().                                                                           ║
  * ║ ПРИНЦИП: Похідні дані snapshot, без DOM, сховища чи експорту.                                                ║
  * ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { getNutrientMassShares } from './nutrient-mass-share.js';
-import { isEssentialAminoAcid } from './essential-amino-acids.js';
+import { getAminoAcidHint } from './essential-amino-acids.js';
+import { getNutritionQualityHints } from './nutrition-quality.js';
 
 export function getTableRowHints(entries, capabilities) {
   const shares = capabilities.nutrientMassShare ? getNutrientMassShares(entries) : new Map();
+  const quality = capabilities.nutritionQualityHints ? getNutritionQualityHints(entries) : new Map();
   const hints = new Map();
   for (const entry of entries) {
-    if (entry.kind !== 'data' || entry.layout !== 'two') continue;
-    const massShare = shares.get(entry.id) ?? '';
-    const essential = capabilities.essentialAminoAcidHints && isEssentialAminoAcid(entry.name);
-    if (massShare || essential) hints.set(entry.id, { massShare, essential });
+    const data = entry.kind === 'data' && entry.layout === 'two';
+    const massShare = data ? shares.get(entry.id) ?? '' : '';
+    const amino = data && capabilities.essentialAminoAcidHints ? getAminoAcidHint(entry.name) : '';
+    const checks = quality.get(entry.id) ?? [];
+    if (massShare || amino || checks.length) hints.set(entry.id, { massShare, essential: Boolean(amino), amino, checks });
   }
   return hints;
 }

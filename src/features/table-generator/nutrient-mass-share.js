@@ -10,15 +10,14 @@
  */
 
 import { parseMassGrams, parseServingMassGrams } from './mass.js';
-import { getTemplateEntries, resolveTemplateLabel } from './templates.js';
+import { resolveTemplateLabel } from './templates.js';
 import { isServingHeader } from './serving-language.js';
 
 // Canonical names and synonyms stay in the existing template owner.
-const MASS_LABELS = new Set(getTemplateEntries('nutrition', 'ua').slice(1).map(entry => entry.name));
-const ADDED_SUGARS = /^(?:added sugars?|доданий цукор|додані цукри|добавленный сахар)$/iu;
+const MASS_LABELS = new Set(['Жири', 'Вуглеводи', 'Білок']);
 
 function isMassNutrient(name) {
-  return MASS_LABELS.has(resolveTemplateLabel(name, 'ua')) || ADDED_SUGARS.test(name.trim());
+  return MASS_LABELS.has(resolveTemplateLabel(name, 'ua'));
 }
 
 export function getNutrientMassShares(entries) {
@@ -42,10 +41,8 @@ export function getNutrientMassShares(entries) {
     }
     if (serving === null || entry.kind !== 'data' || entry.layout !== 'two' || !isMassNutrient(entry.name)) continue;
     const grams = parseMassGrams(entry.value);
-    if (grams === null || grams > serving) continue;
-    const percent = grams / serving * 100;
-    const rounded = Number(percent.toFixed(2));
-    shares.set(entry.id, percent > 0 && rounded === 0 ? '<0,01%' : String(rounded).replace('.', ',') + '%');
+    if (grams === null || grams <= 0 || grams > serving) continue;
+    shares.set(entry.id, Math.round(grams / serving * 100) + '%');
   }
   return shares;
 }
