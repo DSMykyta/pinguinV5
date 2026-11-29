@@ -93,3 +93,24 @@ test('detailed translation exposes each match and unverified gap without marking
  assert.deepEqual(en.segments.filter(p=>p.status==='translated').map(p=>p.text),['protein','cocoa powder','maltodextrin']);
  assert.equal(en.segments.filter(p=>p.status==='unknown').length,2);
 });
+
+
+test('invariant scientific and brand names and compact formulae are known, other words remain unknown',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'ingredient','Bacillus coagulans','Bacillus coagulans','Bacillus coagulans'],
+ [2,'ingredient','Withania somnifera','Withania somnifera','Withania somnifera'],
+ [3,'ingredient','PepForm®','PepForm®','PepForm®','PepForm','PepForm','PepForm'],
+ [4,'ingredient','NaCl','NaCl','NaCl'],
+ [5,'ingredient','пептиди L-лейцину','пептиды L-лейцина','L-leucine peptides'],
+ [6,'ingredient','Ca(OH)2','Ca(OH)2','Ca(OH)2']]});
+ for(const lang of ['ua','ru','en']){
+   const input='PepForm®, Bacillus coagulans, Withania somnifera, NaCl, Ca(OH)2, H2O, C6H12O6, CO₂, Unknown word, Xy2Z3, B12, невідомий';
+   const result=g.translateDetailed(input,lang);
+   assert.equal(result.text,input);
+   assert.deepEqual(result.segments.filter(p=>p.status==='known').map(p=>p.text),['PepForm®','Bacillus coagulans','Withania somnifera','NaCl','Ca(OH)2','H2O','C6H12O6','CO₂']);
+   assert.deepEqual(result.segments.filter(p=>p.status==='unknown').map(p=>p.text),['Unknown word','Xy2Z3','B12','невідомий']);
+   assert.ok(result.segments.every(p=>result.text.slice(p.start,p.end)===p.text));
+ }
+ assert.equal(g.translate('пептиди L-лейцину, PepForm®','en'),'L-leucine peptides, PepForm®');
+ assert.equal(g.translate('PepForm® L-leucine peptides','ua'),'PepForm® Пептиди L-лейцину');
+});

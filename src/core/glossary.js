@@ -57,6 +57,15 @@ function caseLike(source,target){
   return target;
 }
 // Diagnostic output preserves text exactly, with UTF-16 offsets into output.
+// Recognize only standalone, case-sensitive compact molecular formulae with
+// explicit atom counts. Other notation (including brands and taxonomic names)
+// is protected by exact invariant Terms entries, not by guessing from Latin.
+const elementSymbols=new Set('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' '));
+function isCompactFormula(value){
+  if(!/[0-9₀-₉]/u.test(value))return false;
+  const atoms=[...value.matchAll(/([A-Z][a-z]?)[0-9₀-₉]*/gu)];
+  return atoms.length>=2&&atoms.map(m=>m[0]).join('')===value&&atoms.every(m=>elementSymbols.has(m[1]));
+}
 function detailSegments(text,pattern,map){
   const segments=[];let cursor=0,offset=0;
   function add(source,value,status){
@@ -64,13 +73,23 @@ function detailSegments(text,pattern,map){
     segments.push({source,text:value,status,start:offset,end:offset+value.length});
     offset+=value.length;
   }
-  function gap(value){
+  function unknownGap(value){
     let from=0;
     for(const match of value.matchAll(/\p{L}[\p{L}\p{M}\p{N}'’]*(?:[-‑]\p{L}[\p{L}\p{M}\p{N}'’]*)*(?:[ \t]+\p{L}[\p{L}\p{M}\p{N}'’]*(?:[-‑]\p{L}[\p{L}\p{M}\p{N}'’]*)*)*/gu)){
       add(value.slice(from,match.index),value.slice(from,match.index),'neutral');
       add(match[0],match[0],'unknown');from=match.index+match[0].length;
     }
     add(value.slice(from),value.slice(from),'neutral');
+  }
+  function gap(value){
+    let from=0;
+    for(const match of value.matchAll(/(?<![\p{L}\p{N}_])(?:[A-Z][a-z]?[0-9₀-₉]*){2,}(?![\p{L}\p{N}_])/gu)){
+      if(!isCompactFormula(match[0]))continue;
+      unknownGap(value.slice(from,match.index));
+      add(match[0],match[0],'known');
+      from=match.index+match[0].length;
+    }
+    unknownGap(value.slice(from));
   }
   if(pattern)for(const match of text.matchAll(pattern)){
     gap(text.slice(cursor,match.index));
