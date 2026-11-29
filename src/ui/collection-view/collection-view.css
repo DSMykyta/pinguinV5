@@ -160,11 +160,17 @@
 .pg-table tbody tr[data-pg-entry-kind='header'] th > strong { font-weight: 900; }
 /* A single translucent state layer over each row's own opaque base.
  * Hover, focus, menu and drag do not stack or erase the row's semantic tone. */
-.pg-table tbody tr:hover :is(td, th),
-.pg-table tbody tr:has(.pg-collection-view__row-menu[data-pg-open='true']) :is(td, th),
-.pg-table tbody tr[data-pg-drag-item='active'] :is(td, th),
-.pg-table tbody tr[data-pg-drag-item='settling'] :is(td, th),
-.pg-table tbody tr:has([data-pg-action='cell-edit-inline'] [contenteditable]:focus) :is(td, th) {
+/* External control rails are excluded from the state layer itself. */
+.pg-table tbody tr:is(
+  :hover,
+  :has(.pg-collection-view__row-menu[data-pg-open='true']),
+  [data-pg-drag-item='active'],
+  [data-pg-drag-item='settling'],
+  :has([data-pg-action='cell-edit-inline'] [contenteditable]:focus)
+) > :is(td, th):not(:where(
+  .pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr >
+    :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell)
+)) {
   background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 3%);
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {

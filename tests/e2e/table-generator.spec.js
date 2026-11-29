@@ -1082,7 +1082,7 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   await expect(panel).toHaveJSProperty('inert', true);
   await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
   const header = page.locator('.pg-shell__header-actions');
-  await expect(header.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
+  await expect(header.getByRole('button', { name: 'Склад', exact: true })).toHaveClass(/\bpg-button--pill\b/);
   await expect(header.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
   await expect(aside.locator('[data-pg-action^="copy-"]')).toHaveCount(0);
   await expect(aside.locator('.pg-aside__divider')).toHaveCount(1);
@@ -1210,7 +1210,7 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   await page.goto('/instruments');
   const header = page.locator('.pg-shell__header-actions');
   const nav = page.locator('#pg-local-navigation');
-  const group = header.locator('.pg-button-group[aria-label="Результат"]');
+  const group = header.locator('[role="group"][aria-label="Результат"]');
   const html = group.locator('[data-pg-action="copy-html"]');
   const br = group.locator('[data-pg-action="copy-br"]');
   const amount = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Кількість' });
@@ -1220,13 +1220,18 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   await expect(group).toHaveAttribute('data-pg-state', 'visible');
   await expect(group).toHaveClass(/\bpg-reveal-panel\b/);
   await expect(group).toHaveAttribute('data-pg-reveal-direction', 'top');
-  await expect(group).toHaveAttribute('data-pg-variant', 'connected');
-  await expect(group).toHaveCSS('gap', '2px');
+  await expect(group).toHaveClass(/\bpg-toolbar\b/);
+  await expect(group).not.toHaveClass(/\bpg-button-group\b/);
+  for (const button of [html, br]) {
+    await expect(button).toHaveClass(/\bpg-button--pill\b/);
+    await expect(button).toHaveCSS('height', '32px');
+    await expect(button).toHaveCSS('border-top-left-radius', '9999px');
+  }
   await expect(html).not.toHaveAttribute('aria-pressed', /.+/);
   await expect(br).not.toHaveAttribute('aria-pressed', /.+/);
   const a = await html.boundingBox(), b = await br.boundingBox();
   expect(Math.abs(a.y - b.y)).toBeLessThan(1);
-  expect(Math.abs(b.x - (a.x + a.width) - 2)).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.x - (a.x + a.width) - 4)).toBeLessThanOrEqual(1);
   await amount.fill('100 грам');
   await expect(group).toBeHidden();
   await expect(group).toHaveJSProperty('inert', true);
@@ -1239,4 +1244,40 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   await expect(group).toBeVisible();
   await amount.fill('');
   await expect(group).toBeHidden();
+});
+
+
+test('external table rails stay transparent on hover, focus, typing and open menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const row = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const field = row.getByRole('textbox', { name: 'Кількість' });
+  const rails = row.locator(':scope > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell)');
+  const transparent = async () => {
+    await expect(rails).toHaveCount(2);
+    for (const rail of await rails.all()) {
+      await expect(rail).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(rail).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+    }
+  };
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+    await page.mouse.move(5, 5);
+    await transparent();
+    await row.hover();
+    await transparent();
+    await field.fill('100 грамм');
+    await page.mouse.move(5, 5);
+    await expect(field).toBeFocused();
+    await transparent();
+    await field.press('End');
+    await field.press('X');
+    await transparent();
+    await row.hover();
+    await row.getByRole('button', { name: 'Дії рядка' }).click();
+    await expect(page.getByRole('menu', { name: 'Дії рядка' })).toBeVisible();
+    await transparent();
+    await page.keyboard.press('Escape');
+  }
 });

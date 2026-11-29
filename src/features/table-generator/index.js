@@ -16,12 +16,11 @@ import { getTableResult } from './export.js';
 import { copyTableResult, getCopyIssue } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { createIconButton, setButtonColor } from '../../ui/button/button.js';
+import { createIconButton } from '../../ui/button/button.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
-import { configureButtonGroup } from '../../ui/button-group/button-group.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
@@ -411,23 +410,22 @@ export function createTableGenerator() {
   templateGroup.append(templateToolbar);
   controls.className = 'pg-aside__list';
   const resultGroup = document.createElement('div');
-  configureButtonGroup(resultGroup, { variant: 'connected', appearance: 'tonal', shape: 'round', size: 's' });
+  configureToolbar(resultGroup, { variant: 'plain', density: 'compact' });
   resultGroup.setAttribute('role', 'group');
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot());
   let copying = false;
   const copyButtons = new Map();
-  for (const [format, label, icon] of [
-    ['html', 'Склад', 'code'],
-    ['br', '1 порція', 'notes'],
+  for (const [format, label] of [
+    ['html', 'Склад'],
+    ['br', '1 порція'],
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'pg-button pg-button--group';
-    setButtonColor(button, { tone: 'main', appearance: 'soft' });
+    button.className = 'pg-button pg-button--pill';
     button.dataset.pgAction = 'copy-' + format;
     button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
-    button.append(createIcon(icon), document.createTextNode(label));
+    button.textContent = label;
     button.addEventListener('click', async () => {
       if (copying || signal.aborted) return;
       copying = true;
