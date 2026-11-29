@@ -55,3 +55,26 @@
 @media (forced-colors: active) {
   .pg-busy-overlay__indicator { forced-color-adjust: none; background: Highlight; }
 }
+
+/* The same modal lock, with the existing Thinking indicator at the viewport edge. */
+.pg-busy-overlay[data-pg-variant='thinking'] {
+  inset: var(--pg-space-1) var(--pg-space-2) auto;
+  margin: 0;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: var(--pg-thinking-progress-height);
+  max-block-size: none;
+}
+.pg-busy-overlay[data-pg-variant='thinking'] > .pg-thinking-progress {
+  visibility: hidden;
+  outline: none;
+}
+.pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible'] > .pg-thinking-progress {
+  visibility: visible;
+}
+.pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible']::backdrop {
+  background: color-mix(in srgb, var(--pg-color-surface) 12%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible']::backdrop { background: transparent; }
+}

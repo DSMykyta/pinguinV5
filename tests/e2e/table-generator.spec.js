@@ -1319,38 +1319,52 @@ test('external table rails stay transparent on hover, focus, typing and open men
 });
 
 
-test('language change does not mount a busy overlay', async ({ page }) => {
+test('language change mounts the existing Thinking progress in a modal top strip', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
+  await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[columns,[1,'section','Харчова цінність','Пищевая ценность','Nutrition facts','','','','','','section.nutrition']]}}));
   await page.goto('/instruments');
-  const name = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Назва' });
-  await page.evaluate(async () => {
-    const { runWithBusyOverlay } = await import('/src/ui/busy-overlay/busy-overlay.js');
-    window.__pgBusyObserved = false;
-    const observer = new MutationObserver(records => {
-      if (records.some(record => record.target.matches?.('.pg-busy-overlay[data-pg-state="visible"]'))) {
-        window.__pgBusyObserved = true;
-      }
+  const name=page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox',{name:'Назва'});
+  await page.evaluate(()=>{
+    window.__pgTranslationStrip=null;
+    const observer=new MutationObserver(()=>{
+      const dialog=document.querySelector('dialog.pg-busy-overlay[data-pg-variant="thinking"][open]');
+      if(!dialog)return;
+      const bar=dialog.querySelector('.pg-thinking-progress');
+      if(!bar)return;
+      const rect=bar.getBoundingClientRect();
+      window.__pgTranslationStrip={top:rect.top,left:rect.left,width:rect.width,height:rect.height,modal:dialog.matches(':modal'),label:bar.getAttribute('aria-label')};
+      observer.disconnect();
     });
-    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-pg-state'] });
-    await runWithBusyOverlay(() => {}, { delay: 10000 });
-    await new Promise(resolve => setTimeout(resolve, 0));
-    observer.disconnect();
+    observer.observe(document.body,{childList:true,subtree:true});
   });
-  expect(await page.evaluate(() => window.__pgBusyObserved)).toBe(false);
-  await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
-  await page.evaluate(() => {
-    window.__pgLanguageOverlayMounted = false;
-    const observer = new MutationObserver(records => {
-      if (records.some(record => [...record.addedNodes].some(node =>
-        node.matches?.('.pg-busy-overlay')))) window.__pgLanguageOverlayMounted = true;
-    });
-    observer.observe(document.body, { childList: true });
-  });
-  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
-  await lang.getByText('UA', { exact: true }).click();
+  const lang=page.getByRole('radiogroup',{name:'Мова складу'});
+  await lang.getByText('UA',{exact:true}).click();
   await expect(name).toHaveText('Харчова цінність');
-  await expect(lang.getByRole('radio', { name: 'UA' })).toBeEnabled();
   await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
-  expect(await page.evaluate(() => window.__pgLanguageOverlayMounted)).toBe(false);
+  await expect(lang.getByRole('radio',{name:'UA'})).toBeEnabled();
+  const strip=await page.evaluate(()=>window.__pgTranslationStrip);
+  expect(strip).toMatchObject({modal:true,label:'Переклад складу'});
+  expect(strip.top).toBeLessThan(12);
+  expect(strip.width).toBeGreaterThan(1400);
+  expect(strip.height).toBe(4);
+  await expect(page.locator('.pg-table-surface')).not.toHaveAttribute('aria-busy','true');
+});
+
+test('Thinking overlay blocks the entire page and cleans up after a failed operation',async({page})=>{
+  await page.goto('/instruments');
+  await page.evaluate(async()=>{
+    const {runWithBusyOverlay}=await import('/src/ui/busy-overlay/busy-overlay.js');
+    window.__pgThinkingTask=runWithBusyOverlay(()=>new Promise((resolve,reject)=>{window.__pgFailThinking=reject;}),{variant:'thinking',delay:0,label:'Переклад складу'}).catch(()=>{});
+  });
+  const overlay=page.locator('dialog.pg-busy-overlay[data-pg-variant="thinking"]');
+  await expect(overlay.getByRole('progressbar',{name:'Переклад складу'})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>typeof window.__pgFailThinking)).toBe('function');
+  expect(await overlay.evaluate(node=>node.matches(':modal'))).toBe(true);
+  await page.evaluate(()=>document.querySelector('[data-pg-tab="glossary"]').focus());
+  await expect(page.getByRole('tab',{name:'Глосарій'})).not.toBeFocused();
+  await page.evaluate(async()=>{window.__pgFailThinking(new Error('test'));await window.__pgThinkingTask;});
+  await expect(overlay).toHaveCount(0);
 });
 
 test('delayed busy overlay appears only while a real operation is pending', async ({ page }) => {

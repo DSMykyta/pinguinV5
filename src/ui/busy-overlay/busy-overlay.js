@@ -10,6 +10,7 @@
  */
 
 import { yieldToPaint } from '../../core/yield-to-paint.js';
+import { createThinkingProgress } from '../thinking-progress/thinking-progress.js';
 
 function createIndicator(doc,label){
   const indicator=doc.createElement('span');
@@ -29,9 +30,9 @@ export function createMaterialLoader({label='Завантаження'}={}){
   return Object.freeze({element,destroy(){element.remove();}});
 }
 
-export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200 } = {}) {
+export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200, variant = 'material' } = {}) {
   if (typeof task !== 'function' || typeof label !== 'string' || !label.trim() ||
-      !Number.isFinite(delay) || delay < 0)
+      !Number.isFinite(delay) || delay < 0 || !['material','thinking'].includes(variant))
     throw new TypeError('Busy overlay requires task and label');
   if (signal?.aborted) return;
   const doc = document;
@@ -40,8 +41,10 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
   const overlay = doc.createElement('dialog');
   overlay.className = 'pg-busy-overlay';
   overlay.dataset.pgState = 'pending';
+  overlay.dataset.pgVariant = variant;
   overlay.setAttribute('aria-label', label);
-  const indicator = createIndicator(doc,label);
+  const thinking = variant === 'thinking' ? createThinkingProgress({label}) : null;
+  const indicator = thinking?.element ?? createIndicator(doc,label);
   indicator.tabIndex = -1;
   indicator.autofocus = true;
   overlay.append(indicator);
@@ -58,6 +61,7 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
     if (revealTimer !== null) view.clearTimeout(revealTimer);
     revealTimer = null;
     if (overlay.open) overlay.close();
+    thinking?.destroy();
     overlay.remove();
     if (origin?.isConnected) origin.focus({ preventScroll: true });
   }
