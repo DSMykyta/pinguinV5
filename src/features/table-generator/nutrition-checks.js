@@ -23,7 +23,7 @@ export function getNutritionSections(rows, put) {
     for (let i = start+1; i < end; i++) {
       const row = rows[i];
       if (stopsNutritionSection(row)) break;
-      if (row.single) continue;
+      if (row.single || row.omitted) continue;
       const key = getNutrientKey(row.left);
       if (!key) continue;
       if (seen.has(key)) {

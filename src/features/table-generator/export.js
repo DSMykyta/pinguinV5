@@ -13,6 +13,7 @@ import { isServingHeader } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
 import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
+import { getNutritionQualityHints } from './nutrition-quality.js';
 
 // Preserve legacy normalization; escape text before introducing fixed markup.
 function sanitize(text, preserveSource = false) {
@@ -88,6 +89,16 @@ export function getTableResult({ entries, language }, overrides) {
   for (const row of entries) {
     const issue = isServingHeader(row) ? getServingIssue(row, language, capabilities) : getQuantityIssue(row, language, capabilities);
     if (issue) errors.push({ ...issue, id: row.id });
+  }
+  if (capabilities.nutritionQualityGuard) {
+    const checks = getNutritionQualityHints(entries, capabilities, language);
+    for (const [id, hints] of checks) {
+      for (const hint of hints) {
+        if (hint.tone === 'danger') errors.push({
+          id, code: 'nutrition-quality', message: hint.label + ': ' + hint.detail,
+        });
+      }
+    }
   }
   const html = exportHtml(entries);
   const br = exportBr(entries);

@@ -25,6 +25,7 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   nutrientMassShare: true, // Масова частка нутрієнтів від порції.
   essentialAminoAcidHints: true, // EAA/BCAA в документі, EAA в «Магії».
   nutritionQualityHints: true, // Твердження, NRV та перевірки складу з main.
+  nutritionQualityGuard: true, // Критичні QA-помилки блокують обидва формати.
 });
 
 export function resolveTableCapabilities(overrides = {}) {

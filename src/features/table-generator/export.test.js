@@ -70,3 +70,21 @@ test('copy readiness rejects joined known serving units in both languages', () =
     assert.equal(getTableResult({ entries: [row({ kind: 'header', name, value: valid })], language }).errors.length, 0);
   }
 });
+
+test('critical nutrition QA blocks both formats until corrected; warning does not block', () => {
+  const entries = [
+    row({ kind: 'header', name: 'Харчова цінність', value: '100 грам' }),
+    row({ id: 'entry-2', name: 'Жири', value: '7.45 г' }),
+    row({ id: 'entry-3', name: '- насичені', value: '50 г' }),
+    row({ id: 'entry-4', name: 'Вуглеводи', isTemplate: true }),
+  ];
+  const snapshot = { entries, language: 'ua' };
+  let result = getTableResult(snapshot);
+  assert.ok(result.errors.some(e => e.id === 'entry-2' && e.message.startsWith('Fat Error:')));
+  assert.equal(getTableResult(snapshot, { nutritionQualityHints: false }).errors.length, 1);
+  assert.equal(getTableResult(snapshot, { nutritionQualityGuard: false }).errors.length, 0);
+  entries[2].value = '5 г';
+  assert.equal(getTableResult(snapshot).errors.length, 0);
+  entries[2].value = '50 МО';
+  assert.equal(getTableResult(snapshot).errors.length, 0);
+});

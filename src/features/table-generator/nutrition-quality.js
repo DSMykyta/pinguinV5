@@ -5,7 +5,7 @@
  * ║ ПРИЗНАЧЕННЯ: Зведення інформаційних та QA Badge.                                                             ║
  * ║ ЗАЛЕЖНОСТІ: Serving Language, Sugar Claims, Nutrition Checks/Claims/References.                              ║
  * ║ ПУБЛІЧНИЙ API: getNutritionQualityHints().                                                                   ║
- * ║ ПРИНЦИП: Похідні Badge без DOM, не змінюють експорт.                                                         ║
+ * ║ ПРИНЦИП: Спільні похідні QA-результати для Badge та перевірки готовності.                                                         ║
  * ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -23,6 +23,7 @@ export function getNutritionQualityHints(entries, capabilities = {}, language) {
     serving: isServingHeader(entry),
     header: ['header','subheader','heading'].includes(entry.kind),
     separator: entry.kind === 'separator', single: entry.layout !== 'two' || entry.kind === 'heading',
+    omitted: entry.kind === 'data' && entry.isTemplate && !entry.value.trim(),
   }));
   const hints = new Map();
   const put = (i,label,detail='',color='main') => {

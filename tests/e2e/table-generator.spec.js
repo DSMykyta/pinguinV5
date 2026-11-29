@@ -1716,3 +1716,28 @@ test('manual fat name follows UA and RU without changing its quantity', async ({
   await expect(name).toHaveText('Жири');
   await expect(amount).toHaveText('7.45 г');
 });
+
+test('Fat Error hides both copy buttons and fixing the quantity reveals them', async ({ page }) => {
+  await page.goto('/instruments');
+  await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('100 грам');
+  await page.keyboard.press('Control+Enter');
+  await rows.last().getByRole('textbox', { name: 'Назва' }).fill('Жири');
+  await rows.last().getByRole('textbox', { name: 'Кількість' }).fill('7.45 г');
+  await page.keyboard.press('Control+Enter');
+  await rows.last().getByRole('textbox', { name: 'Назва' }).fill('- насичені');
+  const amount = rows.last().getByRole('textbox', { name: 'Кількість' });
+  await amount.fill('5 г');
+  const html = page.locator('[data-pg-action="copy-html"]');
+  const br = page.locator('[data-pg-action="copy-br"]');
+  await expect(html).toBeVisible();
+  await expect(br).toBeVisible();
+  await amount.fill('50 г');
+  await expect(rows.nth(1).getByText('Fat Error', { exact: true })).toBeVisible();
+  await expect(html).toBeHidden();
+  await expect(br).toBeHidden();
+  await amount.fill('5 г');
+  await expect(html).toBeVisible();
+  await expect(br).toBeVisible();
+});
