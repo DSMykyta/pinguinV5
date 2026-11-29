@@ -13,10 +13,11 @@
  */
 
 export function createRevealPanel({
-  element, direction = 'top', focusTarget = null, initialVisible = false,
+  element, direction = 'top', focusTarget = null, initialVisible = false, flow = false,
 } = {}) {
   if (!(element instanceof HTMLElement) || !['top', 'bottom', 'left', 'right'].includes(direction) ||
-      (focusTarget !== null && !(focusTarget instanceof HTMLElement))) {
+      (focusTarget !== null && !(focusTarget instanceof HTMLElement)) ||
+      typeof flow !== 'boolean' || (flow && !['left', 'right'].includes(direction))) {
     throw new TypeError('Reveal panel requires an HTMLElement, valid direction and optional focus target');
   }
   const view = element.ownerDocument.defaultView;
@@ -34,17 +35,32 @@ export function createRevealPanel({
   element.inert = !visible;
   element.setAttribute('aria-hidden', String(!visible));
 
+  // Optional horizontal flow slot: the same visibility state also releases
+  // layout space continuously. The inner panel retains its intrinsic width.
+  let mountElement = element;
+  if (flow) {
+    mountElement = element.ownerDocument.createElement('span');
+    mountElement.className = 'pg-reveal-panel__flow';
+    const clip = element.ownerDocument.createElement('span');
+    clip.className = 'pg-reveal-panel__clip';
+    clip.append(element);
+    mountElement.append(clip);
+    mountElement.hidden = !visible;
+  }
+  const exitTarget = flow ? mountElement : element;
+  const exitProperty = flow ? 'grid-template-columns' : 'transform';
+
   function cancelExit() {
     if (exitTimer !== null) view.clearTimeout(exitTimer);
     exitTimer = null;
-    if (exitListener) element.removeEventListener('transitionend', exitListener);
+    if (exitListener) exitTarget.removeEventListener('transitionend', exitListener);
     exitListener = null;
     afterHide = null;
   }
 
   function getExitDuration() {
     if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-    const styles = view.getComputedStyle(element);
+    const styles = view.getComputedStyle(exitTarget);
     const values = text => text.split(',').map(value => {
       const trimmed = value.trim();
       const n = parseFloat(trimmed);
@@ -69,9 +85,10 @@ export function createRevealPanel({
       cancelExit();
       if (element.hidden) {
         element.dataset.pgState = 'hidden';
+        mountElement.hidden = false;
         element.hidden = false;
         // Establish the offscreen frame before transitioning to the resting pose.
-        void element.getBoundingClientRect().height;
+        void mountElement.getBoundingClientRect().width;
       }
       element.inert = false;
       element.setAttribute('aria-hidden', 'false');
@@ -105,6 +122,7 @@ export function createRevealPanel({
       const callback = afterHide;
       cancelExit();
       element.hidden = true;
+      mountElement.hidden = true;
       element.dataset.pgState = 'hidden';
       callback?.();
     }
@@ -115,9 +133,9 @@ export function createRevealPanel({
       return;
     }
     exitListener = event => {
-      if (event.target === element && event.propertyName === 'transform') finish();
+      if (event.target === exitTarget && event.propertyName === exitProperty) finish();
     };
-    element.addEventListener('transitionend', exitListener);
+    exitTarget.addEventListener('transitionend', exitListener);
     exitTimer = view.setTimeout(finish, duration + 65);
   }
 
@@ -129,7 +147,7 @@ export function createRevealPanel({
   }
 
   return Object.freeze({
-    element,
+    element, mountElement,
     setVisible,
     getState: () => element.dataset.pgState,
     destroy,

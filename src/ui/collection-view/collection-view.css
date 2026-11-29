@@ -248,6 +248,11 @@
   margin-inline-start: auto;
 }
 .pg-table__cell-trailing[hidden] { display: none; }
+/* Inline reveals include their spacing in the collapsing track. */
+.pg-table__cell-trailing:has(> .pg-reveal-panel__flow) {
+  column-gap: 0;
+  --pg-reveal-flow-gap: var(--pg-space-1);
+}
 .pg-table tbody[data-pg-grouped] > tr > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell) > .pg-collection-view__row-controls {
   vertical-align: top;
 }

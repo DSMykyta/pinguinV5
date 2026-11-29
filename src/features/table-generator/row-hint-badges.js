@@ -27,7 +27,7 @@ export function createRowHintBadges() {
     if (values.length) element.hidden = false;
     function remove(key, record) {
       record.reveal.destroy();
-      record.badge.element.remove();
+      record.reveal.mountElement.remove();
       badges.delete(key);
       element.hidden = badges.size === 0;
     }
@@ -41,7 +41,7 @@ export function createRowHintBadges() {
       if (!record) {
         const badge = createBadge({ variant: 'text', tone, appearance: 'soft', value });
         badge.element.dataset.pgHint = key.startsWith('quality:') ? 'nutrition-quality' : key;
-        const reveal = createRevealPanel({ element: badge.element, direction: 'right',
+        const reveal = createRevealPanel({ element: badge.element, direction: 'right', flow: true,
           initialVisible: !element.isConnected });
         record = { badge, reveal };
         badges.set(key, record);
@@ -49,7 +49,8 @@ export function createRowHintBadges() {
       record.badge.setValue(value);
       record.badge.element.dataset.pgTooltip = label;
       record.badge.element.setAttribute('aria-label', value + ': ' + label);
-      if (record.badge.element.parentNode !== element) element.append(record.badge.element);
+      element.hidden = false;
+      if (record.reveal.mountElement.parentNode !== element) element.append(record.reveal.mountElement);
       record.reveal.setVisible(true);
     }
     element.hidden = badges.size === 0;

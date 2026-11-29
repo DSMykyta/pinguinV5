@@ -5,7 +5,7 @@
  * ║ ПРИЗНАЧЕННЯ: Purpose: four-direction reversible motion for arbitrary contextual UI, not Toast stacks.   ║
  * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
  * ║ ПУБЛІЧНИЙ API: .pg-reveal-panel                                                                     ║
- * ║ ПРИНЦИП: Only transforms/opacity animate. No fixed dimensions, colors or decorative surfaces.       ║
+ * ║ ПРИНЦИП: Transform/opacity; optional horizontal flow uses intrinsic grid tracks.       ║
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -43,4 +43,31 @@
     transition: none;
     transform: none;
   }
+}
+
+/* Opt-in inline layout participation, using the same spatial motion as
+ * the panel itself. The clip keeps the moving content at its natural width. */
+.pg-reveal-panel__flow {
+  display: grid;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns var(--pg-duration-layout) var(--pg-ease-layout);
+}
+.pg-reveal-panel__flow:has(> .pg-reveal-panel__clip > [data-pg-state='visible']) {
+  grid-template-columns: 1fr;
+}
+.pg-reveal-panel__clip {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.pg-reveal-panel__clip > .pg-reveal-panel {
+  flex: 0 0 auto;
+  margin-inline-start: var(--pg-reveal-flow-gap, 0px);
+}
+.pg-reveal-panel__flow[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-reveal-panel__flow { transition: none; }
 }

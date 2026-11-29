@@ -1584,7 +1584,7 @@ test('row hints update outside editable cells and survive draft reload', async (
   await expect(amount).toHaveText('250 мг');
   const after = await row.boundingBox();
   expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
-  await hint.evaluate(badge => Promise.all(badge.getAnimations().map(animation => animation.finished.catch(() => {}))));
+  await hint.evaluate(badge => Promise.all(badge.closest('.pg-reveal-panel__flow').getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))));
   const geometry = await hint.evaluate(badge => {
     const cell = badge.closest('td');
     const editor = cell.querySelector('[contenteditable]');
@@ -1752,27 +1752,39 @@ test('row hint badges reuse the right reveal and cancel exit when the same error
     const baseline = { massShare: '7%' };
     const error = { ...baseline, checks: [{ label: 'Fat Error', tone: 'danger', detail: 'Test' }] };
     hints.render(baseline);
-    const share = hints.element.firstElementChild;
+    const share = hints.element.querySelector('[data-pg-hint="mass-share"]');
+    const settle = () => Promise.all(hints.element.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+    await settle();
+    const right = share.getBoundingClientRect().x;
     hints.render(error);
-    const badge = hints.element.lastElementChild;
+    const badge = hints.element.querySelector('[data-pg-hint="nutrition-quality"]');
+    await settle();
+    const left = share.getBoundingClientRect().x;
     const direction = badge.dataset.pgRevealDirection;
     const transition = getComputedStyle(badge).transitionProperty;
     const entered = badge.dataset.pgState;
     hints.render(baseline);
     const leaving = badge.dataset.pgState;
     const stillMounted = badge.isConnected;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const during = share.getBoundingClientRect().x;
+    const movingBeforeRemoval = badge.isConnected && during > left + 1 && during < right - 1;
     hints.render(error);
-    const reused = hints.element.lastElementChild === badge && hints.element.firstElementChild === share;
-    await Promise.all(badge.getAnimations().map(a => a.finished.catch(() => {})));
+    const reused = hints.element.querySelector('[data-pg-hint="nutrition-quality"]') === badge &&
+      hints.element.querySelector('[data-pg-hint="mass-share"]') === share;
+    await settle();
     const visible = badge.dataset.pgState;
     hints.render(baseline);
     await new Promise(resolve => setTimeout(resolve, 800));
     const removed = !badge.isConnected;
+    const finalPosition = share.getBoundingClientRect().x;
     hints.destroy();
     hints.element.remove();
-    return { direction, transition, entered, leaving, stillMounted, reused, visible, removed };
+    return { direction, transition, entered, leaving, stillMounted, reused, visible, removed,
+      movingBeforeRemoval, noFinalJump: Math.abs(finalPosition - right) < 1 };
   });
   expect(state).toMatchObject({ direction: 'right', entered: 'visible', leaving: 'leaving',
-    stillMounted: true, reused: true, visible: 'visible', removed: true });
+    stillMounted: true, reused: true, visible: 'visible', removed: true,
+    movingBeforeRemoval: true, noFinalJump: true });
   expect(state.transition).toContain('transform');
 });

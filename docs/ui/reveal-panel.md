@@ -50,3 +50,7 @@ reveal.destroy();
 ## Горизонтальні напрямки
 
 `direction: 'left'|'right'` використовує ті самі transition, lifecycle, inert та reduced-motion. Напрямок означає сторону, З ЯКОЇ панель з'являється. Cell Editor передає `left`, щоб кнопки виїжджали праворуч з-під поля; при закритті повертаються під нього.
+
+## Горизонтальний рух зі зміною зайнятого простору
+
+Опційний `flow: true` для `direction: 'left'|'right'` повертає `mountElement` — зовнішній слот, який монтує викликач замість самого `element`. За замовчуванням mountElement === element; чинні Shell, FAB, footer та інші споживачі не змінюються. Горизонтальний grid-track 0fr↔1fr (патерн чинного Disclosure) використовує ті самі spatial duration/easing, що й translate панелі. Внутрішній clip зберігає intrinsic width контенту; сусіди займають звільнене місце під час переходу, а не після видалення. Необов'язковий `--pg-reveal-flow-gap` включає проміжок до intrinsic width слота, без окремого layout-gap, який зникав би стрибком. Завершення виходу слота слухає grid-template-columns; реверс, cleanup та reduced motion використовують чинний lifecycle. Видаляти mountElement лише через onHidden або під час destroy власника.
