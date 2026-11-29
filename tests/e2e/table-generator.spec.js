@@ -1877,6 +1877,9 @@ test('shared collection states A/B/C keep geometry and restore controls', async 
   phase='empty';await page.getByRole('button',{name:'Повторити підключення',exact:true}).click();
   await expect(root).toHaveAttribute('data-pg-presentation','loading');
   await expect(panel.getByRole('progressbar')).toBeVisible();
+  await expect(panel.locator('.pg-material-loader .pg-busy-overlay__indicator')).toHaveCSS('animation-name','pg-button-loading-turn, pg-button-loading-morph');
+  await expect(panel.locator('.pg-thinking-progress')).toHaveCount(0);
+  await expect(page.locator('dialog.pg-busy-overlay')).toHaveCount(0);
   await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
   await expect(search).toBeHidden();
   phase='ready';await page.reload();

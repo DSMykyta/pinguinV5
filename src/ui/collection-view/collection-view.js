@@ -20,7 +20,7 @@ import { getFilterValue, matchesColumnFilters, getColumnOptions } from './collec
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
-import { createThinkingProgress } from '../thinking-progress/thinking-progress.js';
+import { createMaterialLoader } from '../busy-overlay/busy-overlay.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
 const DENSITIES = new Set(['compact', 'comfortable']);
@@ -544,7 +544,7 @@ export function createCollectionView({
       clearErrorCloud();clearLoader();empty.replaceChildren();
     }else if(presentation==='loading'){
       clearErrorCloud();
-      loader??=createThinkingProgress({label:'Завантаження записів'});
+      loader??=createMaterialLoader({label:'Завантаження записів'});
       const message=document.createElement('div');message.className='pg-collection-view__status-message';
       const title=document.createElement('span');title.textContent=dataMessage||'Завантаження записів…';
       message.append(loader.element,title);empty.replaceChildren(message);

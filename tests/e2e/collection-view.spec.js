@@ -689,7 +689,7 @@ test('shared collection distinguishes unavailable, zero records and zero matches
  const result=await page.evaluate(async()=>{
   const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
   const view=createCollectionView({label:'test',columns:[{key:'name',label:'Назва'}],rows:[]});
-  const empty=[view.getPresentation(),view.hasCollectionControls(),Boolean(view.element.querySelector('.pg-thinking-progress'))];
+  const empty=[view.getPresentation(),view.hasCollectionControls(),Boolean(view.element.querySelector('.pg-material-loader .pg-busy-overlay__indicator'))];
   view.setDataState('error');const missing=[view.getPresentation(),view.hasCollectionControls()];
   view.setRows([{id:'one',name:'coffee'}]);view.setQuery('no-match');
   const filtered=[view.getPresentation(),view.hasCollectionControls(),view.element.querySelector('table').closest('.pg-collection-view__table-scroll').hidden,Boolean(view.element.querySelector('.pg-cloud-gradient'))];

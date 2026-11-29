@@ -235,7 +235,7 @@
 
 ### src/ui/busy-overlay — Блокувальний стан тривалої операції
 
-Native top layer, світлий за темою veil і спільні Material loading keyframes. Візуальний стан з'являється лише після 200ms незавершеної операції, блокування взаємодії діє від початку; не підмінює Dialog чи прогрес кнопки.
+Native top layer, світлий за темою veil і спільні Material loading keyframes. `createMaterialLoader({label})` перевикористовує той самий індикатор без top layer/veil для стану B порожніх колекцій. Візуальний стан з'являється лише після 200ms незавершеної операції, блокування взаємодії діє від початку; не підмінює Dialog чи прогрес кнопки.
 
 - `src/ui/busy-overlay/busy-overlay.css`
 - `src/ui/busy-overlay/busy-overlay.js`

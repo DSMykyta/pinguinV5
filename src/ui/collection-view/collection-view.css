@@ -457,9 +457,6 @@
 .pg-collection-view__status-message > strong {
   color: var(--pg-color-text-primary); font-weight: 600;
 }
-.pg-collection-view__status-message > .pg-thinking-progress {
-  inline-size: min(220px, 65vw);
-}
 @container (max-width: 640px) {
   .pg-collection-view__table { min-width: 980px; }
   .pg-collection-view__table thead th, .pg-table tbody :is(td, th) {

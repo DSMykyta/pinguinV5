@@ -8,17 +8,20 @@
  * ║ ПРИНЦИП: Native top layer; без власних keyframes морфінгу та live blur.                           ║
  * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
+:is(.pg-busy-overlay, .pg-material-loader) {
+  inline-size: calc(1.5 * var(--pg-compact-control-size));
+  block-size: calc(1.5 * var(--pg-compact-control-size));
+  color: var(--pg-color-accent);
+}
+.pg-material-loader { position: relative; flex: none; }
 .pg-busy-overlay {
   position: fixed;
   inset: 0;
   margin: auto;
   padding: 0;
   border: 0;
-  inline-size: calc(1.5 * var(--pg-compact-control-size));
-  block-size: calc(1.5 * var(--pg-compact-control-size));
   background: transparent;
   overflow: visible;
-  color: var(--pg-color-accent);
   cursor: progress;
 }
 .pg-busy-overlay::backdrop { background: transparent; }
@@ -38,13 +41,13 @@
   visibility: hidden;
   outline: none;
 }
-.pg-busy-overlay[data-pg-state='visible'] .pg-busy-overlay__indicator {
+:is(.pg-busy-overlay, .pg-material-loader)[data-pg-state='visible'] .pg-busy-overlay__indicator {
   visibility: visible;
   animation: pg-button-loading-turn 2600ms linear infinite,
     pg-button-loading-morph 4200ms ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pg-busy-overlay[data-pg-state='visible'] .pg-busy-overlay__indicator { animation: none; }
+  :is(.pg-busy-overlay, .pg-material-loader)[data-pg-state='visible'] .pg-busy-overlay__indicator { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .pg-busy-overlay[data-pg-state='visible']::backdrop { background: var(--pg-color-surface); }

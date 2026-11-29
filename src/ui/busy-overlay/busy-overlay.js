@@ -4,12 +4,30 @@
  * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Блокувальний стан реальної асинхронної операції.                                     ║
  * ║ ЗАЛЕЖНОСТІ: native dialog, animation frames, AbortSignal.                                         ║
- * ║ ПУБЛІЧНИЙ API: runWithBusyOverlay(task, { label, signal, delay }).                                ║
+ * ║ ПУБЛІЧНИЙ API: runWithBusyOverlay(task, { label, signal, delay }), createMaterialLoader({label}).                                ║
  * ║ ПРИНЦИП: Не знає про Shell, таблиці, модель або конкретну операцію.                               ║
  * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { yieldToPaint } from '../../core/yield-to-paint.js';
+
+function createIndicator(doc,label){
+  const indicator=doc.createElement('span');
+  indicator.className='pg-busy-overlay__indicator';
+  indicator.setAttribute('role','progressbar');
+  indicator.setAttribute('aria-label',label);
+  return indicator;
+}
+
+// The existing Material shape, without modal, veil or focus capture.
+export function createMaterialLoader({label='Завантаження'}={}){
+  if(typeof label!=='string'||!label.trim())throw new TypeError('Loader label is required');
+  const element=document.createElement('div');
+  element.className='pg-material-loader';
+  element.dataset.pgState='visible';
+  element.append(createIndicator(document,label));
+  return Object.freeze({element,destroy(){element.remove();}});
+}
 
 export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200 } = {}) {
   if (typeof task !== 'function' || typeof label !== 'string' || !label.trim() ||
@@ -23,10 +41,7 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
   overlay.className = 'pg-busy-overlay';
   overlay.dataset.pgState = 'pending';
   overlay.setAttribute('aria-label', label);
-  const indicator = doc.createElement('span');
-  indicator.className = 'pg-busy-overlay__indicator';
-  indicator.setAttribute('role', 'progressbar');
-  indicator.setAttribute('aria-label', label);
+  const indicator = createIndicator(doc,label);
   indicator.tabIndex = -1;
   indicator.autofocus = true;
   overlay.append(indicator);
