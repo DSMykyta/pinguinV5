@@ -150,7 +150,7 @@ export function createMediaLibraryDemo({onPresentationChange}={}) {
     details.textContent='Дубльовано: '+copy.name;
   };
   const collection=createCollectionView({
-    onPresentationChange,
+    onPresentationChange:(next,previous,controlsChanged)=>{if(controlsChanged)onPresentationChange?.(next,previous);},
     label:'Медіатека',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,
     modes:['tiles','table'],initialMode:pageControls.initialMode,

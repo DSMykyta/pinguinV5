@@ -300,3 +300,5 @@ Inline document cells підтримують той самий `data-pg-state='e
 - `ready`: звичайна колекція, без cloud/loader.
 
 `getPresentation()`, `hasCollectionControls()` та `onPresentationChange` — єдиний контракт для Shell-контексту. Пагінація тільки в Footer. Ніяких змін layout Shell, Main, Tabs, нових скінів чи копії шейдера; абсолютна хмара не бере участі в layout. При приховуванні Aside його збережена pin-перевага не змінюється. Глосарій і демо колекцій споживають цей контракт.
+
+`onPresentationChange(next, previous, controlsChanged)` повідомляє зміни стану; Shell перепідключає контексти лише за `controlsChanged`. Перехід ready ↔ no-results не перемонтовує пошук, зберігає фокус і не закриває контекст.

@@ -36,7 +36,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery},
     onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
-    onPresentationChange:()=>onAvailabilityChange?.()});
+    onPresentationChange:(_next,_previous,controlsChanged)=>{if(controlsChanged)onAvailabilityChange?.();}});
   pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
   let rendered,refreshing=false;

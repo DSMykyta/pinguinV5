@@ -572,7 +572,8 @@ export function createCollectionView({
     else element.append(empty);
     pageControl.element.inert=!controlsVisible;
     if(previousPresentation!==undefined&&previousPresentation!==presentation)
-      onPresentationChange?.(presentation);
+      onPresentationChange?.(presentation, previousPresentation,
+        controlsVisible!==(previousPresentation==='ready'||previousPresentation==='no-results'));
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);

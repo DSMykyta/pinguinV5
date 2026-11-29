@@ -1887,12 +1887,15 @@ test('shared collection states A/B/C keep geometry and restore controls', async 
   const input=page.getByRole('searchbox',{name:'Шукати у Глосарії'});
   await input.fill('zzzz-not-found');
   await expect(root).toHaveAttribute('data-pg-presentation','no-results');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('zzzz-not-found');
   await expect(panel.getByRole('columnheader',{name:'Українська'})).toBeVisible();
   await expect(panel.locator('.pg-cloud-gradient')).toBeVisible();
   await expect(search).toBeVisible();await expect(refresh).toBeVisible();
   await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','true');
   await input.fill('');
   await expect(root).toHaveAttribute('data-pg-presentation','ready');
+  await expect(input).toBeFocused();
   await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
   await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
 });

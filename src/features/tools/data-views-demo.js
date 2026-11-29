@@ -235,7 +235,7 @@ export function createDataViewsDemo({onPresentationChange}={}) {
     details.textContent='Дубльовано локально: '+row.name;
   }
   const collection=createCollectionView({
-    onPresentationChange,
+    onPresentationChange:(next,previous,controlsChanged)=>{if(controlsChanged)onPresentationChange?.(next,previous);},
     label:'Приклад списку брендів',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,modes:['tiles','table'],
     initialMode:pageControls.initialMode,
