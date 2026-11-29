@@ -57,6 +57,10 @@ export function addNutritionCheckHints({ start, end, basis, get, idx, put, ingre
   const e = get('energy');
   if (mass && per('polyols') !== null && per('polyols') > 10)
     put(idx('polyols'),'Polyol Warning','Перевірте частку саме доданих поліолів і наявність попередження.','yellow');
+  if (valid('salt') && valid('sodium') && Math.abs(get('salt') - get('sodium') * 2.5) > .1)
+    put(idx('salt'),'Unit Check','Сіль та натрій не узгоджуються: сіль = натрій × 2,5.','yellow');
+  if (e !== null && valid('protein') && get('protein') * 4 > e + Math.max(1, e * .02))
+    put(idx('energy'),'Calorie Check','Енергія лише з білка перевищує зазначену калорійність.','yellow');
   if (valid('addedSugar') && valid('sugar') && get('addedSugar') > get('sugar') + .1)
     put(idx('addedSugar'),'Sugar Error','Доданий цукор перевищує загальний.','red');
   const excess=(parent,children,label)=>{if(valid(parent)){const sum=children.reduce((s,k)=>s+(get(k)??0),0);if(sum>get(parent)+.1)put(idx(parent),label,'Сума підвидів '+Number(sum.toFixed(4))+' г > '+get(parent)+' г.','red');}};

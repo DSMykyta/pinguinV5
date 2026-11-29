@@ -5,11 +5,11 @@
  * ║ ПРИЗНАЧЕННЯ: Двомовні шаблони складу.                                                        ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
  * ║ ПУБЛІЧНИЙ API: getTemplateEntries(), translateTemplateName(), resolveTemplateLabel().                                                                 ║
- * ║ ПРИНЦИП: Точний порядок legacy, без DOM або стану.                                                ║
+ * ║ ПРИНЦИП: Шаблони UA/RU, без DOM або стану.                                                ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-// Legacy order and labels, with the approved removal of leading space before hyphens.
+// Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
   "ru": {
     "nutrition": [
@@ -19,7 +19,7 @@ const LISTS = {
       "- транс-жиры",
       "Холестерин",
       "Углеводы",
-      "- пищевые волокна",
+      "Пищевые волокна",
       "- сахар",
       "Белок",
       "Соль"
@@ -70,7 +70,7 @@ const LISTS = {
       "- трансжири",
       "Холестерин",
       "Вуглеводи",
-      "- харчові волокна",
+      "Харчові волокна",
       "- цукор",
       "Білок",
       "Сіль"
@@ -123,7 +123,9 @@ const COMPOSITION = {
 export function getTemplateEntries(type, language) {
   if (!Object.hasOwn(LISTS, language)) throw new TypeError('Invalid template language');
   if (Object.hasOwn(LISTS[language], type)) {
-    return LISTS[language][type].map(name => ({ name, isTemplate: true }));
+    const names = [...LISTS[language][type]];
+    if (type === 'nutrition') [names[6], names[7]] = [names[7], names[6]];
+    return names.map(name => ({ name, isTemplate: true }));
   }
   if (!['ingredients', 'warning', 'composition'].includes(type)) throw new RangeError('Unknown table template');
   const rows = [{ kind: 'separator' }];
@@ -135,10 +137,13 @@ export function getTemplateEntries(type, language) {
   return rows;
 }
 
-// Migrate only the four exact stock labels from older drafts, in either language.
+// Migrate exact old stock labels; preserve IDs, amounts and row order.
 const HYPHEN_NAMES = new Set(Object.values(LISTS).flatMap(lists =>
   lists.nutrition.filter(name => name.startsWith('- '))));
 export function normalizeTemplateName(entry) {
+  if (entry.kind === 'data' && entry.layout === 'two' && /^\s*[-–—]\s*(?:харчові волокна|пищевые волокна)$/iu.test(entry.name)) {
+    return /харчові/iu.test(entry.name) ? 'Харчові волокна' : 'Пищевые волокна';
+  }
   return entry.isTemplate && entry.name.startsWith(' - ') && HYPHEN_NAMES.has(entry.name.slice(1))
     ? entry.name.slice(1) : entry.name;
 }

@@ -248,7 +248,7 @@ test('Magic uses the existing template labels without changing quantities or mer
   assert.deepEqual(result.rows.map(({fields}) => [fields.name, fields.value]), [
     ['Харчова цінність','1 жувальна таблетка'], ['Калорії','10'],
     ['Вуглеводи','2 г'], ['- цукор','1 г'], ['Доданий цукор','1 г'],
-    ['Жири','0 г'], ['- насичені','0 г'], ['- харчові волокна','0 г'], ['Білок','0,25 г'],
+    ['Жири','0 г'], ['- насичені','0 г'], ['Харчові волокна','0 г'], ['Білок','0,25 г'],
     ['Sodium','5 мг'], ['Vitamin A (as Retinyl Palmitate)','325 мкг'], ['L-leucine','2 мг'],
   ]);
   const model = createTableModel({ languageSwitch: true });

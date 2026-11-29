@@ -17,6 +17,7 @@ import { getTableRowHints } from './row-hints.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { createTableModel } from './model.js';
 import { parseMagicSource } from './magic-parser.js';
+import { assessSugarIngredients, getSugarClaim, hasIngredientText } from './sugar-claims.js';
 
 test('SI mass, decimal comma and explicit serving total', () => {
   assert.equal(parseMassGrams('250 мг'), .25);
@@ -136,4 +137,53 @@ test('No Added Sugar is a conditional ingredient screen and respects explicit ad
   model.updateEntry(added.id,{value:'0 г'});
   model.updateEntry(field.id,{name:'Молочний білок, декстроза'});
   assert.ok(!read().includes('No Added Sugar'));
+});
+
+test('sugar screen distinguishes additives and uncertain foods', () => {
+  for (const value of ['Молочний білок, мальтитол, стевіоглікозиди, сорбіт', 'Milk powder, erythritol, sucralose', 'Сироватка молочна суха']) {
+    assert.equal(assessSugarIngredients(value).state, 'eligible', value);
+  }
+  for (const value of ['пюре яблучне пастеризоване','яблучне пюре','apple purée','фруктова паста','родзинки','malt extract','ізомальтоолігосахариди','isomaltooligosaccharides','фруктоолігосахариди']) {
+    assert.equal(assessSugarIngredients(value).state, 'review', value);
+    assert.equal(hasIngredientText(value), true);
+  }
+  for (const value of ['декстроза','глюкозний сироп','мед','концентрат яблучного соку','sugar','lactose']) {
+    assert.equal(assessSugarIngredients(value).state, 'blocked', value);
+    assert.equal(hasIngredientText(value), true);
+  }
+  assert.equal(assessSugarIngredients('не зазначено').state, 'missing');
+});
+
+test('bar composition: fibre remains independent and ambiguous ingredients prevent No Added Sugar', () => {
+  const model = createTableModel();
+  model.updateEntry(model.getSnapshot().entries[0].id,{value:'50 г'});
+  const carb = model.addEntry({name:'Вуглеводи',value:'4,84 г'});
+  const sugar = model.addEntry({name:'- цукор',value:'4 г'});
+  const fiber = model.addEntry({name:'Харчові волокна',value:'10,69 г'});
+  const block = model.addTemplate('ingredients');
+  model.updateEntry(block.at(-1).id,{name:'Суміш молочних білків (концентрат сироваткового білка, концентрат молочного білка) – 25%, глазур кондитерська з підсолоджувачами (жир кокосовий, полідекстроза, сироватка молочна суха, підсолоджувачі мальтитол, стевіоглікозиди, молоко сухе -порошок зі зниженим вмістом жиру 10–12%, емульгатор соєвий лецитин) 24%, харчові волокна ізомальтоолігосахариди, вологовмісні агенти (гліцерин, сорбіт), жир кокосовий, пюре яблучне пастеризоване, ароматизатори, барвники, алкалізований (для шоколадних смаків), хрусткі кульки (рисове борошно, какао-порошок, сіль), антиоксидант токоферолу ацетат, регулятор кислотності – лимонна кислота, сіль кухонна.'});
+  const read = () => getTableRowHints(model.getSnapshot().entries,resolveTableCapabilities());
+  assert.deepEqual(read().get(sugar.id).checks.map(h=>h.label),['Sugar Check']);
+  assert.equal(read().get(sugar.id).checks[0].tone,'warning');
+  assert.equal(read().get(fiber.id).checks[0].label,'High Fiber');
+  assert.ok(!read().get(carb.id).checks.some(h=>h.label==='Carb Error'));
+  model.updateEntry(sugar.id,{value:'2 г'});
+  assert.deepEqual(read().get(sugar.id).checks.map(h=>h.label),['Low Sugar','Sugar Check']);
+  model.updateEntry(block.at(-1).id,{name:'Молочний білок, мальтитол, сорбіт'});
+  assert.deepEqual(read().get(sugar.id).checks.map(h=>h.label),['No Added Sugar']);
+});
+
+test('sugar thresholds and impossible quantities', () => {
+  const basis = {type:'mass',n:100};
+  const liquid = {type:'volume',n:100};
+  const ingredients = [{text:'Молочний білок, яблучне пюре'}];
+  const read = (grams,b= basis,extra={}) => getSugarClaim({basis:b,grams,ingredientBlocks:ingredients,...extra});
+  assert.equal(read(.5),'Sugar Free');
+  assert.equal(read(.5001),'Low Sugar');
+  assert.equal(read(5),'Low Sugar');
+  assert.equal(read(5.0001),null);
+  assert.equal(read(2.5,liquid),'Low Sugar');
+  assert.equal(read(2.5001,liquid),null);
+  assert.equal(read(101),null);
+  assert.equal(read(.2,basis,{addedSugarDeclared:true,addedSugar:2}),null);
 });

@@ -33,11 +33,11 @@ const keys={
  alcohol:/^(?:алкоголь|спирт|alcohol)$/,
  acids:/^(?:органічні кислоти|органические кислоты|organic acids)$/
 };
-const canonicalKeys = new Map([['Калорії','energy'],['Жири','fat'],['- насичені','sat'],['- трансжири','trans'],['Холестерин','cholesterol'],['Вуглеводи','carbs'],['- харчові волокна','fiber'],['- цукор','sugar'],['Білок','protein'],['Сіль','salt']]);
+const canonicalKeys = new Map([['Калорії','energy'],['Жири','fat'],['- насичені','sat'],['- трансжири','trans'],['Холестерин','cholesterol'],['Вуглеводи','carbs'],['Харчові волокна','fiber'],['- цукор','sugar'],['Білок','protein'],['Сіль','salt']]);
 export function getNutrientKey(value) {
   const label = normalizeNutritionLabel(value);
   return canonicalKeys.get(resolveTemplateLabel(label, 'ua')) ??
-    (/^(?:added sugars?|доданий цукор|додані цукри|добавленный сахар)$/iu.test(label) ? 'addedSugar' :
+    (/^(?:added sugars?|доданий цукор|додані цукри|доданого цукру|доданих цукрів|добавленный сахар|добавленные сахара|добавленного сахара)$/iu.test(label) ? 'addedSugar' :
       Object.keys(keys).find(key => keys[key].test(label)));
 }
 
