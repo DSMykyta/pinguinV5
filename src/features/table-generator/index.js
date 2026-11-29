@@ -20,6 +20,7 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
+import { syncTableGroupEdges } from '../../ui/collection-view/table-group-layout.js';
 
 export function createTableGenerator() {
   const model = createTableModel();
@@ -50,6 +51,7 @@ export function createTableGenerator() {
   trailing.dataset.pgActionsCount = '2';
   columns.append(leading, nameColumn, amountColumn, trailing);
   const body = document.createElement('tbody');
+  body.dataset.pgGrouped = '';
   table.append(columns, body);
   element.append(table);
   const rows = new Map();
@@ -69,6 +71,8 @@ export function createTableGenerator() {
   });
 
   function updateAvailability() {
+    // Read model order, including a committed drag before the physical DOM move.
+    syncTableGroupEdges(model.getSnapshot().entries.map(entry => rows.get(entry.id)?.row).filter(Boolean));
     separator.disabled = !model.canAdd('separator');
     for (const [id, { remove, menu }] of rows) {
       remove.disabled = !model.canRemove(id);

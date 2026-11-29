@@ -882,3 +882,40 @@ test('aside templates are bilingual, persist and reuse an existing separator', a
   await expect(rows).toHaveCount(51);
   await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('0');
 });
+
+
+test('ingredients are one rounded group and multiline controls do not move', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Інгредієнти', exact: true }).click();
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(4);
+  const header = rows.nth(2), field = rows.nth(3);
+  const corners = row => row.evaluate(el => {
+    const a = getComputedStyle(el.cells[0]), b = getComputedStyle(el.cells[el.cells.length - 1]);
+    return [a.borderTopLeftRadius, b.borderTopRightRadius, a.borderBottomLeftRadius, b.borderBottomRightRadius];
+  });
+  expect(await corners(header)).toEqual(['16px','16px','0px','0px']);
+  expect(await corners(field)).toEqual(['0px','0px','16px','16px']);
+  const offsets = row => row.evaluate(el => {
+    const top = el.getBoundingClientRect().top;
+    return [...el.querySelectorAll('[data-pg-drag-handle], [data-pg-action="delete-row"], [role="textbox"]:not([hidden])')]
+      .map(node => node.getBoundingClientRect().top - top);
+  });
+  const before = await offsets(field), height = (await field.boundingBox()).height;
+  const input = field.getByRole('textbox', { name: 'Назва' });
+  await input.fill('Перший рядок');
+  await input.press('End');
+  for (let i = 0; i < 5; i++) {
+    await input.press('Enter');
+    await page.keyboard.insertText('Наступний рядок');
+  }
+  await expect.poll(async () => (await field.boundingBox()).height).toBeGreaterThan(height);
+  const after = await offsets(field);
+  expect(after.length).toBe(before.length);
+  after.forEach((value, i) => expect(Math.abs(value - before[i])).toBeLessThan(1));
+  await page.reload();
+  expect(await corners(header)).toEqual(['16px','16px','0px','0px']);
+  expect(await corners(field)).toEqual(['0px','0px','16px','16px']);
+});

@@ -183,6 +183,7 @@
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
 - `src/ui/collection-view/collection-view.js`
+- `src/ui/collection-view/table-group-layout.js`
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією
 
