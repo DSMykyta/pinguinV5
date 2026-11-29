@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { isServingHeader } from './serving-language.js';
+import { isServingHeader, isBasisHeader } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
 import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
@@ -87,7 +87,7 @@ export function getTableResult({ entries, language }, overrides) {
   const capabilities = resolveTableCapabilities(overrides);
   const errors = [];
   for (const row of entries) {
-    const issue = isServingHeader(row) ? getServingIssue(row, language, capabilities) : getQuantityIssue(row, language, capabilities);
+    const issue = isBasisHeader(row) ? getServingIssue(row, language, capabilities) : getQuantityIssue(row, language, capabilities);
     if (issue) errors.push({ ...issue, id: row.id });
   }
   if (capabilities.nutritionQualityGuard) {

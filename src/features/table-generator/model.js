@@ -10,7 +10,7 @@
  */
 
 import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from './templates.js';
-import { isServingHeader, translateServing } from './serving-language.js';
+import { isServingHeader, isBasisHeader, isAminoProfileBasis, translateAminoProfileTitle, translateServing } from './serving-language.js';
 import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { termName, findTerm, isIngredientTitle, translateGlossaryText } from '../../core/glossary.js';
@@ -21,6 +21,9 @@ const isNutritionTitle = name => Object.values(NUTRITION_TITLE).includes(name) |
 // Repair the reserved facts title from earlier imports without changing
 // row order, ID, value or the user's free-text/merged sections.
 function normalizeImportedServing(entry) {
+  if ((entry.kind ?? 'data') === 'data' && isAminoProfileBasis(entry)) {
+    return { ...entry, kind: 'subheader', isTemplate: false };
+  }
   return ['data', 'subheader'].includes(entry.kind ?? 'data') &&
     (entry.layout ?? 'two') === 'two' && isNutritionTitle(entry.name)
     ? { ...entry, kind: 'header', isTemplate: false } : entry;
@@ -209,10 +212,11 @@ export function createTableModel(overrides) {
       if (entry.kind === 'separator' || ['header','heading','subheader'].includes(entry.kind))
         ingredientBlock = entry.kind === 'header' && entry.layout === 'single' && isIngredientTitle(entry.name);
       else if (entry.layout !== 'single') ingredientBlock = false;
-      const name = entry.kind === 'header' && isNutritionTitle(entry.name)
+      const name = isAminoProfileBasis(entry) ? translateAminoProfileTitle(entry.name, next)
+        : entry.kind === 'header' && isNutritionTitle(entry.name)
         ? nutritionTitle(next) : ingredientBlock && entry.kind === 'data' && entry.layout === 'single'
           ? translateGlossaryText(entry.name,next) : translateTemplateName(entry, previous, next);
-      const value = isServingHeader(entry)
+      const value = isBasisHeader(entry)
         ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing })
         : capabilities.nutrientQuantityLanguage && isQuantityCell(entry)
           ? translateQuantity(entry.value, next, entry.name) : entry.value;

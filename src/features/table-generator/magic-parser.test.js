@@ -328,3 +328,39 @@ test('Magic recognizes optional polyol labels in either language', () => {
     }
   }
 });
+
+test('HydroBeef spore count and separate amino profile basis survive Magic and export', () => {
+  const source = 'Харчова цінність\t40 грам\nЖири\t1 г\nLactoSpore™\t350 млн спор\nСередній амінокислотний профіль\t100 грам\nАланін\t9100 мг\nАргінін\t7500 мг';
+  const parsed = parseMagicSource(source, 'ua');
+  const spore = parsed.rows.find(r => r.fields.name === 'LactoSpore™');
+  assert.equal(spore.fields.value, '350 млн спор');
+  assert.equal(spore.review, false);
+  const profile = parsed.rows.find(r => r.fields.name === 'Середній амінокислотний профіль');
+  assert.equal(profile.fields.kind, 'subheader');
+  assert.equal(profile.fields.value, '100 грам');
+  assert.equal(profile.review, false);
+  for (const label of ['Середній амінокислотний профіль 100 грам', 'Середній амінокислотний профіль    100 грам']) {
+    const row = parseMagicSource(label, 'ua').rows[0];
+    assert.equal(row.fields.kind, 'subheader');
+    assert.equal(row.fields.value, '100 грам');
+  }
+  const model = createTableModel();
+  model.setLanguage('ua');
+  model.importEntries(parsed.rows.map(r => r.fields));
+  let result = getTableResult(model.getSnapshot());
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /<th>Середній амінокислотний профіль<\/th><th>100 грам<\/th>/);
+  assert.match(result.br, /Середній амінокислотний профіль 100 грам/);
+  const draft = model.getSnapshot();
+  const entry = draft.entries.find(r => r.kind === 'subheader');
+  entry.kind = 'data';
+  model.restore(draft);
+  assert.equal(model.getSnapshot().entries.find(r => r.id === entry.id).kind, 'subheader');
+  model.setLanguage('ru');
+  const translated = model.getSnapshot().entries.find(r => r.id === entry.id);
+  assert.equal(translated.name, 'Средний аминокислотный профиль');
+  assert.equal(translated.value, '100 грамм');
+  assert.equal(getTableResult(model.getSnapshot()).errors.length, 0);
+  model.updateEntry(entry.id, { value: '100 мл' });
+  assert.ok(getTableResult(model.getSnapshot()).errors.some(e => e.id === entry.id));
+});

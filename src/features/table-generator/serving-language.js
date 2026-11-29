@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getGlossary, findTerm } from '../../core/glossary.js';
+import { getGlossary, findTerm, termName } from '../../core/glossary.js';
 
 // Catalogue vocabulary: Sport Atlet natural supplements form filter and
 // product serving labels. Grams use the owner's editorial convention.
@@ -79,6 +79,29 @@ for (const [ua, ru, aliases = []] of FORMS) {
   const fractional = fractions.get(ua[0]);
   for (const word of [...ua, ...ru, ...aliases, ...fractional]) lookup.set(word, { ua, ru, fractional });
 }
+// A separate profile basis is not a nutrition serving. Preserve the
+// distinction for BR export, duplicate checks and nutrition claims.
+const PROFILE_TITLES = [
+  { key: 'section.average_amino_profile', ua: 'Середній амінокислотний профіль', ru: 'Средний аминокислотный профиль', en: 'Average amino acid profile' },
+  { key: 'section.amino_profile', ua: 'Амінокислотний профіль', ru: 'Аминокислотный профиль', en: 'Amino acid profile' },
+];
+function profileTitle(name) {
+  const text = String(name ?? '').trim().replace(/[:：]$/u, '').trim().toLocaleLowerCase();
+  const registered = findTerm(name, ['section']);
+  return PROFILE_TITLES.find(t => t.key === registered?.systemKey ||
+    [t.ua, t.ru, t.en].some(label => label.toLocaleLowerCase() === text));
+}
+export function isAminoProfileTitle(name) { return Boolean(profileTitle(name)); }
+export function translateAminoProfileTitle(name, language) {
+  const title = profileTitle(name);
+  return title ? termName(title.key, language, title[language]) : name;
+}
+export function isAminoProfileBasis(entry) {
+  return (entry.layout ?? 'two') === 'two' && ['data','header','subheader'].includes(entry.kind ?? 'data') &&
+    isAminoProfileTitle(entry.name);
+}
+export function isBasisHeader(entry) { return isServingHeader(entry) || isAminoProfileBasis(entry); }
+
 export function isServingHeader(entry) {
   return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность'].includes(entry.name) || findTerm(entry.name,['section'])?.systemKey === 'section.nutrition');
 }

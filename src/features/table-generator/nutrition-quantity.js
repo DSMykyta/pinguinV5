@@ -15,7 +15,7 @@ import { termName } from '../../core/glossary.js';
 
 export const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|мільйон(?:ів|и)?|миллион(?:ов|а)?|мільярд(?:ів|и)?|миллиард(?:ов|а)?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
-const UNIT = String.raw`(?:fl\.?\s*oz|kg|mg|mcg|[µμu]g|g|[μµu]l|ml|cl|dl|l|oz|lb|кг|мкг|мг|г|мл|л|kcal|kj|cal|ккал|кдж|iu|ui|м[ео]|cfus?|куо|кое|jut|hut|gdu|bgu|dppu|dpp|sapu|fu|tu|fip|lacu|galu|alu|skb|du|lu|hcu|pu|fcc\s*(?:pu|lu|du|hut|alu|cu|fip|gdu)|fcc|sau|agu|cu|su|xu|ajdu|dp°?|usp|pc|endo-pgu|mu|invu|ags|spu|ед\.?|од\.?|u|%|capsules?|tablets?|softgels?|scoops?)`;
+const UNIT = String.raw`(?:fl\.?\s*oz|kg|mg|mcg|[µμu]g|g|[μµu]l|ml|cl|dl|l|oz|lb|кг|мкг|мг|г|мл|л|kcal|kj|cal|ккал|кдж|iu|ui|м[ео]|cfus?|куо|кое|spores?|спор(?:а|и|ы)?|jut|hut|gdu|bgu|dppu|dpp|sapu|fu|tu|fip|lacu|galu|alu|skb|du|lu|hcu|pu|fcc\s*(?:pu|lu|du|hut|alu|cu|fip|gdu)|fcc|sau|agu|cu|su|xu|ajdu|dp°?|usp|pc|endo-pgu|mu|invu|ags|spu|ед\.?|од\.?|u|%|capsules?|tablets?|softgels?|scoops?)`;
 const QUANTITY = String.raw`[<>≤≥~≈]?\s*`;
 const RANGE = '(?:\\s*[-–−]\\s*' + NUMBER + ')?';
 const BASE = QUANTITY + NUMBER + RANGE + MULTIPLIER + '\\s*' + UNIT;
@@ -35,8 +35,8 @@ const localized = [
   [/(?<![\p{L}])(?:од\.?|ед\.?)(?![\p{L}])/giu, 'од.', 'ед.'],
 ];
 const wrongLanguage = {
-  ua: /(?<![\p{L}])(?:МЕ|КОЕ|тыс\.?|ед\.?)(?![\p{L}])/iu,
-  ru: /(?<![\p{L}])(?:МО|КУО|тис\.?|од\.?)(?![\p{L}])/iu,
+  ua: /(?<![\p{L}])(?:МЕ|КОЕ|тыс\.?|ед\.?|споры)(?![\p{L}])/iu,
+  ru: /(?<![\p{L}])(?:МО|КУО|тис\.?|од\.?|спори)(?![\p{L}])/iu,
 };
 
 export function isQuantityCell(entry) {
@@ -57,7 +57,9 @@ export function isAmountSyntax(value, name = '') {
 export function translateQuantity(value, language, name = '') {
   if (!['ua','ru'].includes(language)) throw new TypeError('Invalid quantity language');
   if (!isAmountSyntax(value, name)) return value;
-  return localized.reduce((text, [pattern, ua, ru], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,language === 'ua' ? ua : ru)), value);
+  const translated = localized.reduce((text, [pattern, ua, ru], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,language === 'ua' ? ua : ru)), value);
+  // Spore count is not interchangeable with CFU; shared genitive plural 'спор' stays unchanged.
+  return translated.replace(/(?<![\p{L}])(?:спори|споры)(?![\p{L}])/giu, language === 'ua' ? 'спори' : 'споры');
 }
 
 export function getQuantityIssue(entry, language, capabilities) {

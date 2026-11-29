@@ -45,3 +45,18 @@ test('language switch keeps magnitudes and international enzyme/ vitamin equival
   model.updateEntry(row.id,{layout:'single'});
   assert.equal(getTableResult(model.getSnapshot()).errors.length,0);
 });
+
+test('spore counts retain their original dimension, including millions', () => {
+  for (const value of ['350 млн спор', '350 000 000 spores', '350,000,000 spores', '2 спори', '2 споры']) {
+    assert.ok(isAmountSyntax(value), value);
+  }
+  assert.equal(translateQuantity('350 млн спор', 'ru'), '350 млн спор');
+  assert.equal(translateQuantity('2 споры', 'ua'), '2 спори');
+  assert.equal(translateQuantity('2 спори', 'ru'), '2 споры');
+  const model = createTableModel();
+  model.setLanguage('ua');
+  model.updateEntry(model.getSnapshot().entries[0].id, { value: '40 грам' });
+  model.addEntry({ name: 'LactoSpore™', value: '350 млн спор' });
+  assert.equal(getTableResult(model.getSnapshot()).errors.length, 0);
+  assert.match(getTableResult(model.getSnapshot()).html, /350 млн спор/);
+});

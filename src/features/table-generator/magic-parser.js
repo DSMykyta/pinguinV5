@@ -9,7 +9,7 @@
  * ╚══════════════════════════════════════════════════════════════════════╝
  */
 
-import { translateServing, normalizeServingSpacing } from './serving-language.js';
+import { translateServing, normalizeServingSpacing, isAminoProfileTitle, translateAminoProfileTitle } from './serving-language.js';
 import { parseServing } from './serving-validation.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
@@ -247,6 +247,21 @@ export function parseMagicSource(source, language = 'ru', overrides) {
     const localFacts = /^(?:харчова цінність|поживна цінність|пищевая ценность|питательная ценность)\s*:?$/iu;
     const cleanTitle = name.replace(/^\*\*(.*?)\*\*$/u, '$1').trim();
     const nonempty = values.filter(Boolean);
+    // Exact profile headings with their own mass basis, before ordinary quantities.
+    const inlineProfile = cells.length === 1 ? ordinary.match(/^(.+?)\s+(\d.*)$/u) : null;
+    const profileName = isAminoProfileTitle(cleanTitle) ? cleanTitle
+      : inlineProfile && isAminoProfileTitle(inlineProfile[1]) ? inlineProfile[1] : '';
+    const profileValue = cells.length > 1 && nonempty.length === 1 ? nonempty[0] : inlineProfile?.[2];
+    if (profileName && profileValue) {
+      add({ kind: 'subheader', name: capabilities.magicTemplateNormalization
+        ? translateAminoProfileTitle(profileName, language) : profileName,
+        value: capabilities.magicServingTranslation ? translateServing(profileValue, language, { normalizeSpacing: capabilities.servingSpacing }) : profileValue });
+      columns = null;
+      serving = '';
+      sawColumnData = false;
+      mode = 'rows';
+      continue;
+    }
     const pairedFacts = localFacts.test(cleanTitle) && nonempty.length === 1 &&
       !isColumnLabel(nonempty[0]);
     const inlineFacts = cells.length === 1

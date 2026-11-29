@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { isServingHeader, isServingValueInvalid, knownUnit, matchServingPart, matchServingAge } from './serving-language.js';
+import { isBasisHeader, isAminoProfileBasis, translateAminoProfileTitle, isServingValueInvalid, knownUnit, matchServingPart, matchServingAge } from './serving-language.js';
 import { parseMassGrams, parseQuantityNumber } from './mass.js';
 import { termName } from '../../core/glossary.js';
 
@@ -46,17 +46,18 @@ export function parseServing(value) {
 }
 
 export function getServingIssue(entry, language, capabilities) {
-  if (!isServingHeader(entry)) return null;
+  if (!isBasisHeader(entry)) return null;
+  const profile = isAminoProfileBasis(entry);
   const hasServing = entry.layout === 'two' && Boolean(entry.value.trim());
   if (!hasServing && capabilities.requiredServingGuard) {
-    return { code: 'missing-serving', message: 'Заповніть розмір порції у заголовку харчової цінності.' };
+    return { code: 'missing-serving', message: profile ? 'Заповніть базу амінокислотного профілю.' : 'Заповніть розмір порції у заголовку харчової цінності.' };
   }
   if ((hasServing && isServingValueInvalid(entry.value, language, capabilities)) ||
-      (capabilities.servingLanguageGuard && entry.name !== termName('section.nutrition',language,language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'))) {
+      (capabilities.servingLanguageGuard && entry.name !== (profile ? translateAminoProfileTitle(entry.name, language) : termName('section.nutrition',language,language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность')))) {
     return { code: 'serving-language', message: 'Перевірте мову, відмінювання та пробіли розміру порції.' };
   }
-  if (hasServing && capabilities.servingStructureGuard && !parseServing(entry.value)) {
-    return { code: 'serving-structure', message: 'Укажіть додатне число та відому одиницю розміру порції.' };
+  if (hasServing && capabilities.servingStructureGuard && (profile ? !(parseMassGrams(entry.value) > 0) : !parseServing(entry.value))) {
+    return { code: 'serving-structure', message: profile ? 'Укажіть додатну масу, на яку наведено амінокислотний профіль.' : 'Укажіть додатне число та відому одиницю розміру порції.' };
   }
   return null;
 }

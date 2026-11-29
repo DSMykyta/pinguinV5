@@ -11,7 +11,7 @@
 
 import { parseMassGrams, parseServingMassGrams } from './mass.js';
 import { resolveTemplateLabel } from './templates.js';
-import { isServingHeader } from './serving-language.js';
+import { isServingHeader, isAminoProfileBasis } from './serving-language.js';
 import { getServingIssue, parseServing } from './serving-validation.js';
 
 // Canonical names and synonyms stay in the existing template owner.
@@ -25,7 +25,7 @@ export function getNutrientMassShares(entries, capabilities = {}, language) {
   const shares = new Map();
   let serving = null;
   for (const entry of entries) {
-    if (entry.kind === 'separator' || entry.kind === 'heading' ||
+    if (entry.kind === 'separator' || entry.kind === 'heading' || isAminoProfileBasis(entry) ||
         (entry.kind === 'header' && !isServingHeader(entry))) {
       serving = null;
       continue;

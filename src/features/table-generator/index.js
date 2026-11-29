@@ -11,7 +11,7 @@
 
 import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
-import { isServingHeader, normalizeServingSpacing } from './serving-language.js';
+import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
 import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
@@ -162,7 +162,7 @@ export function createTableGenerator(overrides) {
       function validateLanguage(state) {
         const servingCell = key === (state.layout === 'two' ? 'value' : 'name');
         const language = model.getLanguage();
-        const issue = content.hidden ? null : isServingHeader(state)
+        const issue = content.hidden ? null : isBasisHeader(state)
           ? (servingCell ? getServingIssue(state, language, capabilities) : null)
           : key === 'value' ? getQuantityIssue(state, language, capabilities) : null;
         const invalid = Boolean(issue);
@@ -199,7 +199,7 @@ export function createTableGenerator(overrides) {
       }, { signal });
       // Repair spacing after editing, never move the caret during typing.
       if (capabilities.servingSpacing && key === 'value') content.addEventListener('blur', () => {
-        if (content.hidden || !isServingHeader(current)) return;
+        if (content.hidden || !isBasisHeader(current)) return;
         const normalized = normalizeServingSpacing(current.value);
         if (normalized === current.value) return;
         textReel.cancel();
