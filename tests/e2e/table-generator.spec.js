@@ -1034,7 +1034,8 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   const aside = page.locator('#pg-aside-panel');
   const header = page.locator('.pg-shell__header-actions');
   const html = header.locator('[data-pg-action="copy-html"]');
-  const br = header.locator('[data-pg-action="copy-br"]');
+  const br = header.getByRole('menuitem', { name: '1 порція', exact: true });
+  const copyMenu = header.getByRole('button', { name: 'Варіанти копіювання' });
   await expect(aside).toBeHidden();
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
   const amount = rows.first().getByRole('textbox', { name: 'Кількість' });
@@ -1048,17 +1049,20 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   expect(await page.evaluate(() => window.__pgClipboard)).toEqual([]);
   await amount.fill('100 грам');
   await expect(html).toBeVisible();
-  await expect(br).toBeVisible();
+  await expect(copyMenu).toBeEnabled();
+  await expect(br).toBeHidden();
   await page.locator('[data-pg-action="aside-toggle"]').click();
   await aside.getByRole('button', { name: 'Додати харчову цінність' }).click();
   await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('0');
   await html.click();
   await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(1);
   expect(await page.evaluate(() => window.__pgClipboard[0])).toBe('<table><tbody><tr><th><strong>Харчова цінність</strong></th><th><strong>100 грам</strong></th></tr><tr><td>Калорії</td><td>0</td></tr></tbody></table>');
+  await copyMenu.click();
   await br.click();
   await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(2);
   expect(await page.evaluate(() => window.__pgClipboard[1])).toBe('<strong>100 грам</strong><br>Калорії 0<br>');
   await page.evaluate(() => {window.__pgClipboardReject = true;});
+  await copyMenu.click();
   await br.click();
   await expect(page.getByText('Помилка копіювання', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__pgClipboard.length)).toBe(2);
@@ -1082,8 +1086,8 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   await expect(panel).toHaveJSProperty('inert', true);
   await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
   const header = page.locator('.pg-shell__header-actions');
-  await expect(header.getByRole('button', { name: 'Склад', exact: true })).toHaveClass(/\bpg-button--pill\b/);
-  await expect(header.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Склад', exact: true })).toHaveClass(/\bpg-split-button__primary\b/);
+  await expect(header.getByRole('button', { name: 'Варіанти копіювання' })).toBeVisible();
   await expect(aside.locator('[data-pg-action^="copy-"]')).toHaveCount(0);
   await expect(aside.locator('.pg-aside__divider')).toHaveCount(1);
   for (const list of await aside.locator('.pg-disclosure .pg-aside__list').all()) {
@@ -1212,7 +1216,8 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   const nav = page.locator('#pg-local-navigation');
   const group = header.locator('[role="group"][aria-label="Результат"]');
   const html = group.locator('[data-pg-action="copy-html"]');
-  const br = group.locator('[data-pg-action="copy-br"]');
+  const copyMenu = group.getByRole('button', { name: 'Варіанти копіювання' });
+  const br = group.getByRole('menuitem', { name: '1 порція', exact: true });
   const amount = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Кількість' });
   await expect(group).toHaveAttribute('data-pg-state', 'hidden');
   await expect(header.getByRole('radiogroup', { name: 'Мова складу' })).toBeVisible();
@@ -1222,16 +1227,23 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   await expect(group).toHaveAttribute('data-pg-reveal-direction', 'top');
   await expect(group).toHaveClass(/\bpg-toolbar\b/);
   await expect(group).not.toHaveClass(/\bpg-button-group\b/);
-  for (const button of [html, br]) {
-    await expect(button).toHaveClass(/\bpg-button--pill\b/);
-    await expect(button).toHaveCSS('height', '32px');
-    await expect(button).toHaveCSS('border-top-left-radius', '9999px');
+  await expect(group.locator('.pg-split-button')).toHaveCount(1);
+  await expect(html).toHaveClass(/\bpg-split-button__primary\b/);
+  await expect(copyMenu).toHaveClass(/\bpg-split-button__trigger\b/);
+  for (const button of [html, copyMenu]) {
+    await expect(button).toHaveAttribute('data-pg-tone', 'tertiary');
+    await expect(button).toHaveAttribute('data-pg-appearance', 'solid');
+    await expect(button).toHaveCSS('height', '40px');
+    await expect(button).not.toHaveAttribute('aria-pressed', /.+/);
   }
-  await expect(html).not.toHaveAttribute('aria-pressed', /.+/);
-  await expect(br).not.toHaveAttribute('aria-pressed', /.+/);
-  const a = await html.boundingBox(), b = await br.boundingBox();
+  const a = await html.boundingBox(), b = await copyMenu.boundingBox();
   expect(Math.abs(a.y - b.y)).toBeLessThan(1);
-  expect(Math.abs(b.x - (a.x + a.width) - 4)).toBeLessThanOrEqual(1);
+  expect(Math.abs(b.x - (a.x + a.width) - 2)).toBeLessThanOrEqual(1);
+  await expect(br).toBeHidden();
+  await copyMenu.click();
+  await expect(br).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(br).toBeHidden();
   await amount.fill('100 грам');
   await expect(group).toBeHidden();
   await expect(group).toHaveJSProperty('inert', true);

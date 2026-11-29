@@ -19,7 +19,8 @@ import { getTableResult } from './export.js';
 import { copyTableResult, getCopyIssue } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonColor } from '../../ui/button/button.js';
+import { createSplitButton } from '../../ui/split-button/split-button.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
@@ -429,46 +430,39 @@ export function createTableGenerator(overrides) {
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot(), capabilities);
   let copying = false;
-  const copyButtons = new Map();
-  for (const [format, label] of [
-    ['html', 'Склад'],
-    ['br', '1 порція'],
-  ]) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'pg-button pg-button--pill';
-    button.dataset.pgAction = 'copy-' + format;
-    button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
-    button.textContent = label;
-    button.addEventListener('click', async () => {
-      if (copying || signal.aborted) return;
-      copying = true;
-      try {
-        await copyTableResult({
-          result: getResult(), format,
-          writeText: value => navigator.clipboard.writeText(value),
-          notify: (message, options) => { if (!signal.aborted) showToast(message, options); },
-        });
-      } finally {
-        copying = false;
-      }
-    }, { signal });
-    copyButtons.set(format, button);
+  async function copyResult(format) {
+    if (copying || signal.aborted) return;
+    copying = true;
+    try {
+      await copyTableResult({
+        result: getResult(), format,
+        writeText: value => navigator.clipboard.writeText(value),
+        notify: (message, options) => { if (!signal.aborted) showToast(message, options); },
+      });
+    } finally {
+      copying = false;
+    }
   }
+  const copySplit = createSplitButton({
+    label: 'Склад',
+    menuLabel: 'Варіанти копіювання',
+    items: [{ label: '1 порція', value: 'br' }],
+    onAction: () => copyResult('html'),
+    onSelect: copyResult,
+  });
+  for (const button of [copySplit.primary, copySplit.trigger]) {
+    setButtonColor(button, { tone: 'tertiary', appearance: 'solid' });
+  }
+  copySplit.primary.dataset.pgAction = 'copy-html';
+  copySplit.primary.dataset.pgTooltip = 'Копіювати HTML складу';
+  resultGroup.append(copySplit.element);
   const resultReveal = createRevealPanel({ element: resultGroup, direction: 'top' });
-  let availableFormats = '';
   function syncCopyActions() {
     const result = getResult();
-    const available = [...copyButtons].filter(([format]) => !getCopyIssue(result, format));
-    const signature = available.map(([format]) => format).join(',');
-    if (signature === availableFormats) return;
-    availableFormats = signature;
-    if (!available.length) {
-      resultReveal.setVisible(false);
-      return;
-    }
-    resultGroup.replaceChildren(...available.map(([, button]) => button));
-    resultReveal.setVisible(true);
+    const htmlUnavailable = Boolean(getCopyIssue(result, 'html'));
+    const brUnavailable = Boolean(getCopyIssue(result, 'br'));
+    copySplit.setDisabled({ primaryDisabled: htmlUnavailable, menuDisabled: brUnavailable });
+    resultReveal.setVisible(!htmlUnavailable || !brUnavailable);
   }
   const unsubscribeCopyActions = model.subscribe(syncCopyActions);
   syncCopyActions();
@@ -611,6 +605,7 @@ export function createTableGenerator(overrides) {
       templateDisclosure.destroy();
       headerActions.remove();
       unsubscribeCopyActions();
+      copySplit.destroy();
       resultReveal.destroy();
       resultGroup.remove();
       element.remove();
