@@ -1,0 +1,31 @@
+/**
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TABLE CAPABILITIES                                                                 ║
+ * ║ ПРИЗНАЧЕННЯ: Конфігурація опційних механізмів генератора.                                         ║
+ * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                ║
+ * ║ ПУБЛІЧНИЙ API: TABLE_GENERATOR_CAPABILITIES, resolveTableCapabilities().                          ║
+ * ║ ПРИНЦИП: Один ключ вимикає поведінку, а не тільки вигляд.                                         ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+// Власник інструмента змінює true на false та перезавантажує сайт.
+export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
+  languageSwitch: true,           // Перемикач UA/RU та зміна мови.
+  servingSpacing: true,          // Пробіли у розмірі порції.
+  servingLanguageGuard: true,    // Мовні помилки та блокування копіювання.
+  requiredServingGuard: true,    // Обов'язковий розмір порції.
+  adjacentSeparatorGuard: true,  // Заборона сусідніх розділювачів.
+  magicServingTranslation: true,// Переклад порції при імпорті.
+});
+
+export function resolveTableCapabilities(overrides = {}) {
+  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+    throw new TypeError('Expected table capabilities');
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!Object.hasOwn(TABLE_GENERATOR_CAPABILITIES, key) || typeof value !== 'boolean') {
+      throw new TypeError('Invalid table capability: ' + key);
+    }
+  }
+  return Object.freeze({ ...TABLE_GENERATOR_CAPABILITIES, ...overrides });
+}

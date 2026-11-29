@@ -9,7 +9,8 @@
  * ╚══════════════════════════════════════════════════════════════════════╝
  */
 
-import { translateServing } from './serving-language.js';
+import { translateServing, normalizeServingSpacing } from './serving-language.js';
+import { resolveTableCapabilities } from './capabilities.js';
 
 const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
@@ -152,7 +153,8 @@ function getUnstructuredRow(line) {
   return { name, value, review: !AMOUNT.test(value) };
 }
 
-export function parseMagicSource(source, language = 'ru') {
+export function parseMagicSource(source, language = 'ru', overrides) {
+  const capabilities = resolveTableCapabilities(overrides);
   const result = [];
   let columns = null;
   let serving = '';
@@ -190,7 +192,9 @@ export function parseMagicSource(source, language = 'ru') {
         boundary();
         serving = size;
         add({ kind: 'header', name: language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность',
-          value: translateServing(size, language) });
+          value: capabilities.magicServingTranslation
+            ? translateServing(size, language, { normalizeSpacing: capabilities.servingSpacing })
+            : capabilities.servingSpacing ? normalizeServingSpacing(size) : size });
         columns = null;
         mode = 'rows';
         continue;

@@ -9,7 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
+import { isServingHeader, isServingValueInvalid } from './serving-language.js';
+import { resolveTableCapabilities } from './capabilities.js';
 
 // Preserve legacy normalization; escape text before introducing fixed markup.
 function sanitize(text, preserveSource = false) {
@@ -73,14 +74,16 @@ export function exportBr(entries) {
   }
   return output.join('');
 }
-export function getTableResult({ entries, language }) {
+export function getTableResult({ entries, language }, overrides) {
+  const capabilities = resolveTableCapabilities(overrides);
   const errors = [];
   for (const row of entries) {
     if (!isServingHeader(row)) continue;
     if (row.layout !== 'two' || !row.value.trim()) {
+      if (!capabilities.requiredServingGuard) continue;
       errors.push({ code: 'missing-serving', id: row.id, message: 'Заповніть розмір порції у заголовку харчової цінності.' });
-    } else if (isServingLanguageInvalid(row.value, language) ||
-      row.name !== (language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность')) {
+    } else if (isServingValueInvalid(row.value, language, capabilities) ||
+      (capabilities.servingLanguageGuard && row.name !== (language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'))) {
       errors.push({ code: 'serving-language', id: row.id, message: 'Перевірте мову заголовка та розміру порції.' });
     }
   }

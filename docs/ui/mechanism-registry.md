@@ -26,6 +26,8 @@
 ### src/features/table-generator — Незалежний документ складу
 
 - `src/features/table-generator/index.js`
+- `src/features/table-generator/capabilities.js`
+- `src/features/table-generator/language-control.js`
 - `src/features/table-generator/model.js`
 - `src/features/table-generator/draft.js`
 - `src/features/table-generator/templates.js`

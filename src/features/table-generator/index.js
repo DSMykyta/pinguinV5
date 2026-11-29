@@ -11,7 +11,9 @@
 
 import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
-import { isServingHeader, isServingLanguageInvalid, normalizeServingSpacing } from './serving-language.js';
+import { isServingHeader, isServingValueInvalid, normalizeServingSpacing } from './serving-language.js';
+import { resolveTableCapabilities } from './capabilities.js';
+import { createLanguageControl } from './language-control.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
 import { copyTableResult, getCopyIssue } from './copy-result.js';
@@ -23,14 +25,14 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
-import { yieldToPaint } from '../../core/yield-to-paint.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
 import { syncTableGroupEdges } from '../../ui/collection-view/table-group-layout.js';
 
-export function createTableGenerator() {
-  const model = createTableModel();
+export function createTableGenerator(overrides) {
+  const capabilities = resolveTableCapabilities(overrides);
+  const model = createTableModel(capabilities);
   const controller = new AbortController();
   const { signal } = controller;
   const draft = createTableDraft({
@@ -143,7 +145,7 @@ export function createTableGenerator() {
       const textReel = mountTextReel(content);
       function validateLanguage(state) {
         const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
-          isServingLanguageInvalid(state.value, model.getLanguage());
+          isServingValueInvalid(state.value, model.getLanguage(), capabilities);
         if (invalid) {
           td.dataset.pgState = 'error';
           content.setAttribute('aria-invalid', 'true');
@@ -174,8 +176,8 @@ export function createTableGenerator() {
         amount.validateLanguage(current);
       }, { signal });
       // Repair spacing after editing, never move the caret during typing.
-      content.addEventListener('blur', () => {
-        if (key !== 'value' || content.hidden || !isServingHeader(current)) return;
+      if (capabilities.servingSpacing && key === 'value') content.addEventListener('blur', () => {
+        if (content.hidden || !isServingHeader(current)) return;
         const normalized = normalizeServingSpacing(current.value);
         if (normalized === current.value) return;
         textReel.cancel();
@@ -425,7 +427,7 @@ export function createTableGenerator() {
   configureToolbar(resultGroup, { variant: 'plain', density: 'compact' });
   resultGroup.setAttribute('role', 'group');
   resultGroup.setAttribute('aria-label', 'Результат');
-  const getResult = () => getTableResult(model.getSnapshot());
+  const getResult = () => getTableResult(model.getSnapshot(), capabilities);
   let copying = false;
   const copyButtons = new Map();
   for (const [format, label] of [
@@ -537,15 +539,15 @@ export function createTableGenerator() {
       }
     },
   });
-  let translating = false;
   let importing = false;
   async function openMagic() {
-    if (importing || translating || signal.aborted) return;
+    if (importing || languageControl?.isBusy() || signal.aborted) return;
     importing = true;
     let firstId;
     try {
       const decision = await showMagicDialog({
         language: model.getLanguage(),
+        capabilities,
         onImport(fields) {
           if (signal.aborted) return false;
           const change = model.importEntries(fields);
@@ -571,51 +573,20 @@ export function createTableGenerator() {
       importing = false;
     }
   }
-  const languageSwitch = createSegmentSwitch({
-    label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
-    options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
-    async onChange(value) {
-      if (translating || signal.aborted) return;
-      translating = true;
-      languageSwitch.setDisabled(true);
-      const locked = [element, controls, resultGroup].map(node => [node, node.inert]);
-      const refreshDisabled = refresh.disabled;
-      for (const [node] of locked) node.inert = true;
-      refresh.disabled = true;
-      try {
-        reorder.cancel();
-        const changed = model.setLanguage(value);
-        const entries = model.getSnapshot().entries;
-        // Preserve the existing sequential, budgeted update without a modal.
-        const animate = changed.length <= 24;
-        let started = performance.now();
-        for (let i = 0; i < entries.length; i++) {
-          if (signal.aborted) return;
-          rows.get(entries[i].id)?.syncLanguage(entries[i], animate);
-          if (i + 1 < entries.length && performance.now() - started >= 8) {
-            await yieldToPaint(window, signal);
-            started = performance.now();
-          }
-        }
-      } catch (error) {
-        if (!signal.aborted) {
-          languageSwitch.setDisabled(false);
-          languageSwitch.setValue(model.getLanguage());
-          for (const entry of model.getSnapshot().entries) rows.get(entry.id)?.syncLanguage(entry, false);
-          console.error('Table language:', error);
-          showToast('Не вдалося змінити мову складу.', { type: 'error' });
-        }
-      } finally {
-        for (const [node, wasInert] of locked) node.inert = wasInert;
-        refresh.disabled = refreshDisabled;
-        if (!signal.aborted) languageSwitch.setDisabled(false);
-        translating = false;
-      }
-    },
-  });
   const headerActions = document.createElement('div');
   configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
-  headerActions.append(resultGroup, languageSwitch.element, refresh);
+  const languageControl = capabilities.languageSwitch ? createLanguageControl({
+    model, signal, lockNodes: [element, controls, headerActions],
+    beforeChange: () => reorder.cancel(),
+    syncRow: (entry, animate) => rows.get(entry.id)?.syncLanguage(entry, animate),
+    onError(error) {
+      console.error('Table language:', error);
+      showToast('Не вдалося змінити мову складу.', { type: 'error' });
+    },
+  }) : null;
+  headerActions.append(resultGroup);
+  if (languageControl) headerActions.append(languageControl.element);
+  headerActions.append(refresh);
   for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
   updateAvailability();
   return Object.freeze({
@@ -635,7 +606,7 @@ export function createTableGenerator() {
       resize.disconnect();
       controller.abort();
       clearRows();
-      languageSwitch.destroy();
+      languageControl?.destroy();
       rowDisclosure.destroy();
       templateDisclosure.destroy();
       headerActions.remove();

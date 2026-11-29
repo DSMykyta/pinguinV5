@@ -54,7 +54,7 @@ function renderRows(body, rows) {
   body.replaceChildren(fragment);
 }
 
-export async function showMagicDialog({ language, onImport }) {
+export async function showMagicDialog({ language, capabilities, onImport }) {
   const controller = new AbortController();
   const content = document.createElement('div');
   content.className = 'pg-table-magic';
@@ -101,7 +101,7 @@ export async function showMagicDialog({ language, onImport }) {
 
   function update() {
     const source = field.getValue();
-    state = source.length > MAX_SOURCE ? null : parseMagicSource(source, language);
+    state = source.length > MAX_SOURCE ? null : parseMagicSource(source, language, capabilities);
     const tooLarge = !state || state.rows.length > MAX_ROWS;
     field.setError(tooLarge ? 'Вставте етикетку частинами. Один імпорт підтримує до 100 000 символів і 500 рядків.' : '');
     if (tooLarge) state = null;

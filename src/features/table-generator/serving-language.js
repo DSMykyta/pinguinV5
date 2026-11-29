@@ -85,12 +85,18 @@ function replacePart(part, language) {
   else if (word[0] === word[0].toUpperCase()) translated = translated[0].toUpperCase() + translated.slice(1);
   return start + number + space + translated + end;
 }
-export function translateServing(value, language) {
+export function translateServing(value, language, { normalizeSpacing = true } = {}) {
   if (!['ua','ru'].includes(language)) throw new TypeError('Invalid serving language');
   // Support simple combined servings and optional parenthesized quantities,
   // retaining delimiters; unknown parts are not translated or marked errors.
-  return normalizeServingSpacing(value).split(/([+()])/).map(part => replacePart(part, language)).join('');
+  return (normalizeSpacing ? normalizeServingSpacing(value) : value).split(/([+()])/).map(part => replacePart(part, language)).join('');
 }
 export function isServingLanguageInvalid(value, language) {
   return translateServing(value, language) !== value;
+}
+
+// Shared policy for both input feedback and export readiness.
+export function isServingValueInvalid(value, language, { servingSpacing, servingLanguageGuard }) {
+  return (servingSpacing && normalizeServingSpacing(value) !== value) ||
+    (servingLanguageGuard && translateServing(value, language, { normalizeSpacing: false }) !== value);
 }

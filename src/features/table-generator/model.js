@@ -11,6 +11,7 @@
 
 import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from './templates.js';
 import { isServingHeader, translateServing } from './serving-language.js';
+import { resolveTableCapabilities } from './capabilities.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
 const DEFAULT_ENTRY = Object.freeze({
@@ -35,7 +36,8 @@ function validate(fields) {
   }
 }
 
-export function createTableModel() {
+export function createTableModel(overrides) {
+  const capabilities = resolveTableCapabilities(overrides);
   let sequence = 0;
   let language = 'ru';
   let entries = [];
@@ -52,21 +54,21 @@ export function createTableModel() {
   }
   // Structural rules belong to the document, not the visual gap or the drag UI.
   function validOrder(list) {
-    return !list.some((entry, index) => entry.kind === 'separator' && list[index - 1]?.kind === 'separator');
+    return !capabilities.adjacentSeparatorGuard || !list.some((entry, index) => entry.kind === 'separator' && list[index - 1]?.kind === 'separator');
   }
   function canInsert(index, kind) {
-    return kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index]?.kind !== 'separator');
+    return !capabilities.adjacentSeparatorGuard || kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index]?.kind !== 'separator');
   }
   function canAdd(kind = 'data') {
     return canInsert(entries.length, kind);
   }
   function canSetKind(id, kind) {
     const index = indexOf(id);
-    return kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index + 1]?.kind !== 'separator');
+    return !capabilities.adjacentSeparatorGuard || kind !== 'separator' || (entries[index - 1]?.kind !== 'separator' && entries[index + 1]?.kind !== 'separator');
   }
   function canRemove(id) {
     const index = indexOf(id);
-    return entries.length > 1 && !(entries[index - 1]?.kind === 'separator' && entries[index + 1]?.kind === 'separator');
+    return entries.length > 1 && (!capabilities.adjacentSeparatorGuard || !(entries[index - 1]?.kind === 'separator' && entries[index + 1]?.kind === 'separator'));
   }
   function movedOrder(id, index) {
     const from = indexOf(id);
@@ -123,7 +125,7 @@ export function createTableModel() {
   }
   function addTemplate(type) {
     const fields = getTemplateEntries(type, language);
-    if (entries.at(-1)?.kind === 'separator' && fields[0]?.kind === 'separator') fields.shift();
+    if (capabilities.adjacentSeparatorGuard && entries.at(-1)?.kind === 'separator' && fields[0]?.kind === 'separator') fields.shift();
     return addEntries(fields);
   }
   function insertEntry(id, position, fields = {}) {
@@ -193,7 +195,7 @@ export function createTableModel() {
     entries = entries.map(entry => {
       const name = entry.kind === 'header' && Object.values(NUTRITION_TITLE).includes(entry.name)
         ? NUTRITION_TITLE[next] : translateTemplateName(entry, previous, next);
-      const value = isServingHeader(entry) ? translateServing(entry.value, next) : entry.value;
+      const value = isServingHeader(entry) ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing }) : entry.value;
       if (name === entry.name && value === entry.value) return entry;
       const updated = { ...entry, name, value };
       changed.push({ ...updated });
@@ -210,7 +212,8 @@ export function createTableModel() {
   return Object.freeze({
     getSnapshot: () => ({ version: 1, language, entries: entries.map(entry => ({ ...entry })) }),
     addEntry, addEntries, importEntries, addTemplate, insertEntry, updateEntry, removeEntry, moveEntry, reset,
-    canAdd, canSetKind, canRemove, canMove, restore, setLanguage,
+    canAdd, canSetKind, canRemove, canMove, restore,
+    ...(capabilities.languageSwitch ? { setLanguage } : {}),
     getLanguage: () => language,
     subscribe(listener) {
       listeners.add(listener);
