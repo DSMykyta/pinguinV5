@@ -13,6 +13,7 @@ import { isPageType } from './page-types.js';
 import { manifest as instrumentsManifest } from '../features/instruments/manifest.js';
 import { manifest as toolsManifest } from '../features/tools/manifest.js';
 import { manifest as loginDemoManifest } from '../features/login-demo/manifest.js';
+import { manifest as glossaryManifest } from '../features/glossary/manifest.js';
 
 const PAGE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const PAGE_PATH = /^\/(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*)?$/;
@@ -80,4 +81,4 @@ export function createPageRegistry(manifests) {
 }
 
 /** Only shipped, functional pages belong here. */
-export const pageRegistry = createPageRegistry([instrumentsManifest, toolsManifest, loginDemoManifest]);
+export const pageRegistry = createPageRegistry([instrumentsManifest, glossaryManifest, toolsManifest, loginDemoManifest]);
