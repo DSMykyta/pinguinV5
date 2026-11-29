@@ -217,6 +217,37 @@
 .pg-table tbody[data-pg-grouped] > tr > [data-pg-action='cell-edit-inline'] {
   padding-block-start: calc(var(--pg-collection-row-padding-block) + (var(--pg-compact-control-size) - 1.4em) / 2);
 }
+
+/* Optional trailing content in a document cell, on the existing first-line
+ * baseline. The native cell, column width, Badge skin and control rails stay
+ * unchanged. A narrow cell may wrap rather than overlap its editable text. */
+.pg-table tbody[data-pg-grouped] > tr > [data-pg-action='cell-edit-inline']:has(> .pg-table__cell-layout) {
+  padding-block-start: var(--pg-collection-row-padding-block);
+}
+.pg-table__cell-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--pg-space-1);
+  min-inline-size: 0;
+  min-block-size: var(--pg-compact-control-size);
+}
+.pg-table__cell-layout > :first-child {
+  flex: 1 1 4ch;
+  min-inline-size: 0;
+  padding-block-start: calc((var(--pg-compact-control-size) - 1.4em) / 2);
+}
+.pg-table__cell-trailing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pg-space-1);
+  min-block-size: var(--pg-compact-control-size);
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+.pg-table__cell-trailing[hidden] { display: none; }
 .pg-table tbody[data-pg-grouped] > tr > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell) > .pg-collection-view__row-controls {
   vertical-align: top;
 }

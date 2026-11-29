@@ -154,7 +154,9 @@ export function createTableGenerator(overrides) {
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
       const textReel = mountTextReel(content);
-      const hintBadges = hasRowHints && key === 'name' ? createRowHintBadges() : null;
+      const hintBadges = hasRowHints && key === 'value' ? createRowHintBadges() : null;
+      const cellLayout = hintBadges ? document.createElement('span') : null;
+      if (cellLayout) cellLayout.className = 'pg-table__cell-layout';
       function validateLanguage(state) {
         const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
           isServingValueInvalid(state.value, model.getLanguage(), capabilities);
@@ -232,12 +234,15 @@ export function createTableGenerator(overrides) {
           const title = document.createElement('h3');
           title.append(node); node = title;
         }
-        td.replaceChildren(node);
+        if (cellLayout && state.kind === 'data' && state.layout === 'two') {
+          cellLayout.replaceChildren(node, hintBadges.element);
+          td.replaceChildren(cellLayout);
+        } else td.replaceChildren(node);
         validateLanguage(state);
       }
       render(entry);
       return { content, render, textReel, validateLanguage,
-        syncHints(hints) { hintBadges?.render(td, hints); },
+        syncHints(hints) { hintBadges?.render(hints); },
       };
     }
     const name = cell('name', 'Назва');
@@ -362,7 +367,7 @@ export function createTableGenerator(overrides) {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      syncHints: name.syncHints,
+      syncHints: amount.syncHints,
       syncLanguage(next, animate = true) {
         if (current.name !== next.name) name.textReel.replace(next.name, { animate });
         if (current.value !== next.value) amount.textReel.replace(next.value, { animate });
