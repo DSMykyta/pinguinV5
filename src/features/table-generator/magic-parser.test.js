@@ -339,6 +339,8 @@ test('HydroBeef spore count and separate amino profile basis survive Magic and e
   assert.equal(profile.fields.kind, 'subheader');
   assert.equal(profile.fields.value, '100 грам');
   assert.equal(profile.review, false);
+  assert.equal(parsed.rows[parsed.rows.indexOf(profile) - 1].fields.kind, 'separator');
+  assert.equal(parsed.rows.filter(r => r.fields.kind === 'separator').length, 1);
   for (const label of ['Середній амінокислотний профіль 100 грам', 'Середній амінокислотний профіль    100 грам']) {
     const row = parseMagicSource(label, 'ua').rows[0];
     assert.equal(row.fields.kind, 'subheader');
@@ -349,7 +351,7 @@ test('HydroBeef spore count and separate amino profile basis survive Magic and e
   model.importEntries(parsed.rows.map(r => r.fields));
   let result = getTableResult(model.getSnapshot());
   assert.equal(result.errors.length, 0);
-  assert.match(result.html, /<th>Середній амінокислотний профіль<\/th><th>100 грам<\/th>/);
+  assert.match(result.html, /<\/tbody><\/table><table><tbody><tr><th>Середній амінокислотний профіль<\/th><th>100 грам<\/th>/);
   assert.match(result.br, /Середній амінокислотний профіль 100 грам/);
   const draft = model.getSnapshot();
   const entry = draft.entries.find(r => r.kind === 'subheader');
@@ -363,4 +365,23 @@ test('HydroBeef spore count and separate amino profile basis survive Magic and e
   assert.equal(getTableResult(model.getSnapshot()).errors.length, 0);
   model.updateEntry(entry.id, { value: '100 мл' });
   assert.ok(getTableResult(model.getSnapshot()).errors.some(e => e.id === entry.id));
+});
+
+
+test('separate amino profile import reuses section boundaries without leading or duplicate separators', () => {
+  const source = 'Середній амінокислотний профіль\t100 грам\nАланін\t9100 мг';
+  const parsed = parseMagicSource(source, 'ua').rows.map(row => row.fields);
+  assert.deepEqual(parsed.map(row => row.kind ?? 'data'), ['subheader', 'data']);
+  for (const existingSeparator of [false, true]) {
+    const model = createTableModel();
+    model.setLanguage('ua');
+    model.updateEntry(model.getSnapshot().entries[0].id, { value: '40 грам' });
+    model.addEntry({ name: 'Білок', value: '31 г' });
+    if (existingSeparator) model.addEntry({ kind: 'separator' });
+    assert.ok(model.importEntries(parsed));
+    assert.deepEqual(model.getSnapshot().entries.map(row => row.kind), ['header', 'data', 'separator', 'subheader', 'data']);
+  }
+  const empty = createTableModel();
+  assert.ok(empty.importEntries(parsed));
+  assert.deepEqual(empty.getSnapshot().entries.map(row => row.kind), ['subheader', 'data']);
 });

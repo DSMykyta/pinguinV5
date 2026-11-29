@@ -128,7 +128,7 @@ export function createTableModel(overrides) {
     const section = next.slice(next.findLastIndex(entry => entry.kind === 'separator') + 1);
     const sameServing = isServingHeader(incoming) && section.some(entry =>
       isServingHeader(entry) && entry.value === incoming.value && entry.layout === 'two');
-    const startsSection = isServingHeader(incoming) || incoming.kind === 'header';
+    const startsSection = isServingHeader(incoming) || isAminoProfileBasis(incoming) || incoming.kind === 'header';
     const added = fieldsList.slice(sameServing ? 1 : 0).map(make);
     if (!added.length) return false;
     if (placeholder && isServingHeader(incoming)) added[0].id = first.id;

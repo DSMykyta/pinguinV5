@@ -253,6 +253,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
       : inlineProfile && isAminoProfileTitle(inlineProfile[1]) ? inlineProfile[1] : '';
     const profileValue = cells.length > 1 && nonempty.length === 1 ? nonempty[0] : inlineProfile?.[2];
     if (profileName && profileValue) {
+      boundary();
       add({ kind: 'subheader', name: capabilities.magicTemplateNormalization
         ? translateAminoProfileTitle(profileName, language) : profileName,
         value: capabilities.magicServingTranslation ? translateServing(profileValue, language, { normalizeSpacing: capabilities.servingSpacing }) : profileValue });
