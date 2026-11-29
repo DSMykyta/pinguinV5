@@ -54,6 +54,7 @@
 - `src/features/table-generator/magic-dialog.css`
 - [Контракт «Магії»](table-magic.md)
 - [Масова частка, EAA та похідні Badge](table-row-hints.md)
+- [Запланована інтеграція словників Sheets (не runtime)](../research/sheets-rule-integration.md)
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
 
