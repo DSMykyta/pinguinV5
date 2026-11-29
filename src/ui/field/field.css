@@ -49,6 +49,7 @@
 }
 .pg-field__surface {
   --pg-field-surface-background: var(--pg-color-surface);
+  --pg-field-autofill-text: var(--pg-color-text-primary);
   display: flex; align-items: stretch; position: relative;
   box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
   block-size: var(--pg-field-control-size); min-block-size: var(--pg-field-control-size);
@@ -69,6 +70,7 @@
  * Retain the error border on hover/focus and color the field value/placeholder.
  */
 .pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__surface {
+  --pg-field-autofill-text: var(--pg-color-input-error);
   border-color: var(--pg-color-input-error);
 }
 .pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__label,
@@ -78,6 +80,7 @@
 }
 .pg-field[data-pg-disabled='true'] .pg-field__surface {
   --pg-field-surface-background: var(--pg-color-surface-soft);
+  --pg-field-autofill-text: var(--pg-color-text-muted);
   border-color: var(--pg-color-border);
   box-shadow: none; color: var(--pg-color-text-muted);
 }
@@ -113,8 +116,8 @@
 @media (forced-colors: none) {
   input.pg-field__control:is(:autofill, :-webkit-autofill) {
     box-shadow: inset 0 0 0 100px var(--pg-field-surface-background);
-    -webkit-text-fill-color: currentColor;
-    caret-color: currentColor;
+    -webkit-text-fill-color: var(--pg-field-autofill-text);
+    caret-color: var(--pg-field-autofill-text);
   }
 }
 .pg-field__leading, .pg-field__trailing {
