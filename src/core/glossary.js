@@ -275,11 +275,19 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     }
   });
 }
-let active=null,source='none',pending=null;
+let active=null,source='none',pending=null,status='idle';
+const statusListeners=new Set();
+export function getGlossaryStatus(){return status;}
+export function subscribeGlossaryStatus(listener){statusListeners.add(listener);return ()=>statusListeners.delete(listener);}
+function setStatus(next){
+  if(status===next)return;
+  status=next;
+  for(const listener of statusListeners)listener(status);
+}
 export function getGlossary(){return active;}
 export function getGlossarySource(){return source;}
 export function setGlossary(snapshot,origin='local'){
-  const next=createGlossary(snapshot);active=next;source=origin;return next;
+  const next=createGlossary(snapshot);active=next;source=origin;setStatus(next.entries.length?'ready':'unavailable');return next;
 }
 export function termName(id,lang,fallback){return active?.get(id)?.names[lang]??fallback;}
 export function findTerm(name,types){return active?.find(name,new Set(types))??null;}
@@ -294,9 +302,10 @@ export function isIngredientTitle(name){
     /^(?:інгредієнти|ингредиенты|ingredients|інші інгредієнти|другие ингредиенты|other ingredients|склад|состав|composition)$/iu.test(String(name).trim().replace(/:$/u,''));
 }
 export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
-  if(!force&&active)return Promise.resolve(active);
+  if(!force&&status==='ready')return Promise.resolve(active);
   if(pending)return pending;
-  pending=(async()=>{
+  pending=Promise.resolve().then(async()=>{
+    setStatus('loading');
     try{
       // Same-origin local transport avoids cross-origin CSV redirects. Static
       // hosting can read public CSV directly when that local route is absent.
@@ -311,7 +320,7 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
       if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))return active;
       return setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets');
     }catch{return active;}
-    finally{pending=null;}
-  })();
+    finally{pending=null;if(status==='loading')setStatus('unavailable');}
+  });
   return pending;
 }

@@ -12,7 +12,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGlossary,TERM_COLUMNS,FORM_COLUMNS,parseGlossaryCsv,setGlossary,getGlossary,loadGlossary} from './glossary.js';
+import {createGlossary,TERM_COLUMNS,FORM_COLUMNS,parseGlossaryCsv,setGlossary,getGlossary,loadGlossary,getGlossaryStatus,subscribeGlossaryStatus} from './glossary.js';
 const terms=[TERM_COLUMNS,
  ['ingredient.blend','ingredient','суміш молочних білків','смесь молочных белков','milk protein blend'],
  ['ingredient.whey','ingredient','концентрат сироваткового білка','концентрат сывороточного белка','whey protein concentrate'],
@@ -37,7 +37,16 @@ test('CSV quotes, BOM and invalid schema; failed replacement preserves active da
  const g=setGlossary({terms,servingForms:forms});
  assert.throws(()=>setGlossary({terms:[TERM_COLUMNS,terms[1],terms[1]]}));
  assert.equal(getGlossary(),g);
- assert.equal(await loadGlossary({force:true,fetcher:async()=>({ok:false})}),g);
+ const states=[];const unsubscribe=subscribeGlossaryStatus(state=>states.push(state));
+ try{
+  assert.equal(getGlossaryStatus(),'ready');
+  assert.equal(await loadGlossary({force:true,fetcher:async()=>({ok:false,status:503})}),g);
+  assert.equal(getGlossaryStatus(),'unavailable');
+  assert.equal(getGlossary(),g);
+  await loadGlossary({fetcher:async()=>({ok:true,headers:new Headers({'content-type':'application/json'}),json:async()=>({terms,servingForms:forms})})});
+  assert.equal(getGlossaryStatus(),'ready');
+  assert.deepEqual(states,['loading','unavailable','loading','ready']);
+ }finally{unsubscribe();}
 });
 
 

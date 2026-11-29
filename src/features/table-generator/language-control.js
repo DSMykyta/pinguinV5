@@ -24,8 +24,9 @@ export function createLanguageControl({ model, signal, lockNodes, beforeChange, 
       const locked = lockNodes.map(node => [node, node.inert]);
       for (const [node] of locked) node.inert = true;
       try {
-        await beforeChange();
+        const allowed=await beforeChange();
         if (signal.aborted) return;
+        if(allowed===false){widget.setValue(model.getLanguage());return;}
         const changed = model.setLanguage(value);
         const entries = model.getSnapshot().entries;
         const animate = changed.length <= 24;

@@ -2055,3 +2055,34 @@ test('crowded correction remains clickable across the gap between text and badge
   await expect(host.locator('[contenteditable]')).toHaveText('агент проти злежування: діоксид кремнію');
   await expect(button).toHaveCount(0);
 });
+
+
+test('unavailable glossary hides language control and diagnostics; retry restores both',async({page})=>{
+  let online=false;
+  const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
+  const correctionColumns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
+  await page.route('**/api/glossary',route=>online?route.fulfill({json:{terms:[columns,[45,'amino_acid','Гістидин','Гистидин','Histidine']],corrections:[correctionColumns,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved']]}}):route.fulfill({status:503,json:{error:'unavailable'}}));
+  await page.goto('/instruments');
+  const notice=page.locator('[data-pg-glossary-notice]');
+  const language=page.getByRole('radiogroup',{name:'Мова складу'});
+  await expect(notice).toBeVisible();
+  await expect(language).toBeHidden();
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button',{name:'Новий рядок'}).click();
+  const row=page.locator('#pg-instruments-panel-tables tbody tr').last();
+  const name=row.getByRole('textbox',{name:'Назва'});
+  await name.fill('Гістідін');
+  await expect(name).not.toHaveAttribute('data-pg-text-errors',/./);
+  await expect(name).not.toHaveAttribute('data-pg-untranslated',/./);
+  online=true;
+  await notice.getByRole('button',{name:'Повторити підключення глосарія'}).click();
+  await expect(notice).toBeHidden();
+  await expect(language).toBeVisible();
+  await expect(name).toHaveAttribute('data-pg-text-errors','1');
+  await page.evaluate(async()=>{const {loadGlossary}=await import('/src/core/glossary.js');await loadGlossary({force:true,fetcher:async()=>({ok:false,status:503})});});
+  await expect(notice).toBeVisible();
+  await expect(language).toBeHidden();
+  await expect(name).not.toHaveAttribute('data-pg-text-errors',/./);
+  await expect(row.locator('[data-pg-correction]')).toHaveCount(0);
+  await expect(name).toHaveText('Гістідін');
+});

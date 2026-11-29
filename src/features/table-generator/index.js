@@ -11,7 +11,7 @@
 
 import { createTableModel } from './model.js';
 import { getRowTranslationSegments } from './templates.js';
-import { getGlossary,isIngredientTitle,loadGlossary,translateGlossaryDetailed } from '../../core/glossary.js';
+import { getGlossaryStatus,subscribeGlossaryStatus,loadGlossary,translateGlossaryDetailed } from '../../core/glossary.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
@@ -30,6 +30,7 @@ import { createIconButton, setButtonColor } from '../../ui/button/button.js';
 import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
+import { createBadge } from '../../ui/badge/badge.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
@@ -167,7 +168,7 @@ export function createTableGenerator(overrides) {
       const textReel = mountTextReel(content);
       const suggestions=key==='name'?createCorrectionSuggestions({target:content,reel:textReel,onApply({start,end,source,suggestion}){
         const old=content.textContent;
-        if(old.slice(start,end)!==source||current.name!==old)return;
+        if(getGlossaryStatus()!=='ready'||old.slice(start,end)!==source||current.name!==old)return;
         const next=old.slice(0,start)+suggestion+old.slice(end);
         const updated=model.updateEntry(entry.id,{name:next});
         if(!updated)return;
@@ -283,7 +284,7 @@ export function createTableGenerator(overrides) {
       return { content, render, textReel, validateLanguage,
         syncTranslationStatus(isIngredient,state=current){
           const language=model.getLanguage();
-          const parts=content.hidden?[]:getRowTranslationSegments({...state,name:content.textContent},language,isIngredient);
+          const parts=content.hidden||getGlossaryStatus()!=='ready'?[]:getRowTranslationSegments({...state,name:content.textContent},language,isIngredient);
           textReel.setUntranslated(parts);
           suggestions?.sync(parts);
         },
@@ -655,10 +656,7 @@ export function createTableGenerator(overrides) {
     model, signal, lockNodes: [element, controls, headerActions],
     beforeChange: async () => {
       reorder.cancel();
-      const needsIngredients=model.getSnapshot().entries.some(entry=>entry.layout==='single'&&isIngredientTitle(entry.name));
-      if(needsIngredients&&!getGlossary()?.entries.some(term=>term.type==='ingredient')) await loadGlossary({force:true});
-      if(!signal.aborted&&needsIngredients&&!getGlossary()?.entries.some(term=>term.type==='ingredient'))
-        showToast('Глосарій інгредієнтів не завантажено. Відомі назви й одиниці перекладуться, склад залишиться без словникового перекладу.', {type:'warning'});
+      return getGlossaryStatus()==='ready';
     },
     syncRow: (entry, animate) => rows.get(entry.id)?.syncLanguage(entry, animate),
     onError(error) {
@@ -667,18 +665,39 @@ export function createTableGenerator(overrides) {
     },
   }) : null;
   headerActions.append(resultGroup);
-  if (languageControl) headerActions.append(languageControl.element);
+  const languageSlot=document.createElement('span');
+  languageSlot.hidden=true;
+  if(languageControl){languageSlot.append(languageControl.element);headerActions.append(languageSlot);}
   headerActions.append(refresh);
+  const glossaryNotice=document.createElement('div');
+  glossaryNotice.hidden=true;
+  glossaryNotice.dataset.pgGlossaryNotice='';
+  glossaryNotice.style.marginInlineStart='auto';
+  const noticeToolbar=document.createElement('div');
+  configureToolbar(noticeToolbar,{variant:'plain',density:'compact'});
+  const notice=createBadge({variant:'text',tone:'warning',value:'Глосарій недоступний'});
+  notice.element.setAttribute('role','status');
+  const retryGlossary=createIconButton({label:'Повторити підключення глосарія',icon:'refresh',action:'retry-glossary',variant:'mini',tooltip:true,onClick:()=>{void loadGlossary({force:true});}});
+  noticeToolbar.append(notice.element,retryGlossary);glossaryNotice.append(noticeToolbar);
+  function syncGlossaryStatus(){
+    const state=getGlossaryStatus();
+    languageSlot.hidden=state!=='ready';
+    glossaryNotice.hidden=state!=='unavailable';
+    updateAvailability();syncCopyActions();
+  }
   for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
   updateAvailability();
   // Existing shared snapshot, including the approved Corrections registry.
-  if(!getGlossary()?.correctionCount)void loadGlossary({force:true}).then(()=>{if(!signal.aborted){updateAvailability();syncCopyActions();}});
+  const unsubscribeGlossary=subscribeGlossaryStatus(syncGlossaryStatus);
+  syncGlossaryStatus();
+  if(getGlossaryStatus()!=='ready')void loadGlossary();
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,
     getResult,
     headerActions,
     resultActions: resultGroup,
+    glossaryNotice,
     refreshLayout,
     getAsideContext: () => ({
       title: 'Таблиці',
@@ -689,7 +708,9 @@ export function createTableGenerator(overrides) {
       draft.destroy();
       reorder.destroy();
       resize.disconnect();
+      unsubscribeGlossary();
       controller.abort();
+      glossaryNotice.remove();
       clearRows();
       languageControl?.destroy();
       rowDisclosure.destroy();

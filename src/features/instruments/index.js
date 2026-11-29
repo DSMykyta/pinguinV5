@@ -31,9 +31,10 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
   // avoiding overlap with the fixed header controls and mobile title.
   const narrow = window.matchMedia('(max-width: 640px)');
   function placeResultActions() {
-    if (active !== 'tables') { generator.headerActions.prepend(generator.resultActions); return; }
+    if (active !== 'tables') { generator.glossaryNotice.remove(); generator.headerActions.prepend(generator.resultActions); return; }
     if (narrow.matches) localNavigation.append(generator.resultActions);
     else generator.headerActions.prepend(generator.resultActions);
+    localNavigation.append(generator.glossaryNotice);
   }
   narrow.addEventListener('change', placeResultActions);
   const tabs = createTabs({
