@@ -43,6 +43,8 @@ test('spacing and language guards work independently in UI policy and export', (
   model.updateEntry(id, { value: '' });
   assert.equal(getTableResult(model.getSnapshot(), { requiredServingGuard: false }).errors.length, 0);
   assert.equal(getTableResult(model.getSnapshot(), { requiredServingGuard: true }).errors[0].code, 'missing-serving');
+  model.updateEntry(id, { name: 'Пищевая ценность' });
+  assert.equal(getTableResult(model.getSnapshot(), { requiredServingGuard: false, servingLanguageGuard: true }).errors[0].code, 'serving-language');
 });
 test('disabled spacing survives language switch and Magic import', () => {
   const model = createTableModel({ languageSwitch: true, servingSpacing: false });

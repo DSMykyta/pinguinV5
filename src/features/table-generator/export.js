@@ -79,10 +79,10 @@ export function getTableResult({ entries, language }, overrides) {
   const errors = [];
   for (const row of entries) {
     if (!isServingHeader(row)) continue;
-    if (row.layout !== 'two' || !row.value.trim()) {
-      if (!capabilities.requiredServingGuard) continue;
+    const hasServing = row.layout === 'two' && Boolean(row.value.trim());
+    if (!hasServing && capabilities.requiredServingGuard) {
       errors.push({ code: 'missing-serving', id: row.id, message: 'Заповніть розмір порції у заголовку харчової цінності.' });
-    } else if (isServingValueInvalid(row.value, language, capabilities) ||
+    } else if ((hasServing && isServingValueInvalid(row.value, language, capabilities)) ||
       (capabilities.servingLanguageGuard && row.name !== (language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'))) {
       errors.push({ code: 'serving-language', id: row.id, message: 'Перевірте мову заголовка та розміру порції.' });
     }

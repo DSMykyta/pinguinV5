@@ -28,3 +28,11 @@
 
 /* Optional: the panel delegates scrolling to its own editor. */
 .pg-tabs__panel:not([hidden])[data-pg-scroll='contained'] { overflow: hidden; }
+
+/* The host may opt into an overlap; Tabs owns its own scrollport geometry.
+ * Without the optional inherited token, the original layout is unchanged. */
+.pg-tabs__panel[data-pg-scrollbar-primary]:not([hidden]) {
+  margin-block-start: calc(-1 * var(--pg-page-scroll-overlap, 0px));
+  padding-block-start: var(--pg-page-scroll-overlap, 0px);
+  scroll-padding-block-start: var(--pg-page-scroll-overlap, 0px);
+}

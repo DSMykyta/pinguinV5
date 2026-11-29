@@ -1476,3 +1476,27 @@ test('joined serving units cannot bypass copy guard and spacing repairs on blur'
   await expect(amount).toHaveText('25 мл');
   await expect(copy).toBeVisible();
 });
+
+
+test('disabled table capabilities omit the language control and leave joined units unchanged', async ({ page }) => {
+  await page.goto('/tools');
+  await page.evaluate(async () => {
+    const { createTableGenerator } = await import('/src/features/table-generator/index.js');
+    const generator = createTableGenerator({ languageSwitch: false, servingSpacing: false, servingLanguageGuard: false, requiredServingGuard: false });
+    const fixture = document.createElement('div');
+    fixture.id = 'pg-capability-test';
+    fixture.append(generator.headerActions, generator.element);
+    document.querySelector('.pg-shell__content').replaceChildren(fixture);
+    window.addEventListener('pagehide', () => generator.destroy(), { once: true });
+  });
+  const fixture = page.locator('#pg-capability-test');
+  await expect(fixture.getByRole('radiogroup', { name: 'Мова складу' })).toHaveCount(0);
+  const amount = fixture.getByRole('textbox', { name: 'Кількість' }).first();
+  await expect(fixture.getByRole('button', { name: 'Склад', exact: true })).toBeVisible();
+  await amount.fill('100грам');
+  await amount.evaluate(el => el.blur());
+  await expect(amount).toHaveText('100грам');
+  await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(fixture.getByRole('button', { name: 'Склад', exact: true })).toBeVisible();
+  await expect(fixture.getByRole('button', { name: 'Оновити таблицю' })).toBeVisible();
+});
