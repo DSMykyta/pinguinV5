@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "glossary:connect": "node scripts/connect-glossary.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "check:naming": "node scripts/check-conventions.mjs",

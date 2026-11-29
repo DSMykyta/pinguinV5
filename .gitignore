@@ -6,3 +6,6 @@ dist/
 .DS_Store
 playwright-report/
 test-results/
+
+# Google credentials must remain outside the checkout; defense in depth.
+.pinguin-local/
