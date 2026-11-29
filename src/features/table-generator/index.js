@@ -407,8 +407,9 @@ export function createTableGenerator() {
   }
   templateGroup.append(templateToolbar);
   controls.className = 'pg-aside__list';
-  const resultGroup = document.createElement('section');
-  resultGroup.className = 'pg-aside__actions';
+  const resultGroup = document.createElement('div');
+  configureToolbar(resultGroup, { variant: 'plain', density: 'compact' });
+  resultGroup.setAttribute('role', 'group');
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot());
   let copying = false;
@@ -439,12 +440,10 @@ export function createTableGenerator() {
     }, { signal });
     resultGroup.append(button);
   }
-  const resultDivider = document.createElement('hr');
-  resultDivider.className = 'pg-aside__divider';
   const templateDivider = document.createElement('hr');
   templateDivider.className = 'pg-aside__divider';
   controls.className = 'pg-aside__groups';
-  controls.append(resultGroup, resultDivider, rowDisclosure.element, templateDivider, templateDisclosure.element);
+  controls.append(rowDisclosure.element, templateDivider, templateDisclosure.element);
   // The active tool owns page shortcuts, even when no cell has focus.
   // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
@@ -454,7 +453,7 @@ export function createTableGenerator() {
         !element.getClientRects().length || document.querySelector('dialog[open]') ||
         body.dataset.pgDragState === 'active') return;
     const target = event.target;
-    const local = element.contains(target) || controls.contains(target);
+    const local = element.contains(target) || controls.contains(target) || resultGroup.contains(target);
     if (!local && target.closest?.('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="dialog"], [role="menu"], [role="listbox"], [popover]')) return;
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -526,6 +525,7 @@ export function createTableGenerator() {
     getSnapshot: model.getSnapshot,
     getResult,
     headerActions,
+    resultActions: resultGroup,
     getAsideContext: () => ({
       title: 'Таблиці',
       controls,
@@ -543,6 +543,7 @@ export function createTableGenerator() {
       rowDisclosure.destroy();
       templateDisclosure.destroy();
       headerActions.remove();
+      resultGroup.remove();
       element.remove();
       controls.remove();
     },

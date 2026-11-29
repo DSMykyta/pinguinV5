@@ -103,7 +103,7 @@
 }
 
 /* One optional contextual content slot, owned and supplied by the active page. */
-.pg-aside__list, .pg-aside__controls {
+.pg-aside > .pg-aside__list, .pg-aside > .pg-aside__controls {
   padding: 0 var(--pg-aside-inset) var(--pg-aside-inset);
 }
 .pg-aside__controls { display: grid; gap: 14px; min-inline-size: 0; }

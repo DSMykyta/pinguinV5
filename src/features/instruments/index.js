@@ -22,6 +22,7 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
     onChange: () => {
       setAsideContext(generator.getAsideContext());
       setHeaderActions(generator.headerActions);
+      localNavigation.append(generator.resultActions);
     },
   });
   setSearchEntries([]);

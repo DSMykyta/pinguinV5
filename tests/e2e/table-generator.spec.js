@@ -1019,10 +1019,11 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
     } });
   });
   await page.goto('/instruments');
-  await page.locator('[data-pg-action="aside-toggle"]').click();
   const aside = page.locator('#pg-aside-panel');
-  const html = aside.getByRole('button', { name: 'Склад', exact: true });
-  const br = aside.getByRole('button', { name: '1 порція', exact: true });
+  const nav = page.locator('#pg-local-navigation');
+  const html = nav.getByRole('button', { name: 'Склад', exact: true });
+  const br = nav.getByRole('button', { name: '1 порція', exact: true });
+  await expect(aside).toBeHidden();
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
   const amount = rows.first().getByRole('textbox', { name: 'Кількість' });
   await html.click();
@@ -1034,6 +1035,7 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   await expect(page.getByText('Перевірте мову заголовка та розміру порції.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.__pgClipboard)).toEqual([]);
   await amount.fill('100 грам');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
   await aside.getByRole('button', { name: 'Додати харчову цінність' }).click();
   await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('0');
   await html.click();
@@ -1064,9 +1066,15 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   const panel = aside.locator('.pg-disclosure').filter({ has: disclosure }).locator('.pg-disclosure__panel');
   await expect(panel).toHaveJSProperty('inert', true);
   await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
-  await expect(aside.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
-  await expect(aside.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
-  await expect(aside.locator('.pg-aside__divider')).toHaveCount(2);
+  const nav = page.locator('#pg-local-navigation');
+  await expect(nav.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
+  await expect(nav.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
+  await expect(aside.locator('[data-pg-action^="copy-"]')).toHaveCount(0);
+  await expect(aside.locator('.pg-aside__divider')).toHaveCount(1);
+  for (const list of await aside.locator('.pg-disclosure .pg-aside__list').all()) {
+    await expect(list).toHaveCSS('padding-left', '0px');
+    await expect(list).toHaveCSS('padding-bottom', '0px');
+  }
   await expect(aside.getByRole('button', { name: 'Додати харчову цінність' })).toBeVisible();
   await expect(rows).toHaveCount(2);
   await disclosure.press('Enter');
@@ -1093,12 +1101,13 @@ test('aside grows to its natural content height and scrolls only at the viewport
   // The full instrument Aside fits on a tall viewport.
   await expect.poll(async () => { const m = await metrics(); return m.scroll - m.client; }).toBeLessThanOrEqual(1);
   // Verify the shared shell limit with a larger contextual content block.
+  const initialHeight = (await metrics()).height;
   await aside.evaluate(el => {
     const extra = document.createElement('div');
     extra.style.height = '200px';
     el.querySelector('.pg-aside__controls').append(extra);
   });
-  await expect.poll(async () => (await metrics()).height).toBeGreaterThan(420);
+  await expect.poll(async () => (await metrics()).height).toBeGreaterThan(initialHeight + 190);
   await expect.poll(async () => { const m = await metrics(); return m.scroll - m.client; }).toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 1440, height: 380 });
   await expect.poll(async () => { const m = await metrics(); return m.bottom - m.available; }).toBeLessThanOrEqual(1);
@@ -1177,4 +1186,23 @@ test('main disclosure style is transparent and both aside groups collapse indepe
   await templates.press('Enter');
   await expect(templates).toHaveAttribute('aria-expanded', 'true');
   await expect(aside.getByRole('button', { name: 'Додати харчову цінність' })).toBeVisible();
+});
+
+
+test('copy actions align with the table above it and remain independent of aside', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const nav = page.locator('#pg-local-navigation');
+  const html = nav.locator('[data-pg-action="copy-html"]');
+  const br = nav.locator('[data-pg-action="copy-br"]');
+  const table = page.locator('#pg-instruments-panel-tables .pg-table');
+  await expect(html).toBeVisible();
+  const a = await html.boundingBox();
+  const b = await br.boundingBox();
+  const t = await table.boundingBox();
+  expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+  expect(b.y + b.height).toBeLessThanOrEqual(t.y + 1);
+  expect(Math.abs(b.x + b.width - (t.x + t.width))).toBeLessThanOrEqual(2);
 });
