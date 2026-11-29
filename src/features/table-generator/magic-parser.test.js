@@ -316,3 +316,15 @@ test('Magic recognizes copied local nutrition titles as real serving headers', (
     assert.equal(getTableResult(model.getSnapshot()).errors.length,amount?0:1,first);
   }
 });
+
+
+test('Magic recognizes optional polyol labels in either language', () => {
+  for (const [language, expected] of [['ua', '- поліоли'], ['ru', '- полиолы']]) {
+    for (const name of ['- поліоли', '- полиолы', 'Polyols', 'Sugar alcohols']) {
+      const { rows } = parseMagicSource(name + '\t4.6 г', language);
+      assert.equal(rows[0].fields.name, expected);
+      assert.equal(rows[0].fields.value, '4.6 г');
+      assert.equal(rows[0].fields.isTemplate, true);
+    }
+  }
+});

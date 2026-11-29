@@ -114,6 +114,10 @@ const LISTS = {
     ]
   }
 };
+// Optional recognized nutrition labels are not prefilled in every table.
+const OPTIONAL_NUTRITION = [
+  { ua: '- поліоли', ru: '- полиолы', aliases: ['polyols', 'sugar alcohols', 'поліоли', 'полиолы'] },
+];
 const INGREDIENTS = { ru: 'Ингредиенты', ua: 'Інгредієнти' };
 const COMPOSITION = {
   ru: 'Состав может незначительно отличаться в зависимости от вкуса',
@@ -148,8 +152,12 @@ export function normalizeTemplateName(entry) {
     ? entry.name.slice(1) : entry.name;
 }
 
-// Recognize exact stock labels only. Edited names and amounts are preserved.
+// Translate exact stock and registered optional labels; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
+  if (entry.kind === 'data' && entry.layout === 'two') {
+    const reference = labelLookup.get(labelKey(entry.name));
+    if (reference?.optional) return reference[to];
+  }
   if (entry.isTemplate) {
     for (const type of Object.keys(LISTS[from])) {
       const index = LISTS[from][type].indexOf(normalizeTemplateName(entry));
@@ -189,7 +197,12 @@ for (const [type, names] of Object.entries(LISTS.ua)) {
     }
   });
 }
+for (const { ua, ru, aliases } of OPTIONAL_NUTRITION) {
+  const reference = { ua, ru, optional: true };
+  for (const spelling of [ua, ru, ...aliases]) labelLookup.set(labelKey(spelling), reference);
+}
 export function resolveTemplateLabel(name, language) {
   const reference = labelLookup.get(labelKey(name));
-  return reference ? LISTS[language][reference.type][reference.index] : null;
+  if (!reference) return null;
+  return reference.optional ? reference[language] : LISTS[language][reference.type][reference.index];
 }

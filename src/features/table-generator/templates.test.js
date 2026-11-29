@@ -106,3 +106,24 @@ test('hyphen prefixes have no leading space in either language, including restor
     assert.equal(after.find(row => row.id === edited.id).name, edited.name);
   }
 });
+
+
+test('optional polyols translate in both directions without changing the default nutrition template', () => {
+  const model = createTableModel();
+  model.setLanguage('ua');
+  const manual = model.addEntry({ name: '- поліоли', value: '4.6 г' });
+  const imported = model.addEntry({ name: '- поліоли', value: '0 г', isTemplate: true, preserveSource: true });
+  const custom = model.addEntry({ name: 'Поліоли (мальтитол)', value: '2 г' });
+  const text = model.addEntry({ name: '- поліоли', layout: 'single' });
+  const byId = id => model.getSnapshot().entries.find(row => row.id === id);
+  model.setLanguage('ru');
+  assert.equal(byId(manual.id).name, '- полиолы');
+  assert.equal(byId(imported.id).name, '- полиолы');
+  assert.equal(byId(manual.id).value, '4.6 г');
+  assert.equal(byId(custom.id).name, custom.name);
+  assert.equal(byId(text.id).name, text.name);
+  model.setLanguage('ua');
+  assert.equal(byId(manual.id).name, '- поліоли');
+  assert.equal(byId(imported.id).name, '- поліоли');
+  assert.equal(getTemplateEntries('nutrition', 'ua').length, 10);
+});
