@@ -201,20 +201,27 @@ export function createTableModel(overrides) {
     sequence = maxId;
     notify();
   }
+  function getIngredientRowIds() {
+    const ids=new Set();let ingredientBlock=false;
+    for(const entry of entries){
+      if(entry.kind==='separator'||['header','heading','subheader'].includes(entry.kind))
+        ingredientBlock=entry.kind==='header'&&entry.layout==='single'&&isIngredientTitle(entry.name);
+      else if(entry.layout!=='single')ingredientBlock=false;
+      else if(ingredientBlock&&entry.kind==='data')ids.add(entry.id);
+    }
+    return ids;
+  }
   function setLanguage(next) {
     if (!Object.hasOwn(NUTRITION_TITLE, next)) throw new TypeError('Invalid table language');
     if (language === next) return [];
     const previous = language;
     language = next;
     const changed = [];
-    let ingredientBlock = false;
+    const ingredientRows=getIngredientRowIds();
     entries = entries.map(entry => {
-      if (entry.kind === 'separator' || ['header','heading','subheader'].includes(entry.kind))
-        ingredientBlock = entry.kind === 'header' && entry.layout === 'single' && isIngredientTitle(entry.name);
-      else if (entry.layout !== 'single') ingredientBlock = false;
       const name = isAminoProfileBasis(entry) ? translateAminoProfileTitle(entry.name, next)
         : entry.kind === 'header' && isNutritionTitle(entry.name)
-        ? nutritionTitle(next) : ingredientBlock && entry.kind === 'data' && entry.layout === 'single'
+        ? nutritionTitle(next) : ingredientRows.has(entry.id)
           ? translateGlossaryText(entry.name,next) : translateTemplateName(entry, previous, next);
       const value = isBasisHeader(entry)
         ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing })
@@ -239,6 +246,7 @@ export function createTableModel(overrides) {
     canAdd, canSetKind, canRemove, canMove, restore,
     ...(capabilities.languageSwitch ? { setLanguage } : {}),
     getLanguage: () => language,
+    getIngredientRowIds,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

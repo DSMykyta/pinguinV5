@@ -52,7 +52,35 @@ function caseLike(source,target){
   if(source===source.toUpperCase()&&source!==source.toLowerCase()&&source.length>6)return target.toUpperCase();
   if(source[0]===source[0].toUpperCase()&&source[0]!==source[0].toLowerCase())
     return target[0].toUpperCase()+target.slice(1);
+  if(source[0]===source[0].toLowerCase()&&source[0]!==source[0].toUpperCase()&&
+     /^\p{Lu}\p{Ll}/u.test(target))return target[0].toLowerCase()+target.slice(1);
   return target;
+}
+// Diagnostic output preserves text exactly, with UTF-16 offsets into output.
+function detailSegments(text,pattern,map){
+  const segments=[];let cursor=0,offset=0;
+  function add(source,value,status){
+    if(!source)return;
+    segments.push({source,text:value,status,start:offset,end:offset+value.length});
+    offset+=value.length;
+  }
+  function gap(value){
+    let from=0;
+    for(const match of value.matchAll(/\p{L}[\p{L}\p{M}\p{N}'’]*(?:[-‑]\p{L}[\p{L}\p{M}\p{N}'’]*)*(?:[ \t]+\p{L}[\p{L}\p{M}\p{N}'’]*(?:[-‑]\p{L}[\p{L}\p{M}\p{N}'’]*)*)*/gu)){
+      add(value.slice(from,match.index),value.slice(from,match.index),'neutral');
+      add(match[0],match[0],'unknown');from=match.index+match[0].length;
+    }
+    add(value.slice(from),value.slice(from),'neutral');
+  }
+  if(pattern)for(const match of text.matchAll(pattern)){
+    gap(text.slice(cursor,match.index));
+    const hit=map.get(key(match[0]));
+    const value=hit?.value?caseLike(match[0],hit.value):match[0];
+    add(match[0],value,!hit||hit.values.size!==1?'ambiguous':value===match[0]?'known':'translated');
+    cursor=match.index+match[0].length;
+  }
+  gap(text.slice(cursor));
+  return {text:segments.map(part=>part.text).join(''),segments};
 }
 export function createGlossary({terms,servingForms=null}={}){
   const entries=records(terms,TERM_COLUMNS,true).map(r=>{
@@ -120,10 +148,15 @@ export function createGlossary({terms,servingForms=null}={}){
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
     template(group){return [...(byGroup.get(group)??[])].sort((a,b)=>a.order-b.order);},
     form:value=>forms.get(key(value))??null,
+    translateDetailed(text,target){
+      if(!languages.includes(target))throw new TypeError('Invalid glossary language');
+      const {map,pattern}=matcher(target);
+      return detailSegments(String(text),pattern,map);
+    },
     translate(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');
       const {map,pattern}=matcher(target);
-      return pattern?String(text).replace(pattern,part=>{const found=map.get(key(part));return found?.value?caseLike(part,found.value):part;}):String(text);
+      return detailSegments(String(text),pattern,map).text;
     }
   });
 }
@@ -135,7 +168,10 @@ export function setGlossary(snapshot,origin='local'){
 }
 export function termName(id,lang,fallback){return active?.get(id)?.names[lang]??fallback;}
 export function findTerm(name,types){return active?.find(name,new Set(types))??null;}
-export function translateGlossaryText(text,lang){return active?.translate(text,lang)??text;}
+export function translateGlossaryDetailed(text,lang){
+  return active?.translateDetailed(text,lang)??detailSegments(String(text),null,null);
+}
+export function translateGlossaryText(text,lang){return translateGlossaryDetailed(text,lang).text;}
 export function isIngredientTitle(name){
   const term=findTerm(name,['section']);
   return ['section.ingredients','section.other_ingredients','section.composition'].includes(term?.systemKey)||

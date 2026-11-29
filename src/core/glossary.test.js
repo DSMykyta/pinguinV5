@@ -78,3 +78,18 @@ test('ambiguous long ingredient phrase is preserved, never partially translated'
  [3,'ingredient','суміш','смесь','blend']]});
  assert.equal(g.translate('білкова суміш','en'),'білкова суміш');
 });
+
+test('detailed translation exposes each match and unverified gap without marking punctuation',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'nutrient','Білок','Белок','Protein'],
+ [2,'ingredient','какао-порошок','какао-порошок','cocoa powder'],
+ [3,'ingredient','мальтодекстрин','мальтодекстрин','maltodextrin']]});
+ const result=g.translateDetailed('Гідролізований пептидний білок яловичини HydroBeef, какао-порошок (25%), мальтодекстрин','ru');
+ assert.equal(result.text,'Гідролізований пептидний белок яловичини HydroBeef, какао-порошок (25%), мальтодекстрин');
+ assert.deepEqual(result.segments.filter(p=>p.status==='unknown').map(p=>p.text),['Гідролізований пептидний','яловичини HydroBeef']);
+ assert.deepEqual(result.segments.filter(p=>p.status==='translated').map(p=>[p.source,p.text]),[['білок','белок']]);
+ assert.ok(result.segments.every(p=>result.text.slice(p.start,p.end)===p.text));
+ const en=g.translateDetailed(result.text,'en');
+ assert.deepEqual(en.segments.filter(p=>p.status==='translated').map(p=>p.text),['protein','cocoa powder','maltodextrin']);
+ assert.equal(en.segments.filter(p=>p.status==='unknown').length,2);
+});
