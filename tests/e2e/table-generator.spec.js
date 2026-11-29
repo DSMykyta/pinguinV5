@@ -1235,9 +1235,18 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   for (const button of [html, br]) {
     await expect(button).toHaveClass(/\bpg-button--group\b/);
     await expect(button).toHaveAttribute('data-pg-tone', 'tertiary');
-    await expect(button).toHaveAttribute('data-pg-appearance', 'ghost');
+    await expect(button).toHaveAttribute('data-pg-appearance', 'soft');
     await expect(button).toHaveCSS('height', '32px');
-    await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const softBackground = await button.evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--pg-tone-tertiary-soft)';
+      el.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    expect(softBackground).not.toBe('rgba(0, 0, 0, 0)');
+    await expect(button).toHaveCSS('background-color', softBackground);
     await expect(button).toHaveCSS('color', 'rgb(170, 50, 16)');
     await expect(button).not.toHaveAttribute('aria-pressed', /.+/);
   }
