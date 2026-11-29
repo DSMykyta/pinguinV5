@@ -62,3 +62,19 @@ test('valid header-only Terms represents a connected empty table',()=>{
  assert.equal(g.nextId(),1);
  assert.throws(()=>createGlossary({terms:[]}));
 });
+
+test('synonyms and identical names across languages keep unambiguous ingredient matches',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'ingredient','какао','какао','cocoa','какао-порошок','какао-порошок','cacao'],
+ [2,'ingredient','молоко','молоко','milk']]});
+ assert.equal(g.translate('какао-порошок, молоко','en'),'cocoa, milk');
+ assert.equal(g.translate('cacao, milk','ua'),'какао, молоко');
+ assert.equal(g.translate('какао-порошок','ua'),'какао-порошок');
+});
+test('ambiguous long ingredient phrase is preserved, never partially translated',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'ingredient','білкова суміш','белковая смесь','protein blend'],
+ [2,'ingredient','білкова суміш','смесь протеинов','protein mixture'],
+ [3,'ingredient','суміш','смесь','blend']]});
+ assert.equal(g.translate('білкова суміш','en'),'білкова суміш');
+});

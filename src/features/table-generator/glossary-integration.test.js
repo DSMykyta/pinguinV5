@@ -70,3 +70,16 @@ test('EN uses the shared glossary, serving forms, quantity grammar and draft mod
   const magic=parseMagicSource('Інгредієнти: концентрат сироваткового білка','en');
   assert.equal(magic.rows.at(-1).fields.name,'whey protein concentrate');
 });
+
+test('old salt typo and imported amino labels round trip with quantity units',()=>{
+ const model=createTableModel();model.setLanguage('ua');
+ const salt=model.addEntry({name:'Cіль',value:'0,7 г'});
+ const amino=model.addEntry({name:'Аланін',value:'9100 мг'});
+ for(const [lang,saltName,aminoName,saltValue,aminoValue] of [['en','Salt','Alanine','0,7 g','9100 mg'],['ru','Соль','Аланин','0,7 г','9100 мг'],['ua','Сіль','Аланін','0,7 г','9100 мг']]){
+  model.setLanguage(lang);const rows=model.getSnapshot().entries;
+  assert.equal(rows.find(r=>r.id===salt.id).name,saltName);
+  assert.equal(rows.find(r=>r.id===salt.id).value,saltValue);
+  assert.equal(rows.find(r=>r.id===amino.id).name,aminoName);
+  assert.equal(rows.find(r=>r.id===amino.id).value,aminoValue);
+ }
+});

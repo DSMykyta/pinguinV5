@@ -93,18 +93,21 @@ export function createGlossary({terms,servingForms=null}={}){
   const matchers=new Map();
   function matcher(target){
     if(matchers.has(target))return matchers.get(target);
-    const map=new Map(), ambiguous=new Set();
+    const map=new Map();
     for(const term of entries)if(textTypes.has(term.type)){
       const result=term.names[target].replace(/^[-–—•]\s*/u,'');
       for(const source of languages)for(const spelling of [term.names[source],...term.aliases[source]]){
         const clean=spelling.replace(/^[-–—•]\s*/u,'').trim(),k=key(clean);
         if(!k||clean.length>250)continue;
-        const value=source===target?clean:result;
-        if(map.has(k)&&key(map.get(k).value)!==key(value))ambiguous.add(k);
-        else if(!map.has(k))map.set(k,{literal:clean,value});
+        const hit=map.get(k)??{literal:clean,values:new Map(),targetSpelling:false};
+        hit.values.set(key(result),result);
+        if(source===target)hit.targetSpelling=true;
+        map.set(k,hit);
       }
     }
-    for(const k of ambiguous)map.delete(k);
+    // Match ambiguous phrases as a whole but leave them unchanged. Identical
+    // spellings and aliases of a single concept do not create false conflicts.
+    for(const hit of map.values())hit.value=hit.values.size===1&&!hit.targetSpelling?[...hit.values.values()][0]:null;
     const alternatives=[...map.values()].sort((a,b)=>b.literal.length-a.literal.length)
       .map(o=>escape(o.literal).replace(/\s+/gu,'\\s+'));
     const pattern=alternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+alternatives.join('|')+')(?![\\p{L}\\p{N}])','giu'):null;
@@ -120,7 +123,7 @@ export function createGlossary({terms,servingForms=null}={}){
     translate(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');
       const {map,pattern}=matcher(target);
-      return pattern?String(text).replace(pattern,part=>{const found=map.get(key(part));return found?caseLike(part,found.value):part;}):String(text);
+      return pattern?String(text).replace(pattern,part=>{const found=map.get(key(part));return found?.value?caseLike(part,found.value):part;}):String(text);
     }
   });
 }
