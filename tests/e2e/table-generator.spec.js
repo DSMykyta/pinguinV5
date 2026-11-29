@@ -305,6 +305,7 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(0))).toEqual(top);
   expect(await corners(rows.nth(1))).toEqual(bottom);
   expect(await corners(rows.nth(2))).toEqual(empty);
+  await expect(rows.nth(2).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
   expect(await corners(rows.nth(3))).toEqual(single);
   await expect(rows.nth(2).getByRole('textbox')).toHaveCount(0);
   const id = await rows.nth(2).getAttribute('data-pg-entry-id');
@@ -334,6 +335,7 @@ test('separator splits rounded groups and remains movable and reversible', async
   await expect(gap).toBeDisabled();
   expect(await corners(rows.nth(3))).toEqual(bottom);
   expect(await corners(rows.nth(4))).toEqual(empty);
+  await expect(rows.nth(4).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 });
 
 
@@ -892,6 +894,7 @@ test('ingredients are one rounded group and multiline controls do not move', asy
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
   await expect(rows).toHaveCount(4);
   const header = rows.nth(2), field = rows.nth(3);
+  await expect(rows.nth(1).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
   const corners = row => row.evaluate(el => {
     const a = getComputedStyle(el.cells[0]), b = getComputedStyle(el.cells[el.cells.length - 1]);
     return [a.borderTopLeftRadius, b.borderTopRightRadius, a.borderBottomLeftRadius, b.borderBottomRightRadius];

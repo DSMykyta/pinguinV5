@@ -91,17 +91,11 @@
   white-space: nowrap;
 }
 .pg-collection-view__table tbody tr:last-child :is(td, th) { border-block-end: 0; }
-/* Document rows, including the separator and final row, retain their bottom
- * divider. A leading separator also has a top boundary, without double lines. */
-.pg-table tbody tr:first-child[data-pg-table-separator] > :is(td, th) {
-  border-block-start: 1px solid var(--pg-color-border);
-}
+/* A structural separator is only whitespace. Preserve the allocated border
+ * pixel for stable row geometry, but never draw a line across the next group's
+ * rounded top corners. Ordinary document rows keep their bottom dividers. */
 .pg-table tbody tr[data-pg-table-separator] > :is(td, th) {
   --pg-table-row-background: var(--pg-color-page);
-}
-/* Adjacent separators form one continuous gap; keep its outer boundaries.
- * Preserve the border's allocated pixel to avoid row-height changes on reorder. */
-.pg-table tbody tr[data-pg-table-separator]:has(+ tr[data-pg-table-separator]) > :is(td, th) {
   border-block-end-color: transparent;
 }
 .pg-table tbody tr[data-pg-table-separator] [contenteditable][hidden] { display: none; }
