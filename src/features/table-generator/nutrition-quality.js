@@ -11,7 +11,6 @@
 
 import { isServingHeader } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
-import { getQuantityIssue } from './nutrition-quantity.js';
 import { getIngredientSections, hasIngredientText, ingredientHeading } from './sugar-claims.js';
 import { getNutrientReferenceHints } from './nutrition-references.js';
 import { getNutritionSections, addNutritionCheckHints } from './nutrition-checks.js';
