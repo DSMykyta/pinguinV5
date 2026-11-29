@@ -10,7 +10,7 @@
  */
 
 
-import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
+import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton } from '../../ui/button/button.js';
@@ -63,7 +63,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
     const data=getGlossary(),origin=getGlossarySource();
     if(force||data!==rendered){
       rendered=data;
-      collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
+      collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.invariantKind||t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
       if(!data)collection.setDataState('error','Словник не підключено');
 
     }
@@ -71,21 +71,26 @@ export function createGlossaryView({onAvailabilityChange}={}){
       'Джерело не підключено.';
   }
   const fabActions={items:[
-    {value:'import',label:'Імпорт Terms.csv та ServingForms.csv',icon:'arrow-up'},
+    {value:'import',label:'Імпорт CSV реєстрів',icon:'arrow-up'},
   ],onSelect(value){if(value==='import')file.click();}};
   file.addEventListener('change',async()=>{
     try{
-      let terms=null,servingForms=null;
+      let terms=null,servingForms=null,units=null,invariants=null,corrections=null;
       for(const item of file.files){
         if(item.size>8_000_000)throw new Error('Завеликий CSV');
         const rows=parseGlossaryCsv(await item.text());
-        if(matchesGlossaryHeader(rows[0],TERM_COLUMNS)){if(terms)throw new Error('Два Terms');terms=rows;}
+        if(matchesGlossaryHeader(rows[0],TERM_COLUMNS)){
+          const isUnits=/^Units(?:\s|\.|$)/i.test(item.name)||rows.slice(1).some(r=>r[1]==='unit')&&rows.slice(1).every(r=>!r[0]||r[1]==='unit');
+          if(isUnits){if(units)throw new Error('Два Units');units=rows;}else{if(terms)throw new Error('Два Terms');terms=rows;}
+        }
+        else if(INVARIANT_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(invariants)throw new Error('Два Invariants');invariants=rows;}
+        else if(CORRECTION_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(corrections)throw new Error('Два Corrections');corrections=rows;}
         else if(matchesGlossaryHeader(rows[0],FORM_COLUMNS)){if(servingForms)throw new Error('Два ServingForms');servingForms=rows;}
         else throw new Error('Невідомий формат CSV');
       }
       if(!terms)throw new Error('Потрібен Terms.csv');
       if(signal.aborted)return;
-      setGlossary({terms,servingForms});render();showToast('Глосарій завантажено.',{type:'success'});
+      setGlossary({terms,servingForms,units,invariants,corrections});render();showToast('Глосарій завантажено.',{type:'success'});
     }catch(error){if(!signal.aborted)showToast('Не вдалося імпортувати Глосарій: '+error.message,{type:'error'});}
     finally{file.value='';}
   },{signal});

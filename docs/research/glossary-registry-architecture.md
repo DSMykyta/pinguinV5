@@ -65,3 +65,6 @@ Reader через спільний transport читає Corrections разом �
 
 ### Уточнення власника: severity і gate копіювання
 Підтверджені Corrections позначаються червоним (danger), не жовтим. Локальна кнопка заміни теж danger/soft. Відомий typo в експортованій клітинці назви/складу створює blocking error `glossary-correction` у getTableResult; чинний getCopyIssue та resultReveal ховають обидві дії копіювання. Unknown/ambiguous/translated — жовті, не блокують. Виправлення останньої помилки відновлює дії за умови відсутності інших критичних QA. Див. table-generator.md.
+
+## Підключення розділених реєстрів
+Reader читає всі п'ять активних аркушів; core перевіряє і об'єднує записи без зміни ID. Units/Invariants не потребують дублювання в Terms. Точні перехідні копії дозволені, конфлікти ID/semantic key — помилка. Старий клієнт до оновлення не читає окремі реєстри, тому потрібен Pull origin і перезапуск Vite. Браузерне та Vercel приймання OPEN.

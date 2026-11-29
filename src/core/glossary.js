@@ -15,6 +15,7 @@ export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
 export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key']);
 export const CORRECTION_COLUMNS = Object.freeze(['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url']);
+export const INVARIANT_COLUMNS = Object.freeze(['local_id','kind','notation','aliases','source_url']);
 const languages = ['ua','ru','en'];
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
@@ -124,15 +125,47 @@ function detailSegments(text,pattern,map,protectedPattern){
   gap(text.slice(cursor));
   return {text:segments.map(part=>part.text).join(''),segments};
 }
-export function createGlossary({terms,servingForms=null,corrections=null}={}){
-  const entries=records(terms,TERM_COLUMNS,true).map(r=>{
+// One internal index, with separate authoring registries. During migration
+// an exact duplicate is accepted only across registries, never within one.
+function combineRegistries(terms,units,invariants){
+  const all=records(terms,TERM_COLUMNS,true),byId=new Map(all.map(r=>[r.local_id,r]));
+  const kinds=new Map();
+  function add(row){
+    const old=byId.get(row.local_id);
+    if(old){
+      if(TERM_COLUMNS.some(c=>old[c]!==row[c]))throw new Error('Conflicting registry ID: '+row.local_id);
+    }else{all.push(row);byId.set(row.local_id,row);}
+  }
+  if(units!==null)for(const r of records(units,TERM_COLUMNS,true)){
+    if(r.param_type!=='unit'||r.template_group||r.template_order)throw new Error('Invalid unit registry row');
+    add(r);
+  }
+  if(invariants!==null){
+    if(!Array.isArray(invariants)||invariants.length>10000||!INVARIANT_COLUMNS.every((c,i)=>invariants[0]?.[i]===c)||invariants[0].slice(5).some(Boolean))throw new Error('Invalid invariant headers');
+    for(const raw of invariants.slice(1)){
+      if(!Array.isArray(raw)||raw.slice(5).some(Boolean))throw new Error('Invalid invariant row');
+      const [id,kind,name,aliases,url]=INVARIANT_COLUMNS.map((_,i)=>String(raw[i]??'').trim());
+      if(!id&&!kind&&!name&&!aliases&&!url)continue;
+      if(!['brand','botanical','microorganism','formula','strain','identifier'].includes(kind)||kinds.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
+      const [r]=records([TERM_COLUMNS,[id,'ingredient',name,name,name,aliases,aliases,aliases]],TERM_COLUMNS);
+      kinds.set(id,kind);add(r);
+    }
+  }
+  // Cross-registry semantic keys must also remain globally unique.
+  const semantic=all.map(r=>r.system_key).filter(Boolean);
+  if(new Set(semantic).size!==semantic.length)throw new Error('Duplicate registry system key');
+  return {all,kinds};
+}
+export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null}={}){
+  const {all,kinds}=combineRegistries(terms,units,invariants);
+  const entries=all.map(r=>{
     if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
     if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
       !(r.param_type==='phrase'&&r.system_key.startsWith('text.'))&&
       !(r.param_type==='amino_acid'&&r.system_key.startsWith('amino.')))throw new Error('Invalid system key: '+r.system_key);
     if(r.template_group ? !groups.has(r.template_group)||!/^[1-9]\d{0,3}$/.test(r.template_order) : Boolean(r.template_order))
       throw new Error('Invalid template order: '+r.local_id);
-    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:r.param_type,names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
+    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:r.param_type,registry:kinds.has(r.local_id)?'Invariants':r.param_type==='unit'?'Units':'Terms',invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
       aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
       group:r.template_group,order:Number(r.template_order)||0});
   });
@@ -263,9 +296,9 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
         return setGlossary(payload,'sheets');
       }
       if(SHEETS_ACCESS_MODE!=='public'||res.status!==404)return active;
-      const [terms,forms,corrections]=await Promise.all([readPublicSheet('translationTerms',{fetcher}),readPublicSheet('translationForms',{fetcher}),readPublicSheet('translationCorrections',{fetcher})]);
-      if([terms,forms,corrections].some(s=>s.potentiallyTruncated))return active;
-      return setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows},'sheets');
+      const [terms,forms,corrections,units,invariants]=await Promise.all(['translationTerms','translationForms','translationCorrections','translationUnits','translationInvariants'].map(op=>readPublicSheet(op,{fetcher})));
+      if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))return active;
+      return setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets');
     }catch{return active;}
     finally{pending=null;}
   })();

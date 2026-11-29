@@ -45,16 +45,17 @@ export function createServiceAccountToken(environment,fetcher=globalThis.fetch){
 }
 export function createGlossarySource({environment=process.env,authorize,getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,ttl=60000,mode=SHEETS_ACCESS_MODE}={}){
   const reader=createSheetTransport({mode,environment,authorize,getAccessToken,fetcher});
+  const operations=['translationTerms','translationForms','translationCorrections','translationUnits','translationInvariants'];
   let cache=null,pending=null;
   return async (principal,{force=false}={})=>{
-    if(!principal||await authorize(principal,'translationTerms')!==true||await authorize(principal,'translationForms')!==true||await authorize(principal,'translationCorrections')!==true)
-      throw new Error('Glossary read forbidden');
+    if(!principal)throw new Error('Glossary read forbidden');
+    for(const op of operations)if(await authorize(principal,op)!==true)throw new Error('Glossary read forbidden');
     if(!force&&cache&&cache.until>Date.now())return cache.snapshot;
     if(pending)return pending;
     pending=(async()=>{
-      const [terms,forms,corrections]=await Promise.all([reader.read('translationTerms',principal),reader.read('translationForms',principal),reader.read('translationCorrections',principal)]);
-      if([terms,forms,corrections].some(s=>s.potentiallyTruncated))throw new Error('Glossary range limit reached');
-      const snapshot={terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows};
+      const [terms,forms,corrections,units,invariants]=await Promise.all(operations.map(op=>reader.read(op,principal)));
+      if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))throw new Error('Glossary range limit reached');
+      const snapshot={terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows};
       createGlossary(snapshot);
       cache={snapshot,until:Date.now()+ttl};return snapshot;
     })().finally(()=>{pending=null;});

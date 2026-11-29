@@ -151,3 +151,16 @@ test('diagnostic ranges exclude invariant brands within a translated compound',(
   assert.deepEqual(detail.segments[0].warningRanges.map(r=>source.slice(r.start,r.end)),['L -лейцинові пептиди']);
   assert.equal(g.translateDetailed(detail.text,'ru').segments[0].status,'known');
 });
+
+
+test('split registries retain global IDs and accept only identical migration copies',()=>{
+ const units=[TERM_COLUMNS,[58,'unit','г','г','g','','','','','','unit.g']];
+ const invariants=[['local_id','kind','notation','aliases','source_url'],[521,'brand','PepForm®','PepForm',''],[526,'formula','NaCl','','']];
+ const terms=[TERM_COLUMNS,[45,'amino_acid','Гістидин','Гистидин','Histidine']];
+ const g=createGlossary({terms,units,invariants});
+ assert.equal(g.entries.length,4);assert.equal(g.get('unit.g').names.en,'g');assert.equal(g.get(521).registry,'Invariants');assert.equal(g.nextId(),527);
+ assert.equal(g.translate('PepForm®, NaCl, Гістидин','en'),'PepForm®, NaCl, Histidine');
+ assert.equal(createGlossary({terms:[...terms,units[1]],units,invariants}).entries.length,4);
+ assert.throws(()=>createGlossary({terms:[...terms,[58,'unit','мг','мг','mg']],units,invariants}),/Conflicting registry ID/);
+ assert.throws(()=>createGlossary({terms,units,invariants:[...invariants,invariants[1]]}),/duplicate ID/);
+});
