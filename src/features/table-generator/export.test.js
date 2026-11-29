@@ -56,3 +56,17 @@ test('all serving headers validated without inventing requirements for ingredien
   assert.equal(getTableResult({entries:[row({name:'Інгредієнти',kind:'header',layout:'single'})],language:'ua'}).errors.length,0);
   assert.equal(getTableResult({entries:[row({name:'Пищевая ценность',kind:'header',value:'2 капсули'})],language:'ua'}).errors[0].code,'serving-language');
 });
+
+
+test('copy readiness rejects joined known serving units in both languages', () => {
+  for (const [language, name, valid] of [
+    ['ua', 'Харчова цінність', '100 грам'],
+    ['ru', 'Пищевая ценность', '100 грамм'],
+  ]) {
+    for (const value of ['100грамм', '100таблеток', '25мл']) {
+      const result = getTableResult({ entries: [row({ kind: 'header', name, value })], language });
+      assert.equal(result.errors[0].code, 'serving-language');
+    }
+    assert.equal(getTableResult({ entries: [row({ kind: 'header', name, value: valid })], language }).errors.length, 0);
+  }
+});

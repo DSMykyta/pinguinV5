@@ -1415,3 +1415,33 @@ test('Magic keeps review text editable in a narrow dialog and cancel leaves the 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+
+
+test('joined serving units cannot bypass copy guard and spacing repairs on blur', async ({ page }) => {
+  await page.goto('/instruments');
+  const first = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const amount = first.getByRole('textbox', { name: 'Кількість' });
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  const copy = page.locator('[data-pg-action="copy-html"]');
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(lang.getByRole('radio', { name: 'UA' })).toBeEnabled();
+  await amount.fill('100грамм');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(copy).toBeHidden();
+  await amount.evaluate(el => el.blur());
+  await expect(amount).toHaveText('100 грамм');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(copy).toBeHidden();
+  await amount.fill('100таблеток');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(copy).toBeHidden();
+  await amount.evaluate(el => el.blur());
+  await expect(amount).toHaveText('100 таблеток');
+  await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(copy).toBeVisible();
+  await amount.fill('25мл');
+  await expect(copy).toBeHidden();
+  await amount.evaluate(el => el.blur());
+  await expect(amount).toHaveText('25 мл');
+  await expect(copy).toBeVisible();
+});

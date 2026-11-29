@@ -11,7 +11,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { translateServing, isServingLanguageInvalid, isServingHeader } from './serving-language.js';
+import { translateServing, isServingLanguageInvalid, isServingHeader, normalizeServingSpacing } from './serving-language.js';
 import { createTableModel } from './model.js';
 test('editorial grams, exact numeric strings and plural forms', () => {
   for (const [input, ua, ru] of [
@@ -53,4 +53,30 @@ test('switch translates only serving header and persists through restore', () =>
   restored.restore(model.getSnapshot());
   restored.setLanguage('ru');
   assert.equal(restored.getSnapshot().entries[0].value,'100 грамм');
+});
+
+
+test('joined serving units are recognized and spacing is repaired without guessing', () => {
+  for (const [input, spaced, ua, ru] of [
+    ['100грамм','100 грамм','100 грам','100 грамм'],
+    ['100таблеток','100 таблеток','100 таблеток','100 таблеток'],
+    ['2капсулы','2 капсулы','2 капсули','2 капсулы'],
+    ['1,5грамм','1,5 грамм','1,5 грам','1,5 грамм'],
+    ['1 000грамм','1 000 грамм','1 000 грам','1 000 грамм'],
+    ['1порция (100грамм)','1 порция (100 грамм)','1 порція (100 грам)','1 порция (100 грамм)'],
+    ['25мл','25 мл','25 мл','25 мл'],
+    ['1,5таблетки','1,5 таблетки','1,5 таблетки','1,5 таблетки'],
+  ]) {
+    assert.equal(normalizeServingSpacing(input), spaced);
+    assert.equal(translateServing(input, 'ua'), ua);
+    assert.equal(translateServing(input, 'ru'), ru);
+    assert.equal(isServingLanguageInvalid(input, 'ua'), true);
+    assert.equal(isServingLanguageInvalid(input, 'ru'), true);
+    assert.equal(normalizeServingSpacing(spaced), spaced);
+  }
+  for (const unknown of ['100невідомих одиниць', 'B12', '2Xtreme', '100', '25\u00a0мл']) {
+    assert.equal(normalizeServingSpacing(unknown), unknown);
+  }
+  assert.equal(isServingLanguageInvalid('100 грамм','ua'), true);
+  assert.equal(isServingLanguageInvalid('100 таблеток','ua'), false);
 });

@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Двомовні одиниці порції та форми випуску.                                                        ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
- * ║ ПУБЛІЧНИЙ API: isServingHeader(), translateServing(), isServingLanguageInvalid().                                                                 ║
+ * ║ ПУБЛІЧНИЙ API: isServingHeader(), translateServing(), normalizeServingSpacing(), isServingLanguageInvalid().                                                                 ║
  * ║ ПРИНЦИП: Точні числові форми, без машинного перекладу.                                                ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -53,10 +53,26 @@ function category(number, language) {
   if (tens >= 11 && tens <= 14) return 2;
   return last === 1 ? 0 : last >= 2 && last <= 4 ? 1 : 2;
 }
-// Restrict matching to a number followed by a complete known form. Preserve
-// decimal punctuation, spaces, case and suffixes of unsupported expressions.
+// Recognize known unit abbreviations without translating their spelling.
+const abbreviations = new Set(['г', 'мг', 'мкг', 'кг', 'мл', 'л', 'g', 'mg', 'mcg', 'µg', 'μg', 'kg', 'ml', 'l']);
+function matchPart(part) {
+  return part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]*)([\p{L}]+(?:[ -][\p{L}]+)*)(\s*)$/u);
+}
+function knownUnit(word) {
+  const key = word.toLocaleLowerCase();
+  return lookup.has(key) || abbreviations.has(key);
+}
+export function normalizeServingSpacing(value) {
+  return value.split(/([+()])/).map(part => {
+    const match = matchPart(part);
+    if (!match) return part;
+    const [, start, number, space, word, end] = match;
+    return !space && knownUnit(word) ? start + number + ' ' + word + end : part;
+  }).join('');
+}
+// Only complete known forms are translated. Unknown expressions remain intact.
 function replacePart(part, language) {
-  const match = part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]+)([\p{L}]+(?:[ -][\p{L}]+)*)(\s*)$/u);
+  const match = matchPart(part);
   if (!match) return part;
   const [, start, number, space, word, end] = match;
   const form = lookup.get(word.toLocaleLowerCase());
@@ -73,7 +89,7 @@ export function translateServing(value, language) {
   if (!['ua','ru'].includes(language)) throw new TypeError('Invalid serving language');
   // Support simple combined servings and optional parenthesized quantities,
   // retaining delimiters; unknown parts are not translated or marked errors.
-  return value.split(/([+()])/).map(part => replacePart(part, language)).join('');
+  return normalizeServingSpacing(value).split(/([+()])/).map(part => replacePart(part, language)).join('');
 }
 export function isServingLanguageInvalid(value, language) {
   return translateServing(value, language) !== value;

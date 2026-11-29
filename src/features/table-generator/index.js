@@ -11,7 +11,7 @@
 
 import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
-import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
+import { isServingHeader, isServingLanguageInvalid, normalizeServingSpacing } from './serving-language.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
 import { copyTableResult, getCopyIssue } from './copy-result.js';
@@ -172,6 +172,16 @@ export function createTableGenerator() {
         current = model.updateEntry(entry.id, { [key]: value }) || current;
         name.validateLanguage(current);
         amount.validateLanguage(current);
+      }, { signal });
+      // Repair spacing after editing, never move the caret during typing.
+      content.addEventListener('blur', () => {
+        if (key !== 'value' || content.hidden || !isServingHeader(current)) return;
+        const normalized = normalizeServingSpacing(current.value);
+        if (normalized === current.value) return;
+        textReel.cancel();
+        content.textContent = normalized;
+        current = model.updateEntry(entry.id, { value: normalized }) || current;
+        validateLanguage(current);
       }, { signal });
 
       function render(state) {
