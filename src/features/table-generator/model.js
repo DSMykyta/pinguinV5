@@ -9,11 +9,11 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from './templates.js';
+import { getTemplateEntries, translateTemplateName, normalizeTemplateName, getIngredientRowIds as collectIngredientRowIds } from './templates.js';
 import { isServingHeader, isBasisHeader, isAminoProfileBasis, translateAminoProfileTitle, translateServing } from './serving-language.js';
 import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
-import { termName, findTerm, isIngredientTitle, translateGlossaryText } from '../../core/glossary.js';
+import { termName, findTerm, translateGlossaryText } from '../../core/glossary.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' });
 const nutritionTitle = lang => termName('section.nutrition',lang,NUTRITION_TITLE[lang]);
@@ -201,16 +201,7 @@ export function createTableModel(overrides) {
     sequence = maxId;
     notify();
   }
-  function getIngredientRowIds() {
-    const ids=new Set();let ingredientBlock=false;
-    for(const entry of entries){
-      if(entry.kind==='separator'||['header','heading','subheader'].includes(entry.kind))
-        ingredientBlock=entry.kind==='header'&&entry.layout==='single'&&isIngredientTitle(entry.name);
-      else if(entry.layout!=='single')ingredientBlock=false;
-      else if(ingredientBlock&&entry.kind==='data')ids.add(entry.id);
-    }
-    return ids;
-  }
+  function getIngredientRowIds() { return collectIngredientRowIds(entries); }
   function setLanguage(next) {
     if (!Object.hasOwn(NUTRITION_TITLE, next)) throw new TypeError('Invalid table language');
     if (language === next) return [];

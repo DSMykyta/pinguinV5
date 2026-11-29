@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getGlossary, findTerm, termName, translateGlossaryDetailed } from '../../core/glossary.js';
+import { getGlossary, findTerm, termName, translateGlossaryDetailed, isIngredientTitle } from '../../core/glossary.js';
 
 // Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
@@ -288,4 +288,21 @@ export function getLabelTranslationSegments(name,language){
   const canonical=resolveTemplateLabel(name,language);
   if(canonical!==null&&labelKey(canonical)===labelKey(name))return [];
   return detail.segments;
+}
+
+/** Shared scope for translation, diagnostics and export validation. */
+export function getIngredientRowIds(entries){
+  const ids=new Set();let ingredientBlock=false;
+  for(const entry of entries){
+    if(entry.kind==='separator'||['header','heading','subheader'].includes(entry.kind))
+      ingredientBlock=entry.kind==='header'&&entry.layout==='single'&&isIngredientTitle(entry.name);
+    else if(entry.layout!=='single')ingredientBlock=false;
+    else if(ingredientBlock&&entry.kind==='data')ids.add(entry.id);
+  }
+  return ids;
+}
+export function getRowTranslationSegments(entry,language,isIngredient){
+  if(entry.kind!=='data')return [];
+  if(isIngredient)return translateGlossaryDetailed(entry.name,language).segments;
+  return entry.layout==='two'?getLabelTranslationSegments(entry.name,language):[];
 }

@@ -14,6 +14,7 @@ import { getServingIssue } from './serving-validation.js';
 import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { getNutritionQualityHints } from './nutrition-quality.js';
+import { getIngredientRowIds,getRowTranslationSegments } from './templates.js';
 
 // Preserve legacy normalization; escape text before introducing fixed markup.
 function sanitize(text, preserveSource = false) {
@@ -86,7 +87,14 @@ export function exportBr(entries) {
 export function getTableResult({ entries, language }, overrides) {
   const capabilities = resolveTableCapabilities(overrides);
   const errors = [];
+  const ingredientIds=getIngredientRowIds(entries);
   for (const row of entries) {
+    // Only confirmed corrections in visible, exported content are blocking.
+    // Unknown or merely untranslated words remain advisory.
+    if(hasContent(row)){
+      const correction=getRowTranslationSegments(row,language,ingredientIds.has(row.id)).find(p=>p.status==='correction');
+      if(correction)errors.push({id:row.id,code:'glossary-correction',message:'Виправте «'+correction.source+'» на «'+correction.suggestion+'» перед копіюванням.'});
+    }
     const issue = isBasisHeader(row) ? getServingIssue(row, language, capabilities) : getQuantityIssue(row, language, capabilities);
     if (issue) errors.push({ ...issue, id: row.id });
   }

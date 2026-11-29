@@ -71,6 +71,7 @@ export function mountTextReel(target) {
   const controller = new AbortController();
   let active = null,partMotion=[];
   const warnings=rangeRegistry(target,'pg-untranslated');
+  const errors=rangeRegistry(target,'pg-text-error');
   const hiddenRanges=rangeRegistry(target,'pg-reel-hidden');
   function cancelParts(){
     for(const motion of partMotion)motion.element.remove();
@@ -122,25 +123,28 @@ export function mountTextReel(target) {
     });
   }
   function setUntranslated(parts){
-    warnings.clear();
-    let offset=0,count=0;
+    warnings.clear();errors.clear();
+    let offset=0,count=0,errorCount=0;
     for(const part of parts){
       const end=offset+part.source.length;
       if(['unknown','ambiguous','translated','correction'].includes(part.status)){
-        count++;
+        const registry=part.status==='correction'?errors:warnings;
+        if(part.status==='correction')errorCount++;else count++;
         for(const span of part.warningRanges??[{start:0,end:part.source.length}]){
           const range=textRange(target,offset+span.start,offset+span.end);
-          if(range)warnings.add(range);
+          if(range)registry.add(range);
         }
       }
       offset=end;
     }
     if(count)target.dataset.pgUntranslated=String(count);
     else delete target.dataset.pgUntranslated;
+    if(errorCount)target.dataset.pgTextErrors=String(errorCount);
+    else delete target.dataset.pgTextErrors;
   }
   function replaceParts(value,parts,{animate=true}={}){
     const previous=target.textContent;
-    cancel();warnings.clear();target.textContent=value;
+    cancel();warnings.clear();errors.clear();target.textContent=value;
     const view=target.ownerDocument.defaultView;
     if(!animate||!hiddenRanges.supported||!target.isConnected||target.matches(':focus')||
        view.matchMedia('(prefers-reduced-motion: reduce)').matches||previous===value||
@@ -177,6 +181,6 @@ export function mountTextReel(target) {
   return Object.freeze({
     element, replace, replaceParts, setUntranslated, cancel,
     range:(start,end)=>textRange(target,start,end),
-    destroy() { cancel(); warnings.clear(); controller.abort(); },
+    destroy() { cancel(); warnings.clear(); errors.clear(); controller.abort(); },
   });
 }

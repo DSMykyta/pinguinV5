@@ -1988,8 +1988,14 @@ test('correction badge is next to the erroneous name, applies only that span and
   const amount=row.getByRole('textbox',{name:'Кількість'});
   await name.fill('Гістідін');
   await amount.fill('1000 мг');
+  const header=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr').first();
+  await header.getByRole('textbox',{name:'Кількість'}).fill('100 грам');
   const suggestion=row.getByRole('button',{name:'Замінити Гістідін на Гістидин'});
   await expect(suggestion).toBeVisible();
+  await expect(name).toHaveAttribute('data-pg-text-errors','1');
+  await expect(suggestion.locator('.pg-badge')).toHaveAttribute('data-pg-tone','danger');
+  await expect(page.locator('[data-pg-action="copy-html"]')).toBeHidden();
+  await expect(page.locator('[data-pg-action="copy-br"]')).toBeHidden();
   await expect.poll(async()=>suggestion.evaluate(button=>{
     const field=button.closest('td,th').querySelector('[contenteditable]');
     const range=document.createRange();range.selectNodeContents(field);
@@ -2000,6 +2006,9 @@ test('correction badge is next to the erroneous name, applies only that span and
   await expect(name).toHaveText('Гістидин');
   await expect(amount).toHaveText('1000 мг');
   await expect(suggestion).toHaveCount(0);
+  await expect(name).not.toHaveAttribute('data-pg-text-errors',/./);
+  await expect(page.locator('[data-pg-action="copy-html"]')).toBeVisible();
+  await expect(page.locator('[data-pg-action="copy-br"]')).toBeVisible();
   await expect(row.locator('[data-pg-hint="essential"]')).toHaveText('EAA');
   await expect(name.locator('*')).toHaveCount(0);
 });

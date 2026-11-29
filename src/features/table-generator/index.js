@@ -10,7 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
-import { getLabelTranslationSegments } from './templates.js';
+import { getRowTranslationSegments } from './templates.js';
 import { getGlossary,isIngredientTitle,loadGlossary,translateGlossaryDetailed } from '../../core/glossary.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
@@ -283,8 +283,7 @@ export function createTableGenerator(overrides) {
       return { content, render, textReel, validateLanguage,
         syncTranslationStatus(isIngredient,state=current){
           const language=model.getLanguage();
-          const parts=content.hidden?[]:isIngredient?translateGlossaryDetailed(content.textContent,language).segments:
-            state.kind==='data'&&state.layout==='two'?getLabelTranslationSegments(content.textContent,language):[];
+          const parts=content.hidden?[]:getRowTranslationSegments({...state,name:content.textContent},language,isIngredient);
           textReel.setUntranslated(parts);
           suggestions?.sync(parts);
         },
@@ -673,7 +672,7 @@ export function createTableGenerator(overrides) {
   for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
   updateAvailability();
   // Existing shared snapshot, including the approved Corrections registry.
-  if(!getGlossary()?.correctionCount)void loadGlossary({force:true}).then(()=>{if(!signal.aborted)updateAvailability();});
+  if(!getGlossary()?.correctionCount)void loadGlossary({force:true}).then(()=>{if(!signal.aborted){updateAvailability();syncCopyActions();}});
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,

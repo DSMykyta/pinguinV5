@@ -13,6 +13,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { exportHtml, exportBr, getTableResult } from './export.js';
+import {setGlossary,TERM_COLUMNS,CORRECTION_COLUMNS} from '../../core/glossary.js';
+import {getCopyIssue,copyTableResult} from './copy-result.js';
 const fixtures = JSON.parse(readFileSync(new URL('../../../docs/research/fixtures/table-generator-legacy.json', import.meta.url), 'utf8')).exports;
 function fromLegacy(rows) {
   return rows.map(({ left, right, classes }, index) => ({
@@ -89,4 +91,23 @@ test('critical nutrition QA blocks both formats until corrected; warning does no
   assert.equal(getTableResult(snapshot).errors.length, 0);
   entries[2].value = '50 МО';
   assert.equal(getTableResult(snapshot).errors.length, 0);
+});
+
+
+test('confirmed spelling errors block both copy formats but unknown terms do not', async()=>{
+  setGlossary({terms:[TERM_COLUMNS,[45,'amino_acid','Гістидин','Гистидин','Histidine']],corrections:[CORRECTION_COLUMNS,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved']]});
+  const bad=row({name:'Гістідін',value:'1000 мг'});
+  const unknown=row({name:'Невідомий компонент',value:'1000 мг'});
+  const fixed={...bad,name:'Гістидин'};
+  const result=entry=>getTableResult({entries:[entry],language:'ua'});
+  for(const format of ['html','br']){
+    assert.equal(result(bad).errors[0].code,'glossary-correction');
+    assert.ok(getCopyIssue(result(bad),format));
+    assert.equal(await copyTableResult({result:result(bad),format,writeText:()=>assert.fail('blocked clipboard'),notify:()=>{}}),false);
+    assert.equal(getCopyIssue(result(unknown),format),null);
+    assert.equal(getCopyIssue(result(fixed),format),null);
+    assert.equal(getCopyIssue(result({...bad,isTemplate:true,value:''}),format)?.type,'error'); // empty result, not a glossary error
+  }
+  const ingredientEntries=[row({id:'header',kind:'header',layout:'single',name:'Інгредієнти'}),row({id:'ingredient',layout:'single',name:'Гістідін, невідомий',inputMode:'field'})];
+  assert.ok(getTableResult({entries:ingredientEntries,language:'ua'}).errors.some(e=>e.id==='ingredient'&&e.code==='glossary-correction'));
 });

@@ -62,3 +62,6 @@ ID Terms/Units/Invariants глобально унікальні після cutov
 
 ## Часткове підключення Corrections
 Reader через спільний transport читає Corrections разом з Terms/ServingForms; approved exact rules мають статус correction, не автозамінюються. Локальна кнопка біля DOM Range застосовує одне виправлення у моделі, відновлює фокус і перераховує QA. Для щільного тексту пропозиція доступна при наведенні на фрагмент або Alt+Down. Units та Invariants залишаються staging до окремого cutover. Повне меню, all-replace, додаткові вкладки й браузерне приймання ще OPEN.
+
+### Уточнення власника: severity і gate копіювання
+Підтверджені Corrections позначаються червоним (danger), не жовтим. Локальна кнопка заміни теж danger/soft. Відомий typo в експортованій клітинці назви/складу створює blocking error `glossary-correction` у getTableResult; чинний getCopyIssue та resultReveal ховають обидві дії копіювання. Unknown/ambiguous/translated — жовті, не блокують. Виправлення останньої помилки відновлює дії за умови відсутності інших критичних QA. Див. table-generator.md.

@@ -55,7 +55,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       button.type='button';button.dataset.pgCorrection='';button.className='pg-button';
       button.setAttribute('aria-label','Замінити '+part.source+' на '+part.suggestion);
       Object.assign(button.style,{minBlockSize:'0',height:'auto',padding:'0',border:'0',background:'transparent',whiteSpace:'nowrap'});
-      const badge=createBadge({variant:'text',tone:'warning',appearance:'soft',value:part.suggestion,decorative:true});
+      const badge=createBadge({variant:'text',tone:'danger',appearance:'soft',value:part.suggestion,decorative:true});
       button.append(badge.element);
       const anchor=target.ownerDocument.createElement('span');
       Object.assign(anchor.style,{position:'absolute',zIndex:'2',whiteSpace:'nowrap'});
