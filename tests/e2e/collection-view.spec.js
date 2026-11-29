@@ -683,3 +683,18 @@ test('footer FAB remains fully clickable on mobile beside the global FAB',async(
   await page.keyboard.press('Escape');
   await expect(secondary).toHaveAttribute('aria-expanded','false');
 });
+
+
+test('shared collection distinguishes unavailable, zero records and zero matches',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
+  const view=createCollectionView({label:'test',columns:[{key:'name',label:'Назва'}],rows:[]});
+  const empty=[view.getPresentation(),view.hasCollectionControls(),Boolean(view.element.querySelector('.pg-thinking-progress'))];
+  view.setDataState('error');const missing=[view.getPresentation(),view.hasCollectionControls()];
+  view.setRows([{id:'one',name:'coffee'}]);view.setQuery('no-match');
+  const filtered=[view.getPresentation(),view.hasCollectionControls(),view.element.querySelector('table').closest('.pg-collection-view__table-scroll').hidden,Boolean(view.element.querySelector('.pg-cloud-gradient'))];
+  view.setQuery('');const ready=[view.getPresentation(),view.hasCollectionControls(),view.element.querySelector('.pg-pagination')===null];view.destroy();
+  return {empty,missing,filtered,ready};
+ });
+ expect(result).toEqual({empty:['loading',false,true],missing:['unavailable',false],filtered:['no-results',true,false,true],ready:['ready',true,true]});
+});

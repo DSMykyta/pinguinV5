@@ -103,7 +103,7 @@ const COLUMNS = Object.freeze([
   { key: 'manager', label: 'Відповідальний', muted: true },
 ]);
 
-export function createDataViewsDemo() {
+export function createDataViewsDemo({onPresentationChange}={}) {
   const element=node('section','root');
   let records=EXAMPLE_BRANDS.map(item=>({...item}));
   let nextCopy=0;
@@ -235,6 +235,7 @@ export function createDataViewsDemo() {
     details.textContent='Дубльовано локально: '+row.name;
   }
   const collection=createCollectionView({
+    onPresentationChange,
     label:'Приклад списку брендів',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,modes:['tiles','table'],
     initialMode:pageControls.initialMode,
@@ -309,6 +310,7 @@ export function createDataViewsDemo() {
   return Object.freeze({
     element,headerActions,
     footerContent:collection.footerContent,
+    isAvailable:collection.hasCollectionControls,
     getAsideContext:()=>({ title:'Макети даних', controls }),
     getPageFabContext:pageControls.getPageFabContext,
     getSearchContext:pageControls.getSearchContext,

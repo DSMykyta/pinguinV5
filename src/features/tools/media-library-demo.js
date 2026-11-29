@@ -100,7 +100,7 @@ function renderTile(row) {
   return card;
 }
 
-export function createMediaLibraryDemo() {
+export function createMediaLibraryDemo({onPresentationChange}={}) {
   let records=EXAMPLES.map(item=>({...item}));
   let copyId=0;
   const element=node('section','root');
@@ -150,6 +150,7 @@ export function createMediaLibraryDemo() {
     details.textContent='Дубльовано: '+copy.name;
   };
   const collection=createCollectionView({
+    onPresentationChange,
     label:'Медіатека',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,
     modes:['tiles','table'],initialMode:pageControls.initialMode,
@@ -196,6 +197,7 @@ export function createMediaLibraryDemo() {
   element.append(collection.element);
   return Object.freeze({
     element,headerActions,footerContent:collection.footerContent,
+    isAvailable:collection.hasCollectionControls,
     getCollection:()=>collection,
     getAsideContext:()=>({title:'Медіатека',controls}),
     getSearchContext:pageControls.getSearchContext,

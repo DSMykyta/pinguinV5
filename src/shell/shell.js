@@ -306,8 +306,9 @@ export function mountShell(host) {
     shell, sidebar, aside, backdrop, mobileNavButton, contextButton,
     preferences, viewport, systemColor,
   });
+  let asideAvailable=true,routeQuickActions=true;
   function updateView() {
-    renderShellView(mobileNavOpen, mobileAsideOpen);
+    renderShellView(mobileNavOpen, mobileAsideOpen, asideAvailable);
   }
 
   let pageSearchEntries = [];
@@ -339,8 +340,13 @@ export function mountShell(host) {
       scheduleContextTools();
     },
     onAsideContext: context => {
+      asideAvailable=context?.unavailable!==true;
+      contextButton.hidden=!asideAvailable;
+      asideFab.element.hidden=!asideAvailable||!routeQuickActions;
+      if(!asideAvailable)mobileAsideOpen=false;
       aside.setContext(context);
       asideFab.setContext(context);
+      updateView();
     },
     onPageFabContext: context => {
       pageFab.close();
@@ -360,7 +366,9 @@ export function mountShell(host) {
     onRouteChange(page) {
       // Route metadata controls visibility, not component placement or skin.
       headerActions.hidden = page?.shellControls?.headerActions === false;
-      asideFab.element.hidden = page?.shellControls?.quickActions === false;
+      routeQuickActions=page?.shellControls?.quickActions!==false;
+      asideAvailable=true;contextButton.hidden=false;
+      asideFab.element.hidden = !routeQuickActions;
       setFooterContent(null);
       desiredHeaderActions = null;
       desiredHeaderPosition = 'before-search';

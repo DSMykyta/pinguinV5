@@ -1813,8 +1813,7 @@ test('Instruments mounts without icon errors and local glossary endpoint is regi
   await page.goto('/instruments');
   await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toBeVisible();
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
-  await page.locator('[data-pg-action="aside-fab-toggle"]').click();
-  await expect(page.getByRole('button',{name:'Імпорт Terms.csv та ServingForms.csv'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Імпортувати CSV',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
   const response=await request.get('/api/glossary');
   expect([200,503]).toContain(response.status());
@@ -1835,9 +1834,9 @@ test('switching glossary tabs preserves first generator row and collection shell
   await first.getByRole('textbox',{name:'Кількість'}).fill('37 г');
   for(let i=0;i<3;i++){
     await glossary.click();
-    await expect(page.getByRole('searchbox',{name:'Шукати у Глосарії'})).toBeVisible();
+    await expect(page.locator('.pg-search')).toBeHidden();
     await expect(page.locator('#pg-instruments-panel-glossary .pg-page')).toHaveCount(0);
-    await expect(page.locator('[data-pg-action="refresh-glossary"]')).toBeVisible();
+    await expect(page.locator('[data-pg-action="refresh-glossary"]')).toBeHidden();
     await tables.click();
     await expect(first).toHaveAttribute('data-pg-entry-id',id);
     await expect(first.getByRole('textbox',{name:'Кількість'})).toHaveText('37 г');
@@ -1846,41 +1845,54 @@ test('switching glossary tabs preserves first generator row and collection shell
   }
 });
 
-test('disconnected glossary centers shared cloud state; header refresh restores collection footer', async ({page}) => {
-  let ready=false;
-  await page.route('**/api/glossary',route=>route.fulfill({json:ready?{
-    terms:[['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'],
-    [1,'ingredient','кава','кофе','coffee']]
-  }:{available:false,reason:'not-configured'}}));
+test('shared collection states A/B/C keep geometry and restore controls', async ({page}) => {
+  let phase='missing';
+  const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
+  await page.route('**/api/glossary',route=>route.fulfill({json:phase==='missing'?{available:false,reason:'not-configured'}:{
+    terms:phase==='empty'?[columns]:[columns,[1,'ingredient','кава','кофе','coffee']]
+  }}));
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
   const panel=page.locator('#pg-instruments-panel-glossary');
+  const root=panel.locator('.pg-collection-view');
   const empty=panel.locator('[data-pg-centered]');
-  await expect(empty.getByText('Словник не підключено',{exact:true})).toBeVisible();
-  await expect(empty.locator('.pg-cloud-gradient')).toBeVisible();
-  await expect(panel.locator('.pg-pagination')).toHaveCount(0);
-  await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','false');
-  const refresh=page.locator('.pg-shell__header [data-pg-action="refresh-glossary"]');
-  await expect(refresh).toBeVisible();
   const search=page.locator('.pg-search');
-  const order=await refresh.evaluate(button=>{
-    const search=button.closest('.pg-shell__context-tools').querySelector('.pg-search');
-    return search.getBoundingClientRect().right<=button.getBoundingClientRect().left;
-  });
-  expect(order).toBeTruthy();
-  await expect(search).toBeVisible();
-  const centered=await empty.evaluate(node=>{
-    const a=node.getBoundingClientRect(),b=node.closest('[role=tabpanel]').getBoundingClientRect();
-    const title=node.querySelector('strong').getBoundingClientRect();
-    return Math.abs((a.y+a.height/2)-(b.y+b.height/2))<3 &&
-      Math.abs((title.y+title.height/2)-(b.y+b.height/2))<48 && a.height>=b.height-3;
-  });
-  expect(centered).toBeTruthy();
-  ready=true;
-  await refresh.click();
-  await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
-  await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
+  const refresh=page.locator('[data-pg-action="refresh-glossary"]');
+  await expect(root).toHaveAttribute('data-pg-presentation','unavailable');
+  await expect(empty.getByText('Словник не підключено',{exact:true})).toBeVisible();
+  await expect(search).toBeHidden();await expect(refresh).toBeHidden();
+  await expect(page.locator('[data-pg-action="aside-toggle"]')).toBeHidden();
+  await expect(page.locator('[data-pg-action="aside-fab-toggle"]')).toBeHidden();
+  await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','false');
   await expect(panel.locator('.pg-pagination')).toHaveCount(0);
+  await expect(empty.locator('.pg-cloud-gradient')).toBeVisible();
+  await expect.poll(()=>empty.evaluate(node=>{
+    const a=node.getBoundingClientRect(),b=node.closest('[role=tabpanel]').getBoundingClientRect();
+    const msg=node.querySelector('.pg-collection-view__status-message').getBoundingClientRect();
+    const c=node.querySelector('.pg-cloud-gradient').getBoundingClientRect();
+    return Math.abs((msg.x+msg.width/2)-(c.x+c.width/2))<3 &&
+      Math.abs((msg.y+msg.height/2)-(c.y+c.height/2))<3 &&
+      Math.abs((a.y+a.height/2)-(b.y+b.height/2))<3 && a.height>=b.height-3;
+  })).toBeTruthy();
+  phase='empty';await page.getByRole('button',{name:'Повторити підключення',exact:true}).click();
+  await expect(root).toHaveAttribute('data-pg-presentation','loading');
+  await expect(panel.getByRole('progressbar')).toBeVisible();
+  await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
+  await expect(search).toBeHidden();
+  phase='ready';await page.reload();
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
+  await expect(search).toBeVisible();await expect(refresh).toBeVisible();
   await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','true');
-  await expect(page.locator('[data-pg-action="page-fab-toggle"]')).toBeVisible();
+  const input=page.getByRole('searchbox',{name:'Шукати у Глосарії'});
+  await input.fill('zzzz-not-found');
+  await expect(root).toHaveAttribute('data-pg-presentation','no-results');
+  await expect(panel.getByRole('columnheader',{name:'Українська'})).toBeVisible();
+  await expect(panel.locator('.pg-cloud-gradient')).toBeVisible();
+  await expect(search).toBeVisible();await expect(refresh).toBeVisible();
+  await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','true');
+  await input.fill('');
+  await expect(root).toHaveAttribute('data-pg-presentation','ready');
+  await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
+  await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
 });

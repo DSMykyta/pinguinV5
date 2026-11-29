@@ -27,10 +27,16 @@ export function createGlossaryView({onAvailabilityChange}={}){
     initialSort:{key:'ua',direction:'asc'},searchPlaceholder:'Пошук у Глосарії',
     searchLabel:'Шукати у Глосарії',allPageLabel:'Усі записи',pageUnit:'записів',
   });
+  const recovery=document.createElement('div');
+  configureToolbar(recovery,{variant:'plain',density:'compact'});
+  const importButton=document.createElement('button');importButton.type='button';importButton.className='pg-button pg-button--secondary pg-button--compact';importButton.textContent='Імпортувати CSV';
+  const retryButton=document.createElement('button');retryButton.type='button';retryButton.className='pg-button pg-button--secondary pg-button--compact';retryButton.textContent='Повторити підключення';
+  recovery.append(importButton,retryButton);
   const collection=createCollectionView({label:'Терміни',columns,pageSize:25,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
-    errorPresentation:{tone:'tertiary',description:'Імпортуйте CSV або оновіть із Google Sheets.'},
-    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange});
+    errorPresentation:{tone:'tertiary',recovery},
+    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onPresentationChange:()=>onAvailabilityChange?.()});
   pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
   let rendered,refreshing=false;
@@ -38,26 +44,28 @@ export function createGlossaryView({onAvailabilityChange}={}){
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
   const refreshButton=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-glossary',variant:'mini',tooltip:true,onClick:refresh});
   headerActions.append(refreshButton);
+  importButton.addEventListener('click',()=>file.click(),{signal});
+  retryButton.addEventListener('click',refresh,{signal});
   async function refresh(){
     if(refreshing)return;
     refreshing=true;
-    refreshButton.disabled=true;
+    refreshButton.disabled=true;retryButton.disabled=true;
+    if(!getGlossary()?.entries.length)collection.setDataState('loading');
     const before=getGlossary();
     try{
       const result=await loadGlossary({force:true});
       if(signal.aborted)return;
-      render();
+      render(true);
       if(!result||result===before)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
-    }finally{refreshing=false;refreshButton.disabled=false;}
+    }finally{refreshing=false;refreshButton.disabled=false;retryButton.disabled=false;}
   }
-  function render(){
+  function render(force=false){
     const data=getGlossary(),origin=getGlossarySource();
-    if(data!==rendered){
-      const wasAvailable=Boolean(rendered);
+    if(force||data!==rendered){
       rendered=data;
       collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
       if(!data)collection.setDataState('error','Словник не підключено');
-      if(wasAvailable!==Boolean(data))onAvailabilityChange?.(Boolean(data));
+
     }
     status.textContent=data?data.entries.length+' термінів · '+(origin==='sheets'?'Google Sheets':'Локальний CSV (до перезавантаження)'):
       'Джерело не підключено.';
@@ -83,7 +91,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
   },{signal});
   collection.element.append(file);render();
   return Object.freeze({element:collection.element,headerActions,footerContent:collection.footerContent,
-    isAvailable:()=>Boolean(getGlossary()),
+    isAvailable:collection.hasCollectionControls,
     getAsideContext:()=>({title:'Глосарій',controls:pageControls.asideControls,fabActions}),
     getSearchContext:pageControls.getSearchContext,getPageFabContext:pageControls.getPageFabContext,
     render,destroy(){controller.abort();headerActions.remove();collection.destroy();pageControls.destroy();}});

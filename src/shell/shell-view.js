@@ -13,10 +13,10 @@ import { applyTheme } from '../core/theme.js';
 
 export function createShellView({ shell, sidebar, aside, backdrop, mobileNavButton,
   contextButton, preferences, viewport, systemColor }) {
-  return function renderShellView(mobileNavOpen, mobileAsideOpen) {
+  return function renderShellView(mobileNavOpen, mobileAsideOpen, asideAvailable = true) {
     const isNarrow = viewport.matches;
-    const isPinned = !isNarrow && preferences.asidePinned;
-    const isAsideVisible = isNarrow ? mobileAsideOpen : preferences.asideOpen || isPinned;
+    const isPinned = asideAvailable && !isNarrow && preferences.asidePinned;
+    const isAsideVisible = asideAvailable && (isNarrow ? mobileAsideOpen : preferences.asideOpen || isPinned);
     const isNavVisible = !isNarrow || mobileNavOpen;
     const isOverlayOpen = isNarrow && mobileNavOpen;
 

@@ -20,6 +20,7 @@ import { getFilterValue, matchesColumnFilters, getColumnOptions } from './collec
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
+import { createThinkingProgress } from '../thinking-progress/thinking-progress.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
 const DENSITIES = new Set(['compact', 'comfortable']);
@@ -54,7 +55,7 @@ export function createCollectionView({
   label,rows=[],columns,getRowId=row=>row.id,renderTile,
   modes=['table'],initialMode='table',initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
-  onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,
+  onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
 }={}) {
   if(typeof label!=='string'||!label.trim())throw new TypeError('Collection label is required');
   if(typeof getRowId!=='function')throw new TypeError('getRowId must be a function');
@@ -115,7 +116,10 @@ export function createCollectionView({
   let query='';
   let sortedCache=null;
   let dataState='ready',dataMessage='';
-  let errorCloud=null,cloudMountFrame=0;
+  let errorCloud=null,cloudMountFrame=0,loader=null,presentation;
+  function getPresentation(){return presentation;}
+  function hasCollectionControls(){return presentation==='ready'||presentation==='no-results';}
+  function clearLoader(){loader?.destroy();loader=null;}
   function clearErrorCloud(){
     if(cloudMountFrame)cancelAnimationFrame(cloudMountFrame);
     cloudMountFrame=0;
@@ -522,32 +526,53 @@ export function createCollectionView({
       }
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
     }
-    empty.hidden=dataState==='ready'&&all.length>0;
-    empty.toggleAttribute('data-pg-centered',dataState==='error'&&Boolean(errorPresentation));
-    if(!empty.hidden && dataState==='error' && errorPresentation) {
+    // Data existence and filtered result count are distinct. All collections
+    // share this presentation contract; neither state changes Shell geometry.
+    const previousPresentation=presentation;
+    presentation=dataState==='error'?'unavailable'
+      :dataState==='loading'||dataset.length===0?'loading'
+      :all.length===0?'no-results':'ready';
+    element.dataset.pgPresentation=presentation;
+    const controlsVisible=hasCollectionControls();
+    const showTable=controlsVisible&&currentMode==='table';
+    tableScroller.hidden=!showTable;
+    tableScroller.toggleAttribute('data-pg-no-results',showTable&&presentation==='no-results');
+    tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
+    empty.hidden=presentation==='ready';
+    empty.toggleAttribute('data-pg-centered',!empty.hidden);
+    if(presentation==='ready'){
+      clearErrorCloud();clearLoader();empty.replaceChildren();
+    }else if(presentation==='loading'){
+      clearErrorCloud();
+      loader??=createThinkingProgress({label:'Завантаження записів'});
+      const message=document.createElement('div');message.className='pg-collection-view__status-message';
+      const title=document.createElement('span');title.textContent=dataMessage||'Завантаження записів…';
+      message.append(loader.element,title);empty.replaceChildren(message);
+    }else{
+      clearLoader();
       if(!errorCloud){
-        errorCloud=createCloudGradient({tone:errorPresentation.tone??'tertiary'});
+        errorCloud=createCloudGradient({tone:errorPresentation?.tone??'tertiary'});
         errorCloud.element.classList.add('pg-collection-view__status-cloud');
       }
-      const title=document.createElement('strong');title.textContent=dataMessage||'Не вдалося завантажити записи';
-      const description=document.createElement('span');description.textContent=errorPresentation.description??'';
       const message=document.createElement('div');message.className='pg-collection-view__status-message';
-      message.append(title,description);
-      empty.replaceChildren(errorCloud.element,message);
-      mountErrorCloud();
-    } else if(!empty.hidden) {
-      clearErrorCloud();
-      empty.textContent=dataState==='loading'?'Завантаження записів…'
-        :dataState==='error'?(dataMessage||'Не вдалося завантажити записи')
-        :dataset.length===0?'Немає записів'
-        :'За поточним запитом нічого не знайдено';
+      const title=document.createElement('strong');
+      title.textContent=presentation==='no-results'?'За поточним запитом нічого не знайдено':dataMessage||'Джерело не підключено';
+      message.append(title);
+      if(presentation==='unavailable'){
+        if(errorPresentation?.description){
+          const description=document.createElement('span');description.textContent=errorPresentation.description;
+          message.append(description);
+        }
+        // Recovery controls are not collection chrome; the caller supplies real actions.
+        if(errorPresentation?.recovery instanceof HTMLElement)message.append(errorPresentation.recovery);
+      }
+      empty.replaceChildren(errorCloud.element,message);mountErrorCloud();
     }
-    if(empty.hidden)clearErrorCloud();
-    const hasVisibleRows=shown.length>0;
-    tableScroller.hidden=dataState!=='ready'||currentMode!=='table';
-    tiles.hidden=!hasVisibleRows||currentMode!=='tiles';
-    if(dataState==='ready'&&currentMode==='table')tableScroller.append(empty);
+    if(showTable&&presentation==='no-results')tableScroller.append(empty);
     else element.append(empty);
+    pageControl.element.inert=!controlsVisible;
+    if(previousPresentation!==undefined&&previousPresentation!==presentation)
+      onPresentationChange?.(presentation);
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
@@ -631,7 +656,7 @@ export function createCollectionView({
     getRows:()=>[...sortedRows()],getVisibleRows,getSort:()=>sort?{...sort}:null,
     getFilters,setFilter,clearFilters,
     setSort,getQuery:()=>query,setQuery,getSelectedIds,getSelectionSummary,
-    getDataState:()=>dataState,setDataState,clearSelection() {
+    getDataState:()=>dataState,getPresentation,hasCollectionControls,setDataState,clearSelection() {
       if(!selected.size)return;selected.clear();syncSelection();notifySelection();
     },
     getPagination:pageControl.getState,setPage:pageControl.setPage,
@@ -639,7 +664,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      clearErrorCloud();pageControl.destroy();switcher?.destroy();element.remove();
+      clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();element.remove();
     },
   });
 }

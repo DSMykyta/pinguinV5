@@ -439,18 +439,26 @@
   display: grid; place-items: center;
   padding: 0; overflow: hidden;
 }
-.pg-collection-view__status-cloud {
-  position: absolute; z-index: -1;
-  inset-block-start: 50%; inset-inline-start: 50%;
-  inline-size: min(100%, 740px); block-size: min(100%, 520px);
-  transform: translate(-50%, -50%);
+/* Only an empty filtered table gets a header + remaining-body grid.
+   The normal native table scrollport and all Shell/Tabs dimensions are unchanged. */
+.pg-collection-view__table-scroll[data-pg-no-results]:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr);
 }
-.pg-collection-view__status-message {
-  position: relative; display: grid; gap: var(--pg-space-2);
-  padding: var(--pg-space-4);
+.pg-collection-view__empty > .pg-collection-view__status-cloud {
+  position: absolute; z-index: 0; inset: 0; margin: auto;
+  inline-size: min(100%, 740px); block-size: min(100%, 520px);
+}
+.pg-collection-view__empty > .pg-collection-view__status-message {
+  position: relative; z-index: 1; grid-area: 1 / 1;
+  display: grid; justify-items: center; gap: var(--pg-space-2);
+  max-inline-size: 100%; padding: var(--pg-space-4);
 }
 .pg-collection-view__status-message > strong {
   color: var(--pg-color-text-primary); font-weight: 600;
+}
+.pg-collection-view__status-message > .pg-thinking-progress {
+  inline-size: min(220px, 65vw);
 }
 @container (max-width: 640px) {
   .pg-collection-view__table { min-width: 980px; }

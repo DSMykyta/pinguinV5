@@ -126,13 +126,23 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   tablePage.body.append(createToastDemo(), waveProgressDemo.element,
     thinkingProgressDemo.element, welcome);
   // The table itself is the page surface; there is no duplicate title or card.
-  const dataViewsDemo = createDataViewsDemo();
-  const mediaLibraryDemo = createMediaLibraryDemo();
+  let activeCollectionId=null;
+  const dataViewsDemo = createDataViewsDemo({onPresentationChange:()=>syncActiveCollection('data-views')});
+  const mediaLibraryDemo = createMediaLibraryDemo({onPresentationChange:()=>syncActiveCollection('media-library')});
   // Separate collections own their own rows, selection sets, pagination and tiles.
   const collections = new Map([
     ['data-views', dataViewsDemo],
     ['media-library', mediaLibraryDemo],
   ]);
+  function syncActiveCollection(id){
+    if(activeCollectionId!==id)return;
+    const collection=collections.get(id),available=collection.isAvailable();
+    setHeaderActions(available?collection.headerActions:null);
+    setFooterContent(available?collection.footerContent:null);
+    setPageFabContext(available?collection.getPageFabContext():null);
+    setSearchContext(available?collection.getSearchContext():false);
+    setAsideContext(available?collection.getAsideContext():{unavailable:true,links:[]});
+  }
   const elementsPage = createPageView({ title: 'Елементи' });
   const complexStructuresPage = createPageView({ title: 'Складні структури' });
   const complexStructuresDemo = createComplexStructuresDemo();
@@ -175,14 +185,9 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     })),
     onChange(id) {
       const collection = collections.get(id);
-      setHeaderActions(collection?.headerActions ?? null);
-      setFooterContent(collection?.footerContent ?? null);
-      setPageFabContext(collection?.getPageFabContext() ?? null);
-      setSearchContext(collection?.getSearchContext() ?? false);
-      if (collection) {
-        setAsideContext(collection.getAsideContext());
-        return;
-      }
+      activeCollectionId=collection?id:null;
+      if(collection){syncActiveCollection(id);return;}
+      setHeaderActions(null);setFooterContent(null);setPageFabContext(null);setSearchContext(false);
       const item = TABS.find(tab => tab.id === id);
       setAsideContext({
         title: item.label,

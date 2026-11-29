@@ -23,8 +23,8 @@ export function matchesGlossaryHeader(row,columns){
   const length=row[columns.length-1]==='system_key'?columns.length:columns.length-1;
   return columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim());
 }
-function records(rows, columns) {
-  if (!Array.isArray(rows) || rows.length < 2 || rows.length > 10000 ||
+function records(rows, columns, allowEmpty=false) {
+  if (!Array.isArray(rows) || rows.length < (allowEmpty?1:2) || rows.length > 10000 ||
       !matchesGlossaryHeader(rows[0],columns)) throw new Error('Invalid glossary headers or size');
   const result=[], ids=new Set(), systemKeys=new Set();
   for(const raw of rows.slice(1)){
@@ -42,7 +42,7 @@ function records(rows, columns) {
        !row.name_uk||!row.name_ru||!row.name_en)throw new Error('Invalid glossary row: '+row.local_id);
     ids.add(row.local_id);if(row.system_key)systemKeys.add(row.system_key);result.push(row);
   }
-  if(!result.length)throw new Error('Empty glossary');
+  if(!result.length&&!allowEmpty)throw new Error('Empty glossary');
   return result;
 }
 function aliasList(s){return s.split(';').map(v=>v.trim()).filter(Boolean);}
@@ -53,7 +53,7 @@ function caseLike(source,target){
   return target;
 }
 export function createGlossary({terms,servingForms=null}={}){
-  const entries=records(terms,TERM_COLUMNS).map(r=>{
+  const entries=records(terms,TERM_COLUMNS,true).map(r=>{
     if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
     if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
       !(r.param_type==='phrase'&&r.system_key.startsWith('text.'))&&

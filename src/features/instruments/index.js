@@ -17,10 +17,13 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
   const generator = createTableGenerator();
   let active = 'tables';
   const glossary = createGlossaryView({onAvailabilityChange(){
-    if(active==='glossary')syncGlossaryFooter();
+    if(active==='glossary')syncGlossaryContext();
   }});
-  function syncGlossaryFooter(){
+  function syncGlossaryContext(){
     const available=glossary.isAvailable();
+    setAsideContext(available?glossary.getAsideContext():{unavailable:true,links:[]});
+    setHeaderActions(available?glossary.headerActions:null,'after-search');
+    setSearchContext(available?glossary.getSearchContext():false);
     setFooterContent(available?glossary.footerContent:null);
     setPageFabContext(available?glossary.getPageFabContext():null);
   }
@@ -44,10 +47,7 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
       if (id === 'glossary') {
         placeResultActions();
         glossary.render();
-        setAsideContext(glossary.getAsideContext());
-        setHeaderActions(glossary.headerActions,'after-search');
-        syncGlossaryFooter();
-        setSearchContext(glossary.getSearchContext());
+        syncGlossaryContext();
       } else {
         setAsideContext(generator.getAsideContext());
         setHeaderActions(generator.headerActions);

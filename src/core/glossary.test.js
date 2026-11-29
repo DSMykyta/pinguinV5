@@ -53,3 +53,12 @@ test('numeric IDs are independent of optional semantic keys; new author terms ne
  assert.equal(g.nextId(),305);
  assert.throws(()=>createGlossary({terms:[TERM_COLUMNS,[1,'ingredient','а','б','c'],[1,'ingredient','г','д','e']]}));
 });
+
+
+test('valid header-only Terms represents a connected empty table',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS]});
+ assert.equal(g.entries.length,0);
+ assert.equal(g.translate('кава','ru'),'кава');
+ assert.equal(g.nextId(),1);
+ assert.throws(()=>createGlossary({terms:[]}));
+});
