@@ -33,3 +33,6 @@
 ## Доповнення: окремий реєстр перекладів V6
 
 Нове приватне джерело `translations` має окремий environment key `SPREADSHEET_ID_TRANSLATIONS` та allowlist `translationTerms` / `translationForms`. Старі Banned і Glossary не змінюються. Сервіс перекладів не є джерелом комплаєнсу або алергенів. Див. [Глосарій](../ui/glossary.md).
+
+
+Поточний режим роботи: відкриті книги через спільний `sheet-access.js` / `sheet-transport.js`. Приватні джерела й запис залишаються під окремою серверною політикою. Див. [Sheets access](../sheets-access.md).

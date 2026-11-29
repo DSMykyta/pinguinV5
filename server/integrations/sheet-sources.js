@@ -9,6 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { resolveSheetOperation } from '../../src/core/sheet-access.js';
+
 const book = (environmentKey, sheets) => Object.freeze({
   environmentKey, sheets: Object.freeze(sheets),
 });
@@ -30,19 +32,10 @@ export const sheetSources = Object.freeze({
     ['Users', 'Roles', 'PermissionsCatalog', 'RolePermissions', 'Tasks']),
 });
 
-// Only schema-audited dictionary sources are enabled; catalog is not permission.
-const operations = Object.freeze({
-  banned: Object.freeze({ book: 'main', sheet: 'Banned', columns: 'A:Z', maxRows: 10000 }),
-  glossary: Object.freeze({ book: 'main', sheet: 'Glossary', columns: 'A:Z', maxRows: 10000 }),
-  translationTerms: Object.freeze({ book: 'translations', sheet: 'Terms', columns: 'A:K', maxRows: 10000 }),
-  translationForms: Object.freeze({ book: 'translations', sheet: 'ServingForms', columns: 'A:L', maxRows: 10000 }),
-});
-
+// Explicit public operations can also be resolved by the future server transport.
+// Private price/users books stay in the inventory, not in the browser allowlist.
 export function resolveReadSource(key, environment = process.env) {
-  if (typeof key !== 'string' || !Object.hasOwn(operations, key)) {
-    throw new Error('Unsupported sheet read operation');
-  }
-  const source = operations[key];
+  const source = resolveSheetOperation(key);
   const id = environment[sheetSources[source.book].environmentKey];
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) {
     throw new Error('Sheet source is not configured');

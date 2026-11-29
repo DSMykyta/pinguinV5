@@ -30,3 +30,6 @@ src/core/glossary.js — точна схема, сталі ID, типи, лек�
 
 ## Стандарт A/B/C
 Див. [CollectionView — затверджений стандарт порожніх колекцій](collection-view.md). У A кнопки відновлення джерела залишаються всередині повідомлення (імпорт CSV і повторити підключення), а колекційний Header/Aside/FAB/Footer приховані. У B — чинний Material Loading Indicator із BusyOverlay, без модалки. У C — шапка та весь інтерфейс колекції з CloudGradient під шапкою.
+
+## Поточний режим розробки: відкриті книги
+Єдиний перемикач `SHEETS_ACCESS_MODE` у `src/core/sheet-access.js` зараз `public`. Локальний Vite читає Google CSV без Service Account, з тією самою валідацією Terms/ServingForms. Для нового Глосарію потрібен доступ «усі, хто має посилання — читач»; він ще закритий. Не відкривати Price/Users/Tasks. Попередні інструкції про Service Account стосуються майбутнього authenticated mode; Vercel вже має відповідні змінні. Див. [загальний контракт](../sheets-access.md).

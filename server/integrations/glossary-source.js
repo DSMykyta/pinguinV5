@@ -12,7 +12,8 @@
 
 import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createSheetsReader } from './sheets-reader.js';
+import { createSheetTransport } from './sheet-transport.js';
+import { SHEETS_ACCESS_MODE } from '../../src/core/sheet-access.js';
 import { createGlossary } from '../../src/core/glossary.js';
 
 export function createServiceAccountToken(environment,fetcher=globalThis.fetch){
@@ -42,8 +43,8 @@ export function createServiceAccountToken(environment,fetcher=globalThis.fetch){
     return pending;
   };
 }
-export function createGlossarySource({environment=process.env,authorize,getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,ttl=60000}={}){
-  const reader=createSheetsReader({environment,authorize,getAccessToken,fetcher});
+export function createGlossarySource({environment=process.env,authorize,getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,ttl=60000,mode=SHEETS_ACCESS_MODE}={}){
+  const reader=createSheetTransport({mode,environment,authorize,getAccessToken,fetcher});
   let cache=null,pending=null;
   return async principal=>{
     if(!principal||await authorize(principal,'translationTerms')!==true||await authorize(principal,'translationForms')!==true)

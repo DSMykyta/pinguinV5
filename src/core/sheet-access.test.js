@@ -1,0 +1,34 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SHEET ACCESS TESTS
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевірки єдиного каталогу й транспорту.
+ * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
+ * ║ ПУБЛІЧНИЙ API: node --test.
+ * ║ ПРИНЦИП: Єдина конфігурація, без секретів у клієнті.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {publicSheetBooks,readPublicSheet,readSheet,resolveSheetOperation} from './sheet-access.js';
+test('verified public catalog contains 33 sheet sources and never exposes private users or price',async()=>{
+ assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),33);
+ for(const key of ['users.Users','price.Price','tasks','__proto__','main.NotExists'])
+  assert.throws(()=>resolveSheetOperation(key),/Unsupported/);
+ const data=await readPublicSheet('main.Brands',{fetcher:async(url,options)=>{
+  assert.equal(url.hostname,'docs.google.com');assert.equal(url.searchParams.get('gid'),'653695455');
+  assert.equal(options.credentials,'omit');
+  return {ok:true,headers:new Headers({'Content-Type':'text/csv'}),text:async()=> 'id,name\r\n1,"brand, inc"\r\n'};
+ }});
+ assert.deepEqual(data,{rows:[['id','name'],['1','brand, inc']],potentiallyTruncated:false});
+ await assert.rejects(readPublicSheet('translationTerms',{fetcher:async()=>({ok:true,headers:new Headers({'Content-Type':'text/html'})})}),/Expected public CSV/);
+});
+test('authenticated client never falls back to public or sends a token to Google',async()=>{
+ await assert.rejects(readSheet('banned',{mode:'authenticated',fetcher:()=>assert.fail('network')}),/session required/);
+ await assert.rejects(readSheet('banned',{mode:'authenticated',token:'test',fetcher:async(url,opts)=>{
+  assert.equal(url,'/api/sheets-read?source=banned');assert.equal(opts.headers.Authorization,'Bearer test');
+  return {ok:false,status:403};
+ }}),/403/);
+});

@@ -10,6 +10,8 @@
  */
 
 
+import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access.js';
+export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
 export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key']);
 const languages = ['ua','ru','en'];
@@ -141,33 +143,20 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
   if(pending)return pending;
   pending=(async()=>{
     try{
-      const res=await fetcher('/api/glossary',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(18000)});
-      if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))return active;
-      const payload=await res.json();
-      if(payload?.available===false)return active;
-      return setGlossary(payload,'sheets');
+      // Same-origin local transport avoids cross-origin CSV redirects. Static
+      // hosting can read public CSV directly when that local route is absent.
+      const res=await fetcher('/api/glossary',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(35000)});
+      if(res.ok&&res.headers.get('content-type')?.includes('application/json')){
+        const payload=await res.json();
+        if(payload?.available===false)return active;
+        return setGlossary(payload,'sheets');
+      }
+      if(SHEETS_ACCESS_MODE!=='public'||res.status!==404)return active;
+      const [terms,forms]=await Promise.all([readPublicSheet('translationTerms',{fetcher}),readPublicSheet('translationForms',{fetcher})]);
+      if(terms.potentiallyTruncated||forms.potentiallyTruncated)return active;
+      return setGlossary({terms:terms.rows,servingForms:forms.rows},'sheets');
     }catch{return active;}
     finally{pending=null;}
   })();
   return pending;
-}
-// RFC 4180 literal CSV; no formulas, HTML or network access.
-export function parseGlossaryCsv(input){
-  if(typeof input!=='string'||input.length>8_000_000)throw new Error('Invalid CSV size');
-  const s=input.replace(/^\uFEFF/u,''),rows=[];let row=[],field='',quoted=false,closed=false;
-  for(let i=0;i<s.length;i++){
-    const c=s[i];
-    if(quoted){
-      if(c==='"'){if(s[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}
-      else field+=c;
-    }else if(c===','||c==='\n'||c==='\r'){
-      row.push(field);field='';closed=false;
-      if(c!==','){rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++;}
-    }else if(c==='"'&&!field&&!closed)quoted=true;
-    else if(closed||c==='"')throw new Error('Malformed CSV');
-    else field+=c;
-  }
-  if(quoted)throw new Error('Unclosed CSV field');
-  if(row.length||field||closed){row.push(field);rows.push(row);}
-  return rows;
 }

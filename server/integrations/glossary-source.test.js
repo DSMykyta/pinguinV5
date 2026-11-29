@@ -16,7 +16,7 @@ import {createGlossarySource} from './glossary-source.js';
 import {TERM_COLUMNS,FORM_COLUMNS} from '../../src/core/glossary.js';
 test('private dictionary reads fixed ranges, rechecks permission on cache hits',async()=>{
  const calls=[];
- const load=createGlossarySource({environment:{SPREADSHEET_ID_TRANSLATIONS:'private-book'},
+ const load=createGlossarySource({mode:'authenticated',environment:{SPREADSHEET_ID_TRANSLATIONS:'private-book'},
   authorize:p=>p?.allowed===true,getAccessToken:()=> 'token',
   fetcher:async url=>{
    const path=decodeURIComponent(url.pathname);calls.push(path);
