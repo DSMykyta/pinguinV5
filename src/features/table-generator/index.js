@@ -22,7 +22,7 @@ import { copyTableResult, getCopyIssue } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createIconButton, setButtonColor } from '../../ui/button/button.js';
-import { createSplitButton } from '../../ui/split-button/split-button.js';
+import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
@@ -457,26 +457,31 @@ export function createTableGenerator(overrides) {
       copying = false;
     }
   }
-  const copySplit = createSplitButton({
-    label: 'Склад',
-    menuLabel: 'Варіанти копіювання',
-    items: [{ label: '1 порція', value: 'br' }],
-    onAction: () => copyResult('html'),
-    onSelect: copyResult,
+  const copyGroup = createButtonGroup({
+    label: 'Копіювання',
+    variant: 'connected', appearance: 'ghost', size: 'xs', selection: 'none',
+    items: [
+      { id: 'html', label: 'Склад', onClick: copyResult },
+      { id: 'br', label: '1 порція', onClick: copyResult },
+    ],
   });
-  for (const button of [copySplit.primary, copySplit.trigger]) {
-    setButtonColor(button, { tone: 'tertiary', appearance: 'solid' });
-  }
-  copySplit.primary.dataset.pgAction = 'copy-html';
-  copySplit.primary.dataset.pgTooltip = 'Копіювати HTML складу';
-  resultGroup.append(copySplit.element);
+  const copyButtons = new Map([...copyGroup.element.children].map(button => {
+    const format = button.dataset.pgGroupItem;
+    setButtonColor(button, { tone: 'tertiary', appearance: 'ghost' });
+    button.dataset.pgAction = 'copy-' + format;
+    button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
+    return [format, button];
+  }));
+  resultGroup.append(copyGroup.element);
   const resultReveal = createRevealPanel({ element: resultGroup, direction: 'top' });
   function syncCopyActions() {
     const result = getResult();
-    const htmlUnavailable = Boolean(getCopyIssue(result, 'html'));
-    const brUnavailable = Boolean(getCopyIssue(result, 'br'));
-    copySplit.setDisabled({ primaryDisabled: htmlUnavailable, menuDisabled: brUnavailable });
-    resultReveal.setVisible(!htmlUnavailable || !brUnavailable);
+    let available = false;
+    for (const [format, button] of copyButtons) {
+      button.disabled = Boolean(getCopyIssue(result, format));
+      available ||= !button.disabled;
+    }
+    resultReveal.setVisible(available);
   }
   const unsubscribeCopyActions = model.subscribe(syncCopyActions);
   syncCopyActions();
@@ -620,7 +625,7 @@ export function createTableGenerator(overrides) {
       headerActions.remove();
       unsubscribeCopyActions();
       unsubscribeRowHints?.();
-      copySplit.destroy();
+      copyGroup.destroy();
       resultReveal.destroy();
       resultGroup.remove();
       element.remove();

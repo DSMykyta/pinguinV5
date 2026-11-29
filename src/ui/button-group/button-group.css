@@ -56,6 +56,11 @@
   border-radius: var(--pg-button-group-inner-radius);
 }
 
+/* XS must fit its 32px geometry even with the base Button's vertical padding. */
+.pg-button-group[data-pg-size='xs'] > .pg-button--group {
+  padding-block: var(--pg-space-1);
+}
+
 .pg-button-group[data-pg-variant='connected'] > .pg-button--group { min-inline-size: 48px; }
 .pg-button-group[data-pg-variant='connected'][data-pg-shape='round'] > .pg-button--group:first-child {
   border-start-start-radius: var(--pg-radius-full);
