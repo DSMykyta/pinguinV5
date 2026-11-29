@@ -14,7 +14,7 @@ export const manifest = Object.freeze({
   title: 'Демо входу',
   route: '/login-demo',
   type: 'tool',
-  navigation: { icon: 'panel-right', order: 20 },
+  // Hidden until real account authentication is available.
   // Keep the normal Shell, hide only irrelevant form-page actions.
   shellControls: { headerActions: false, quickActions: false },
   load: () => import('./index.js'),

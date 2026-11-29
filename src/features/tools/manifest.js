@@ -14,10 +14,6 @@ export const manifest = Object.freeze({
   title: 'Інструменти',
   route: '/tools',
   type: 'tool',
-  navigation: {
-    icon: 'layers',
-    label: 'Демонстрації',
-    order: 10,
-  },
+  // Hidden from the cabinet navigation; retained for direct developer access.
   load: () => import('./index.js'),
 });

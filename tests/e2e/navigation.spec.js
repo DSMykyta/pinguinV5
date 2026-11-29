@@ -18,9 +18,10 @@ test('root redirects to Tools, without an Overview page', async ({ page }) => {
   await expect(page.locator('#pg-instruments-panel-tables .pg-table')).toBeVisible();
   await expect(page.locator('#pg-tools-panel-tables')).toHaveCount(0);
   const links = page.getByRole('navigation', { name: 'Інструменти' }).getByRole('link');
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(1);
   await expect(links.first()).toHaveAccessibleName('Інструменти');
-  await expect(links.nth(1)).toHaveAccessibleName('Демонстрації');
+  await expect(page.getByRole('link', { name: 'Демонстрації' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Демо входу' })).toHaveCount(0);
   await expect(links.first()).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('link', { name: 'Огляд' })).toHaveCount(0);
 });

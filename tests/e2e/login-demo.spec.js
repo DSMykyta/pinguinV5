@@ -136,8 +136,8 @@ test('login route hides unused Shell actions and restores them on tools', async 
   await page.getByRole('tab', { name: 'Макети даних' }).click();
   await expect(search).toBeVisible();
 
-  await page.getByRole('navigation', { name: 'Інструменти' })
-    .getByRole('link', { name: 'Демо входу' }).click();
+  await expect(page.getByRole('link', { name: 'Демо входу' })).toHaveCount(0);
+  await page.goto('/login-demo');
   await expect(page).toHaveURL(/\/login-demo$/);
   await expect(headerActions).toBeHidden();
   await expect(quickFab).toBeHidden();
