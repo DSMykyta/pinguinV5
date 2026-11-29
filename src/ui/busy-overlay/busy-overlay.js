@@ -2,7 +2,7 @@
  * PINGUIN NEXT — BUSY OVERLAY
  * ПРИЗНАЧЕННЯ: Блокувальний стан реальної асинхронної операції.
  * ЗАЛЕЖНОСТІ: native dialog, animation frames, AbortSignal.
- * ПУБЛІЧНИЙ API: runWithBusyOverlay(task, { label, signal }).
+ * ПУБЛІЧНИЙ API: runWithBusyOverlay(task, { label, signal, delay }).
  * ПРИНЦИП: Не знає про Shell, таблиці, модель або конкретну операцію.
  */
 
@@ -27,8 +27,9 @@ function yieldToPaint(view, signal) {
   });
 }
 
-export async function runWithBusyOverlay(task, { label = 'Обробка', signal } = {}) {
-  if (typeof task !== 'function' || typeof label !== 'string' || !label.trim())
+export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200 } = {}) {
+  if (typeof task !== 'function' || typeof label !== 'string' || !label.trim() ||
+      !Number.isFinite(delay) || delay < 0)
     throw new TypeError('Busy overlay requires task and label');
   if (signal?.aborted) return;
   const doc = document;
@@ -36,6 +37,7 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
   const origin = doc.activeElement;
   const overlay = doc.createElement('dialog');
   overlay.className = 'pg-busy-overlay';
+  overlay.dataset.pgState = 'pending';
   overlay.setAttribute('aria-label', label);
   const indicator = doc.createElement('span');
   indicator.className = 'pg-busy-overlay__indicator';
@@ -46,9 +48,16 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
   overlay.append(indicator);
   overlay.addEventListener('cancel', event => event.preventDefault());
   let closed = false;
+  let revealTimer = null;
+  function reveal() {
+    revealTimer = null;
+    if (!closed && !signal?.aborted) overlay.dataset.pgState = 'visible';
+  }
   function close() {
     if (closed) return;
     closed = true;
+    if (revealTimer !== null) view.clearTimeout(revealTimer);
+    revealTimer = null;
     if (overlay.open) overlay.close();
     overlay.remove();
     if (origin?.isConnected) origin.focus({ preventScroll: true });
@@ -57,6 +66,10 @@ export async function runWithBusyOverlay(task, { label = 'Обробка', signa
   try {
     doc.body.append(overlay);
     overlay.showModal();
+    // Block conflicting input immediately, but show feedback only if work
+    // is still running after the grace period. No artificial minimum wait.
+    if (delay === 0) reveal();
+    else revealTimer = view.setTimeout(reveal, delay);
     const paint = () => yieldToPaint(view, signal);
     await paint();
     if (!signal?.aborted) return await task({ yieldToPaint: paint });

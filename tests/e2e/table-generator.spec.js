@@ -1283,33 +1283,54 @@ test('external table rails stay transparent on hover, focus, typing and open men
 });
 
 
-test('language change paints a full-screen busy state before updating and restores interaction', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test('quick language change does not flash the busy overlay', async ({ page }) => {
   await page.goto('/instruments');
   const name = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Назва' });
-  await page.evaluate(() => {
-    window.__pgBusyObserved = null;
-    const observer = new MutationObserver(() => {
-      const overlay = document.querySelector('.pg-busy-overlay[open]');
-      if (!overlay) return;
-      const row = document.querySelector('#pg-instruments-panel-tables [role="textbox"]');
-      const box = overlay.getBoundingClientRect();
-      const backdrop = getComputedStyle(overlay, '::backdrop');
-      window.__pgBusyObserved = {
-        oldText: row.textContent, modal: overlay.matches(':modal'),
-        centered: Math.abs(box.x + box.width / 2 - innerWidth / 2) < 2 &&
-          Math.abs(box.y + box.height / 2 - innerHeight / 2) < 2,
-        backdrop: backdrop.backgroundColor,
-      };
-      observer.disconnect();
+  await page.evaluate(async () => {
+    const { runWithBusyOverlay } = await import('/src/ui/busy-overlay/busy-overlay.js');
+    window.__pgBusyObserved = false;
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.target.matches?.('.pg-busy-overlay[data-pg-state="visible"]'))) {
+        window.__pgBusyObserved = true;
+      }
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-pg-state'] });
+    await runWithBusyOverlay(() => {}, { delay: 10000 });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    observer.disconnect();
   });
+  expect(await page.evaluate(() => window.__pgBusyObserved)).toBe(false);
+  await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
   await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
   await expect(name).toHaveText('Харчова цінність');
   await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
-  const observed = await page.evaluate(() => window.__pgBusyObserved);
-  expect(observed).toMatchObject({ oldText: 'Пищевая ценность', modal: true, centered: true });
-  expect(observed.backdrop).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('delayed busy overlay appears only while a real operation is pending', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  await page.evaluate(async () => {
+    const { runWithBusyOverlay } = await import('/src/ui/busy-overlay/busy-overlay.js');
+    window.__pgBusyTask = runWithBusyOverlay(() => new Promise(resolve => {
+      window.__pgFinishBusy = resolve;
+    }), { label: 'Обробка тесту', delay: 300 });
+    const overlay = document.querySelector('.pg-busy-overlay');
+    window.__pgInitialBusy = {
+      state: overlay.dataset.pgState,
+      backdrop: getComputedStyle(overlay, '::backdrop').backgroundColor,
+      indicator: getComputedStyle(overlay.firstElementChild).visibility,
+    };
+  });
+  expect(await page.evaluate(() => window.__pgInitialBusy)).toEqual({
+    state: 'pending', backdrop: 'rgba(0, 0, 0, 0)', indicator: 'hidden',
+  });
+  const overlay = page.locator('.pg-busy-overlay');
+  await expect(overlay).toHaveAttribute('data-pg-state', 'visible');
+  await expect(overlay.locator('.pg-busy-overlay__indicator')).toHaveCSS('visibility', 'visible');
+  const box = await overlay.boundingBox();
+  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThan(2);
+  expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(2);
+  await page.evaluate(async () => { window.__pgFinishBusy(); await window.__pgBusyTask; });
+  await expect(overlay).toHaveCount(0);
   await expect(page.getByRole('radiogroup', { name: 'Мова складу' })).toBeVisible();
 });

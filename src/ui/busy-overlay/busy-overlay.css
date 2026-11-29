@@ -18,7 +18,8 @@
   color: var(--pg-color-accent);
   cursor: progress;
 }
-.pg-busy-overlay::backdrop {
+.pg-busy-overlay::backdrop { background: transparent; }
+.pg-busy-overlay[data-pg-state='visible']::backdrop {
   background: color-mix(in srgb, var(--pg-color-surface) 72%, transparent);
   cursor: progress;
 }
@@ -31,15 +32,19 @@
   background: currentColor;
   border-radius: 40%;
   transform: translate(-50%, -50%);
-  animation: pg-button-loading-turn 2600ms linear infinite,
-    pg-button-loading-morph 4200ms ease-in-out infinite;
+  visibility: hidden;
   outline: none;
 }
+.pg-busy-overlay[data-pg-state='visible'] .pg-busy-overlay__indicator {
+  visibility: visible;
+  animation: pg-button-loading-turn 2600ms linear infinite,
+    pg-button-loading-morph 4200ms ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .pg-busy-overlay__indicator { animation: none; }
+  .pg-busy-overlay[data-pg-state='visible'] .pg-busy-overlay__indicator { animation: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .pg-busy-overlay::backdrop { background: var(--pg-color-surface); }
+  .pg-busy-overlay[data-pg-state='visible']::backdrop { background: var(--pg-color-surface); }
 }
 @media (forced-colors: active) {
   .pg-busy-overlay__indicator { forced-color-adjust: none; background: Highlight; }
