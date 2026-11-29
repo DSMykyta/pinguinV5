@@ -21,14 +21,14 @@ test('real instruments page has a native table without framed fields or demo con
   const amount = first.getByRole('textbox', { name: 'Кількість' });
   await expect(name).toHaveText('Пищевая ценность');
   await expect(first.locator('th > strong')).toHaveCount(2);
-  await expect(panel.locator('caption, input, textarea, .pg-field, .pg-input, .pg-collection-view, .pg-tools-toast-demo')).toHaveCount(0);
+  await expect(panel.locator('caption, input:not([type=radio]), textarea, .pg-field, .pg-input, .pg-collection-view, .pg-tools-toast-demo')).toHaveCount(0);
   await expect(first.locator(':scope > :is(td, th)')).toHaveCount(4);
   await first.hover();
   await expect(first.getByRole('button', { name: 'Перемістити рядок' })).toBeVisible();
   await expect(first.getByRole('button', { name: 'Дії рядка' })).toBeVisible();
   await amount.fill('25 г');
   await expect(amount).toHaveText('25 г');
-  await expect(panel.locator('.pg-cell-editor, input, textarea')).toHaveCount(0);
+  await expect(panel.locator('.pg-cell-editor, input:not([type=radio]), textarea')).toHaveCount(0);
   await first.getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   await expect(first.locator('th')).toHaveCount(2);

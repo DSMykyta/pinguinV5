@@ -154,12 +154,6 @@
 .pg-table tbody tr:has([data-pg-action='cell-edit-inline'] [contenteditable]:focus) :is(td, th) {
   background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 3%);
 }
-.pg-table tbody [data-pg-action='cell-edit-inline'] > .pg-collection-view__cell-content,
-.pg-table tbody [data-pg-action='cell-edit-inline'] > strong > .pg-collection-view__cell-content {
-  display: block;
-  min-block-size: 1.4em;
-  cursor: text;
-}
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
   outline: none;
 }

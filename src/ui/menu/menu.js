@@ -238,7 +238,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
             event.stopPropagation();
             close(true);
           } else if (event.key === 'Tab' && event.shiftKey &&
-              event.target === panel.querySelector('.pg-menu__separator + * button:not(:disabled)')) {
+              event.target === sections[0].querySelector('button:not(:disabled)')) {
             event.preventDefault();
             focusItem(node, -1);
           }
