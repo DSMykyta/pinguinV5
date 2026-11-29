@@ -748,3 +748,49 @@ test('page shortcuts respect external editors and modal dialogs', async ({ page 
   await page.keyboard.press('Control+Enter');
   await expect(rows).toHaveCount(2);
 });
+
+
+test('draft survives immediate reload and navigation with stable row order and values', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('25 г');
+  await page.keyboard.press('Control+Enter');
+  await rows.last().getByRole('textbox', { name: 'Назва' }).fill('Білки');
+  await rows.last().getByRole('textbox', { name: 'Кількість' }).fill('0');
+  await rows.last().hover();
+  await rows.last().getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByRole('button', { name: 'Курсив' }).click();
+  await page.keyboard.press('Escape');
+  const handle = rows.last().getByRole('button', { name: 'Перемістити рядок' });
+  await handle.focus();
+  await handle.press('ArrowUp');
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Білки');
+  await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('0');
+  await expect(rows.first().locator('em')).toHaveCount(2);
+  await expect(rows.last().getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await rows.first().getByRole('textbox', { name: 'Назва' }).fill('Нова назва');
+  await page.getByRole('link', { name: 'Демонстрації', exact: true }).click();
+  await page.getByRole('link', { name: 'Інструменти', exact: true }).click();
+  await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Нова назва');
+});
+
+test('refresh cancels safely or resets document and saved draft after confirmation', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('25 г');
+  await page.keyboard.press('Control+Enter');
+  const refresh = page.getByRole('button', { name: 'Оновити таблицю' });
+  await refresh.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Скасувати' }).click();
+  await expect(rows).toHaveCount(2);
+  await refresh.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Очистити', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Пищевая ценность');
+  await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('');
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('');
+});

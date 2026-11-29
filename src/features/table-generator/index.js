@@ -10,6 +10,9 @@
  */
 
 import { createTableModel } from './model.js';
+import { createTableDraft } from './draft.js';
+import { showConfirmDialog } from '../../ui/dialog/dialog.js';
+import { showToast } from '../../ui/toast/toast.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
@@ -21,6 +24,17 @@ export function createTableGenerator() {
   const model = createTableModel();
   const controller = new AbortController();
   const { signal } = controller;
+  const draft = createTableDraft({
+    model, getStorage: () => window.localStorage,
+    onError(error) {
+      console.warn('Table draft:', error);
+      showToast('Не вдалося прочитати або зберегти чернетку таблиці. Перевірте сховище браузера.', { type: 'warning' });
+    },
+  });
+  window.addEventListener('pagehide', () => draft.flush(), { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) draft.flush();
+  }, { signal });
   const element = document.createElement('div');
   element.className = 'pg-table-surface';
   const table = document.createElement('table');
@@ -89,6 +103,7 @@ export function createTableGenerator() {
     row.dataset.pgEntryId = entry.id;
     row.dataset.pgEntryKind = entry.kind;
     row.toggleAttribute('data-pg-table-separator', entry.kind === 'separator');
+    row.toggleAttribute('data-pg-table-heading', entry.kind === 'heading');
     const rail = row.insertCell();
     rail.className = 'pg-collection-view__selection-cell';
     const handle = createIconButton({
@@ -351,10 +366,45 @@ export function createTableGenerator() {
     }
   }
   document.addEventListener('keydown', onShortcut, { signal });
+  function clearRows() {
+    for (const { menu, controller: rowController, disposeControls } of rows.values()) {
+      disposeControls();
+      rowController.abort();
+      menu.destroy();
+    }
+    rows.clear();
+    body.replaceChildren();
+  }
+  let resetting = false;
+  const refresh = createIconButton({
+    label: 'Оновити таблицю', icon: 'refresh', action: 'reset-table',
+    tooltip: true, onClick: async () => {
+      if (resetting || signal.aborted) return;
+      resetting = true;
+      try {
+        const confirmed = await showConfirmDialog({
+          title: 'Оновити таблицю?',
+          message: 'Усі введені рядки та збережена чернетка будуть очищені.',
+          confirmText: 'Очистити', destructive: true,
+        });
+        if (!confirmed || signal.aborted) return;
+        reorder.cancel();
+        clearRows();
+        const initial = model.reset();
+        const target = appendEntry(initial);
+        if (draft.flush()) showToast('Таблицю очищено.', { type: 'success' });
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } finally {
+        resetting = false;
+      }
+    },
+  });
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,
+    headerActions: refresh,
     getAsideContext: () => ({
       title: 'Таблиці',
       controls,
@@ -363,15 +413,12 @@ export function createTableGenerator() {
       ],
     }),
     destroy() {
+      draft.destroy();
       reorder.destroy();
       resize.disconnect();
       controller.abort();
-      for (const { menu, controller: rowController, disposeControls } of rows.values()) {
-        disposeControls();
-        rowController.abort();
-        menu.destroy();
-      }
-      rows.clear();
+      clearRows();
+      refresh.remove();
       element.remove();
       controls.remove();
     },

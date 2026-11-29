@@ -93,3 +93,27 @@ test('deletion and moves cannot join two separators; valid moves retain data', (
   assert.equal(model.removeEntry(middle.id), true);
   assert.deepEqual(model.getSnapshot().entries.map(x => x.id), [first.id,left.id,last.id,right.id]);
 });
+
+
+test('restoring a snapshot preserves all values, types, flags and identity sequence', () => {
+  const model = createTableModel();
+  const row = model.addEntry({ name: 'A\nB', value: '0', kind: 'heading', layout: 'single', inputMode: 'field', italic: true, bold: true, isTemplate: true });
+  model.moveEntry(row.id, 0);
+  const before = model.getSnapshot();
+  const restored = createTableModel();
+  restored.restore(before);
+  assert.deepEqual(restored.getSnapshot(), before);
+  before.entries[0].name = 'changed';
+  assert.equal(restored.getSnapshot().entries[0].name, 'A\nB');
+  assert.notEqual(restored.addEntry().id, row.id);
+});
+
+test('invalid snapshot does not partially replace the document', () => {
+  const model = createTableModel();
+  const before = model.getSnapshot();
+  assert.throws(() => model.restore({ version: 2, entries: before.entries }), TypeError);
+  assert.throws(() => model.restore({ version: 1, entries: [before.entries[0], before.entries[0]] }), TypeError);
+  assert.throws(() => model.restore({ version: 1, entries: [{ ...before.entries[0], layout: 'bad' }] }), TypeError);
+  assert.throws(() => model.restore({ version: 1, entries: [{ ...before.entries[0], kind: 'separator' }, { ...before.entries[0], kind: 'separator', id: 'entry-2' }] }), TypeError);
+  assert.deepEqual(model.getSnapshot(), before);
+});

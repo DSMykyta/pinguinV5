@@ -31,6 +31,8 @@ function validate(fields) {
 export function createTableModel() {
   let sequence = 0;
   let entries = [];
+  const listeners = new Set();
+  function notify() { for (const listener of listeners) listener(); }
   function make(fields) {
     validate(fields);
     return { ...DEFAULT_ENTRY, ...fields, id: 'entry-' + (++sequence) };
@@ -73,6 +75,7 @@ export function createTableModel() {
     if (!canAdd(fields.kind)) return false;
     const entry = make(fields);
     entries.push(entry);
+    notify();
     return { ...entry };
   }
   function insertEntry(id, position, fields = {}) {
@@ -82,6 +85,7 @@ export function createTableModel() {
     if (!canInsert(index, fields.kind)) return false;
     const entry = make(fields);
     entries.splice(index, 0, entry);
+    notify();
     return { ...entry };
   }
   function updateEntry(id, fields) {
@@ -89,19 +93,45 @@ export function createTableModel() {
     const index = indexOf(id);
     if (!canSetKind(id, fields.kind ?? entries[index].kind)) return false;
     entries[index] = { ...entries[index], ...fields };
+    notify();
     return { ...entries[index] };
   }
   function removeEntry(id) {
     const index = indexOf(id);
     if (!canRemove(id)) return false;
     entries.splice(index, 1);
+    notify();
     return true;
   }
   function moveEntry(id, index) {
     const next = movedOrder(id, index);
     if (!validOrder(next)) return false;
     entries = next;
+    notify();
     return true;
+  }
+  function restore(snapshot) {
+    if (!snapshot || snapshot.version !== 1 || !Array.isArray(snapshot.entries) || !snapshot.entries.length) {
+      throw new TypeError('Invalid table draft');
+    }
+    const ids = new Set();
+    let maxId = sequence;
+    const next = snapshot.entries.map(record => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('Invalid draft row');
+      const { id, ...fields } = record;
+      validate(fields);
+      if (Object.keys(fields).length !== Object.keys(DEFAULT_ENTRY).length ||
+          typeof id !== 'string' || !/^entry-[1-9][0-9]*$/.test(id) ||
+          !Number.isSafeInteger(Number(id.slice(6))) || Number(id.slice(6)) >= Number.MAX_SAFE_INTEGER ||
+          ids.has(id)) throw new TypeError('Invalid draft row identity or fields');
+      ids.add(id);
+      maxId = Math.max(maxId, Number(id.slice(6)));
+      return { ...fields, id };
+    });
+    if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
+    entries = next;
+    sequence = maxId;
+    notify();
   }
   function reset() {
     entries = [];
@@ -111,6 +141,10 @@ export function createTableModel() {
   return Object.freeze({
     getSnapshot: () => ({ version: 1, entries: entries.map(entry => ({ ...entry })) }),
     addEntry, insertEntry, updateEntry, removeEntry, moveEntry, reset,
-    canAdd, canSetKind, canRemove, canMove,
+    canAdd, canSetKind, canRemove, canMove, restore,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   });
 }
