@@ -46,10 +46,10 @@ export function createServiceAccountToken(environment,fetcher=globalThis.fetch){
 export function createGlossarySource({environment=process.env,authorize,getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,ttl=60000,mode=SHEETS_ACCESS_MODE}={}){
   const reader=createSheetTransport({mode,environment,authorize,getAccessToken,fetcher});
   let cache=null,pending=null;
-  return async principal=>{
+  return async (principal,{force=false}={})=>{
     if(!principal||await authorize(principal,'translationTerms')!==true||await authorize(principal,'translationForms')!==true)
       throw new Error('Glossary read forbidden');
-    if(cache&&cache.until>Date.now())return cache.snapshot;
+    if(!force&&cache&&cache.until>Date.now())return cache.snapshot;
     if(pending)return pending;
     pending=(async()=>{
       const [terms,forms]=await Promise.all([reader.read('translationTerms',principal),reader.read('translationForms',principal)]);

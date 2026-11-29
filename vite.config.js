@@ -36,9 +36,17 @@ function glossaryPlugin(environment){
       if(SHEETS_ACCESS_MODE==='authenticated'&&!environment.SPREADSHEET_ID_TRANSLATIONS&&url.pathname==='/api/glossary')return send(200,{available:false,reason:'not-configured'});
       try{
         if(url.pathname==='/api/sheets-read')return send(200,await transport.read(url.searchParams.get('source'),{local:true}));
-        return send(200,await read({local:true}));
+        return send(200,await read({local:true},{force:url.searchParams.get('refresh')==='1'}));
       }
-      catch{console.warn('Glossary source unavailable');return send(503,{error:'unavailable'});}
+      catch(error){
+        // Do not log credentials or downloaded data. The class of failure is
+        // needed to diagnose access, HTTP errors and invalid schema separately.
+        const message=String(error?.message??'');
+        const reason=/Public Google Sheets read failed: \d+/.exec(message)?.[0]??
+          (/Expected public CSV/.test(message)?'Expected public CSV':/Invalid glossary|Conflicting serving|Duplicate template|Invalid template/.test(message)?'Invalid glossary schema':/range|CSV/i.test(message)?'Invalid CSV or range':'Google Sheets network or configuration error');
+        console.warn('Glossary source unavailable:',reason);
+        return send(503,{error:'unavailable',reason});
+      }
     });
   }
   return {name:'pg-local-glossary',configureServer:install,configurePreviewServer:install};

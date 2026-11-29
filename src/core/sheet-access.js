@@ -54,12 +54,16 @@ export async function readPublicSheet(key,{fetcher=globalThis.fetch,environment=
   const url=new URL('https://docs.google.com/spreadsheets/d/'+id+'/export');
   url.searchParams.set('format','csv');
   url.searchParams.set('gid',String(entry.sheets[source.sheet]));
-  url.searchParams.set('range',first+'1:'+last+source.maxRows);
+  // Google CSV export already returns the used area of this exact tab.
+  // Do not request rows beyond its physical grid (Terms/ServingForms: 1000).
+  if(source.book!=='translations')url.searchParams.set('range',first+'1:'+last+source.maxRows);
   const response=await fetcher(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw new Error('Public Google Sheets read failed: '+response.status);
   const type=response.headers.get('content-type')??'';
   if(!/^(text\/csv|application\/csv|application\/octet-stream)(?:;|$)/i.test(type))throw new Error('Expected public CSV, not login or HTML');
   const rows=parseSheetCsv(await response.text());
+  // Whole-tab exports may include trailing empty columns; schema checks below
+  // reject any unexpected populated columns rather than silently dropping data.
   const width=[...last].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
   if(!rows.length||!rows[0].some(Boolean)||rows.some(row=>row.slice(width).some(v=>v.trim())))
     throw new Error('Invalid public sheet range');

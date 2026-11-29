@@ -10,7 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
-import { getGlossary,isIngredientTitle } from '../../core/glossary.js';
+import { getGlossary,isIngredientTitle,loadGlossary } from '../../core/glossary.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
@@ -619,10 +619,11 @@ export function createTableGenerator(overrides) {
   configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
   const languageControl = capabilities.languageSwitch ? createLanguageControl({
     model, signal, lockNodes: [element, controls, headerActions],
-    beforeChange: () => {
+    beforeChange: async () => {
       reorder.cancel();
-      if(model.getSnapshot().entries.some(entry=>entry.layout==='single'&&isIngredientTitle(entry.name)) &&
-          !getGlossary()?.entries.some(term=>term.type==='ingredient'))
+      const needsIngredients=model.getSnapshot().entries.some(entry=>entry.layout==='single'&&isIngredientTitle(entry.name));
+      if(needsIngredients&&!getGlossary()?.entries.some(term=>term.type==='ingredient')) await loadGlossary({force:true});
+      if(!signal.aborted&&needsIngredients&&!getGlossary()?.entries.some(term=>term.type==='ingredient'))
         showToast('Глосарій інгредієнтів не завантажено. Відомі назви й одиниці перекладуться, склад залишиться без словникового перекладу.', {type:'warning'});
     },
     syncRow: (entry, animate) => rows.get(entry.id)?.syncLanguage(entry, animate),

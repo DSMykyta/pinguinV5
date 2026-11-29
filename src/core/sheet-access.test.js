@@ -32,3 +32,16 @@ test('authenticated client never falls back to public or sends a token to Google
   return {ok:false,status:403};
  }}),/403/);
 });
+
+test('translation CSV requests the actual tab without an out-of-grid range',async()=>{
+ for(const [operation,gid] of [['translationTerms','965192279'],['translationForms','1001']]){
+  const result=await readPublicSheet(operation,{fetcher:async(url,opts)=>{
+   assert.equal(url.searchParams.get('gid'),gid);
+   assert.equal(url.searchParams.has('range'),false);
+   assert.equal(opts.credentials,'omit');
+   return {ok:true,headers:new Headers({'Content-Type':'text/csv; charset=utf-8'}),text:async()=> 'id,name,,,,,,,,,,,,\r\n1,coffee,,,,,,,,,,,,'};
+  }});
+  assert.equal(result.rows[1][1],'coffee');
+  assert.equal(result.potentiallyTruncated,false);
+ }
+});

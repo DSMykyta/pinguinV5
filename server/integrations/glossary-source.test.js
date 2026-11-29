@@ -33,3 +33,20 @@ test('private dictionary reads fixed ranges, rechecks permission on cache hits',
  assert.equal(await load({allowed:true}),snapshot);
  assert.equal(calls.length,2);
 });
+
+test('public glossary reads both actual tab GIDs, validates snapshot, and refresh bypasses cache',async()=>{
+ const calls=[];
+ const csv=rows=>rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const load=createGlossarySource({mode:'public',environment:{},authorize:p=>p?.allowed===true,fetcher:async url=>{
+  const gid=url.searchParams.get('gid');calls.push(gid);assert.equal(url.searchParams.has('range'),false);
+  const rows=gid==='965192279'?[TERM_COLUMNS,[1,'ingredient','какао-порошок','какао-порошок','cocoa powder']]:
+    [FORM_COLUMNS,[1,'грам','грамм','gram','грам','грам','грам','грамм','грамм','грамм','grams']];
+  return {ok:true,headers:new Headers({'content-type':'text/csv; charset=utf-8'}),text:async()=>csv(rows)};
+ }});
+ const principal={allowed:true};
+ const first=await load(principal);
+ assert.equal(first.terms[1][4],'cocoa powder');
+ assert.equal(await load(principal),first);
+ const second=await load(principal,{force:true});assert.notEqual(second,first);
+ assert.deepEqual(calls.sort(),['1001','1001','965192279','965192279']);
+});
