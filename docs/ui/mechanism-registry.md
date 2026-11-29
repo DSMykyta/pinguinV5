@@ -27,6 +27,7 @@
 - `src/features/table-generator/index.js`
 - `src/features/table-generator/model.js`
 - `src/features/table-generator/draft.js`
+- `src/features/table-generator/templates.js`
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
 

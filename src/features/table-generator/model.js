@@ -9,6 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { getTemplateEntries, translateTemplateName } from './templates.js';
+
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
 const DEFAULT_ENTRY = Object.freeze({
   kind: 'data', name: '', value: '', layout: 'two', inputMode: 'row',
@@ -80,6 +82,21 @@ export function createTableModel() {
     notify();
     return { ...entry };
   }
+  function addEntries(fieldsList) {
+    if (!Array.isArray(fieldsList)) throw new TypeError('Expected row list');
+    fieldsList.forEach(validate);
+    if (!validOrder([...entries, ...fieldsList])) return false;
+    if (!fieldsList.length) return [];
+    const added = fieldsList.map(make);
+    entries.push(...added);
+    notify();
+    return added.map(entry => ({ ...entry }));
+  }
+  function addTemplate(type) {
+    const fields = getTemplateEntries(type, language);
+    if (entries.at(-1)?.kind === 'separator' && fields[0]?.kind === 'separator') fields.shift();
+    return addEntries(fields);
+  }
   function insertEntry(id, position, fields = {}) {
     if (!['above', 'below'].includes(position)) throw new RangeError('Invalid position');
     const index = indexOf(id) + (position === 'below' ? 1 : 0);
@@ -141,12 +158,14 @@ export function createTableModel() {
   function setLanguage(next) {
     if (!Object.hasOwn(NUTRITION_TITLE, next)) throw new TypeError('Invalid table language');
     if (language === next) return [];
+    const previous = language;
     language = next;
     const changed = [];
     entries = entries.map(entry => {
-      if (entry.kind !== 'header' || !Object.values(NUTRITION_TITLE).includes(entry.name) ||
-          entry.name === NUTRITION_TITLE[next]) return entry;
-      const updated = { ...entry, name: NUTRITION_TITLE[next] };
+      const name = entry.kind === 'header' && Object.values(NUTRITION_TITLE).includes(entry.name)
+        ? NUTRITION_TITLE[next] : translateTemplateName(entry, previous, next);
+      if (name === entry.name) return entry;
+      const updated = { ...entry, name };
       changed.push({ ...updated });
       return updated;
     });
@@ -160,7 +179,7 @@ export function createTableModel() {
   reset();
   return Object.freeze({
     getSnapshot: () => ({ version: 1, language, entries: entries.map(entry => ({ ...entry })) }),
-    addEntry, insertEntry, updateEntry, removeEntry, moveEntry, reset,
+    addEntry, addEntries, addTemplate, insertEntry, updateEntry, removeEntry, moveEntry, reset,
     canAdd, canSetKind, canRemove, canMove, restore, setLanguage,
     getLanguage: () => language,
     subscribe(listener) {

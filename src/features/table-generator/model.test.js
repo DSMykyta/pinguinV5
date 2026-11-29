@@ -147,3 +147,17 @@ test('old version-one drafts infer language and invalid language is atomic', () 
   assert.throws(() => model.restore({ ...before, language: 'bad' }), TypeError);
   assert.deepEqual(model.getSnapshot(), before);
 });
+
+test('batch append is atomic and notifies once', () => {
+  const model = createTableModel();
+  let notices = 0;
+  model.subscribe(() => notices++);
+  const before = model.getSnapshot();
+  assert.throws(() => model.addEntries([{ name: 'valid' }, { kind: 'bad' }]), TypeError);
+  assert.equal(model.addEntries([{ kind: 'separator' }, { kind: 'separator' }]), false);
+  assert.deepEqual(model.getSnapshot(), before);
+  assert.equal(notices, 0);
+  const added = model.addEntries([{ name: 'a' }, { name: 'b' }]);
+  assert.equal(added[0].id, 'entry-2');
+  assert.equal(notices, 1);
+});

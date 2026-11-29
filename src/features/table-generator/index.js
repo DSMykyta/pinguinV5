@@ -94,7 +94,7 @@ export function createTableGenerator() {
     return true;
   }
 
-  function appendEntry(entry, before = null) {
+  function appendEntry(entry, before = null, sync = true) {
     reorder.cancel();
     const rowController = new AbortController();
     const signal = rowController.signal;
@@ -317,7 +317,7 @@ export function createTableGenerator() {
       disposeControls() { name.textReel.destroy(); actionRow.remove(); inputMode.destroy(); },
     });
     syncFormatting();
-    updateAvailability();
+    if (sync) updateAvailability();
     return entry.kind === 'separator' ? handle : name.content;
   }
   const controls = document.createElement('div');
@@ -343,7 +343,52 @@ export function createTableGenerator() {
   separator.append(createIcon('minus'), document.createTextNode('Розділювач'));
   separator.addEventListener('click', () => addRow('separator'), { signal });
   separator.setAttribute('aria-keyshortcuts', 'Control+Shift+Enter');
-  controls.append(add, separator);
+  function appendTemplate(type) {
+    reorder.cancel();
+    const added = model.addTemplate(type);
+    if (!added || !added.length) return;
+    for (const entry of added) appendEntry(entry, null, false);
+    updateAvailability();
+    const first = added.find(entry => entry.kind !== 'separator');
+    if (first) rows.get(first.id)?.row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function group(title) {
+    const section = document.createElement('section');
+    section.className = 'pg-aside__list';
+    section.setAttribute('aria-label', title);
+    const label = document.createElement('h3');
+    label.className = 'pg-aside__heading';
+    label.textContent = title;
+    section.append(label);
+    return section;
+  }
+  const rowGroup = group('Рядки');
+  const ingredients = document.createElement('button');
+  ingredients.type = 'button';
+  ingredients.className = 'pg-button pg-button--list-item';
+  ingredients.dataset.pgAlign = 'start';
+  ingredients.append(createIcon('science'), document.createTextNode('Інгредієнти'));
+  ingredients.addEventListener('click', () => appendTemplate('ingredients'), { signal });
+  rowGroup.append(add, separator, ingredients);
+  const templateGroup = group('Заповнення');
+  const templateToolbar = document.createElement('div');
+  configureToolbar(templateToolbar, { variant: 'floating', density: 'compact' });
+  templateToolbar.setAttribute('role', 'group');
+  templateToolbar.setAttribute('aria-label', 'Шаблони заповнення');
+  for (const [type, label, icon] of [
+    ['warning', 'Додати попередження', 'triangle-alert'],
+    ['composition', 'Додати різний склад', 'call-split'],
+    ['nutrition', 'Додати харчову цінність', 'nutrition'],
+    ['vitamins', 'Додати вітаміни', 'local-pharmacy'],
+    ['aminos', 'Додати амінокислоти', 'pill'],
+  ]) {
+    const button = createIconButton({ label, icon, action: 'template-' + type, variant: 'mini', tooltip: true });
+    button.addEventListener('click', () => appendTemplate(type), { signal });
+    templateToolbar.append(button);
+  }
+  templateGroup.append(templateToolbar);
+  controls.className = 'pg-aside__list';
+  controls.append(rowGroup, templateGroup);
   // The active tool owns page shortcuts, even when no cell has focus.
   // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
@@ -417,7 +462,8 @@ export function createTableGenerator() {
   const headerActions = document.createElement('div');
   configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
   headerActions.append(languageSwitch.element, refresh);
-  for (const entry of model.getSnapshot().entries) appendEntry(entry);
+  for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
+  updateAvailability();
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,

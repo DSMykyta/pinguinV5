@@ -846,3 +846,39 @@ test('language switch rolls canonical heading and persists without translating c
   await lang.getByText('RU', { exact: true }).click();
   await expect(name).toHaveText('Свій заголовок');
 });
+
+
+test('aside templates are bilingual, persist and reuse an existing separator', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await lang.getByText('UA', { exact: true }).click();
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  await aside.getByRole('button', { name: 'Додати харчову цінність' }).click();
+  await expect(rows).toHaveCount(11);
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Назва' })).toHaveText('Калорії');
+  await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('0');
+  await rows.nth(2).getByRole('textbox', { name: 'Назва' }).fill('Моя назва');
+  await aside.getByRole('button', { name: 'Додати вітаміни' }).click();
+  await expect(rows).toHaveCount(24);
+  await aside.getByRole('button', { name: 'Додати амінокислоти' }).click();
+  await expect(rows).toHaveCount(44);
+  await aside.getByRole('button', { name: 'Розділювач', exact: true }).click();
+  await aside.getByRole('button', { name: 'Інгредієнти', exact: true }).click();
+  await expect(rows).toHaveCount(47);
+  await expect(rows.nth(45).getByRole('textbox', { name: 'Назва' })).toHaveText('Інгредієнти');
+  await expect(rows.nth(46).getByRole('textbox', { name: 'Назва' })).toHaveAttribute('aria-multiline', 'true');
+  await aside.getByRole('button', { name: 'Додати попередження' }).click();
+  await expect(rows).toHaveCount(49);
+  await aside.getByRole('button', { name: 'Додати різний склад' }).click();
+  await expect(rows).toHaveCount(51);
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Назва' })).toHaveText('Калории');
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('0');
+  await expect(rows.nth(2).getByRole('textbox', { name: 'Назва' })).toHaveText('Моя назва');
+  await expect(rows.nth(45).getByRole('textbox', { name: 'Назва' })).toHaveText('Ингредиенты');
+  await page.reload();
+  await expect(rows).toHaveCount(51);
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('0');
+});
