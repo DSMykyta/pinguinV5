@@ -60,6 +60,14 @@ async function audit(file) {
     }
   }
 
+  // IconButton, menu items and tab/manifest options also pass names through
+  // an object property; checking only direct createIcon() missed these.
+  for (const hit of commentsRemoved.matchAll(/\bicon\s*:\s*['"`]([^'"`]+)['"`]/g)) {
+    if (!Object.hasOwn(MATERIAL_SYMBOLS, hit[1])) {
+      failures.push(path + ': unknown shared icon option ' + hit[1]);
+    }
+  }
+
   if (path === 'ui/field/field.css' &&
       /\.pg-field__caret\s*\{[^}]*border-(?:inline|block)-(?:start|end)/s.test(commentsRemoved)) {
     failures.push(path + ': caret must use Material Symbols Rounded, not CSS borders');

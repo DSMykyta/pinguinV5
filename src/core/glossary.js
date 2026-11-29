@@ -144,6 +144,7 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
       const res=await fetcher('/api/glossary',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(18000)});
       if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))return active;
       const payload=await res.json();
+      if(payload?.available===false)return active;
       return setGlossary(payload,'sheets');
     }catch{return active;}
     finally{pending=null;}

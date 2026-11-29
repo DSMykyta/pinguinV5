@@ -36,3 +36,5 @@ Shared Field's `trailing: 'caret'` draws the non-interactive `expand-more` via `
 **Regression gate:** `npm run check:icons` verifies static `createIcon` names against the registry and rejects new font-glyph buttons, CSS-generated checkmarks, or new inline SVG icons outside the icon factory. E2E must also verify pointer hit areas and icon rendering in both themes; the static check does not substitute for browser testing.
 
 `translate` — official Material Symbols Rounded translate, used by the existing mini IconButton in bilingual fields. Source: https://github.com/google/material-design-icons/blob/master/symbols/web/translate/materialsymbolsrounded/translate_24px.svg.
+
+Перевірка `check:icons` охоплює також статичні значення `icon:` у параметрах компонентів. Імпорт Глосарію використовує вже наявний `arrow-up`; favicon повторює офіційну іконку `layers` (Apache-2.0).

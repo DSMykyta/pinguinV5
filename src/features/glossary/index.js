@@ -28,7 +28,7 @@ export function createGlossaryView(){
   const search=createInput({label:'Пошук терміна',variant:'search',onInput:value=>collection.setQuery(value)});
   const controls=document.createElement('div');configureToolbar(controls,{variant:'plain',density:'compact'});
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
-  const importer=createIconButton({label:'Імпорт Terms.csv та ServingForms.csv',icon:'upload',action:'import-glossary',tooltip:true,onClick:()=>file.click()});
+  const importer=createIconButton({label:'Імпорт Terms.csv та ServingForms.csv',icon:'arrow-up',action:'import-glossary',tooltip:true,onClick:()=>file.click()});
   const refresh=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-glossary',tooltip:true,onClick:async()=>{
     refresh.disabled=true;try{await loadGlossary({force:true});if(!signal.aborted)render();}finally{if(!signal.aborted)refresh.disabled=false;}
   }});

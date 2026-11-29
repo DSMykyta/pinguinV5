@@ -1805,3 +1805,19 @@ test('Glossary is an adjacent independent tab and CSV terms translate ingredient
   await glossary.click();
   await expect(page.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
 });
+
+
+test('Instruments mounts without icon errors and local glossary endpoint is registered', async ({page,request}) => {
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/instruments');
+  await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toBeVisible();
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Імпорт Terms.csv та ServingForms.csv'})).toBeVisible();
+  expect(errors).toEqual([]);
+  const response=await request.get('/api/glossary');
+  expect([200,503]).toContain(response.status());
+  expect(response.headers()['content-type']).toContain('application/json');
+  const favicon=await request.get('/favicon.svg');
+  expect(favicon.ok()).toBeTruthy();
+});
