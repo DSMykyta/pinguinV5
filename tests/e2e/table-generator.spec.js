@@ -782,6 +782,11 @@ test('refresh cancels safely or resets document and saved draft after confirmati
   await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('25 г');
   await page.keyboard.press('Control+Enter');
   const refresh = page.getByRole('button', { name: 'Оновити таблицю' });
+  await expect(refresh).toHaveClass(/\bpg-mini-button\b/);
+  await expect(refresh).toHaveCSS('width', '32px');
+  await expect(refresh).toHaveCSS('height', '32px');
+  await refresh.hover();
+  await expect.poll(() => refresh.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(16);
   await refresh.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Скасувати' }).click();
   await expect(rows).toHaveCount(2);

@@ -377,7 +377,7 @@ export function createTableGenerator() {
   }
   let resetting = false;
   const refresh = createIconButton({
-    label: 'Оновити таблицю', icon: 'refresh', action: 'reset-table',
+    label: 'Оновити таблицю', icon: 'refresh', action: 'reset-table', variant: 'mini',
     tooltip: true, onClick: async () => {
       if (resetting || signal.aborted) return;
       resetting = true;
