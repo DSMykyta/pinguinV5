@@ -1,0 +1,161 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — GLOSSARY
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Валідація та незалежний пошук/переклад термінів.
+ * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
+ * ║ ПУБЛІЧНИЙ API: createGlossary(), getGlossary(), setGlossary(), loadGlossary(), parseGlossaryCsv().
+ * ║ ПРИНЦИП: Без приватних даних, довільного коду або залежності від UI.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order']);
+export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural']);
+const languages = ['ua','ru','en'];
+const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
+const groups = new Set(['nutrition','vitamins','aminos']);
+const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase();
+const labelKey = s => key(s).replace(/^[-–—•]\s*/u,'');
+const escape = s => s.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
+function records(rows, columns) {
+  if (!Array.isArray(rows) || rows.length < 2 || rows.length > 10000 ||
+      !Array.isArray(rows[0]) || columns.some((c,i)=>rows[0][i]!==c) ||
+      rows[0].slice(columns.length).some(v=>String(v).trim())) throw new Error('Invalid glossary headers or size');
+  const result=[], ids=new Set();
+  for(const raw of rows.slice(1)){
+    if(!Array.isArray(raw)||raw.slice(columns.length).some(v=>String(v).trim()))throw new Error('Invalid glossary row');
+    const values=columns.map((_,i)=>String(raw[i]??'').trim());
+    if(values.every(v=>!v))continue;
+    const row=Object.fromEntries(columns.map((c,i)=>[c,values[i]]));
+    if(!/^[a-z][a-z0-9_.-]{1,100}$/.test(row.local_id)||ids.has(row.local_id)||
+       values.some(v=>v.length>2000||/[\u0000-\u001f\u007f]/u.test(v))||
+       !row.name_uk||!row.name_ru||!row.name_en)throw new Error('Invalid glossary row: '+row.local_id);
+    ids.add(row.local_id);result.push(row);
+  }
+  if(!result.length)throw new Error('Empty glossary');
+  return result;
+}
+function aliasList(s){return s.split(';').map(v=>v.trim()).filter(Boolean);}
+function caseLike(source,target){
+  if(source===source.toUpperCase()&&source!==source.toLowerCase()&&source.length>6)return target.toUpperCase();
+  if(source[0]===source[0].toUpperCase()&&source[0]!==source[0].toLowerCase())
+    return target[0].toUpperCase()+target.slice(1);
+  return target;
+}
+export function createGlossary({terms,servingForms=null}={}){
+  const entries=records(terms,TERM_COLUMNS).map(r=>{
+    if(!types.has(r.param_type)||(!r.local_id.startsWith(r.param_type+'.')&&
+      !(r.param_type==='phrase'&&r.local_id.startsWith('text.'))&&
+      !(r.param_type==='amino_acid'&&r.local_id.startsWith('amino.'))))throw new Error('Invalid term category: '+r.local_id);
+    if(r.template_group ? !groups.has(r.template_group)||!/^[1-9]\d{0,3}$/.test(r.template_order) : Boolean(r.template_order))
+      throw new Error('Invalid template order: '+r.local_id);
+    return Object.freeze({id:r.local_id,type:r.param_type,names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
+      aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
+      group:r.template_group,order:Number(r.template_order)||0});
+  });
+  const byId=new Map(entries.map(t=>[t.id,t])), labels=new Map(), byGroup=new Map();
+  for(const term of entries){
+    if(term.group){
+      const group=byGroup.get(term.group)??[];
+      if(group.some(t=>t.order===term.order))throw new Error('Duplicate template order');
+      group.push(term);byGroup.set(term.group,group);
+    }
+    for(const lang of languages)for(const spelling of [term.names[lang],...term.aliases[lang]]){
+      const k=labelKey(spelling);if(!k)continue;
+      const list=labels.get(k)??new Set();list.add(term);labels.set(k,list);
+    }
+  }
+  const forms=new Map();
+  if(servingForms)for(const r of records(servingForms,FORM_COLUMNS)){
+    if(!r.local_id.startsWith('serving.')||FORM_COLUMNS.some(c=>!r[c]))throw new Error('Invalid serving form');
+    const form=Object.freeze({ua:Object.freeze([r.name_uk,r.uk_2_4,r.uk_5_plus]),ru:Object.freeze([r.name_ru,r.ru_2_4,r.ru_5_plus]),
+      en:Object.freeze([r.name_en,r.en_plural,r.en_plural]),fractional:Object.freeze([r.uk_fraction,r.ru_fraction,r.en_plural])});
+    for(const spelling of [...form.ua,...form.ru,...form.en,...form.fractional]){
+      const k=key(spelling);
+      if(forms.has(k)&&forms.get(k)!==form)throw new Error('Conflicting serving form: '+spelling);
+      forms.set(k,form);
+    }
+  }
+  const textTypes=new Set(['ingredient','phrase','vitamin','amino_acid','nutrient']);
+  const matchers=new Map();
+  function matcher(target){
+    if(matchers.has(target))return matchers.get(target);
+    const map=new Map(), ambiguous=new Set();
+    for(const term of entries)if(textTypes.has(term.type)){
+      const result=term.names[target].replace(/^[-–—•]\s*/u,'');
+      for(const source of languages)for(const spelling of [term.names[source],...term.aliases[source]]){
+        const clean=spelling.replace(/^[-–—•]\s*/u,'').trim(),k=key(clean);
+        if(!k||clean.length>250)continue;
+        const value=source===target?clean:result;
+        if(map.has(k)&&key(map.get(k).value)!==key(value))ambiguous.add(k);
+        else if(!map.has(k))map.set(k,{literal:clean,value});
+      }
+    }
+    for(const k of ambiguous)map.delete(k);
+    const alternatives=[...map.values()].sort((a,b)=>b.literal.length-a.literal.length)
+      .map(o=>escape(o.literal).replace(/\s+/gu,'\\s+'));
+    const pattern=alternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+alternatives.join('|')+')(?![\\p{L}\\p{N}])','giu'):null;
+    const result={map,pattern};matchers.set(target,result);return result;
+  }
+  return Object.freeze({
+    entries:Object.freeze(entries),
+    get:id=>byId.get(id)??null,
+    find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
+    template(group){return [...(byGroup.get(group)??[])].sort((a,b)=>a.order-b.order);},
+    form:value=>forms.get(key(value))??null,
+    translate(text,target){
+      if(!languages.includes(target))throw new TypeError('Invalid glossary language');
+      const {map,pattern}=matcher(target);
+      return pattern?String(text).replace(pattern,part=>{const found=map.get(key(part));return found?caseLike(part,found.value):part;}):String(text);
+    }
+  });
+}
+let active=null,source='none',pending=null;
+export function getGlossary(){return active;}
+export function getGlossarySource(){return source;}
+export function setGlossary(snapshot,origin='local'){
+  const next=createGlossary(snapshot);active=next;source=origin;return next;
+}
+export function termName(id,lang,fallback){return active?.get(id)?.names[lang]??fallback;}
+export function findTerm(name,types){return active?.find(name,new Set(types))??null;}
+export function translateGlossaryText(text,lang){return active?.translate(text,lang)??text;}
+export function isIngredientTitle(name){
+  const term=findTerm(name,['section']);
+  return ['section.ingredients','section.other_ingredients','section.composition'].includes(term?.id)||
+    /^(?:інгредієнти|ингредиенты|ingredients|інші інгредієнти|другие ингредиенты|other ingredients|склад|состав|composition)$/iu.test(String(name).trim().replace(/:$/u,''));
+}
+export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
+  if(!force&&active)return Promise.resolve(active);
+  if(pending)return pending;
+  pending=(async()=>{
+    try{
+      const res=await fetcher('/api/glossary',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(18000)});
+      if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))return active;
+      const payload=await res.json();
+      return setGlossary(payload,'sheets');
+    }catch{return active;}
+    finally{pending=null;}
+  })();
+  return pending;
+}
+// RFC 4180 literal CSV; no formulas, HTML or network access.
+export function parseGlossaryCsv(input){
+  if(typeof input!=='string'||input.length>8_000_000)throw new Error('Invalid CSV size');
+  const s=input.replace(/^\uFEFF/u,''),rows=[];let row=[],field='',quoted=false,closed=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(quoted){
+      if(c==='"'){if(s[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}
+      else field+=c;
+    }else if(c===','||c==='\n'||c==='\r'){
+      row.push(field);field='';closed=false;
+      if(c!==','){rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++;}
+    }else if(c==='"'&&!field&&!closed)quoted=true;
+    else if(closed||c==='"')throw new Error('Malformed CSV');
+    else field+=c;
+  }
+  if(quoted)throw new Error('Unclosed CSV field');
+  if(row.length||field||closed){row.push(field);rows.push(row);}
+  return rows;
+}
