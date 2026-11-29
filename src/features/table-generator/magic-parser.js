@@ -14,15 +14,8 @@ import { resolveTableCapabilities } from './capabilities.js';
 import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
 import { isEssentialAminoAcid } from './essential-amino-acids.js';
 
-const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
-const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
-const UNIT = String.raw`(?:fl\.?\s*oz|kg|mg|mcg|[µμu]g|g|[μµu]l|ml|cl|dl|l|oz|lb|кг|мкг|мг|г|мл|л|kcal|kj|cal|ккал|кдж|iu|ui|м[ео]|cfu|к[оу][ео]|jut|hut|gdu|tu|fip|lacu|galu|alu|skb|du|lu|hcu|pu|fcc(?:pu|lu)?|sau|agu|cu|su|xu|ajdu|dp|usp|pc|endo-pgu|mu|invu|ags|spu|%|capsules?|tablets?|softgels?|scoops?)`;
-const QUANTITY = String.raw`[<>≤≥~≈]?\s*`;
-const RANGE = '(?:\\s*[-–−]\\s*' + NUMBER + ')?';
-const BASE = QUANTITY + NUMBER + RANGE + MULTIPLIER + '\\s*' + UNIT;
-const FOLIC_ACID = '(?:folic acid|фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты))';
-const MEASURE = BASE + '(?:\\s+(?:RAE|DFE|NE|RE|α-TE|ATE|АТЕ|TE))?(?:\\s*/\\s*' + BASE + '|\\s*\\(\\s*' + BASE +
-  '(?:\\s+' + FOLIC_ACID + ')?\\s*\\))?';
+import { NUMBER, MEASURE, FOLIC_ACID } from './nutrition-quantity.js';
+
 const DAILY_VALUE = /^(?:[<>≤≥]?\s*\d+(?:[.,]\d+)?\s*%\s*[*†‡]*|[*†‡—–-]+)$/u;
 const AMOUNT = new RegExp('^' + MEASURE + '(?:\\s*[*†‡]+)?$', 'iu');
 const AMOUNT_SERIES = new RegExp('^(.+?)(?:\\s*[:：]\\s*|\\s+)(' + MEASURE +

@@ -1649,3 +1649,30 @@ test('serving structure blocks both copy actions and restores them on correction
     await expect(copy).toBeVisible();
   }
 });
+
+
+test('right quantity cells reject prose and unknown units, and translate activity on UA/RU', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const lang=page.getByRole('radiogroup',{name:'Мова складу'});
+  await lang.getByText('UA',{exact:true}).click();
+  const rows=page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await rows.first().getByRole('textbox',{name:'Кількість'}).fill('100 грам');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.getByRole('button',{name:'Новий рядок',exact:true}).click();
+  const value=rows.nth(1).getByRole('textbox',{name:'Кількість'});
+  const copy=page.locator('[data-pg-action="copy-html"]');
+  for (const invalid of ['текст','5 abc','-5 мг','400 МЕ']) {
+    await value.fill(invalid);
+    await expect(value).toHaveAttribute('aria-invalid','true');
+    await expect(copy).toBeHidden();
+  }
+  await value.fill('10 мкг (400 МО)');
+  await expect(value).not.toHaveAttribute('aria-invalid','true');
+  await expect(copy).toBeVisible();
+  await lang.getByText('RU',{exact:true}).click();
+  await expect(value).toHaveText('10 мкг (400 МЕ)');
+  await value.fill('5 млрд КОЕ');
+  await lang.getByText('UA',{exact:true}).click();
+  await expect(value).toHaveText('5 млрд КУО');
+});

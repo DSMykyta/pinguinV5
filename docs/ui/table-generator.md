@@ -143,3 +143,10 @@ Aside: обидві кнопки копіювання використовуют
 
 
 Харчові волокна UA/RU — окремий рядок без дефіса, після цукру в новому шаблоні; старі точні назви нормалізуються без перестановки рядків. No Added Sugar перевіряє також неоднозначні джерела; Sugar Check показує невизначеність. Контракт: table-row-hints.md.
+
+
+## Кількісна друга колонка (UA/RU)
+
+`nutrition-quantity.js` — спільна граматика `NUMBER/MEASURE` для «Магії», `getQuantityIssue` для поля та експорту, `translateQuantity` для моделі. Ключі `nutrientQuantityGuard` та `nutrientQuantityLanguage` (true). Перевіряються видимі непорожні праві клітинки data/header/subheader, крім спеціального заголовка порції; одноколонкові описи й порожні шаблони не зачіпаються. Маса, об'єм, енергія, RE/RAE/DFE/NE/α-TE, IU/МО/МЕ, CFU/КУО/КОЕ, ферментні одиниці, діапазони, нерівності, науковий запис, примітки-маркери та явні подвійні кількості. Голі числа дозволено для калорій або нуля (legacy). Імпортовані формати числа з комою зберігаються; валідність синтаксису не означає однозначну числову конверсію. Відсутність або заборона одиниці не перетворюється на автоматичну здогадку. При UA/RU змінюються лише розпізнані мовні одиниці, не цифри чи міжнародні еквіваленти. Невідомі або незавершені значення лишаються доступними для редагування, підсвічуються чинним error state і блокують обидва формати. Не розраховуємо масу з МО або КУО, не підміняємо RE на RAE.
+
+Джерела: [EU 2002/46/EC](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A02002L0046-20250316), [USDA/NIH Unit Conversions](https://dietarysupplementdatabase.usda.nih.gov/unit-conversions), [NIH Probiotics](https://ods.od.nih.gov/factsheets/Probiotics-HealthProfessional/), [NIH DSLD enzyme label](https://dsld.od.nih.gov/label/319419), [Vitabiotics activity codes](https://www.vitabiotics.com/collections/all-vitabiotics-products/products/wellzyme-15-enzyme-formula). Пребіотики (інулін, FOS) — маса, КУО для живих пробіотичних мікроорганізмів. Це редакторська перевірка формату, не сертифікація етикетки.

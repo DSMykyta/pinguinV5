@@ -13,6 +13,7 @@ import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isServingHeader, normalizeServingSpacing } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
+import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { getTableRowHints } from './row-hints.js';
 import { createRowHintBadges } from './row-hint-badges.js';
@@ -160,8 +161,10 @@ export function createTableGenerator(overrides) {
       if (cellLayout) cellLayout.className = 'pg-table__cell-layout';
       function validateLanguage(state) {
         const servingCell = key === (state.layout === 'two' ? 'value' : 'name');
-        const issue = servingCell && !content.hidden
-          ? getServingIssue(state, model.getLanguage(), capabilities) : null;
+        const language = model.getLanguage();
+        const issue = content.hidden ? null : isServingHeader(state)
+          ? (servingCell ? getServingIssue(state, language, capabilities) : null)
+          : key === 'value' ? getQuantityIssue(state, language, capabilities) : null;
         const invalid = Boolean(issue);
         if (invalid) {
           td.dataset.pgState = 'error';

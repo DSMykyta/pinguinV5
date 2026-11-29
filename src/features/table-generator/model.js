@@ -11,6 +11,7 @@
 
 import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from './templates.js';
 import { isServingHeader, translateServing } from './serving-language.js';
+import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
@@ -195,7 +196,10 @@ export function createTableModel(overrides) {
     entries = entries.map(entry => {
       const name = entry.kind === 'header' && Object.values(NUTRITION_TITLE).includes(entry.name)
         ? NUTRITION_TITLE[next] : translateTemplateName(entry, previous, next);
-      const value = isServingHeader(entry) ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing }) : entry.value;
+      const value = isServingHeader(entry)
+        ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing })
+        : capabilities.nutrientQuantityLanguage && isQuantityCell(entry)
+          ? translateQuantity(entry.value, next, entry.name) : entry.value;
       if (name === entry.name && value === entry.value) return entry;
       const updated = { ...entry, name, value };
       changed.push({ ...updated });
