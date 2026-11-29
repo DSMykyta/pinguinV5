@@ -361,3 +361,25 @@ test('closing Toast travels down before being removed; neighbours settle smoothl
   const settled = await survivor.boundingBox();
   expect(Math.abs(settled.y + settled.height - 880)).toBeLessThan(2);
 });
+
+
+test('window blur does not indefinitely suspend visible toast queue', async ({ page }) => {
+  await page.goto('/tools');
+  await page.mouse.move(800, 350);
+  await notify(page, 'Clipboard blur', { type: 'success', duration: 450 });
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.locator('.pg-toast').filter({ hasText: 'Clipboard blur' })).toHaveCount(0, { timeout: 3000 });
+});
+
+test('queue resumes after stale hover is cleared outside the stack', async ({ page }) => {
+  await page.goto('/tools');
+  for (const title of ['Queue one', 'Queue two', 'Queue three', 'Queue four']) {
+    await notify(page, title, { duration: 500 });
+  }
+  const host = page.locator('.pg-toast__host');
+  await host.hover();
+  await expect(host).toHaveAttribute('data-pg-expanded', 'true');
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await expect(host).toHaveAttribute('data-pg-expanded', 'false');
+  await expect(page.locator('.pg-toast')).toHaveCount(0, { timeout: 5000 });
+});

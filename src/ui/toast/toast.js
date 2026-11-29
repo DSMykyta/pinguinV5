@@ -57,7 +57,6 @@ export function mountToasts() {
   let destroyed = false;
   let pointerInside = false;
   let focusWithin = false;
-  let windowBlurred = false;
   let expanded = false;
   let expandedScroll = 0;
   let expandedOverflow = 0;
@@ -73,7 +72,7 @@ export function mountToasts() {
   }
 
   function isPaused(item) {
-    return item.isHovered || item.isFocused || expanded || doc.hidden || windowBlurred;
+    return expanded || doc.hidden;
   }
 
   function resumeTimer(item) {
@@ -279,22 +278,6 @@ export function mountToasts() {
     close.addEventListener('click', () => dismissItem(item));
     element.append(close);
 
-    element.addEventListener('mouseenter', () => {
-      item.isHovered = true;
-      pauseTimer(item);
-    });
-    element.addEventListener('mouseleave', () => {
-      item.isHovered = false;
-      resumeTimer(item);
-    });
-    element.addEventListener('focusin', () => {
-      item.isFocused = true;
-      pauseTimer(item);
-    });
-    element.addEventListener('focusout', event => {
-      item.isFocused = Boolean(event.relatedTarget && element.contains(event.relatedTarget));
-      resumeTimer(item);
-    });
     element.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -363,7 +346,7 @@ export function mountToasts() {
       message, type, duration, action,
       remaining: duration, startedAt: 0, timerId: null, exitTimerId: null,
       announcementTimerId: null, announcement: null,
-      isHovered: false, isFocused: false, isClosing: false, hadFocus: false,
+      isClosing: false, hadFocus: false,
       returnFocus: doc.activeElement && doc.activeElement !== doc.body
         ? doc.activeElement : null,
       element: null, handle: null,
@@ -385,6 +368,11 @@ export function mountToasts() {
   }
 
   function onVisibilityChange() {
+    if (!doc.hidden) {
+      pointerInside = false;
+      focusWithin = doc.hasFocus() && host.contains(doc.activeElement);
+      syncInteraction();
+    }
     for (const item of visible) {
       if (item.isClosing) continue;
       if (doc.hidden) pauseTimer(item);
@@ -392,13 +380,24 @@ export function mountToasts() {
     }
   }
 
+  // Window blur (DevTools, clipboard prompt, another window) is not page
+  // invisibility. Reset stale interaction, then let visible timers proceed.
   function onWindowBlur() {
-    windowBlurred = true;
-    for (const item of visible) pauseTimer(item);
+    pointerInside = false;
+    focusWithin = false;
+    syncInteraction();
+    for (const item of visible) resumeTimer(item);
   }
   function onWindowFocus() {
-    windowBlurred = false;
+    focusWithin = host.contains(doc.activeElement);
+    syncInteraction();
     for (const item of visible) resumeTimer(item);
+  }
+  function onDocumentPointer(event) {
+    const next = host.contains(event.target);
+    if (pointerInside === next) return;
+    pointerInside = next;
+    syncInteraction();
   }
 
   function onHostKeydown(event) {
@@ -440,6 +439,8 @@ export function mountToasts() {
   });
   host.addEventListener('keydown', onHostKeydown);
 
+  doc.addEventListener('pointermove', onDocumentPointer, true);
+  doc.addEventListener('pointerdown', onDocumentPointer, true);
   doc.addEventListener('visibilitychange', onVisibilityChange);
   view.addEventListener('blur', onWindowBlur);
   view.addEventListener('focus', onWindowFocus);
@@ -457,6 +458,8 @@ export function mountToasts() {
     visible.clear();
     exiting.clear();
     queue.length = 0;
+    doc.removeEventListener('pointermove', onDocumentPointer, true);
+    doc.removeEventListener('pointerdown', onDocumentPointer, true);
     doc.removeEventListener('visibilitychange', onVisibilityChange);
     view.removeEventListener('blur', onWindowBlur);
     view.removeEventListener('focus', onWindowFocus);
