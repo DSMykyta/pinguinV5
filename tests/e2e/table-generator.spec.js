@@ -2012,3 +2012,46 @@ test('correction badge is next to the erroneous name, applies only that span and
   await expect(row.locator('[data-pg-hint="essential"]')).toHaveText('EAA');
   await expect(name.locator('*')).toHaveCount(0);
 });
+
+
+test('crowded correction remains clickable across the gap between text and badge',async({page})=>{
+  await page.goto('/tools');
+  await page.evaluate(async()=>{
+    const {mountTextReel}=await import('/src/ui/vertical-reel/vertical-reel.js');
+    const {createCorrectionSuggestions}=await import('/src/features/table-generator/correction-suggestions.js');
+    const target=document.createElement('span');
+    target.contentEditable='plaintext-only';
+    target.style.cssText='display:block;white-space:normal;line-height:24px;font-size:16px;';
+    target.textContent='антистежуючий агент: діоксид кремнію';
+    const reel=mountTextReel(target);
+    reel.element.id='correction-hover-fixture';
+    reel.element.style.cssText='position:fixed;z-index:1000;left:100px;top:200px;width:340px;';
+    document.body.append(reel.element);
+    const suggestions=createCorrectionSuggestions({target,reel,onApply({start,end,suggestion}){
+      target.textContent=target.textContent.slice(0,start)+suggestion+target.textContent.slice(end);
+      suggestions.sync([]);
+    }});
+    suggestions.sync([{status:'correction',source:'антистежуючий агент',suggestion:'агент проти злежування',correctionId:'test'},{status:'known',source:': діоксид кремнію'}]);
+  });
+  const host=page.locator('#correction-hover-fixture');
+  const button=host.getByRole('button',{name:'Замінити антистежуючий агент на агент проти злежування'});
+  const word=await host.locator('[contenteditable]').evaluate(node=>{
+    const r=document.createRange();r.setStart(node.firstChild,0);r.setEnd(node.firstChild,'антистежуючий агент'.length);
+    const b=r.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};
+  });
+  await page.mouse.move(word.x+word.width/2,word.y+word.height/2);
+  await expect(button).toBeVisible();
+  await expect.poll(async()=>{const b=await button.boundingBox();return b!==null&&b.y+b.height<word.y;}).toBeTruthy();
+  const b=await button.boundingBox();
+  const x=Math.max(word.x+4,Math.min(word.x+word.width/2,b.x+b.width-4));
+  const gapY=(word.y+b.y+b.height)/2;
+  await page.mouse.move(x,gapY,{steps:6});
+  // Longer than the dismissal grace: a stationary pointer in the bridge
+  // must keep the badge available, not merely delay its disappearance.
+  await page.waitForTimeout(500);
+  await expect(button).toBeVisible();
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:8});
+  await page.mouse.click(b.x+b.width/2,b.y+b.height/2);
+  await expect(host.locator('[contenteditable]')).toHaveText('агент проти злежування: діоксид кремнію');
+  await expect(button).toHaveCount(0);
+});
