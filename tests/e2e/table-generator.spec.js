@@ -516,7 +516,7 @@ test('separator adjacency is blocked by aside, type menu, delete and reorder', a
 });
 
 
-test('row menu composes two connected button groups and the shared input switch', async ({ page }) => {
+test('row menu reuses compact floating toolbar, insertion group and input switch without dividers', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
@@ -525,9 +525,14 @@ test('row menu composes two connected button groups and the shared input switch'
   await first.getByRole('textbox', { name: 'Кількість' }).fill('25 г');
   await trigger.click();
   const popup = first.locator('.pg-menu__panel');
-  const formats = popup.getByRole('group', { name: 'Форматування рядка' });
+  const formats = popup.getByRole('toolbar', { name: 'Форматування рядка' });
   const inserts = popup.getByRole('group', { name: 'Створення рядка' });
-  await expect(popup.locator('.pg-menu__separator')).toHaveCount(3);
+  await expect(popup.locator('.pg-menu__separator')).toHaveCount(0);
+  await expect(formats).toHaveClass('pg-toolbar');
+  await expect(formats).toHaveAttribute('data-pg-variant', 'floating');
+  await expect(formats).toHaveAttribute('data-pg-density', 'compact');
+  await expect(formats.locator('.pg-mini-button')).toHaveCount(5);
+  await expect(inserts).toHaveClass('pg-button-group');
   await expect(formats.getByRole('button')).toHaveCount(5);
   await expect(inserts.getByRole('button')).toHaveCount(2);
   await expect(formats.getByRole('button', { name: 'Жирний', exact: true })).toBeDisabled();

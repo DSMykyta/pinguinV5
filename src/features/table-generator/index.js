@@ -14,6 +14,7 @@ import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { createButtonGroup } from '../../ui/button-group/button-group.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
 
@@ -198,14 +199,29 @@ export function createTableGenerator() {
       else if (id === 'bold' || id === 'italic') apply({ [id]: !current[id] });
       else apply({ layout: current.layout === id ? 'two' : id });
     }
-    const formatting = createButtonGroup({
-      label: 'Форматування рядка', size: 'xs', fill: true, selection: 'none',
-      items: formatItems.map(item => ({ ...item, iconOnly: true, onClick: () => toggleFormat(item.id) })),
-    });
+    const formatting = document.createElement('div');
+    configureToolbar(formatting, { variant: 'floating', density: 'compact' });
+    formatting.setAttribute('role', 'toolbar');
+    formatting.setAttribute('aria-label', 'Форматування рядка');
+    const formatButtons = new Map();
     for (const item of formatItems) {
-      const button = formatting.element.querySelector('[data-pg-group-item="' + item.id + '"]');
-      button.dataset.pgTooltip = item.label;
+      const button = createIconButton({
+        label: item.label, icon: item.icon, action: item.id,
+        variant: 'mini', tooltip: true, onClick: () => toggleFormat(item.id),
+      });
+      formatting.append(button);
+      formatButtons.set(item.id, button);
     }
+    formatting.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const enabled = [...formatButtons.values()].filter(button => !button.disabled);
+      if (!enabled.length) return;
+      const index = enabled.indexOf(document.activeElement);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? enabled.length - 1 :
+        (index + (event.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length;
+      event.preventDefault();
+      enabled[next].focus();
+    }, { signal });
     function insert(position) {
       const added = model.insertEntry(entry.id, position);
       if (!added) return;
@@ -230,7 +246,7 @@ export function createTableGenerator() {
       const active = { bold: implicit || current.bold, italic: current.italic,
         heading: current.kind === 'heading', merged: current.layout === 'merged', single: current.layout === 'single' };
       for (const item of formatItems) {
-        const button = formatting.element.querySelector('[data-pg-group-item="' + item.id + '"]');
+        const button = formatButtons.get(item.id);
         button.disabled = empty || (item.id === 'bold' && implicit) ||
           (current.kind === 'heading' && ['merged', 'single'].includes(item.id));
         button.setAttribute('aria-pressed', String(!empty && active[item.id]));
@@ -242,7 +258,7 @@ export function createTableGenerator() {
     actions.dataset.pgActionsCount = '2';
     const menu = createMenu({
       label: 'Дії рядка', align: 'end', preferredWidth: 300,
-      sections: [formatting.element, insertion.element, inputMode.element],
+      sections: [formatting, insertion.element, inputMode.element], sectionDividers: false,
       items: [
         { label: 'Заголовок', value: 'header', type: 'radio', checked: entry.kind === 'header' },
         { label: 'Підзаголовок', value: 'subheader', type: 'radio', checked: entry.kind === 'subheader' },
@@ -265,7 +281,7 @@ export function createTableGenerator() {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      disposeControls() { formatting.destroy(); insertion.destroy(); inputMode.destroy(); },
+      disposeControls() { formatting.remove(); insertion.destroy(); inputMode.destroy(); },
     });
     syncFormatting();
     updateAvailability();

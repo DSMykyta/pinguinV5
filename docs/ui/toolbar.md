@@ -28,3 +28,5 @@
 - `toolbar: false` прибирає панель; `code: false` прибирає перемикач, `stats: true` працює у двох режимах.
 - ARIA, стрілки/Home/End, 390px, темна/світла теми, `prefers-reduced-motion`.
 - `npm run check` та `npm run test:e2e` через `Verify Work` у GitHub Actions.
+
+Другий споживач — меню рядка генератора таблиць: та сама `configureToolbar({variant:'floating', density:'compact'})` та п'ять `createIconButton({variant:'mini'})` із `aria-pressed`. Команди належать моделі таблиці; оболонка rich-text-editor не імпортується. Група створення рядка залишається окремим Button Group.

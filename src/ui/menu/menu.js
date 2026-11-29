@@ -52,7 +52,7 @@ function normalizeEntries(items, stack = new Set()) {
   return entries;
 }
 
-export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], preferredWidth = 170, onSelect } = {}) {
+export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], sectionDividers = true, preferredWidth = 170, onSelect } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Menu label is required');
   if (!['start', 'end'].includes(align)) throw new TypeError('Invalid menu alignment');
   const entries = normalizeEntries(items);
@@ -205,10 +205,13 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
     if (composed) {
       for (const section of sections) {
-        const divider = document.createElement('div');
-        divider.className = 'pg-menu__separator';
-        divider.setAttribute('role', 'separator');
-        panel.append(divider, section);
+        if (sectionDividers) {
+          const divider = document.createElement('div');
+          divider.className = 'pg-menu__separator';
+          divider.setAttribute('role', 'separator');
+          panel.append(divider);
+        }
+        panel.append(section);
       }
       panel.addEventListener('focusout', () => {
         queueMicrotask(() => {
