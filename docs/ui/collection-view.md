@@ -302,3 +302,7 @@ Inline document cells підтримують той самий `data-pg-state='e
 `getPresentation()`, `hasCollectionControls()` та `onPresentationChange` — єдиний контракт для Shell-контексту. Пагінація тільки в Footer. Ніяких змін layout Shell, Main, Tabs, нових скінів чи копії шейдера; абсолютна хмара не бере участі в layout. При приховуванні Aside його збережена pin-перевага не змінюється. Глосарій і демо колекцій споживають цей контракт.
 
 `onPresentationChange(next, previous, controlsChanged)` повідомляє зміни стану; Shell перепідключає контексти лише за `controlsChanged`. Перехід ready ↔ no-results не перемонтовує пошук, зберігає фокус і не закриває контекст.
+
+## Перехід ready ↔ no-results (2026-11-29)
+
+Спільний CollectionView використовує короткий opacity crossfade тіла таблиці/плиток і порожнього стану (чинні Effects Normal 210ms та Effects Ease). Шапка, scrollport, фільтр, Footer і Shell не анімуються і не змінюють розмір. Модель, фільтрація, aria, пагінація та focus оновлюються синхронно. Вихідний візуальний шар обмежений видимою частиною тіла, inert, aria-hidden, pointer-events:none; не є другою інтерактивною таблицею. Хмара зберігає чинний renderer до завершення fade-out. Повторна зміна або destroy відміняє попередній ефект і звільняє ресурси. Reduced motion — без переходу. Не анімувати звичайне сортування, пагінацію чи кожне натискання клавіші, якщо стан не змінився.

@@ -698,3 +698,42 @@ test('shared collection distinguishes unavailable, zero records and zero matches
  });
  expect(result).toEqual({empty:['loading',false,true],missing:['unavailable',false],filtered:['no-results',true,false,true],ready:['ready',true,true]});
 });
+
+
+test('empty-result crossfade affects only body, is interruptible and respects reduced motion',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
+  const host=document.createElement('div');
+  Object.assign(host.style,{position:'fixed',inset:'100px 30px',height:'400px',background:'var(--pg-color-page)'});
+  document.body.append(host);
+  const view=createCollectionView({label:'motion-test',columns:[{key:'name',label:'Name',filterable:true}],rows:[{id:'1',name:'coffee'},{id:'2',name:'milk'}]});
+  host.append(view.element);
+  const header=view.element.querySelector('thead');
+  const rect=()=>{const r=header.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+  const original=rect();
+  const realRows=()=>view.element.querySelector('table:not(.unused) tbody');
+  view.setFilter('name',[]);
+  const exit=view.element.querySelector('.pg-collection-view__body-exit');
+  const first={state:view.getPresentation(),animated:!!exit?.getAnimations().length,
+    inert:exit?.inert,aria:exit?.getAttribute('aria-hidden'),header:rect(),count:view.getVisibleRows().length};
+  view.clearFilters();
+  const reverse={state:view.getPresentation(),layers:view.element.querySelectorAll('.pg-collection-view__body-exit').length,
+    count:view.getVisibleRows().length,header:rect()};
+  await Promise.allSettled(view.element.getAnimations({subtree:true}).filter(a=>a.effect?.target?.closest('.pg-collection-view__body-exit')||a.effect?.target===realRows()).map(a=>a.finished));
+  const cleaned=view.element.querySelectorAll('.pg-collection-view__body-exit').length;
+  view.destroy();host.remove();
+  return {original,first,reverse,cleaned};
+ });
+ expect(result.first).toMatchObject({state:'no-results',animated:true,inert:true,aria:'true',count:0,header:result.original});
+ expect(result.reverse).toMatchObject({state:'ready',layers:1,count:2,header:result.original});
+ expect(result.cleaned).toBe(0);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const reduced=await page.evaluate(async()=>{
+  const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
+  const view=createCollectionView({label:'motion-test',columns:[{key:'name',label:'Name'}],rows:[{id:'1',name:'coffee'}]});
+  document.body.append(view.element);view.setQuery('not found');
+  const result=view.element.querySelectorAll('.pg-collection-view__body-exit').length;
+  view.destroy();return result;
+ });
+ expect(reduced).toBe(0);
+});

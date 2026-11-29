@@ -117,6 +117,94 @@ export function createCollectionView({
   let sortedCache=null;
   let dataState='ready',dataMessage='';
   let errorCloud=null,cloudMountFrame=0,loader=null,presentation;
+  // Only the visual body is cross-faded. Data, header, filter popovers,
+  // selection, pagination and keyboard focus update synchronously.
+  let bodyExit=null,bodyEnter=null;
+  const win=element.ownerDocument.defaultView;
+  const reducedMotion=win.matchMedia('(prefers-reduced-motion: reduce)');
+  function cancelBodyMotion(){
+    bodyEnter?.cancel();bodyEnter=null;
+    if(bodyExit){
+      const exit=bodyExit;bodyExit=null;
+      exit.animation?.cancel();exit.cloud?.destroy();exit.layer.remove();
+    }
+  }
+  function canAnimateBody(){
+    return element.isConnected&&element.getClientRects().length>0&&
+      !reducedMotion.matches&&typeof element.animate==='function';
+  }
+  function motionOptions(){
+    const style=win.getComputedStyle(element);
+    const token=style.getPropertyValue('--pg-motion-effects-normal-duration').trim();
+    const duration=parseFloat(token)*(token.endsWith('ms')?1:1000);
+    return {duration:Number.isFinite(duration)?duration:210,
+      easing:style.getPropertyValue('--pg-motion-effects-ease').trim()||'ease-out',fill:'both'};
+  }
+  function snapshotBody(next){
+    if(!canAnimateBody()||!['ready','no-results'].includes(presentation)||
+        !['ready','no-results'].includes(next)||presentation===next)return null;
+    const outgoing=presentation==='no-results'?empty:currentMode==='table'?tbody:tiles;
+    if(outgoing.hidden||!outgoing.getClientRects().length)return null;
+    const root=element.getBoundingClientRect(),rect=outgoing.getBoundingClientRect();
+    const viewport=(presentation==='no-results'&&empty.parentElement===tableScroller||outgoing===tbody)?tableScroller:element;
+    const bounds=viewport.getBoundingClientRect();
+    const headerBottom=viewport===tableScroller?thead.getBoundingClientRect().bottom:bounds.top;
+    const left=Math.max(root.left,bounds.left,rect.left),
+      top=Math.max(root.top,headerBottom,rect.top),
+      right=Math.min(root.right,bounds.left+viewport.clientWidth,rect.right),
+      bottom=Math.min(root.bottom,bounds.top+viewport.clientHeight,rect.bottom);
+    if(right<=left||bottom<=top)return null;
+    const layer=document.createElement('div');
+    layer.className='pg-collection-view__body-exit';
+    layer.setAttribute('aria-hidden','true');layer.inert=true;
+    Object.assign(layer.style,{left:left-root.left+'px',top:top-root.top+'px',
+      width:right-left+'px',height:bottom-top+'px'});
+    const content=document.createElement('div');
+    Object.assign(content.style,{position:'absolute',left:rect.left-left+'px',
+      top:rect.top-top+'px',width:rect.width+'px',height:rect.height+'px'});
+    let cloud=null;
+    if(outgoing===empty){
+      // Keep the actual WebGL renderer alive through its exit. Never clone a
+      // canvas (which would lose its frame), or destroy it before the fade.
+      const copy=empty.cloneNode(false);
+      copy.removeAttribute('role');copy.style.height='100%';
+      copy.append(...empty.childNodes);
+      cloud=errorCloud;errorCloud=null;
+      if(cloudMountFrame)cancelAnimationFrame(cloudMountFrame);
+      cloudMountFrame=0;
+      content.append(copy);
+    }else if(outgoing===tbody){
+      const copy=table.cloneNode(false);
+      copy.style.width=rect.width+'px';copy.style.minWidth='0';
+      const colgroup=document.createElement('colgroup');
+      for(const cell of heading.cells){
+        const col=document.createElement('col');
+        col.style.width=cell.getBoundingClientRect().width+'px';colgroup.append(col);
+      }
+      copy.append(colgroup,tbody.cloneNode(true));content.append(copy);
+    }else content.append(tiles.cloneNode(true));
+    // A short-lived, inert visual layer has no duplicate IDs or active controls.
+    content.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+    layer.append(content);element.append(layer);
+    return {layer,cloud,animation:null};
+  }
+  function playBodyMotion(exit,incoming){
+    if(!exit)return;
+    bodyExit=exit;
+    const options=motionOptions();
+    exit.animation=exit.layer.animate([{opacity:1},{opacity:0}],options);
+    const enter=incoming.animate([{opacity:0},{opacity:1}],options);
+    bodyEnter=enter;
+    exit.animation.finished.then(()=>{
+      if(bodyExit!==exit)return;
+      bodyExit=null;exit.cloud?.destroy();exit.layer.remove();
+    }).catch(()=>{});
+    enter.finished.then(()=>{
+      if(bodyEnter!==enter)return;
+      bodyEnter=null;enter.cancel();
+    }).catch(()=>{});
+  }
+  reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)cancelBodyMotion();},{signal:controller.signal});
   function getPresentation(){return presentation;}
   function hasCollectionControls(){return presentation==='ready'||presentation==='no-results';}
   function clearLoader(){loader?.destroy();loader=null;}
@@ -368,6 +456,13 @@ export function createCollectionView({
     if(dataState==='ready')pageControl.setTotal(all.length);
     const {start,end}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
+    const nextPresentation=dataState==='error'?'unavailable'
+      :dataState==='loading'||dataset.length===0?'loading'
+      :all.length===0?'no-results':'ready';
+    // Cancel any previous visual layer before measuring. Rapid toggles always
+    // keep the newest real data, never queue delayed renders.
+    cancelBodyMotion();
+    const exit=snapshotBody(nextPresentation);
     cleanupRows();
     tbody.replaceChildren();
     tiles.replaceChildren();
@@ -529,9 +624,7 @@ export function createCollectionView({
     // Data existence and filtered result count are distinct. All collections
     // share this presentation contract; neither state changes Shell geometry.
     const previousPresentation=presentation;
-    presentation=dataState==='error'?'unavailable'
-      :dataState==='loading'||dataset.length===0?'loading'
-      :all.length===0?'no-results':'ready';
+    presentation=nextPresentation;
     element.dataset.pgPresentation=presentation;
     const controlsVisible=hasCollectionControls();
     const showTable=controlsVisible&&currentMode==='table';
@@ -577,6 +670,7 @@ export function createCollectionView({
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
+    playBodyMotion(exit,presentation==='no-results'?empty:currentMode==='table'?tbody:tiles);
   }
   function setRows(next) {
     if(!Array.isArray(next))throw new TypeError('Rows must be array');
@@ -665,7 +759,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();element.remove();
+      cancelBodyMotion();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();element.remove();
     },
   });
 }
