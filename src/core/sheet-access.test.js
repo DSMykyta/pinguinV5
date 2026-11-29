@@ -13,8 +13,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicSheetBooks,readPublicSheet,readSheet,resolveSheetOperation} from './sheet-access.js';
-test('verified public catalog contains 35 sheet sources and never exposes private users or price',async()=>{
- assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),35);
+test('verified public catalog contains 36 sheet sources and never exposes private users or price',async()=>{
+ assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),36);
  for(const key of ['users.Users','price.Price','tasks','__proto__','main.NotExists'])
   assert.throws(()=>resolveSheetOperation(key),/Unsupported/);
  const data=await readPublicSheet('main.Brands',{fetcher:async(url,options)=>{
