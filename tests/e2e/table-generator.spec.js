@@ -1952,3 +1952,24 @@ test('ingredient translation highlights unresolved ranges and rolls recognized t
  expect(result.initial).toEqual({value:'coffee, невідомий склад, milk (25%)',children:0,parts:2,whole:false,warnings:['невідомий склад']});
  expect(result.clean).toBe(0);
 });
+
+test('untranslated amino acid names receive the same yellow range diagnostic as ingredients',async({page})=>{
+  const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
+  await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[columns,[55,'amino_acid','Тирозин','Тирозин','Tyrosine','тірозин; тірозін','','','aminos',19,'amino.tyrosine']]}}));
+  await page.goto('/instruments');
+  const lang=page.getByRole('radiogroup',{name:'Мова складу'});
+  await lang.getByRole('radio',{name:'EN'}).click();
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button',{name:'Новий рядок',exact:true}).click();
+  const rows=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr');
+  const name=rows.last().getByRole('textbox',{name:'Назва'});
+  await name.fill('Тирозін');
+  await expect(name).toHaveAttribute('data-pg-untranslated','1');
+  const ranges=()=>name.evaluate(node=>[...(CSS.highlights.get('pg-untranslated')??[])].filter(r=>node.contains(r.startContainer)).map(r=>r.toString()));
+  await expect.poll(ranges).toEqual(['Тирозін']);
+  await name.fill('Tyrosine');
+  await expect(name).not.toHaveAttribute('data-pg-untranslated',/./);
+  await expect.poll(ranges).toEqual([]);
+  await expect(name).toHaveText('Tyrosine');
+  await expect(name.locator('*')).toHaveCount(0);
+});

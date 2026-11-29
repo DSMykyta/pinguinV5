@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getGlossary, findTerm, termName } from '../../core/glossary.js';
+import { getGlossary, findTerm, termName, translateGlossaryDetailed } from '../../core/glossary.js';
 
 // Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
@@ -273,4 +273,12 @@ export function resolveTemplateLabel(name, language) {
   const reference = labelLookup.get(labelKey(name));
   if (!reference) return null;
   return reference.optional ? reference[language] : LISTS[language][reference.type][reference.index];
+}
+
+/** Audit the visible label, not a newly proposed replacement. Exact template
+ * names remain valid offline; unresolved or foreign ranges retain diagnostics. */
+export function getLabelTranslationSegments(name,language){
+  const canonical=resolveTemplateLabel(name,language);
+  if(canonical!==null&&labelKey(canonical)===labelKey(name))return [];
+  return translateGlossaryDetailed(name,language).segments;
 }

@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTableModel } from './model.js';
-import { getTemplateEntries } from './templates.js';
+import { getTemplateEntries, getLabelTranslationSegments } from './templates.js';
 
 test('Russian lists match approved nutrition hierarchy', () => {
   const expected = {"nutrition":["Калории","Жиры","- насыщенные","- транс-жиры","Холестерин","Углеводы","- сахар","Пищевые волокна","Белок","Соль"],"vitamins":["Витамин A","Витамин C","Витамин D","Витамин E","Витамин K","Витамин B1","Витамин B2","Витамин B3","Витамин B5","Витамин B6","Витамин B7","Витамин B9","Витамин B12"],"aminos":["Аланин","Аргинин","Аспарагин","Аспарагиновая кислота","Цистеин","Глутамин","Глутаминовая кислота","Глицин","Гистидин","Изолейцин","Лейцин","Лизин","Метионин","Фенилаланин","Пролин","Серин","Треонин","Триптофан","Тирозин","Валин"]};
@@ -148,4 +148,12 @@ test('mixed-language fat labels translate regardless of template origin, without
     assert.deepEqual(byId(custom.id), custom);
     assert.deepEqual(byId(ingredients.id), ingredients);
   }
+});
+
+test('unrecognized spelling of a two-column amino label is diagnostic; known template is not',()=>{
+  assert.deepEqual(getLabelTranslationSegments('Tyrosine','en'),[]);
+  const segments=getLabelTranslationSegments('Тирозін','en');
+  assert.equal(segments.map(p=>p.source).join(''),'Тирозін');
+  assert.ok(segments.some(p=>p.status==='unknown'));
+  assert.deepEqual(getLabelTranslationSegments('Тирозин','ua'),[]);
 });

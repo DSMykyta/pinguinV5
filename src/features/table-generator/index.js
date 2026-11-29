@@ -10,6 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
+import { getLabelTranslationSegments } from './templates.js';
 import { getGlossary,isIngredientTitle,loadGlossary,translateGlossaryDetailed } from '../../core/glossary.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
@@ -267,8 +268,10 @@ export function createTableGenerator(overrides) {
       }
       render(entry);
       return { content, render, textReel, validateLanguage,
-        syncTranslationStatus(isIngredient){
-          const parts=isIngredient&&!content.hidden?translateGlossaryDetailed(content.textContent,model.getLanguage()).segments:[];
+        syncTranslationStatus(isIngredient,state=current){
+          const language=model.getLanguage();
+          const parts=content.hidden?[]:isIngredient?translateGlossaryDetailed(content.textContent,language).segments:
+            state.kind==='data'&&state.layout==='two'?getLabelTranslationSegments(content.textContent,language):[];
           textReel.setUntranslated(parts);
         },
         syncHints(hints) { hintBadges?.render(hints); },
@@ -411,7 +414,7 @@ export function createTableGenerator(overrides) {
             name.textReel.replaceParts(next.name,detail.segments,{animate:true});
           }else name.textReel.replace(next.name, { animate });
         }
-        name.syncTranslationStatus(isIngredient);
+        name.syncTranslationStatus(isIngredient,next);
         if (current.value !== next.value) amount.textReel.replace(next.value, { animate });
         current = next;
         name.validateLanguage(next);
