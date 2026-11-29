@@ -1,0 +1,93 @@
+{
+  "manifest_version": 3,
+  "name": "pinguin ET",
+  "version": "1.4.12",
+  "description": "Pinguin V6 — оболонка, каскадне меню та елементи керування Etalon.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://etalon.sport-atlet.ua/*"
+      ],
+      "js": [
+        "mini-button.js",
+        "shell.js",
+        "etalon.js",
+        "menu.js",
+        "product-layout.js",
+        "table.js",
+        "collection-actions.js",
+        "refinements.js",
+        "login-cloud.js",
+        "login.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://etalon.sport-atlet.ua/*"
+      ],
+      "js": [
+        "fields.js",
+        "visibility.js"
+      ],
+      "css": [
+        "visibility.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "https://etalon.sport-atlet.ua/*"
+      ],
+      "js": [
+        "controls.js",
+        "loader.js",
+        "feedback.js"
+      ],
+      "css": [
+        "shell.css",
+        "controls.css",
+        "table.css",
+        "refinements.css",
+        "loader.css",
+        "feedback.css",
+        "login.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    },
+    {
+      "matches": [
+        "https://etalon.sport-atlet.ua/*"
+      ],
+      "js": [
+        "notification-bridge.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "action": {
+    "default_title": "pinguin ET",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
