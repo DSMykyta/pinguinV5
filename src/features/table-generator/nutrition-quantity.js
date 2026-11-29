@@ -92,7 +92,7 @@ export function translateQuantity(value, language, name = '') {
       return 'спор';
     }
     return language==='ua'?'спори':'споры';
-  }).replace(/folic acid/giu,language==='ua'?'фолієвої кислоти':'фолиевой кислоты');
+  }).replace(/folic acid|фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты)/giu,language==='ua'?'фолієвої кислоти':'фолиевой кислоты');
 }
 
 export function getQuantityIssue(entry, language, capabilities) {
