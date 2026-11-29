@@ -18,39 +18,46 @@ const UNIT = String.raw`(?:fl\.?\s*oz|kg|mg|mcg|[µμu]g|g|[μµu]l|ml|cl|dl|l|o
 const QUANTITY = String.raw`[<>≤≥~≈]?\s*`;
 const RANGE = '(?:\\s*[-–−]\\s*' + NUMBER + ')?';
 const BASE = QUANTITY + NUMBER + RANGE + MULTIPLIER + '\\s*' + UNIT;
-const MEASURE = BASE + '(?:\\s+(?:RAE|DFE|NE|RE|α-TE|ATE|АТЕ|TE))?(?:\\s*/\\s*' + BASE + '|\\s*\\(\\s*' + BASE + '(?:\\s+(?:folic acid|фолієва кислота|фолиевая кислота))?\\s*\\))?';
+const FOLIC_ACID = '(?:folic acid|фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты))';
+const MEASURE = BASE + '(?:\\s+(?:RAE|DFE|NE|RE|α-TE|ATE|АТЕ|TE))?(?:\\s*/\\s*' + BASE + '|\\s*\\(\\s*' + BASE +
+  '(?:\\s+' + FOLIC_ACID + ')?\\s*\\))?';
 const DAILY_VALUE = /^(?:[<>≤≥]?\s*\d+(?:[.,]\d+)?\s*%\s*[*†‡]*|[*†‡—–-]+)$/u;
 const AMOUNT = new RegExp('^' + MEASURE + '(?:\\s*[*†‡]+)?$', 'iu');
 const AMOUNT_SERIES = new RegExp('^(.+?)(?:\\s*[:：]\\s*|\\s+)(' + MEASURE +
   '(?:\\s+(?:' + MEASURE + '|[*†‡—–-]+))*(?:\\s*[*†‡]+)?)$', 'iu');
 const SEPARATE_AMOUNTS = new RegExp('^(' + MEASURE + '(?:\\s*[*†‡]+)?|[*†‡—–-]+)(?:\\s+(.+))?$', 'iu');
+const ADDED_SUGAR = new RegExp('^(?:includes?|містить|содержит)\\s+(' + NUMBER +
+  '\\s*(?:mg|мг|g|г))\\s+(added sugars?|доданого цукру|доданих цукрів|добавленного сахара)$', 'iu');
 const ENERGY = /^(?:calories?|калорії|калорий|калории)\s*:?\s+(\d+(?:[.,]\d+)?)$/iu;
 const SERVING = /^(?:serving size|size of serving|розмір порції|об['’]єм порції|обсяг порції|размер порции|объ[её]м порции|величина порции|wielkość porcji|tamaño de la porción|taille de la portion|portionsgröße|porcja|порція|порция)\s*(?:[:：]\s*|\s+|$)(.+)?$/iu;
 const FACTS = /^(?:supplement facts|nutrition(?:al)? (?:facts|information|declaration|value)|харчова цінність|поживна цінність|питательная ценность|пищевая ценность|wartość odżywcza)\s*:?\s*$/iu;
 const INGREDIENTS = /^(інші інгредієнти|інші компоненти|другие ингредиенты|остальные ингредиенты|other ingredients|ingredients|інгредієнти|ингредиенты|склад|состав|składniki|skład)\s*(?:[:：]\s*(.*)|$)$/iu;
 const NOTES = /^(?:warnings?|caution|important information|allergen(?:s| information)?|may contain|попередження|застереження|може містити|предупреждение|может содержать|ostrzeżenie)(?:\s*[:：]|\s|$)/iu;
-const META = /^(?:servings per (?:container|package)|number of servings|кількість порцій|количество порций|liczba porcji|net weight|вага нетто|маса нетто|вес нетто|masa netto|suggested use|directions for use|рекомендації щодо застосування|спосіб застосування|способ применения)(?=\s|[:：]|$)/iu;
+const META = /^(?:servings per (?:container|package)|number of servings|кількість порцій|порцій [ву] упаковці|количество порций|порций в упаковке|liczba porcji|net weight|вага нетто|маса нетто|вес нетто|masa netto|suggested use|directions for use|рекомендації щодо застосування|спосіб застосування|способ применения)(?=\s|[:：]|$)/iu;
 const SERVING_COLUMN = /^(?:(?:amount|quantity)?\s*per (?:1\s+)?serving|(?:кількість\s+)?на (?:1\s+|одну\s+)?порцію|(?:количество\s+)?на (?:1\s+|одну\s+)?порцию|w (?:1\s+)?porcji|na (?:1\s+)?porcję|per portion|pro portion|je portion|par portion|por porción)(?=\s|[:：(]|$)/iu;
+// A counted unit explicitly labels an amount column, independent of any DV columns.
+const COUNT_BASIS = /^(?:(?:amount|quantity)\s+(?:in|per|for)|(?:кількість|количество)\s+(?:в|у|на))\s+(?:\d+|one|two|одн(?:ій|у|ой|ом|а)|двох|двух)\s+(?:[\p{L}-]+\s+){0,2}(?:gumm(?:y|ies)|tablets?|capsules?|softgels?|scoops?|мармелад\p{L}*|желей\p{L}*|таблет\p{L}*|капсул\p{L}*|лож\p{L}*)(?![\p{L}\p{N}])/iu;
 const DAILY_COLUMN = /(?:daily value|daily intake|\b%?\s*(?:dv|ri|nrv|rzws|rws)\b|добов[аоїу]|денн[аоїу]\s+норм|суточн[а-яё]*\s+(?:норм|потреб)|referencyjn[ea]\s+wartoś|valeur quotidienne|valor diario|referenzmenge)/iu;
 const BASIS = /(?:^|[\s(])(\d+(?:[.,]\d+)?)\s*(g|г|ml|мл)(?=$|[\s)*†‡])/iu;
 const LABEL = /^(?:active ingredients?|dietary ingredients?|ingredients?|nutrients?|description|components?|amount|активн[іые]\s+[іи]нгреди[еє]нти|активн[іые] (?:компоненти|компоненты)|назва|название|składniki aktywne)$/iu;
 const AMINO = /^(?:[ld][-‑– ]\s*)?(?:histidine|гістидин|гистидин|isoleucine|ізолейцин|изолейцин|leucine|лейцин|lysine|лізин|лизин|methionine|метіонін|метионин|phenylalanine|фенілаланін|фенилаланин|threonine|треонін|треонин|tryptophan|триптофан|valine|валін|валин)(?=$|[\s(])/iu;
 const VITAMIN_FORMS = [
-  [/(?:retinyl palmitate|ретин[іи]л[а-яіїє]* пальмітат|ретин[іи]л[а-яіїє]* пальмитат)/iu, 'A · ретиніл пальмітат'],
+  [/(?:retinyl palmitate|ретин[іи]л[а-яіїє]*[\s-]*пальм[іи]тат)/iu, 'A · ретиніл пальмітат'],
   [/(?:beta[- ]carotene|бета[- ]каротин)/iu, 'A · бета-каротин'],
   [/(?:thiamin(?:e)?|тіамін|тиамин)/iu, 'B1 · тіамін'],
   [/(?:riboflavin|рибофлав[іи]н)/iu, 'B2 · рибофлавін'],
-  [/(?:niacinamide|ніацинамід|ниацинамид)/iu, 'B3 · ніацинамід'],
+  [/(?:niacinamide|nicotinamide|ніацинамід|ниацинамид|н[іи]котинам[іи]д)/iu, 'B3 · ніацинамід'],
   [/(?:pantothenic acid|пантотенов[а-яіїє]+ кислот)/iu, 'B5 · пантотенова кислота'],
   [/(?:calcium pantothenate|пантотенат кальц[іюия]+)/iu, 'B5 · пантотенат кальцію'],
   [/(?:pyridoxine|п[іи]ридоксин)/iu, 'B6 · піридоксин'],
   [/(?:biotin|біотин|биотин)/iu, 'B7 · біотин'],
-  [/(?:folic acid|фол[іиеє]{1,2}в[а-яіїє]+ кислот)/iu, 'B9 · фолієва кислота'],
+  [new RegExp(FOLIC_ACID, 'iu'), 'B9 · фолієва кислота'],
   [/(?:methylcobalamin|метилкобалам[іи]н)/iu, 'B12 · метилкобаламін'],
   [/(?:cyanocobalamin|ц[іи]анокобалам[іи]н)/iu, 'B12 · ціанокобаламін'],
   [/(?:ascorbic acid|аскорб[іи]нов[а-яіїє]+ кислот)/iu, 'C · аскорбінова кислота'],
   [/(?:ergocalciferol|ергокальциферол)/iu, 'D2 · ергокальциферол'],
   [/(?:cholecalciferol|холекальциферол)/iu, 'D3 · холекальциферол'],
+  [/(?:tocopheryl acetate|токофер[іи]л[\s-]*ацетат)/iu, 'E · ацетат токоферилу'],
   [/(?:tocopheryl succinate|токоферил[а-яіїє]* сукцинат)/iu, 'E · сукцинат токоферилу'],
   [/(?:phytonadione|phylloquinone|філохінон|филлохинон)/iu, 'K1 · філохінон'],
   [/(?:menaquinone|менах[іи]нон)/iu, 'K2 · менахінон'],
@@ -61,6 +68,10 @@ function hintsFor(name, value = '') {
   return AMINO.test(name) ? ['EAA', ...forms] : forms;
 }
 
+function isColumnLabel(label) {
+  return SERVING_COLUMN.test(label) || COUNT_BASIS.test(label) || DAILY_COLUMN.test(label);
+}
+
 function splitCells(line) {
   if (line.includes('\t')) return line.split('\t').map(cell => cell.trim());
   if (/^ *\|.*\| *$|[^\\]\s+\|\s+/.test(line)) {
@@ -68,11 +79,11 @@ function splitCells(line) {
   }
   const aligned = line.trim().split(/ {2,}/).map(cell => cell.trim());
   if (aligned.length > 1 && aligned.slice(1).some(cell =>
-    AMOUNT.test(cell) || SERVING_COLUMN.test(cell) || DAILY_COLUMN.test(cell) || BASIS.test(cell))) return aligned;
+    AMOUNT.test(cell) || isColumnLabel(cell) || BASIS.test(cell))) return aligned;
   // Some browsers flatten the header of a copied table to single spaces.
   const flattened = line.trim().split(/\s+(?=(?:(?:(?:amount|quantity)\s+)?per|на|na|w)\s|%\s*(?:daily|dv|від|от))/iu);
   if (flattened.length > 1 && (LABEL.test(flattened[0]) || FACTS.test(flattened[0])) &&
-      flattened.slice(1).every(cell => SERVING_COLUMN.test(cell) || DAILY_COLUMN.test(cell) || BASIS.test(cell))) {
+      flattened.slice(1).every(cell => isColumnLabel(cell) || BASIS.test(cell))) {
     return flattened;
   }
   return [line.trim()];
@@ -89,10 +100,8 @@ function getColumns(cells, serving) {
   const first = cells[0];
   const labels = cells.slice(1);
   if (first && !LABEL.test(first) && !FACTS.test(first) &&
-    !labels.every(label => !label || DAILY_COLUMN.test(label) || SERVING_COLUMN.test(label) ||
-      (BASIS.test(label) && !AMOUNT.test(label)))) return null;
-  if (!labels.some(label => DAILY_COLUMN.test(label) || SERVING_COLUMN.test(label) ||
-    BASIS.test(label) || LABEL.test(first))) return null;
+    !labels.every(label => !label || isColumnLabel(label) || (BASIS.test(label) && !AMOUNT.test(label)))) return null;
+  if (!LABEL.test(first) && !labels.some(label => isColumnLabel(label) || BASIS.test(label))) return null;
   const daily = labels.map(label => DAILY_COLUMN.test(label));
   const eligible = labels.map((label, index) => ({ label, index })).filter(({ index }) => !daily[index]);
   const explicit = eligible.filter(({ label }) => SERVING_COLUMN.test(label));
@@ -100,8 +109,10 @@ function getColumns(cells, serving) {
   const matching = basis ? eligible.filter(({ label }) => basisLabel(label) === basis) : [];
   const preferred = explicit.length ? explicit : matching;
   const selected = preferred.length === 1 ? preferred[0].index
-    : eligible.length === 1 && !basisLabel(eligible[0].label) ? eligible[0].index : -1;
-  return { labels, daily, selected };
+    : eligible.length === 1 && (!basisLabel(eligible[0].label) || COUNT_BASIS.test(eligible[0].label))
+      ? eligible[0].index : -1;
+  const amountBasis = selected >= 0 && COUNT_BASIS.test(labels[selected]) ? labels[selected] : '';
+  return { labels, daily, selected, amountBasis };
 }
 
 function recognizedQuantity(value) {
@@ -143,8 +154,19 @@ function splitQuantities(value) {
   return quantities;
 }
 
+function readEmbeddedAddedSugar(line) {
+  const match = line.match(ADDED_SUGAR);
+  if (!match) return null;
+  const [, value, label] = match;
+  const name = /^додан/iu.test(label) ? 'Доданий цукор'
+    : /^добавлен/iu.test(label) ? 'Добавленный сахар' : 'Added Sugars';
+  return { name, value };
+}
+
 function getUnstructuredRow(line) {
   if (line.length > 1_000) return { name: line, value: '', review: true };
+  const embedded = readEmbeddedAddedSugar(line);
+  if (embedded) return embedded;
   const energy = line.match(ENERGY);
   if (energy) return { name: energy[0].slice(0, -energy[1].length).trim().replace(/:$/, ''), value: energy[1] };
   const match = line.match(AMOUNT_SERIES);
@@ -210,6 +232,9 @@ export function parseMagicSource(source, language = 'ru', overrides) {
       sawColumnData = false;
       choseServing ||= columns.selected >= 0 && columns.labels.filter((_, index) => !columns.daily[index]).length > 1;
       notices += columns.daily.filter(Boolean).length;
+      if (columns.amountBasis) {
+        add({ name: columns.amountBasis, kind: 'subheader', layout: 'merged', inputMode: 'field' });
+      }
       mode = 'rows';
       continue;
     }
@@ -243,22 +268,22 @@ export function parseMagicSource(source, language = 'ru', overrides) {
     }
     mode = 'rows';
 
-    if (cells.length > 1 && name && values.some(Boolean)) {
+    if (cells.length > 1 && name && (columns || values.some(Boolean))) {
       const { value, review } = structuredValue(values, columns);
-      add({ name, value, inputMode: 'field' }, review, hintsFor(name, value));
-      sawColumnData = Boolean(columns);
+      const embedded = !value && readEmbeddedAddedSugar(name);
+      if (embedded || values.some(Boolean)) {
+        const row = embedded || { name, value };
+        add({ ...row, inputMode: 'field' }, !embedded && review, hintsFor(row.name, row.value));
+        sawColumnData = Boolean(columns);
+      } else {
+        add({ name, kind: 'subheader', layout: 'merged' });
+      }
       continue;
     }
     if (cells.length > 1 && !name) {
       add({ name: ordinary, layout: 'single', inputMode: 'field' }, true);
       continue;
     }
-    // A table group label in a row with empty value columns is structural.
-    if (cells.length > 1 && name && columns) {
-      add({ name, kind: 'subheader', layout: 'merged' });
-      continue;
-    }
-
     const row = getUnstructuredRow(ordinary);
     if (row.review && !row.value && row.name.length <= 500 && /\p{L}/u.test(row.name) && !AMOUNT.test(row.name)) {
       const following = [];

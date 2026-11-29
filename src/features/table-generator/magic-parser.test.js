@@ -132,3 +132,62 @@ test('imports atomically, keeps different servings separate, and round-trips pun
     assert.match(output, /≤ 0,250 мг/);
   }
 });
+
+test('keeps one-gummy amounts distinct from the two daily-value columns on a Ukrainian label', () => {
+  const serving = '1 жувальна таблетка (4–8 років), 2 жувальні таблетки (від 9 років)';
+  const basis = 'Кількість в одній жувальній мармеладці';
+  const folate = '306 мкг DFE (180 мкг фолієвої кислоти)';
+  const source = [
+    ['Поживна цінність', '', '', ''],
+    ['Розмір порції: ' + serving, '', '', ''],
+    ['Порцій в упаковці: 60, 30', '', '', ''],
+    ['', basis, '% від добової норми на 1 жувальну мармеладку†', '% від добової норми на 2 жувальні таблетки†'],
+    ['Калорії', '10', '', ''],
+    ['Усього цукру', '1\u00a0г', '**', '**'],
+    ['Містить 1\u00a0г доданого цукру', '', '2\u00a0%', '4\u00a0%'],
+    ['Вітамін A (у вигляді ретинілпальмітату)', '325 мкг', '36%', '72%'],
+    ['Вітамін E (у вигляді DL-альфа-токоферилацетату)', '9,5 мг', '63%', '127%'],
+    ['Ніацин (у вигляді нікотинаміду)', '9 мг', '56%', '113%'],
+    ['Фолат', folate, '77%', '153%'],
+    ['* Відсоток від добової норми за умови споживання 2000 калорій на день.', '', '', ''],
+  ].map(cells => cells.join('\t')).join('\n');
+
+  const result = parseMagicSource(source, 'ua');
+  const { rows } = result;
+  assert.ok(rows.every(row => !row.review));
+  assert.deepEqual(rows.map(({ fields }) => [fields.name, fields.value]), [
+    ['Харчова цінність', serving],
+    [basis, undefined],
+    ['Калорії', '10'],
+    ['Усього цукру', '1\u00a0г'],
+    ['Доданий цукор', '1\u00a0г'],
+    ['Вітамін A (у вигляді ретинілпальмітату)', '325 мкг'],
+    ['Вітамін E (у вигляді DL-альфа-токоферилацетату)', '9,5 мг'],
+    ['Ніацин (у вигляді нікотинаміду)', '9 мг'],
+    ['Фолат', folate],
+  ]);
+  assert.deepEqual(rows.slice(-4).map(({ hints }) => hints), [
+    ['A · ретиніл пальмітат'], ['E · ацетат токоферилу'], ['B3 · ніацинамід'], ['B9 · фолієва кислота'],
+  ]);
+
+  const model = createTableModel();
+  model.setLanguage('ua');
+  model.importEntries(rows.map(row => row.fields));
+  const { html, br, errors } = getTableResult(model.getSnapshot());
+  assert.deepEqual(errors, []);
+  assert.match(html, /<th colspan="2">Кількість в одній жувальній мармеладці<\/th>/u);
+  for (const output of [html, br]) {
+    assert.match(output, /Доданий цукор/u);
+    assert.doesNotMatch(output, /Порцій в упаковці|153%/u);
+  }
+});
+
+test('leaves multiple genuine amount columns for review and extracts an explicitly embedded sugar value', () => {
+  const result = parseMagicSource('Ingredient\tAmount in 1 gummy\tAmount in 2 gummies\t% Daily Value\nVitamin A\t325 mcg\t650 mcg\t72%');
+  assert.equal(result.rows[0].review, true);
+  assert.equal(result.rows[0].fields.value, 'Amount in 1 gummy: 325 mcg · Amount in 2 gummies: 650 mcg');
+  const { rows } = parseMagicSource('Includes 0 g Added Sugars');
+  assert.equal(rows[0].fields.name, 'Added Sugars');
+  assert.equal(rows[0].fields.value, '0 g');
+  assert.equal(rows[0].review, false);
+});
