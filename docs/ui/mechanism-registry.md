@@ -75,7 +75,6 @@
 - `src/features/tools/badge-demo.js`
 - `src/features/tools/button-demo.css`
 - `src/features/tools/button-demo.js`
-- `src/features/tools/collection-page-controls.js`
 - `src/features/tools/complex-structures-demo.css`
 - `src/features/tools/complex-structures-demo.js`
 - `src/features/tools/data-views-demo.css`
@@ -215,6 +214,7 @@
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
 - `src/ui/collection-view/collection-view.js`
+- `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією

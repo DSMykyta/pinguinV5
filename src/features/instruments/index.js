@@ -13,7 +13,7 @@ import { createTabs } from '../../ui/tabs/tabs.js';
 import { createTableGenerator } from '../table-generator/index.js';
 import { createGlossaryView } from '../glossary/index.js';
 
-export function mount(host, { localNavigation, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent }) {
+export function mount(host, { localNavigation, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext }) {
   const generator = createTableGenerator();
   const glossary = createGlossaryView();
   let active = 'tables';
@@ -31,30 +31,36 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
     label: 'Інструменти',
     navHost: localNavigation,
     items: [{ id: 'tables', label: 'Таблиці', content: generator.element },
-      { id: 'glossary', label: 'Глосарій', content: glossary.element }],
+      { id: 'glossary', label: 'Глосарій', content: glossary.element, scroll: 'contained' }],
     onChange: id => {
       active = id;
       if (id === 'glossary') {
         placeResultActions();
         glossary.render();
-        setAsideContext({title:'Глосарій',links:[]});
+        setAsideContext(glossary.getAsideContext());
         setHeaderActions(glossary.headerActions);
         setFooterContent(glossary.footerContent);
+        setPageFabContext(glossary.getPageFabContext());
+        setSearchContext(glossary.getSearchContext());
       } else {
         setAsideContext(generator.getAsideContext());
         setHeaderActions(generator.headerActions);
         setFooterContent(null);
+        setPageFabContext(null);
+        setSearchContext(false);
+        generator.refreshLayout();
         placeResultActions();
       }
     },
   });
   setSearchEntries([]);
-  setSearchContext(false);
   host.replaceChildren(tabs.element);
   return () => {
     narrow.removeEventListener('change', placeResultActions);
     setHeaderActions(null);
     setFooterContent(null);
+    setPageFabContext(null);
+    setSearchContext(null);
     glossary.destroy();
     generator.destroy();
     tabs.destroy();

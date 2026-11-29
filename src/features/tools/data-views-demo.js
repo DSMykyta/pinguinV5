@@ -13,7 +13,7 @@
 import { createBadge } from '../../ui/badge/badge.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createSelect } from '../../ui/select/select.js';
-import { createCollectionPageControls } from './collection-page-controls.js';
+import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createInput } from '../../ui/input/input.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';

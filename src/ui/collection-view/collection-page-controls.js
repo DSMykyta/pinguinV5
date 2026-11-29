@@ -1,8 +1,8 @@
 /**
  * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ PINGUIN NEXT — TOOLS COLLECTION PAGE CONTROLS                                                      ║
+ * ║ PINGUIN NEXT — COLLECTION PAGE CONTROLS                                                      ║
  * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Спільне підключення двох незалежних демо-колекцій до наявних UI та слотів Shell.       ║
+ * ║ ПРИЗНАЧЕННЯ: Спільне підключення незалежних колекцій до наявних UI та слотів Shell.       ║
  * ║ ЗАЛЕЖНОСТІ: CollectionView API, StoredChoice, Select, SegmentSwitch, Pagination constants.          ║
  * ║ ПУБЛІЧНИЙ API: createCollectionPageControls(config) → bind(collection), callbacks, contexts.         ║
  * ║ ПРИНЦИП: Жодних даних, Shell, нової FAB, пагінації чи анімації; лише композиція існуючих UI.        ║
@@ -10,19 +10,19 @@
  */
 
 import { createStoredChoice } from '../../core/preferences.js';
-import { createSelect } from '../../ui/select/select.js';
-import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
-import { DEFAULT_PAGE_SIZES } from '../../ui/pagination/pagination.js';
+import { createSelect } from '../select/select.js';
+import { createSegmentSwitch } from '../segment-switch/segment-switch.js';
+import { DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
 
 export function createCollectionPageControls({
-  storageKey, defaultMode, columns, selectedActions, details,
+  storageKey, defaultMode, columns, selectedActions = null, details = null, modes = ['table', 'tiles'],
   searchPlaceholder, searchLabel, allPageLabel, pageUnit,
   initialSort = { key: 'name', direction: 'asc' },
 } = {}) {
-  if (typeof storageKey !== 'string' || !['table', 'tiles'].includes(defaultMode) ||
+  if (typeof storageKey !== 'string' || !Array.isArray(modes) || !modes.length || modes.some(mode => !['table', 'tiles'].includes(mode)) || !modes.includes(defaultMode) ||
     !Array.isArray(columns) || !columns.length ||
-    !selectedActions?.element || typeof selectedActions.setSelection !== 'function' ||
-    !(details instanceof HTMLElement) ||
+    (selectedActions !== null && (!selectedActions.element || typeof selectedActions.setSelection !== 'function')) ||
+    (details !== null && !(details instanceof HTMLElement)) ||
     [searchPlaceholder, searchLabel, allPageLabel, pageUnit].some(value =>
       typeof value !== 'string' || !value.trim())) {
     throw new TypeError('Collection page controls require a mode, columns, selection and labels');
@@ -35,7 +35,7 @@ export function createCollectionPageControls({
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private browsing stays functional. */ }
   const preference = createStoredChoice({
-    storage, key: storageKey, choices: ['table', 'tiles'], defaultValue: defaultMode,
+    storage, key: storageKey, choices: modes, defaultValue: defaultMode,
   });
   const densityPreference = createStoredChoice({
     storage, key: storageKey + ':density',
@@ -77,8 +77,11 @@ export function createCollectionPageControls({
   headerActions.className = 'pg-collection-view__header-actions';
   const asideControls = document.createElement('div');
   asideControls.className = 'pg-collection-view__aside-controls';
-  details.classList.add('pg-collection-view__aside-detail');
-  asideControls.append(sortBy.element, direction.element, densityControl, details);
+  asideControls.append(sortBy.element, direction.element, densityControl);
+  if (details) {
+    details.classList.add('pg-collection-view__aside-detail');
+    asideControls.append(details);
+  }
 
   function bound() {
     if (!collection) throw new Error('Collection page controls must be bound before use');
@@ -92,11 +95,12 @@ export function createCollectionPageControls({
     headerActions, asideControls,
     bind(instance) {
       if (collection) throw new Error('Collection page controls already bound');
-      if (!instance?.headerActions || typeof instance.getPagination !== 'function') {
+      if (typeof instance?.getPagination !== 'function') {
         throw new TypeError('Expected a CollectionView instance');
       }
       collection = instance;
-      headerActions.append(instance.headerActions, selectedActions.element);
+      if (instance.headerActions) headerActions.append(instance.headerActions);
+      if (selectedActions) headerActions.append(selectedActions.element);
     },
     onModeChange: next => preference.setValue(next),
     onDensityChange: next => {
@@ -107,7 +111,7 @@ export function createCollectionPageControls({
       sortBy.setValue(state.key);
       direction.setValue(state.direction);
     },
-    onSelectionChange: (ids, scope) => selectedActions.setSelection(ids, scope),
+    onSelectionChange: (ids, scope) => selectedActions?.setSelection(ids, scope),
     getSearchContext: () => ({
       placeholder: searchPlaceholder, label: searchLabel,
       value: bound().getQuery(), onQuery: query => bound().setQuery(query),

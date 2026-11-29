@@ -1813,6 +1813,7 @@ test('Instruments mounts without icon errors and local glossary endpoint is regi
   await page.goto('/instruments');
   await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toBeVisible();
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await page.locator('[data-pg-action="aside-fab-toggle"]').click();
   await expect(page.getByRole('button',{name:'Імпорт Terms.csv та ServingForms.csv'})).toBeVisible();
   expect(errors).toEqual([]);
   const response=await request.get('/api/glossary');
@@ -1820,4 +1821,27 @@ test('Instruments mounts without icon errors and local glossary endpoint is regi
   expect(response.headers()['content-type']).toContain('application/json');
   const favicon=await request.get('/favicon.svg');
   expect(favicon.ok()).toBeTruthy();
+});
+
+
+test('switching glossary tabs preserves first generator row and collection shell contexts', async ({page}) => {
+  await page.goto('/instruments');
+  const tables=page.getByRole('tab',{name:'Таблиці',exact:true});
+  const glossary=page.getByRole('tab',{name:'Глосарій',exact:true});
+  const panel=page.locator('#pg-instruments-panel-tables');
+  const first=panel.locator('tbody tr').first();
+  await expect(first).toBeVisible();
+  const id=await first.getAttribute('data-pg-entry-id');
+  await first.getByRole('textbox',{name:'Кількість'}).fill('37 г');
+  for(let i=0;i<3;i++){
+    await glossary.click();
+    await expect(page.getByRole('searchbox',{name:'Шукати у Глосарії'})).toBeVisible();
+    await expect(page.locator('#pg-instruments-panel-glossary .pg-page')).toHaveCount(0);
+    await expect(page.locator('[data-pg-action="page-fab-toggle"]')).toBeVisible();
+    await tables.click();
+    await expect(first).toHaveAttribute('data-pg-entry-id',id);
+    await expect(first.getByRole('textbox',{name:'Кількість'})).toHaveText('37 г');
+    await expect(first).toBeInViewport();
+    await expect(page.locator('.pg-search')).toBeHidden();
+  }
 });

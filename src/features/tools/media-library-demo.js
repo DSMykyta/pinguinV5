@@ -16,7 +16,7 @@ import { createInput } from '../../ui/input/input.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createSelectionActions } from '../../ui/selection-actions/selection-actions.js';
-import { createCollectionPageControls } from './collection-page-controls.js';
+import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 
 const NAMES = Object.freeze([
   'Гірський ранок', 'Тепле узбережжя', 'Лінії міста', 'Зелені пагорби',

@@ -12,32 +12,50 @@
 
 import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
-import { createPageView } from '../../ui/page/page.js';
-import { createInput } from '../../ui/input/input.js';
-import { createIconButton } from '../../ui/button/button.js';
-import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { showToast } from '../../ui/toast/toast.js';
 
 export function createGlossaryView(){
   const controller=new AbortController(),{signal}=controller;
-  const page=createPageView({title:'Глосарій'});
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[{key:'ua',label:'Українська',primary:true},{key:'ru',label:'Російська'},{key:'en',label:'Англійська'},
     {key:'category',label:'Категорія',filterable:true},{key:'aliases',label:'Синоніми',sortable:false}];
-  const collection=createCollectionView({label:'Терміни',columns,pageSize:25,initialSort:{key:'ua',direction:'asc'}});
-  const search=createInput({label:'Пошук терміна',variant:'search',onInput:value=>collection.setQuery(value)});
-  const controls=document.createElement('div');configureToolbar(controls,{variant:'plain',density:'compact'});
+  const pageControls=createCollectionPageControls({
+    storageKey:'pg:v1:glossary:view',defaultMode:'table',modes:['table'],columns,details:status,
+    initialSort:{key:'ua',direction:'asc'},searchPlaceholder:'Пошук у Глосарії',
+    searchLabel:'Шукати у Глосарії',allPageLabel:'Усі записи',pageUnit:'записів',
+  });
+  const collection=createCollectionView({label:'Терміни',columns,pageSize:25,
+    initialSort:pageControls.initialSort,density:pageControls.initialDensity,
+    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange});
+  pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
-  const importer=createIconButton({label:'Імпорт Terms.csv та ServingForms.csv',icon:'arrow-up',action:'import-glossary',tooltip:true,onClick:()=>file.click()});
-  const refresh=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-glossary',tooltip:true,onClick:async()=>{
-    refresh.disabled=true;try{await loadGlossary({force:true});if(!signal.aborted)render();}finally{if(!signal.aborted)refresh.disabled=false;}
-  }});
+  let rendered,refreshing=false;
+  async function refresh(){
+    if(refreshing)return;
+    refreshing=true;
+    const before=getGlossary();
+    try{
+      const result=await loadGlossary({force:true});
+      if(signal.aborted)return;
+      render();
+      if(!result||result===before)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
+    }finally{refreshing=false;}
+  }
   function render(){
     const data=getGlossary(),origin=getGlossarySource();
-    collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
+    if(data!==rendered){
+      rendered=data;
+      collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
+      if(!data)collection.setDataState('error','Словник не підключено. Імпортуйте CSV або оновіть із Google Sheets.');
+    }
     status.textContent=data?data.entries.length+' термінів · '+(origin==='sheets'?'Google Sheets':'Локальний CSV (до перезавантаження)'):
-      'Словник не підключено. Імпортуйте Terms.csv та ServingForms.csv або налаштуйте серверне читання.';
+      'Джерело не підключено.';
   }
+  const fabActions={items:[
+    {value:'import',label:'Імпорт Terms.csv та ServingForms.csv',icon:'arrow-up'},
+    {value:'refresh',label:'Оновити з Google Sheets',icon:'refresh'},
+  ],onSelect(value){if(value==='import')file.click();else if(value==='refresh')void refresh();}};
   file.addEventListener('change',async()=>{
     try{
       let terms=null,servingForms=null;
@@ -54,8 +72,9 @@ export function createGlossaryView(){
     }catch(error){if(!signal.aborted)showToast('Не вдалося імпортувати Глосарій: '+error.message,{type:'error'});}
     finally{file.value='';}
   },{signal});
-  controls.append(importer,refresh,file);
-  page.body.append(status,search.element,collection.element);render();
-  return Object.freeze({element:page.element,headerActions:controls,footerContent:collection.footerContent,
-    render,destroy(){controller.abort();collection.destroy();search.destroy();page.element.remove();controls.remove();}});
+  collection.element.append(file);render();
+  return Object.freeze({element:collection.element,headerActions:null,footerContent:collection.footerContent,
+    getAsideContext:()=>({title:'Глосарій',controls:pageControls.asideControls,fabActions}),
+    getSearchContext:pageControls.getSearchContext,getPageFabContext:pageControls.getPageFabContext,
+    render,destroy(){controller.abort();collection.destroy();pageControls.destroy();}});
 }

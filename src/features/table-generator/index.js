@@ -77,11 +77,15 @@ export function createTableGenerator(overrides) {
     for (const [id, record] of rows) record.syncHints(hints.get(id));
   }
   const unsubscribeRowHints = hasRowHints ? model.subscribe(syncRowHints) : null;
-  const resize = new ResizeObserver(() => {
+  function refreshLayout() {
+    // Hidden tab panels report zero width. Preserve the last valid geometry.
+    if (!element.isConnected || element.closest('[hidden]') || element.clientWidth <= 0) return;
     const available = Math.max(0, element.clientWidth - leading.getBoundingClientRect().width - trailing.getBoundingClientRect().width);
+    if (!available) return;
     nameColumn.style.width = available * .7 + 'px';
     amountColumn.style.width = available * .3 + 'px';
-  });
+  }
+  const resize = new ResizeObserver(refreshLayout);
   resize.observe(element);
   const reorder = mountDragReorder({
     container: body, itemSelector: 'tr',
@@ -632,6 +636,7 @@ export function createTableGenerator(overrides) {
     getResult,
     headerActions,
     resultActions: resultGroup,
+    refreshLayout,
     getAsideContext: () => ({
       title: 'Таблиці',
       controls,
