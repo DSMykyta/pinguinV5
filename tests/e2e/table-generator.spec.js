@@ -1584,6 +1584,7 @@ test('row hints update outside editable cells and survive draft reload', async (
   await expect(amount).toHaveText('250 мг');
   const after = await row.boundingBox();
   expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+  await hint.evaluate(badge => Promise.all(badge.getAnimations().map(animation => animation.finished.catch(() => {}))));
   const geometry = await hint.evaluate(badge => {
     const cell = badge.closest('td');
     const editor = cell.querySelector('[contenteditable]');
@@ -1620,7 +1621,7 @@ test('quality claim is a secondary badge in the quantity cell, not a mass percen
   const row = rows.nth(1);
   await row.getByRole('textbox',{name:'Назва'}).fill('Цукор');
   await row.getByRole('textbox',{name:'Кількість'}).fill('250 мг');
-  const badge = row.locator('td:nth-child(3) [data-pg-hint="nutrition-quality"]');
+  const badge = row.locator('td:nth-child(3) [data-pg-hint="nutrition-quality"][data-pg-state="visible"]');
   await expect(badge).toHaveText('Sugar Free');
   await expect(badge).toHaveAttribute('data-pg-tone','secondary');
   await expect(badge).toHaveAttribute('data-pg-appearance','soft');
@@ -1740,4 +1741,38 @@ test('Fat Error hides both copy buttons and fixing the quantity reveals them', a
   await amount.fill('5 г');
   await expect(html).toBeVisible();
   await expect(br).toBeVisible();
+});
+
+test('row hint badges reuse the right reveal and cancel exit when the same error returns', async ({ page }) => {
+  await page.goto('/instruments');
+  const state = await page.evaluate(async () => {
+    const { createRowHintBadges } = await import('/src/features/table-generator/row-hint-badges.js');
+    const hints = createRowHintBadges();
+    document.body.append(hints.element);
+    const baseline = { massShare: '7%' };
+    const error = { ...baseline, checks: [{ label: 'Fat Error', tone: 'danger', detail: 'Test' }] };
+    hints.render(baseline);
+    const share = hints.element.firstElementChild;
+    hints.render(error);
+    const badge = hints.element.lastElementChild;
+    const direction = badge.dataset.pgRevealDirection;
+    const transition = getComputedStyle(badge).transitionProperty;
+    const entered = badge.dataset.pgState;
+    hints.render(baseline);
+    const leaving = badge.dataset.pgState;
+    const stillMounted = badge.isConnected;
+    hints.render(error);
+    const reused = hints.element.lastElementChild === badge && hints.element.firstElementChild === share;
+    await Promise.all(badge.getAnimations().map(a => a.finished.catch(() => {})));
+    const visible = badge.dataset.pgState;
+    hints.render(baseline);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const removed = !badge.isConnected;
+    hints.destroy();
+    hints.element.remove();
+    return { direction, transition, entered, leaving, stillMounted, reused, visible, removed };
+  });
+  expect(state).toMatchObject({ direction: 'right', entered: 'visible', leaving: 'leaving',
+    stillMounted: true, reused: true, visible: 'visible', removed: true });
+  expect(state.transition).toContain('transform');
 });

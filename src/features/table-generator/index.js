@@ -257,6 +257,7 @@ export function createTableGenerator(overrides) {
       render(entry);
       return { content, render, textReel, validateLanguage,
         syncHints(hints) { hintBadges?.render(hints); },
+        destroyHints() { hintBadges?.destroy(); },
       };
     }
     const name = cell('name', 'Назва');
@@ -393,7 +394,7 @@ export function createTableGenerator(overrides) {
         name.validateLanguage(next);
         amount.validateLanguage(next);
       },
-      disposeControls() { name.textReel.destroy(); amount.textReel.destroy(); actionRow.remove(); inputMode.destroy(); },
+      disposeControls() { name.textReel.destroy(); amount.textReel.destroy(); name.destroyHints(); amount.destroyHints(); actionRow.remove(); inputMode.destroy(); },
     });
     syncFormatting();
     if (sync) updateAvailability();

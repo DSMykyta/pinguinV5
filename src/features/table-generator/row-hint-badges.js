@@ -3,13 +3,14 @@
  * ║ PINGUIN NEXT — TABLE ROW HINT BADGES                                                                         ║
  * ╠══════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Підключення пасивних індикаторів до комірки.                                                    ║
- * ║ ЗАЛЕЖНОСТІ: Shared Badge.                                                                                    ║
+ * ║ ЗАЛЕЖНОСТІ: Shared Badge, Reveal Panel.                                                                                    ║
  * ║ ПУБЛІЧНИЙ API: createRowHintBadges().                                                                        ║
  * ║ ПРИНЦИП: Не змінює editable-вузол, не створює стилі.                                                         ║
  * ╚══════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createBadge } from '../../ui/badge/badge.js';
+import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
 
 export function createRowHintBadges() {
   const badges = new Map();
@@ -23,23 +24,41 @@ export function createRowHintBadges() {
       ...(hints.checks ?? []).map(h => ['quality:' + h.label, h.label, h.detail || h.label, h.tone]),
     ].filter(([,value]) => value);
     const active = new Set(values.map(([key]) => key));
-    for (const [key,record] of badges) {
-      if (!active.has(key)) { record.badge.element.remove(); badges.delete(key); }
+    if (values.length) element.hidden = false;
+    function remove(key, record) {
+      record.reveal.destroy();
+      record.badge.element.remove();
+      badges.delete(key);
+      element.hidden = badges.size === 0;
+    }
+    for (const [key, record] of badges) {
+      if (active.has(key)) continue;
+      if (!element.isConnected) remove(key, record);
+      else record.reveal.setVisible(false, { onHidden: () => remove(key, record) });
     }
     for (const [key,value,label,tone] of values) {
       let record = badges.get(key);
       if (!record) {
         const badge = createBadge({ variant: 'text', tone, appearance: 'soft', value });
         badge.element.dataset.pgHint = key.startsWith('quality:') ? 'nutrition-quality' : key;
-        record = { badge };
+        const reveal = createRevealPanel({ element: badge.element, direction: 'right',
+          initialVisible: !element.isConnected });
+        record = { badge, reveal };
         badges.set(key, record);
       }
       record.badge.setValue(value);
       record.badge.element.dataset.pgTooltip = label;
       record.badge.element.setAttribute('aria-label', value + ': ' + label);
       if (record.badge.element.parentNode !== element) element.append(record.badge.element);
+      record.reveal.setVisible(true);
     }
     element.hidden = badges.size === 0;
   }
-  return Object.freeze({ element, render });
+  function destroy() {
+    for (const record of badges.values()) record.reveal.destroy();
+    badges.clear();
+    element.replaceChildren();
+    element.hidden = true;
+  }
+  return Object.freeze({ element, render, destroy });
 }
