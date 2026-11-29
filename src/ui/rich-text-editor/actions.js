@@ -10,6 +10,7 @@
  */
 
 import { createMenu } from '../menu/menu.js';
+import { copyText } from '../../core/clipboard.js';
 
 /** Reuses the shared popup, keeps selection before its trigger takes focus. */
 export function mountEditorActions({ element, input, source, host, controls, serializeEditorSelection }) {
@@ -51,8 +52,8 @@ export function mountEditorActions({ element, input, source, host, controls, ser
     try {
       const value = valueFor(format, selection);
       if (!value) return false;
-      await doc.defaultView.navigator.clipboard.writeText(value);
-      if (!disposed) controls.notify('Скопійовано як ' + controls.formatName(format));
+      const status = await copyText(value, { clipboard: doc.defaultView.navigator.clipboard });
+      if (!disposed && status === 'written') controls.notify('Скопійовано як ' + controls.formatName(format));
       return true;
     } catch {
       if (!disposed) controls.notify('Не вдалося скопіювати: перевірте доступ до буфера обміну.', 'error');
@@ -141,9 +142,6 @@ export function mountEditorActions({ element, input, source, host, controls, ser
   }
   for (const target of [input, source]) {
     target.addEventListener('contextmenu', showContext, { signal });
-    if (target === source) target.addEventListener('copy', () => {
-      if (source.selectionStart !== source.selectionEnd) controls.notify('Скопійовано як ' + controls.formatName(controls.getFormat()));
-    }, { signal });
     target.addEventListener('keydown', event => {
       if (event.isComposing || !event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.getModifierState('AltGraph')) return;
       const format = { KeyC: 'text', KeyH: 'html', KeyM: 'markdown' }[event.code];

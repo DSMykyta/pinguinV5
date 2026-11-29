@@ -297,7 +297,7 @@ export function createRichTextEditor({
       onFormat: next => { if (code && next !== format) updateFormat(next); },
       onMarkdown: value => { if (code) markdownCache = { html: serializeSafeHtml(input), value }; },
     }),
-    mountEditorCopy({ input, getFormat: () => format, notify: f => notify('Скопійовано як ' + formatName(f)) }),
+    mountEditorCopy({ input, getFormat: () => format }),
   ];
   if (toolbar) views.push(mountEditorToolbar({ host: toolsHost, triggerHost, controls, root: input }));
   if (code) views.push(mountEditorModeSwitch({ host: modeHost, controls, editorId: input.id, sourceId: source.id }));

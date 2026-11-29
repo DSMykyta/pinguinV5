@@ -1,0 +1,3 @@
+# Clipboard — спільний сервіс
+
+`src/core/clipboard.js`: `copyText(value, {clipboard})` → Promise<'written' | 'unchanged'>. Точне порівняння text/plain у момент явної дії, без фонового читання, збереження буфера або глобального обробника Ctrl+C. У разі відмови readText виконується writeText, помилка запису передається власнику. Успішний запис повідомляється власником; unchanged не створює Toast. Генератор таблиць і явні команди редактора використовують сервіс. Нативна copy-подія редактора зберігає синхронний MIME-контракт, без окремого Toast; cut після unchanged все одно вирізає виділення. Джерела: [MDN Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API), [W3C Clipboard API](https://www.w3.org/TR/clipboard-apis/).

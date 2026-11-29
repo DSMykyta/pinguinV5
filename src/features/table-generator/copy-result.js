@@ -9,6 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { copyText } from '../../core/clipboard.js';
+
 // One readiness rule for both the live action group and the clipboard guard.
 export function getCopyIssue(result, format) {
   if (!['html', 'br'].includes(format)) throw new RangeError('Unknown export format');
@@ -20,7 +22,7 @@ export function getCopyIssue(result, format) {
   return null;
 }
 
-export async function copyTableResult({ result, format, writeText, notify }) {
+export async function copyTableResult({ result, format, clipboard, writeText, notify }) {
   const issue = getCopyIssue(result, format);
   if (issue) {
     notify(issue.message, { type: issue.type });
@@ -28,7 +30,8 @@ export async function copyTableResult({ result, format, writeText, notify }) {
   }
   const value = result[format];
   try {
-    await writeText(value);
+    const status = await copyText(value, { clipboard: clipboard ?? (writeText ? { writeText } : undefined) });
+    if (status === 'unchanged') return true;
   } catch {
     notify('Помилка копіювання', { type: 'error' });
     return false;

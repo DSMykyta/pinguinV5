@@ -1023,10 +1023,14 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   await page.addInitScript(() => {
     window.__pgClipboard = [];
     window.__pgClipboardReject = false;
+    window.__pgClipboardValue = '';
+    window.__pgClipboardReads = 0;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      readText: async () => { window.__pgClipboardReads++; return window.__pgClipboardValue; },
       writeText: async value => {
         if (window.__pgClipboardReject) throw new Error('denied');
         window.__pgClipboard.push(value);
+        window.__pgClipboardValue = value;
       },
     } });
   });
@@ -1058,10 +1062,20 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
   await br.click();
   await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(2);
   expect(await page.evaluate(() => window.__pgClipboard[1])).toBe('<strong>100 грам</strong><br>Калорії 0<br>');
-  await page.evaluate(() => {window.__pgClipboardReject = true;});
+  const readCount = await page.evaluate(() => window.__pgClipboardReads);
   await br.click();
-  await expect(page.getByText('Помилка копіювання', { exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__pgClipboardReads)).toBe(readCount + 1);
   expect(await page.evaluate(() => window.__pgClipboard.length)).toBe(2);
+  await expect(page.locator('.pg-toast').filter({ hasText: 'Склад на 1 порцію скопійовано' })).toHaveCount(1);
+  await html.click();
+  await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(3);
+  await page.evaluate(() => { window.__pgClipboardValue = 'external'; });
+  await html.click();
+  await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(4);
+  await page.evaluate(() => {window.__pgClipboardReject = true; window.__pgClipboardValue = 'external';});
+  await br.click();
+  await expect(page.locator('.pg-toast').filter({ hasText: 'Помилка копіювання' })).toHaveCount(1);
+  expect(await page.evaluate(() => window.__pgClipboard.length)).toBe(4);
 });
 
 

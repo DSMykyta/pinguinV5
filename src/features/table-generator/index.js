@@ -470,7 +470,7 @@ export function createTableGenerator(overrides) {
     try {
       await copyTableResult({
         result: getResult(), format,
-        writeText: value => navigator.clipboard.writeText(value),
+        clipboard: navigator.clipboard,
         notify: (message, options) => { if (!signal.aborted) showToast(message, options); },
       });
     } finally {
