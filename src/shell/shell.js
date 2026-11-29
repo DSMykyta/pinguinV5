@@ -135,6 +135,7 @@ export function mountShell(host) {
   // Page callbacks arrive separately, so reconcile them in one microtask.
   // Keep outgoing DOM until its exit finishes; rapid tab changes cancel stale exits.
   let desiredHeaderActions = null;
+  let desiredHeaderPosition = 'before-search';
   let desiredSearchContext = false;
   let headerUpdateScheduled = false;
   let isDisposed = false;
@@ -147,6 +148,11 @@ export function mountShell(host) {
       const shouldShow = desiredHeaderActions !== null || desiredSearchContext !== false;
       if (shouldShow) {
         pageActionsHost.replaceChildren(...(desiredHeaderActions ? [desiredHeaderActions] : []));
+        if(desiredHeaderPosition==='after-search') {
+          if(search.element.nextElementSibling!==pageActionsHost)contextTools.append(pageActionsHost);
+        } else if(pageActionsHost.nextElementSibling!==search.element) {
+          contextTools.insertBefore(pageActionsHost,search.element);
+        }
         search.setContext(desiredSearchContext);
         contextReveal.setVisible(true);
       } else {
@@ -323,11 +329,13 @@ export function mountShell(host) {
       scheduleContextTools();
     },
     onFooterContent: setFooterContent,
-    onHeaderActions: element => {
+    onHeaderActions: (element, position = 'before-search') => {
       if (element != null && !(element instanceof HTMLElement)) {
         throw new TypeError('Header actions must be an HTMLElement or null');
       }
+      if(!['before-search','after-search'].includes(position))throw new RangeError('Invalid header actions position');
       desiredHeaderActions = element;
+      desiredHeaderPosition = element ? position : 'before-search';
       scheduleContextTools();
     },
     onAsideContext: context => {
@@ -355,6 +363,7 @@ export function mountShell(host) {
       asideFab.element.hidden = page?.shellControls?.quickActions === false;
       setFooterContent(null);
       desiredHeaderActions = null;
+      desiredHeaderPosition = 'before-search';
       // A new route has no search until its feature explicitly requests one.
       desiredSearchContext = false;
       scheduleContextTools();

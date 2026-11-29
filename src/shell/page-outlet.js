@@ -65,8 +65,8 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
         setAsideContext: context => {
           if (revision === pageRevision && !controller.signal.aborted) onAsideContext(context);
         },
-        setHeaderActions: element => {
-          if (revision === pageRevision && !controller.signal.aborted) onHeaderActions?.(element);
+        setHeaderActions: (element, position) => {
+          if (revision === pageRevision && !controller.signal.aborted) onHeaderActions?.(element, position);
         },
         setFooterContent: element => {
           if (revision === pageRevision && !controller.signal.aborted) onFooterContent?.(element);

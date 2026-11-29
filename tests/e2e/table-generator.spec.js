@@ -1862,6 +1862,13 @@ test('disconnected glossary centers shared cloud state; header refresh restores 
   await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','false');
   const refresh=page.locator('.pg-shell__header [data-pg-action="refresh-glossary"]');
   await expect(refresh).toBeVisible();
+  const search=page.locator('.pg-search');
+  const order=await refresh.evaluate(button=>{
+    const search=button.closest('.pg-shell__context-tools').querySelector('.pg-search');
+    return search.getBoundingClientRect().right<=button.getBoundingClientRect().left;
+  });
+  expect(order).toBeTruthy();
+  await expect(search).toBeVisible();
   const centered=await empty.evaluate(node=>{
     const a=node.getBoundingClientRect(),b=node.closest('[role=tabpanel]').getBoundingClientRect();
     const title=node.querySelector('strong').getBoundingClientRect();

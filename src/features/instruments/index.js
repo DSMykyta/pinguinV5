@@ -45,7 +45,7 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
         placeResultActions();
         glossary.render();
         setAsideContext(glossary.getAsideContext());
-        setHeaderActions(glossary.headerActions);
+        setHeaderActions(glossary.headerActions,'after-search');
         syncGlossaryFooter();
         setSearchContext(glossary.getSearchContext());
       } else {
