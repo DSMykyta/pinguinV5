@@ -1923,3 +1923,32 @@ test('EN is the third shared language segment and preserves the selected draft',
   await expect(name).toHaveText('Харчова цінність');
   await expect(amount).toHaveText('21 капсула');
 });
+
+
+test('ingredient translation highlights unresolved ranges and rolls recognized terms separately',async({page})=>{
+ await page.goto('/tools');
+ const result=await page.evaluate(async()=>{
+  const {mountTextReel}=await import('/src/ui/vertical-reel/vertical-reel.js');
+  const {createGlossary,TERM_COLUMNS}=await import('/src/core/glossary.js');
+  const g=createGlossary({terms:[TERM_COLUMNS,
+    [1,'ingredient','кава','кофе','coffee'],[2,'ingredient','молоко','молоко','milk']]});
+  const target=document.createElement('span');target.contentEditable='plaintext-only';
+  target.textContent='кава, невідомий склад, молоко (25%)';
+  const reel=mountTextReel(target);
+  reel.element.style.cssText='position:fixed;left:10px;top:100px;width:700px;line-height:24px;font-size:16px;';
+  document.body.append(reel.element);
+  const detailed=g.translateDetailed(target.textContent,'en');
+  reel.replaceParts(detailed.text,detailed.segments);
+  reel.setUntranslated(g.translateDetailed(target.textContent,'en').segments);
+  const initial={value:target.textContent,children:target.childElementCount,
+    parts:reel.element.querySelectorAll('[data-pg-reel-part]').length,
+    whole:reel.element.hasAttribute('data-pg-rolling'),
+    warnings:[...(CSS.highlights.get('pg-untranslated')??[])].filter(r=>target.contains(r.startContainer)).map(r=>r.toString())};
+  reel.cancel();
+  const clean=reel.element.querySelectorAll('[data-pg-reel-part]').length;
+  reel.destroy();reel.element.remove();
+  return {initial,clean};
+ });
+ expect(result.initial).toEqual({value:'coffee, невідомий склад, milk (25%)',children:0,parts:2,whole:false,warnings:['невідомий склад']});
+ expect(result.clean).toBe(0);
+});

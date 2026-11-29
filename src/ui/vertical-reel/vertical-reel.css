@@ -38,6 +38,15 @@
   inset-inline: 0;
   pointer-events: none;
 }
+/* Paint-only ranges: no markup in the editor or exported content. */
+.pg-vertical-reel__text-host ::highlight(pg-untranslated) {
+  background-color: color-mix(in srgb, var(--pg-tone-warning-base) 32%, transparent);
+  color: var(--pg-color-text-primary);
+}
+.pg-vertical-reel__text-host ::highlight(pg-reel-hidden) { color: transparent; text-shadow: none; }
+.pg-vertical-reel__text-host > .pg-vertical-reel[data-pg-reel-part] {
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .pg-vertical-reel__track { transition: none; }
 }

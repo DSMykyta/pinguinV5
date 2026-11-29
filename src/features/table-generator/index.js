@@ -10,7 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
-import { getGlossary,isIngredientTitle,loadGlossary } from '../../core/glossary.js';
+import { getGlossary,isIngredientTitle,loadGlossary,translateGlossaryDetailed } from '../../core/glossary.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isBasisHeader, normalizeServingSpacing } from './serving-language.js';
 import { getServingIssue } from './serving-validation.js';
@@ -101,6 +101,8 @@ export function createTableGenerator(overrides) {
     // Read model order, including a committed drag before the physical DOM move.
     syncTableGroupEdges(model.getSnapshot().entries.map(entry => rows.get(entry.id)?.row).filter(Boolean));
     syncRowHints();
+    const ingredientIds=model.getIngredientRowIds();
+    for(const [id,record] of rows)record.syncTranslationStatus(ingredientIds.has(id));
     separator.disabled = !model.canAdd('separator');
     for (const [id, { remove, menu }] of rows) {
       remove.disabled = !model.canRemove(id);
@@ -201,6 +203,10 @@ export function createTableGenerator(overrides) {
         current = model.updateEntry(entry.id, { [key]: value }) || current;
         name.validateLanguage(current);
         amount.validateLanguage(current);
+        if(key==='name'){
+          const ids=model.getIngredientRowIds();
+          for(const [id,record] of rows)record.syncTranslationStatus(ids.has(id));
+        }
       }, { signal });
       // Repair spacing after editing, never move the caret during typing.
       if (capabilities.servingSpacing && key === 'value') content.addEventListener('blur', () => {
@@ -261,6 +267,10 @@ export function createTableGenerator(overrides) {
       }
       render(entry);
       return { content, render, textReel, validateLanguage,
+        syncTranslationStatus(isIngredient){
+          const parts=isIngredient&&!content.hidden?translateGlossaryDetailed(content.textContent,model.getLanguage()).segments:[];
+          textReel.setUntranslated(parts);
+        },
         syncHints(hints) { hintBadges?.render(hints); },
         destroyHints() { hintBadges?.destroy(); },
       };
@@ -392,8 +402,16 @@ export function createTableGenerator(overrides) {
         name.syncHints(wide ? hints : undefined);
         amount.syncHints(wide ? undefined : hints);
       },
+      syncTranslationStatus(isIngredient){name.syncTranslationStatus(isIngredient);},
       syncLanguage(next, animate = true) {
-        if (current.name !== next.name) name.textReel.replace(next.name, { animate });
+        const isIngredient=model.getIngredientRowIds().has(next.id);
+        if (current.name !== next.name) {
+          if(isIngredient){
+            const detail=translateGlossaryDetailed(current.name,model.getLanguage());
+            name.textReel.replaceParts(next.name,detail.segments,{animate:true});
+          }else name.textReel.replace(next.name, { animate });
+        }
+        name.syncTranslationStatus(isIngredient);
         if (current.value !== next.value) amount.textReel.replace(next.value, { animate });
         current = next;
         name.validateLanguage(next);
