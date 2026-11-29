@@ -73,7 +73,10 @@ export function createTableGenerator() {
     record.row.remove();
     rows.delete(id);
     updateAvailability();
-    next?.querySelector('[contenteditable]:not([hidden]), [data-pg-drag-handle]')?.focus({ preventScroll: true });
+    const focusTarget = next?.querySelector('[contenteditable]:not([hidden])') ?? next?.querySelector('[data-pg-drag-handle]');
+    focusTarget?.focus({ preventScroll: true });
+    focusTarget?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return true;
   }
 
   function appendEntry(entry, before = null) {
@@ -116,7 +119,7 @@ export function createTableGenerator() {
         if (!multiline && ['insertParagraph', 'insertLineBreak'].includes(event.inputType)) event.preventDefault();
       }, { signal });
       content.addEventListener('keydown', event => {
-        if (!multiline && event.key === 'Enter' && !event.isComposing) event.preventDefault();
+        if (!multiline && event.key === 'Enter' && !event.isComposing && !event.ctrlKey) event.preventDefault();
       }, { signal });
       content.addEventListener('input', () => {
         const value = multiline ? content.innerText.replace(/\r\n?/g, '\n') : content.innerText.replace(/[\r\n]+/g, ' ');
@@ -283,6 +286,7 @@ export function createTableGenerator() {
       action: 'delete-row', tooltip: true, onClick: () => removeRow(entry.id),
     });
     remove.dataset.pgToneIdle = 'neutral';
+    remove.setAttribute('aria-keyshortcuts', 'Control+Delete');
     const rowControls = document.createElement('div');
     rowControls.className = 'pg-collection-view__row-controls';
     rowControls.append(menu.element, remove);
@@ -300,17 +304,43 @@ export function createTableGenerator() {
   add.className = 'pg-button pg-button--list-item';
   add.dataset.pgAlign = 'start';
   add.append(createIcon('plus'), document.createTextNode('Новий рядок'));
-  add.addEventListener('click', () => appendEntry(model.addEntry()).focus(), { signal });
+  function addRow(kind = 'data') {
+    const entry = model.addEntry({ kind });
+    if (!entry) return false;
+    const target = appendEntry(entry);
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return true;
+  }
+  add.addEventListener('click', () => addRow(), { signal });
+  add.setAttribute('aria-keyshortcuts', 'Control+Enter');
   const separator = document.createElement('button');
   separator.type = 'button';
   separator.className = 'pg-button pg-button--list-item';
   separator.dataset.pgAlign = 'start';
   separator.append(createIcon('minus'), document.createTextNode('Розділювач'));
-  separator.addEventListener('click', () => {
-    const entry = model.addEntry({ kind: 'separator' });
-    if (entry) appendEntry(entry).focus();
-  }, { signal });
+  separator.addEventListener('click', () => addRow('separator'), { signal });
+  separator.setAttribute('aria-keyshortcuts', 'Control+Shift+Enter');
   controls.append(add, separator);
+  // Scope to the generator's own DOM, including its separately mounted Aside.
+  // No document listener: other tools, search fields and dialogs keep their shortcuts.
+  function onShortcut(event) {
+    if (event.defaultPrevented || event.isComposing ||
+        event.repeat || !event.ctrlKey || event.altKey || event.metaKey ||
+        !element.isConnected || element.closest('[hidden], [inert]')) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      for (const { menu } of rows.values()) menu.close();
+      addRow(event.shiftKey ? 'separator' : 'data');
+    } else if (event.key === 'Delete' && !event.shiftKey) {
+      const row = event.target.closest?.('tr[data-pg-entry-id]');
+      if (!row || !body.contains(row)) return;
+      event.preventDefault();
+      removeRow(row.dataset.pgEntryId);
+    }
+  }
+  element.addEventListener('keydown', onShortcut, { signal });
+  controls.addEventListener('keydown', onShortcut, { signal });
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
   return Object.freeze({
     element,

@@ -32,7 +32,7 @@ function position(anchorRect, width, height, options = {}, viewport = { width: 8
   globalThis.window = { innerWidth: viewport.width, innerHeight: viewport.height };
   globalThis.HTMLElement = FakeElement;
   try {
-    const anchor = new FakeElement(anchorRect);
+    const anchor = new FakeElement(anchorRect, anchorRect.height ?? 120);
     const popup = new FakeElement({}, height);
     const result = positionPopup({ anchor, popup, matchWidth: false,
       preferredWidth: width, ...options });

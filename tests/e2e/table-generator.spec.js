@@ -615,3 +615,79 @@ test('settings stay open through repeated type, format, label and insertion pres
   await expect(popup).toHaveJSProperty('inert', true);
   await expect(popup).toBeHidden();
 });
+
+
+test('scoped shortcuts append, protect adjacent separators, and delete with focus recovery', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await rows.first().getByRole('textbox', { name: 'Назва' }).focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last().getByRole('textbox', { name: 'Назва' })).toBeFocused();
+  await page.keyboard.press('Control+Shift+Enter');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.last()).toHaveAttribute('data-pg-entry-kind', 'separator');
+  await page.keyboard.press('Control+Shift+Enter');
+  await expect(rows).toHaveCount(3);
+  await page.keyboard.press('Control+Delete');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last().getByRole('textbox', { name: 'Назва' })).toBeFocused();
+  await page.keyboard.press('Control+Delete');
+  await page.keyboard.press('Control+Delete');
+  await expect(rows).toHaveCount(1);
+  await page.locator('.pg-shell__local-nav').click();
+  await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(1);
+});
+
+test('field mode grows with plain Enter while Control+Enter appends a row', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const first = rows.first();
+  await first.hover();
+  await first.getByRole('button', { name: 'Дії рядка' }).click();
+  await page.getByText('Поле', { exact: true }).click();
+  await page.keyboard.press('Escape');
+  const name = first.getByRole('textbox', { name: 'Назва' });
+  await name.fill('Перший рядок');
+  const before = (await first.boundingBox()).height;
+  await name.press('End');
+  for (let i = 0; i < 4; i++) {
+    await name.press('Enter');
+    await page.keyboard.insertText('Наступний рядок');
+  }
+  await expect.poll(async () => (await first.boundingBox()).height).toBeGreaterThan(before);
+  await expect(rows).toHaveCount(1);
+  await name.press('Control+Enter');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last().getByRole('textbox', { name: 'Назва' })).toBeFocused();
+});
+
+test('holding a dragged row at the scrollport edge scrolls and stops on release', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 650 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const panel = page.locator('#pg-instruments-panel-tables');
+  const rows = panel.locator('.pg-table tbody tr');
+  await rows.first().getByRole('textbox', { name: 'Назва' }).focus();
+  for (let i = 0; i < 26; i++) await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(27);
+  await panel.evaluate(el => { el.scrollTop = 0; });
+  const id = await rows.first().getAttribute('data-pg-entry-id');
+  const row = panel.locator('[data-pg-entry-id="' + id + '"]');
+  await row.hover();
+  const handle = await row.getByRole('button', { name: 'Перемістити рядок' }).boundingBox();
+  const bounds = await panel.boundingBox();
+  const x = handle.x + handle.width / 2;
+  await page.mouse.move(x, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, bounds.y + bounds.height - 5, { steps: 12 });
+  await expect(row).toHaveAttribute('data-pg-drag-item', 'active');
+  await expect.poll(() => panel.evaluate(el => el.scrollTop)).toBeGreaterThan(100);
+  await page.mouse.up();
+  await expect(row).not.toHaveAttribute('data-pg-drag-item');
+  const after = await panel.evaluate(el => el.scrollTop);
+  await page.waitForTimeout(180);
+  expect(await panel.evaluate(el => el.scrollTop)).toBe(after);
+  expect(await row.evaluate(el => el.rowIndex)).toBeGreaterThan(0);
+});

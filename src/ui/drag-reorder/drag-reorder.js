@@ -11,6 +11,17 @@
 
 const HANDLE = '[data-pg-drag-handle]';
 const THRESHOLD = 4;
+const SCROLL_EDGE = 48;
+const SCROLL_SPEED = 720;
+
+// Signed pixels per second; the speed increases towards the nearest edge.
+export function getDragScrollVelocity(y, top, bottom) {
+  const edge = Math.min(SCROLL_EDGE, (bottom - top) / 2);
+  if (edge <= 0) return 0;
+  const above = Math.max(0, Math.min(1, (top + edge - y) / edge));
+  const below = Math.max(0, Math.min(1, (y - bottom + edge) / edge));
+  return SCROLL_SPEED * (below - above);
+}
 
 // Natural layout centers, not hit tests on moving or animated elements.
 export function getDragDestination(centers, from, center) {
@@ -92,6 +103,55 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
       item.style.setProperty('--pg-drag-y', shift + 'px');
     });
   }
+  // Discover existing scrollports, never create a second scroll container.
+  function scrollports() {
+    const result = [];
+    for (let node = container; node; node = node.parentElement) {
+      if (node === doc.scrollingElement) continue;
+      if (/^(auto|scroll|overlay)$/.test(view.getComputedStyle(node).overflowY)) result.push(node);
+    }
+    if (doc.scrollingElement) result.push(doc.scrollingElement);
+    return result;
+  }
+  function visibleBounds(node) {
+    let top = 0, bottom = view.innerHeight, left = 0, right = view.innerWidth;
+    for (let parent = node; parent && parent !== doc.scrollingElement; parent = parent.parentElement) {
+      const style = view.getComputedStyle(parent);
+      if (parent !== node && !/(auto|scroll|overlay|hidden|clip)/.test(style.overflowY)) continue;
+      const rect = parent.getBoundingClientRect();
+      top = Math.max(top, rect.top + parent.clientTop);
+      bottom = Math.min(bottom, rect.top + parent.clientTop + parent.clientHeight);
+      left = Math.max(left, rect.left + parent.clientLeft);
+      right = Math.min(right, rect.left + parent.clientLeft + parent.clientWidth);
+    }
+    return { top, bottom, left, right };
+  }
+  function autoScroll(s, time) {
+    if (session !== s || !s.active) return;
+    const elapsed = s.lastFrame === null ? 0 : Math.min(40, time - s.lastFrame);
+    s.lastFrame = time;
+    for (const port of s.ports) {
+      const bounds = visibleBounds(port);
+      if (s.x < bounds.left || s.x > bounds.right) continue;
+      const velocity = getDragScrollVelocity(s.y, bounds.top, bounds.bottom);
+      const limit = port.scrollHeight - port.clientHeight;
+      if (!velocity || limit <= 0 || (velocity < 0 && port.scrollTop <= 0) ||
+          (velocity > 0 && port.scrollTop >= limit - 1)) continue;
+      // Carry subpixel motion across frames: do not stall on high-refresh displays.
+      if (s.scrollPort !== port || Math.sign(velocity) !== Math.sign(s.velocity)) s.remainder = 0;
+      s.scrollPort = port;
+      s.velocity = velocity;
+      const distance = s.remainder + velocity * elapsed / 1000;
+      const step = Math.trunc(distance);
+      s.remainder = distance - step;
+      if (step) {
+        port.scrollBy({ top: step, behavior: 'instant' });
+        render();
+      }
+      break;
+    }
+    s.frame = view.requestAnimationFrame(next => autoScroll(s, next));
+  }
   function start(s) {
     // Capture the stable container rather than a row or handle that may be moved.
     try { container.setPointerCapture(s.id); } catch { return false; }
@@ -99,6 +159,7 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
     container.dataset.pgDragState = 'active';
     s.list.forEach(item => { item.dataset.pgDragItem = item === s.item ? 'active' : 'shifting'; });
     container.dispatchEvent(new view.CustomEvent('pg:drag-start', { bubbles: true }));
+    s.frame = view.requestAnimationFrame(time => autoScroll(s, time));
     return true;
   }
   function finish({ accept = false, animate = true } = {}) {
@@ -106,6 +167,7 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
     if (!s) return;
     session = null;
     s.events.abort();
+    if (s.frame) view.cancelAnimationFrame(s.frame);
     if (!s.active) return;
     const oldTop = s.item.getBoundingClientRect().top;
     suppressClick = true;
@@ -130,7 +192,8 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
     session = {
       id: event.pointerId, item: list[from], list, from, to: from, rects,
       centers: rects.map(rect => rect.top + rect.height / 2),
-      startY: event.clientY, y: event.clientY,
+      startY: event.clientY, y: event.clientY, x: event.clientX,
+      ports: scrollports(), frame: 0, lastFrame: null, remainder: 0, scrollPort: null, velocity: 0,
       containerTop: container.getBoundingClientRect().top, scrollTop: container.scrollTop,
       active: false, events,
     };
@@ -139,6 +202,7 @@ export function mountDragReorder({ container, itemSelector, onMove }) {
       const s = session;
       if (!s || e.pointerId !== s.id) return;
       s.y = e.clientY;
+      s.x = e.clientX;
       if (!s.active) {
         if (Math.abs(s.y - s.startY) < THRESHOLD) return;
         if (!start(s)) { finish(); return; }
