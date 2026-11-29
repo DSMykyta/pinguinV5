@@ -23,7 +23,7 @@ test('Material Symbols registry contains the existing public aliases', () => {
     'x', 'check-circle', 'info', 'triangle-alert', 'circle-alert',
     'pin', 'pin-off', 'external-link',
     'expand-more', 'check', 'arrow-up', 'arrow-down', 'swap-vert', 'minus',
-    'refresh', 'delete', 'save', 'translate', 'cloud-off',
+    'refresh', 'delete', 'save', 'translate',
     'format-bold', 'format-italic', 'format-underlined', 'format-paragraph',
     'format-h1', 'format-h2', 'format-h3', 'format-list-bulleted',
     'format-list-numbered', 'format-quote', 'undo', 'redo', 'chevron-right',

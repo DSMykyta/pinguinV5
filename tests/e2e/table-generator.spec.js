@@ -1857,20 +1857,23 @@ test('disconnected glossary centers shared cloud state; header refresh restores 
   const panel=page.locator('#pg-instruments-panel-glossary');
   const empty=panel.locator('[data-pg-centered]');
   await expect(empty.getByText('Словник не підключено',{exact:true})).toBeVisible();
-  await expect(empty.locator('svg')).toBeVisible();
+  await expect(empty.locator('.pg-cloud-gradient')).toBeVisible();
+  await expect(panel.locator('.pg-pagination')).toHaveCount(0);
   await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','false');
   const refresh=page.locator('.pg-shell__header [data-pg-action="refresh-glossary"]');
   await expect(refresh).toBeVisible();
   const centered=await empty.evaluate(node=>{
-    const a=node.getBoundingClientRect(),b=node.parentElement.getBoundingClientRect();
+    const a=node.getBoundingClientRect(),b=node.closest('[role=tabpanel]').getBoundingClientRect();
     const title=node.querySelector('strong').getBoundingClientRect();
     return Math.abs((a.y+a.height/2)-(b.y+b.height/2))<3 &&
-      Math.abs((title.y+title.height/2)-(b.y+b.height/2))<48;
+      Math.abs((title.y+title.height/2)-(b.y+b.height/2))<48 && a.height>=b.height-3;
   });
   expect(centered).toBeTruthy();
   ready=true;
   await refresh.click();
   await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
+  await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
+  await expect(panel.locator('.pg-pagination')).toHaveCount(0);
   await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','true');
   await expect(page.locator('[data-pg-action="page-fab-toggle"]')).toBeVisible();
 });

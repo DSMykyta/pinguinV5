@@ -29,7 +29,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
   });
   const collection=createCollectionView({label:'Терміни',columns,pageSize:25,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
-    errorPresentation:{icon:'cloud-off',description:'Імпортуйте CSV або оновіть із Google Sheets.'},
+    errorPresentation:{tone:'tertiary',description:'Імпортуйте CSV або оновіть із Google Sheets.'},
     onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange});
   pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;

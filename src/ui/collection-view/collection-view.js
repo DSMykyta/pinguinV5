@@ -19,6 +19,7 @@ import { createCollectionHeader } from './collection-header.js';
 import { getFilterValue, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
+import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
 const DENSITIES = new Set(['compact', 'comfortable']);
@@ -114,6 +115,20 @@ export function createCollectionView({
   let query='';
   let sortedCache=null;
   let dataState='ready',dataMessage='';
+  let errorCloud=null,cloudMountFrame=0;
+  function clearErrorCloud(){
+    if(cloudMountFrame)cancelAnimationFrame(cloudMountFrame);
+    cloudMountFrame=0;
+    errorCloud?.destroy();errorCloud=null;
+  }
+  function mountErrorCloud(){
+    if(!errorCloud||cloudMountFrame)return;
+    const cloud=errorCloud;
+    cloudMountFrame=requestAnimationFrame(()=>{
+      cloudMountFrame=0;
+      if(errorCloud===cloud&&cloud.element.isConnected)cloud.mount();
+    });
+  }
 
   const switcher=modes.length>1?createViewSwitch({
     modes,value:currentMode,
@@ -185,8 +200,8 @@ export function createCollectionView({
   thead.append(heading);
   table.append(caption,thead,tbody);
   tableScroller.append(table);
-  element.append(tableScroller,tiles,empty,pageControl.element);
-  // The caller may mount this same pagination element in the shared footer slot.
+  element.append(tableScroller,tiles,empty);
+  // Pagination has exactly one visual owner: the Shell Footer. Never append it to Main.
 
   function closeHeaders() {
     for(const {control} of headers.values())control.close();
@@ -510,21 +525,29 @@ export function createCollectionView({
     empty.hidden=dataState==='ready'&&all.length>0;
     empty.toggleAttribute('data-pg-centered',dataState==='error'&&Boolean(errorPresentation));
     if(!empty.hidden && dataState==='error' && errorPresentation) {
-      const icon=createIcon(errorPresentation.icon);
+      if(!errorCloud){
+        errorCloud=createCloudGradient({tone:errorPresentation.tone??'tertiary'});
+        errorCloud.element.classList.add('pg-collection-view__status-cloud');
+      }
       const title=document.createElement('strong');title.textContent=dataMessage||'Не вдалося завантажити записи';
       const description=document.createElement('span');description.textContent=errorPresentation.description??'';
-      empty.replaceChildren(icon,title,description);
+      const message=document.createElement('div');message.className='pg-collection-view__status-message';
+      message.append(title,description);
+      empty.replaceChildren(errorCloud.element,message);
+      mountErrorCloud();
     } else if(!empty.hidden) {
+      clearErrorCloud();
       empty.textContent=dataState==='loading'?'Завантаження записів…'
         :dataState==='error'?(dataMessage||'Не вдалося завантажити записи')
         :dataset.length===0?'Немає записів'
         :'За поточним запитом нічого не знайдено';
     }
+    if(empty.hidden)clearErrorCloud();
     const hasVisibleRows=shown.length>0;
     tableScroller.hidden=dataState!=='ready'||currentMode!=='table';
     tiles.hidden=!hasVisibleRows||currentMode!=='tiles';
     if(dataState==='ready'&&currentMode==='table')tableScroller.append(empty);
-    else element.insertBefore(empty,pageControl.element.parentNode===element?pageControl.element:null);
+    else element.append(empty);
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
@@ -616,7 +639,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      pageControl.destroy();switcher?.destroy();element.remove();
+      clearErrorCloud();pageControl.destroy();switcher?.destroy();element.remove();
     },
   });
 }
