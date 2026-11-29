@@ -10,6 +10,7 @@
  */
 
 import { normalizeNutritionText } from './nutrition-labels.js';
+import { isIngredientTitle } from '../../core/glossary.js';
 
 export const ADDED_SUGAR_PATTERN = /(?<![\p{L}\p{N}])(?:цукор|цукр(?:у|ом|и|ів|ами|ова|овий|ове|ові)|сахар(?:а|у|ом|ы|ов|ами|ный|ная|ное|ные)?|sugars?|декстроз\p{L}*|dextrose|глюкоз\p{L}*|glucose|фруктоз\p{L}*|fructose|сахароз\p{L}*|сукроз\p{L}*|sucrose|мальтоз\p{L}*|maltose|лактоз\p{L}*|lactose|галактоз\p{L}*|galactose|трегалоз\p{L}*|trehalose|рибоз\p{L}*|ribose|сироп\p{L}*|syrups?|паток\p{L}*|molasses|мелас\p{L}*|мед|мёд|меда|меду|honey|нектар\p{L}*|nectar|джем\p{L}*|jam|повидл\p{L}*|фініков\p{L}*|фиников\p{L}*|date paste|концентрат\p{L}*\s+(?:\p{L}+\s+){0,2}(?:соку|сока|соків|соков)|(?:fruit|juice|apple|grape)\s+(?:juice\s+)?concentrate)(?![\p{L}\p{N}])/u;
 
@@ -19,7 +20,10 @@ export const ADDED_SUGAR_PATTERN = /(?<![\p{L}\p{N}])(?:цукор|цукр(?:у
 const UNCERTAIN_SUGAR_PATTERN = /(?<![\p{L}\p{N}])(?:пюре|pur[ée]e?s?|fruit\s+(?:paste|powder|juice|pulp)|(?:фруктов|плодов|ягідн|ягодн|яблучн|яблочн|бананов|грушев|виноградн)\p{L}*\s+(?:паст|порош|сік|сок|м'якот|м’якот|мякот)\p{L}*|(?:паст|порош|сік|сок|м'якот|м’якот|мякот)\p{L}*\s+(?:фрукт|плод|ягід|ягод|яблу|яблок|банан|груш|виноград)\p{L}*|сухофрукт\p{L}*|родзинк\p{L}*|изюм\p{L}*|raisins?|dried\s+fruit|(?:солодов|солод)\p{L}*\s+(?:екстракт|экстракт)\p{L}*|(?:екстракт|экстракт)\p{L}*\s+солод\p{L}*|malt\s+extract|(?:[іи]зомальто|фрукто|галакто)[ -]?ол[іи]госахарид\p{L}*|(?:isomalto|fructo|galacto)[ -]?oligosaccharides?|IMO|FOS|GOS|(?:гідроліз|гидролиз)\p{L}*\s+(?:крохмал|крахмал)\p{L}*|starch\s+hydrolysate)(?![\p{L}\p{N}])/iu;
 
 export function ingredientHeading(value) {
-    return normalizeNutritionText(value).match(/^(?:інгредієнти|ингредиенты|ingredients|склад|состав|інші інгредієнти|другие ингредиенты|other ingredients)\s*(?::\s*(.*))?$/u);
+    const normalized=normalizeNutritionText(value);
+    const [heading,...rest]=normalized.split(':');
+    if(isIngredientTitle(heading))return [normalized,rest.join(':').trim()];
+    return normalized.match(/^(?:інгредієнти|ингредиенты|ingredients|склад|состав|інші інгредієнти|другие ингредиенты|other ingredients)\s*(?::\s*(.*))?$/u);
 }
 
 // Presence and claim eligibility are separate: a blocking ingredient is

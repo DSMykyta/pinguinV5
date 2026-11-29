@@ -9,6 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { getGlossary, findTerm, termName } from '../../core/glossary.js';
+
 // Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
   "ru": {
@@ -127,16 +129,18 @@ const COMPOSITION = {
 export function getTemplateEntries(type, language) {
   if (!Object.hasOwn(LISTS, language)) throw new TypeError('Invalid template language');
   if (Object.hasOwn(LISTS[language], type)) {
+    const registered = getGlossary()?.template(type);
+    if (registered?.length) return registered.map(term => ({ name: term.names[language], isTemplate: true }));
     const names = [...LISTS[language][type]];
     if (type === 'nutrition') [names[6], names[7]] = [names[7], names[6]];
     return names.map(name => ({ name, isTemplate: true }));
   }
   if (!['ingredients', 'warning', 'composition'].includes(type)) throw new RangeError('Unknown table template');
   const rows = [{ kind: 'separator' }];
-  if (type === 'ingredients') rows.push({ kind: 'header', name: INGREDIENTS[language], layout: 'single' });
+  if (type === 'ingredients') rows.push({ kind: 'header', name: termName('section.ingredients', language, INGREDIENTS[language]), layout: 'single' });
   rows.push({
     kind: 'data', layout: 'single', inputMode: 'field',
-    bold: type !== 'ingredients', name: type === 'composition' ? COMPOSITION[language] : '',
+    bold: type !== 'ingredients', name: type === 'composition' ? termName('text.flavour_variation', language, COMPOSITION[language]) : '',
   });
   return rows;
 }
@@ -156,6 +160,8 @@ export function normalizeTemplateName(entry) {
 // Template origin is not a language signal; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
   if (entry.kind === 'data' && entry.layout === 'two') {
+    const registered = findTerm(entry.name, entry.isTemplate ? ['nutrient','vitamin','amino_acid','ingredient'] : ['nutrient','ingredient']);
+    if (registered) return registered.names[to];
     const reference = labelLookup.get(labelKey(entry.name));
     if (reference?.optional || reference?.type === 'nutrition') {
       return resolveTemplateLabel(entry.name, to);
@@ -168,9 +174,13 @@ export function translateTemplateName(entry, from, to) {
       if (index !== -1) return LISTS[to][type][index];
     }
   }
-  if (entry.kind === 'header' && entry.layout === 'single' && entry.name === INGREDIENTS[from]) return INGREDIENTS[to];
+  if (entry.kind === 'header' && entry.layout === 'single') {
+    const registered = findTerm(entry.name, ['section']);
+    if (registered) return registered.names[to];
+    if (entry.name === INGREDIENTS[from]) return INGREDIENTS[to];
+  }
   if (entry.kind === 'data' && entry.layout === 'single' && entry.inputMode === 'field' &&
-      entry.name === COMPOSITION[from]) return COMPOSITION[to];
+      (entry.name === COMPOSITION[from] || findTerm(entry.name,['phrase'])?.id === 'text.flavour_variation')) return termName('text.flavour_variation',to,COMPOSITION[to]);
   return entry.name;
 }
 
@@ -206,6 +216,8 @@ for (const { ua, ru, aliases } of OPTIONAL_NUTRITION) {
   for (const spelling of [ua, ru, ...aliases]) labelLookup.set(labelKey(spelling), reference);
 }
 export function resolveTemplateLabel(name, language) {
+  const registered = findTerm(name,['nutrient','vitamin','amino_acid','ingredient']);
+  if (registered) return registered.names[language];
   const reference = labelLookup.get(labelKey(name));
   if (!reference) return null;
   return reference.optional ? reference[language] : LISTS[language][reference.type][reference.index];

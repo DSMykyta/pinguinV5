@@ -11,6 +11,7 @@
 
 import { parseMassGrams, parseServingMassGrams } from './mass.js';
 import { getNutrientKey } from './nutrition-labels.js';
+import { termName } from '../../core/glossary.js';
 
 export const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|мільйон(?:ів|и)?|миллион(?:ов|а)?|мільярд(?:ів|и)?|миллиард(?:ов|а)?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
@@ -56,7 +57,7 @@ export function isAmountSyntax(value, name = '') {
 export function translateQuantity(value, language, name = '') {
   if (!['ua','ru'].includes(language)) throw new TypeError('Invalid quantity language');
   if (!isAmountSyntax(value, name)) return value;
-  return localized.reduce((text, [pattern, ua, ru]) => text.replace(pattern, language === 'ua' ? ua : ru), value);
+  return localized.reduce((text, [pattern, ua, ru], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,language === 'ua' ? ua : ru)), value);
 }
 
 export function getQuantityIssue(entry, language, capabilities) {

@@ -13,6 +13,7 @@ import { translateServing, normalizeServingSpacing } from './serving-language.js
 import { parseServing } from './serving-validation.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
+import { termName, translateGlossaryText } from '../../core/glossary.js';
 import { isEssentialAminoAcid } from './essential-amino-acids.js';
 
 import { NUMBER, MEASURE, FOLIC_ACID } from './nutrition-quantity.js';
@@ -215,7 +216,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
 
   function writeServing(size) {
     const fields = {
-      kind: 'header', name: language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность',
+      kind: 'header', name: termName('section.nutrition', language, language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'),
       value: capabilities.magicServingTranslation
         ? translateServing(size, language, { normalizeSpacing: capabilities.servingSpacing })
         : capabilities.servingSpacing ? normalizeServingSpacing(size) : size,
@@ -335,7 +336,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
           paragraphs.push(next);
         }
         const content = paragraphs.join('\n').trim();
-        if (content) add({ ...field, name: content });
+        if (content) add({ ...field, name: capabilities.magicTemplateNormalization ? translateGlossaryText(content,language) : content });
         columns = null;
         mode = 'rows';
         continue;

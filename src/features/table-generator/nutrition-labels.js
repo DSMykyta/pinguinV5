@@ -10,6 +10,7 @@
  */
 
 import { resolveTemplateLabel } from './templates.js';
+import { findTerm } from '../../core/glossary.js';
 export const normalizeNutritionText=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 export const normalizeNutritionLabel=v=>normalizeNutritionText(v).replace(/^(?:[-–—]\s*|(?:з них|из них|of which):?\s*)+/u,'').replace(/[,;:]\s*(?:г|g|мг|mg|мкг|mcg|ккал|kcal)$/u,'').replace(/:$/,'').trim();
 
@@ -36,6 +37,12 @@ const keys={
 const canonicalKeys = new Map([['Калорії','energy'],['Жири','fat'],['- насичені','sat'],['- трансжири','trans'],['Холестерин','cholesterol'],['Вуглеводи','carbs'],['Харчові волокна','fiber'],['- цукор','sugar'],['Білок','protein'],['Сіль','salt']]);
 export function getNutrientKey(value) {
   const label = normalizeNutritionLabel(value);
+  const term = findTerm(label,['nutrient']);
+  if (term?.id.startsWith('nutrient.')) {
+    const id=term.id.slice(9);
+    if(id==='added_sugar')return 'addedSugar';
+    if(Object.hasOwn(keys,id))return id;
+  }
   return canonicalKeys.get(resolveTemplateLabel(label, 'ua')) ??
     (/^(?:added sugars?|доданий цукор|додані цукри|доданого цукру|доданих цукрів|добавленный сахар|добавленные сахара|добавленного сахара)$/iu.test(label) ? 'addedSugar' :
       Object.keys(keys).find(key => keys[key].test(label)));

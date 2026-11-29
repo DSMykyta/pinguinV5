@@ -9,6 +9,8 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { getGlossary, findTerm } from '../../core/glossary.js';
+
 // Catalogue vocabulary: Sport Atlet natural supplements form filter and
 // product serving labels. Grams use the owner's editorial convention.
 const FORMS = [
@@ -78,7 +80,7 @@ for (const [ua, ru, aliases = []] of FORMS) {
   for (const word of [...ua, ...ru, ...aliases, ...fractional]) lookup.set(word, { ua, ru, fractional });
 }
 export function isServingHeader(entry) {
-  return entry.kind === 'header' && ['Харчова цінність', 'Пищевая ценность'].includes(entry.name);
+  return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность'].includes(entry.name) || findTerm(entry.name,['section'])?.id === 'section.nutrition');
 }
 function category(number, language) {
   const n = Number(number.replace(/\s/g, '').replace(',', '.'));
@@ -97,7 +99,7 @@ export function matchServingPart(part) {
 }
 export function knownUnit(word) {
   const key = word.toLocaleLowerCase();
-  return lookup.has(key) || abbreviations.has(key);
+  return Boolean(getGlossary()?.form(key)) || lookup.has(key) || abbreviations.has(key);
 }
 // Age annotations are not quantities and never supply the serving mass.
 // Keep their grammar explicit; comma separators only follow a closed group.
@@ -137,7 +139,7 @@ function replacePart(part, language) {
   const match = matchServingPart(part);
   if (!match) return part;
   const [, start, number, space, word, end] = match;
-  const form = lookup.get(word.toLocaleLowerCase());
+  const form = getGlossary()?.form(word) ?? lookup.get(word.toLocaleLowerCase());
   if (!form) return part;
   const index = category(number, language);
   let translated = index === -1 ? form.fractional[language === 'ua' ? 0 : 1] : form[language][index];

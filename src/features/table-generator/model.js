@@ -13,13 +13,16 @@ import { getTemplateEntries, translateTemplateName, normalizeTemplateName } from
 import { isServingHeader, translateServing } from './serving-language.js';
 import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
+import { termName, findTerm, isIngredientTitle, translateGlossaryText } from '../../core/glossary.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
+const nutritionTitle = lang => termName('section.nutrition',lang,NUTRITION_TITLE[lang]);
+const isNutritionTitle = name => Object.values(NUTRITION_TITLE).includes(name) || findTerm(name,['section'])?.id === 'section.nutrition';
 // Repair the reserved facts title from earlier imports without changing
 // row order, ID, value or the user's free-text/merged sections.
 function normalizeImportedServing(entry) {
   return ['data', 'subheader'].includes(entry.kind ?? 'data') &&
-    (entry.layout ?? 'two') === 'two' && Object.values(NUTRITION_TITLE).includes(entry.name)
+    (entry.layout ?? 'two') === 'two' && isNutritionTitle(entry.name)
     ? { ...entry, kind: 'header', isTemplate: false } : entry;
 }
 const DEFAULT_ENTRY = Object.freeze({
@@ -188,7 +191,7 @@ export function createTableModel(overrides) {
       return normalizeImportedServing({ ...fields, name: normalizeTemplateName(fields), id });
     });
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
-    const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === NUTRITION_TITLE.ua) ? 'ua' : 'ru');
+    const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === nutritionTitle('ua')) ? 'ua' : 'ru');
     if (!Object.hasOwn(NUTRITION_TITLE, restoredLanguage)) throw new TypeError('Invalid table language');
     entries = next;
     language = restoredLanguage;
@@ -201,9 +204,14 @@ export function createTableModel(overrides) {
     const previous = language;
     language = next;
     const changed = [];
+    let ingredientBlock = false;
     entries = entries.map(entry => {
-      const name = entry.kind === 'header' && Object.values(NUTRITION_TITLE).includes(entry.name)
-        ? NUTRITION_TITLE[next] : translateTemplateName(entry, previous, next);
+      if (entry.kind === 'separator' || ['header','heading','subheader'].includes(entry.kind))
+        ingredientBlock = entry.kind === 'header' && entry.layout === 'single' && isIngredientTitle(entry.name);
+      else if (entry.layout !== 'single') ingredientBlock = false;
+      const name = entry.kind === 'header' && isNutritionTitle(entry.name)
+        ? nutritionTitle(next) : ingredientBlock && entry.kind === 'data' && entry.layout === 'single'
+          ? translateGlossaryText(entry.name,next) : translateTemplateName(entry, previous, next);
       const value = isServingHeader(entry)
         ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing })
         : capabilities.nutrientQuantityLanguage && isQuantityCell(entry)
@@ -218,7 +226,7 @@ export function createTableModel(overrides) {
   }
   function reset() {
     entries = [];
-    return addEntry({ kind: 'header', name: NUTRITION_TITLE[language] });
+    return addEntry({ kind: 'header', name: nutritionTitle(language) });
   }
   reset();
   return Object.freeze({

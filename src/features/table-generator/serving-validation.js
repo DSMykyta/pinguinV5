@@ -11,6 +11,7 @@
 
 import { isServingHeader, isServingValueInvalid, knownUnit, matchServingPart, matchServingAge } from './serving-language.js';
 import { parseMassGrams, parseQuantityNumber } from './mass.js';
+import { termName } from '../../core/glossary.js';
 
 function parsePart(text) {
   const match = matchServingPart(text);
@@ -51,7 +52,7 @@ export function getServingIssue(entry, language, capabilities) {
     return { code: 'missing-serving', message: 'Заповніть розмір порції у заголовку харчової цінності.' };
   }
   if ((hasServing && isServingValueInvalid(entry.value, language, capabilities)) ||
-      (capabilities.servingLanguageGuard && entry.name !== (language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'))) {
+      (capabilities.servingLanguageGuard && entry.name !== termName('section.nutrition',language,language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'))) {
     return { code: 'serving-language', message: 'Перевірте мову, відмінювання та пробіли розміру порції.' };
   }
   if (hasServing && capabilities.servingStructureGuard && !parseServing(entry.value)) {

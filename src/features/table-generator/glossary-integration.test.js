@@ -1,0 +1,45 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — GLOSSARY INTEGRATION TESTS
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевірки споживачів словника.
+ * ║ ЗАЛЕЖНОСТІ: Glossary, Model, Magic.
+ * ║ ПУБЛІЧНИЙ API: node --test.
+ * ║ ПРИНЦИП: Синтетичний fixture, без приватних даних.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setGlossary,TERM_COLUMNS,FORM_COLUMNS} from '../../core/glossary.js';
+import {createTableModel} from './model.js';
+import {parseMagicSource} from './magic-parser.js';
+import {getNutrientKey} from './nutrition-labels.js';
+import {getTemplateEntries} from './templates.js';
+import {translateServing} from './serving-language.js';
+import {translateQuantity} from './nutrition-quantity.js';
+test('registered templates, semantic IDs and ingredient text share the same glossary',()=>{
+ setGlossary({terms:[TERM_COLUMNS,
+ ['section.nutrition','section','Харчова цінність','Пищевая ценность','Nutrition facts'],
+ ['section.ingredients','section','Інгредієнти','Ингредиенты','Ingredients'],
+ ['nutrient.fat','nutrient','Жири','Жиры','Fat','загальні ліпіди','','','nutrition',1],
+ ['ingredient.whey','ingredient','концентрат сироваткового білка','концентрат сывороточного белка','whey protein concentrate'],
+ ['ingredient.milk','ingredient','концентрат молочного білка','концентрат молочного белка','milk protein concentrate'],
+ ['unit.iu','unit','МО','МЕ','IU']],
+ servingForms:[FORM_COLUMNS,['serving.capsule','капсула','капсула','capsule','капсули','капсул','капсули','капсулы','капсул','капсулы','capsules']]});
+ assert.equal(getNutrientKey('загальні ліпіди'),'fat');
+ assert.deepEqual(getTemplateEntries('nutrition','ru'),[{name:'Жиры',isTemplate:true}]);
+ assert.equal(translateServing('2 capsules','ua'),'2 капсули');
+ assert.equal(translateQuantity('10 мкг (400 IU)','ru'),'10 мкг (400 МЕ)');
+ const model=createTableModel();model.setLanguage('ua');
+ const rows=model.addTemplate('ingredients');
+ const input='Концентрат сироваткового білка, концентрат молочного білка (25%)';
+ const expected='Концентрат сывороточного белка, концентрат молочного белка (25%)';
+ model.updateEntry(rows.at(-1).id,{name:input});
+ const warning=model.addTemplate('warning');model.updateEntry(warning.at(-1).id,{name:input});
+ model.setLanguage('ru');
+ const snapshot=model.getSnapshot();
+ assert.equal(snapshot.entries.find(r=>r.id===rows.at(-1).id).name,expected);
+ assert.equal(snapshot.entries.find(r=>r.id===warning.at(-1).id).name,input);
+ const magic=parseMagicSource('Інгредієнти: '+input,'ru');
+ assert.equal(magic.rows.at(-1).fields.name,expected);
+});

@@ -46,14 +46,16 @@ test('hidden content cannot create empty table or leak into result', () => {
   assert.equal(exportBr(entries), '<br><br>');
   assert.equal(getTableResult({entries, language:'ru'}).errors[0].code, 'empty');
 });
-test('all serving headers validated without inventing requirements for ingredients', () => {
+test('all serving headers and explicit ingredient blocks validated', () => {
   const good = row({kind:'header', name:'Харчова цінність', value:'100 грам'});
   const wrong = row({id:'entry-2',kind:'header',name:'Харчова цінність',value:'100 грамм'});
   const missing = row({id:'entry-3',kind:'header',name:'Харчова цінність',layout:'single',value:'100 грам'});
   const result = getTableResult({entries:[good,wrong,missing],language:'ua'});
   assert.deepEqual(result.errors.map(e => [e.code,e.id]), [['serving-language','entry-2'],['missing-serving','entry-3']]);
   assert.equal(getTableResult({entries:[good],language:'ua'}).errors.length,0);
-  assert.equal(getTableResult({entries:[row({name:'Інгредієнти',kind:'header',layout:'single'})],language:'ua'}).errors.length,0);
+  const ingredients = row({name:'Інгредієнти',kind:'header',layout:'single'});
+  assert.ok(getTableResult({entries:[ingredients],language:'ua'}).errors.some(e=>e.message.startsWith('Missing Ingredients:')));
+  assert.equal(getTableResult({entries:[ingredients,row({id:'entry-2',name:'Лецитин',layout:'single'})],language:'ua'}).errors.length,0);
   assert.equal(getTableResult({entries:[row({name:'Пищевая ценность',kind:'header',value:'2 капсули'})],language:'ua'}).errors[0].code,'serving-language');
 });
 
