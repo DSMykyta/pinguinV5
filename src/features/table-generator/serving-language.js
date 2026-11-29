@@ -2,7 +2,7 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — SERVING LANGUAGE                                                               ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Двомовні одиниці порції та форми випуску.                                                        ║
+ * ║ ПРИЗНАЧЕННЯ: Тримовні одиниці порції та форми випуску.                                                        ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
  * ║ ПУБЛІЧНИЙ API: isServingHeader(), translateServing(), normalizeServingSpacing(), isServingLanguageInvalid().                                                                 ║
  * ║ ПРИНЦИП: Точні числові форми, без машинного перекладу.                                                ║
@@ -14,34 +14,34 @@ import { getGlossary, findTerm, termName } from '../../core/glossary.js';
 // Catalogue vocabulary: Sport Atlet natural supplements form filter and
 // product serving labels. Grams use the owner's editorial convention.
 const FORMS = [
-  [['грам','грам','грам'], ['грамм','грамм','грамм'], ['грама','грами','грамів','грамма','граммы','граммов']],
-  [['міліграм','міліграми','міліграмів'], ['миллиграмм','миллиграмма','миллиграммов']],
-  [['мілілітр','мілілітри','мілілітрів'], ['миллилитр','миллилитра','миллилитров']],
-  [['мікрограм','мікрограми','мікрограмів'], ['микрограмм','микрограмма','микрограммов']],
-  [['кілограм','кілограми','кілограмів'], ['килограмм','килограмма','килограммов']],
-  [['літр','літри','літрів'], ['литр','литра','литров']],
-  [['капсула','капсули','капсул'], ['капсула','капсулы','капсул']],
-  [['вегакапсула','вегакапсули','вегакапсул'], ['вегакапсула','вегакапсулы','вегакапсул']],
-  [['таблетка','таблетки','таблеток'], ['таблетка','таблетки','таблеток']],
-  [['жувальна таблетка','жувальні таблетки','жувальних таблеток'], ['жевательная таблетка','жевательные таблетки','жевательных таблеток']],
-  [['шипуча таблетка','шипучі таблетки','шипучих таблеток'], ['шипучая таблетка','шипучие таблетки','шипучих таблеток']],
-  [['каплета','каплети','каплет'], ['каплета','каплеты','каплет']],
-  [['крапля','краплі','крапель'], ['капля','капли','капель']],
-  [['пакетик','пакетики','пакетиків'], ['пакетик','пакетика','пакетиков']],
-  [['пастилка','пастилки','пастилок'], ['пастилка','пастилки','пастилок']],
-  [['желейка','желейки','желейок'], ['желейка','желейки','желеек']],
-  [['жувальна мармеладка','жувальні мармеладки','жувальних мармеладок'], ['жевательная мармеладка','жевательные мармеладки','жевательных мармеладок']],
-  [['мармеладка','мармеладки','мармеладок'], ['мармеладка','мармеладки','мармеладок']],
-  [['цукерка','цукерки','цукерок'], ['конфета','конфеты','конфет']],
-  [['ампула','ампули','ампул'], ['ампула','ампулы','ампул']],
-  [['порція','порції','порцій'], ['порция','порции','порций']],
-  [['мірна ложка','мірні ложки','мірних ложок'], ['мерная ложка','мерные ложки','мерных ложек']],
-  [['чайна ложка','чайні ложки','чайних ложок'], ['чайная ложка','чайные ложки','чайных ложек']],
-  [['столова ложка','столові ложки','столових ложок'], ['столовая ложка','столовые ложки','столовых ложек']],
-  [['батончик','батончики','батончиків'], ['батончик','батончика','батончиков']],
-  [['саше','саше','саше'], ['саше','саше','саше']],
-  [['натискання','натискання','натискань'], ['нажатие','нажатия','нажатий']],
-  [['софтгел','софтгелі','софтгелів'], ['софтгель','софтгеля','софтгелей']],
+  [['грам','грам','грам'], ['грамм','грамм','грамм'], ['грама','грами','грамів','грамма','граммы','граммов'], ["gram","grams"]],
+  [['міліграм','міліграми','міліграмів'], ['миллиграмм','миллиграмма','миллиграммов'], ["milligram","milligrams"]],
+  [['мілілітр','мілілітри','мілілітрів'], ['миллилитр','миллилитра','миллилитров'], ["millilitre","millilitres"]],
+  [['мікрограм','мікрограми','мікрограмів'], ['микрограмм','микрограмма','микрограммов'], ["microgram","micrograms"]],
+  [['кілограм','кілограми','кілограмів'], ['килограмм','килограмма','килограммов'], ["kilogram","kilograms"]],
+  [['літр','літри','літрів'], ['литр','литра','литров'], ["litre","litres"]],
+  [['капсула','капсули','капсул'], ['капсула','капсулы','капсул'], ["capsule","capsules"]],
+  [['вегакапсула','вегакапсули','вегакапсул'], ['вегакапсула','вегакапсулы','вегакапсул'], ["vegetarian capsule","vegetarian capsules"]],
+  [['таблетка','таблетки','таблеток'], ['таблетка','таблетки','таблеток'], ["tablet","tablets"]],
+  [['жувальна таблетка','жувальні таблетки','жувальних таблеток'], ['жевательная таблетка','жевательные таблетки','жевательных таблеток'], ["chewable tablet","chewable tablets"]],
+  [['шипуча таблетка','шипучі таблетки','шипучих таблеток'], ['шипучая таблетка','шипучие таблетки','шипучих таблеток'], ["effervescent tablet","effervescent tablets"]],
+  [['каплета','каплети','каплет'], ['каплета','каплеты','каплет'], ["caplet","caplets"]],
+  [['крапля','краплі','крапель'], ['капля','капли','капель'], ["drop","drops"]],
+  [['пакетик','пакетики','пакетиків'], ['пакетик','пакетика','пакетиков'], ["packet","packets"]],
+  [['пастилка','пастилки','пастилок'], ['пастилка','пастилки','пастилок'], ["lozenge","lozenges"]],
+  [['желейка','желейки','желейок'], ['желейка','желейки','желеек'], ["jelly","jellies"]],
+  [['жувальна мармеладка','жувальні мармеладки','жувальних мармеладок'], ['жевательная мармеладка','жевательные мармеладки','жевательных мармеладок'], ["chewable gummy","chewable gummies"]],
+  [['мармеладка','мармеладки','мармеладок'], ['мармеладка','мармеладки','мармеладок'], ["gummy","gummies"]],
+  [['цукерка','цукерки','цукерок'], ['конфета','конфеты','конфет'], ["candy","candies"]],
+  [['ампула','ампули','ампул'], ['ампула','ампулы','ампул'], ["ampoule","ampoules"]],
+  [['порція','порції','порцій'], ['порция','порции','порций'], ["serving","servings"]],
+  [['мірна ложка','мірні ложки','мірних ложок'], ['мерная ложка','мерные ложки','мерных ложек'], ["scoop","scoops"]],
+  [['чайна ложка','чайні ложки','чайних ложок'], ['чайная ложка','чайные ложки','чайных ложек'], ["teaspoon","teaspoons"]],
+  [['столова ложка','столові ложки','столових ложок'], ['столовая ложка','столовые ложки','столовых ложек'], ["tablespoon","tablespoons"]],
+  [['батончик','батончики','батончиків'], ['батончик','батончика','батончиков'], ["bar","bars"]],
+  [['саше','саше','саше'], ['саше','саше','саше'], ["sachet","sachets"]],
+  [['натискання','натискання','натискань'], ['нажатие','нажатия','нажатий'], ["press","presses"]],
+  [['софтгел','софтгелі','софтгелів'], ['софтгель','софтгеля','софтгелей'], ["softgel","softgels"]],
 ];
 // Fractional quantities use genitive singular; grams retain the editorial convention.
 const fractions = new Map([
@@ -75,9 +75,13 @@ const fractions = new Map([
   ['софтгел', ['софтгелу', 'софтгеля']],
 ]);
 const lookup = new Map();
-for (const [ua, ru, aliases = []] of FORMS) {
-  const fractional = fractions.get(ua[0]);
-  for (const word of [...ua, ...ru, ...aliases, ...fractional]) lookup.set(word, { ua, ru, fractional });
+for (const record of FORMS) {
+  const [ua, ru] = record;
+  const [singular, plural] = record.at(-1);
+  const en = [singular, plural, plural];
+  const aliases = record.length === 4 ? record[2] : [];
+  const fractional = [...fractions.get(ua[0]), plural];
+  for (const word of [...ua, ...ru, ...en, ...aliases, ...fractional]) lookup.set(word, { ua, ru, en, fractional });
 }
 // A separate profile basis is not a nutrition serving. Preserve the
 // distinction for BR export, duplicate checks and nutrition claims.
@@ -103,11 +107,12 @@ export function isAminoProfileBasis(entry) {
 export function isBasisHeader(entry) { return isServingHeader(entry) || isAminoProfileBasis(entry); }
 
 export function isServingHeader(entry) {
-  return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность'].includes(entry.name) || findTerm(entry.name,['section'])?.systemKey === 'section.nutrition');
+  return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность', 'Nutrition facts'].includes(entry.name) || findTerm(entry.name,['section'])?.systemKey === 'section.nutrition');
 }
 function category(number, language) {
   const n = Number(number.replace(/\s/g, '').replace(',', '.'));
   if (!Number.isFinite(n)) return 2;
+  if (language === 'en') return n === 1 ? 0 : 2;
   // Fractional counts are genitive singular in both languages. Ukrainian
   // forms below include nominative plural in slot 1; handle fractions separately.
   if (!Number.isInteger(n)) return -1;
@@ -128,7 +133,7 @@ export function knownUnit(word) {
 // Keep their grammar explicit; comma separators only follow a closed group.
 const servingDelimiters = /([+()]|(?<=\)),[ \t]*)/u;
 export function matchServingAge(value) {
-  const match = value.trim().match(/^(?:(від|до|от|с)\s+)?(\d{1,3})(?:\s*([–—-])\s*(\d{1,3}))?\s+(роки|рік|року|років|года|год|лет)$/iu);
+  const match = value.trim().match(/^(?:(від|до|от|с|from|up to)\s+)?(\d{1,3})(?:\s*([–—-])\s*(\d{1,3}))?\s+(роки|рік|року|років|года|год|лет|years?)$/iu);
   if (!match) return null;
   const [, prefix = '', first, dash, second, unit] = match;
   if ((prefix && second !== undefined) || (second !== undefined && Number(second) < Number(first))) return null;
@@ -139,10 +144,11 @@ function translateServingAge(value, language) {
   if (!age) return null;
   const { prefix, first, second, unit } = age;
   const n = Number(second ?? first), index = category(String(n), language);
-  const genitive = prefix && ['від','от','с','до'].includes(prefix.toLowerCase());
-  const word = language === 'ua' ? (genitive ? (index === 0 ? 'року' : 'років') : ['рік','роки','років'][index])
+  const genitive = prefix && ['від','от','с','до','from','up to'].includes(prefix.toLowerCase());
+  const word = language === 'en' ? (index === 0 ? 'year' : 'years') : language === 'ua' ? (genitive ? (index === 0 ? 'року' : 'років') : ['рік','роки','років'][index])
     : (genitive ? (index === 0 ? 'года' : 'лет') : ['год','года','лет'][index]);
-  const translatedPrefix = prefix.toLowerCase() === 'до' ? 'до' : language === 'ua' ? 'від' : 'от';
+  const until = ['до','up to'].includes(prefix.toLowerCase());
+  const translatedPrefix = language === 'en' ? (until ? 'up to' : 'from') : until ? 'до' : language === 'ua' ? 'від' : 'от';
   let result = value.replace(new RegExp(unit + '(?=\\s*$)', 'iu'), word);
   if (prefix) result = result.replace(new RegExp('^(\\s*)' + prefix, 'iu'), '$1' + translatedPrefix);
   return result;
@@ -163,15 +169,18 @@ function replacePart(part, language) {
   if (!match) return part;
   const [, start, number, space, word, end] = match;
   const form = getGlossary()?.form(word) ?? lookup.get(word.toLocaleLowerCase());
-  if (!form) return part;
+  if (!form) {
+    const en = { 'г':'g', 'мг':'mg', 'мкг':'mcg', 'кг':'kg', 'мл':'ml', 'л':'l' };
+    return language === 'en' && Object.hasOwn(en, word.toLowerCase()) ? start + number + space + en[word.toLowerCase()] + end : part;
+  }
   const index = category(number, language);
-  let translated = index === -1 ? form.fractional[language === 'ua' ? 0 : 1] : form[language][index];
+  let translated = index === -1 ? form.fractional[['ua','ru','en'].indexOf(language)] : form[language][index];
   if (word === word.toUpperCase()) translated = translated.toUpperCase();
   else if (word[0] === word[0].toUpperCase()) translated = translated[0].toUpperCase() + translated.slice(1);
   return start + number + space + translated + end;
 }
 export function translateServing(value, language, { normalizeSpacing = true } = {}) {
-  if (!['ua','ru'].includes(language)) throw new TypeError('Invalid serving language');
+  if (!['ua','ru','en'].includes(language)) throw new TypeError('Invalid serving language');
   // Support simple combined servings and optional parenthesized quantities,
   // retaining delimiters; unknown parts are not translated or marked errors.
   return (normalizeSpacing ? normalizeServingSpacing(value) : value).split(servingDelimiters).map(part => replacePart(part, language)).join('');

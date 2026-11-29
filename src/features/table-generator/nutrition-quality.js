@@ -19,7 +19,7 @@ import { addNutritionClaimHints } from './nutrition-claims.js';
 export function getNutritionQualityHints(entries, capabilities = {}, language) {
   const rows = entries.map(entry => ({
     left: entry.name,
-    right: getServingIssue(entry, language ?? (entry.name === 'Харчова цінність' ? 'ua' : 'ru'), capabilities) ? '' : entry.value,
+    right: getServingIssue(entry, language ?? (entry.name === 'Харчова цінність' ? 'ua' : entry.name === 'Nutrition facts' ? 'en' : 'ru'), capabilities) ? '' : entry.value,
     serving: isServingHeader(entry),
     header: ['header','subheader','heading'].includes(entry.kind) || isAminoProfileBasis(entry),
     separator: entry.kind === 'separator', single: entry.layout !== 'two' || entry.kind === 'heading',

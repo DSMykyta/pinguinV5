@@ -1899,3 +1899,24 @@ test('shared collection states A/B/C keep geometry and restore controls', async 
   await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
   await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
 });
+
+
+test('EN is the third shared language segment and preserves the selected draft', async ({ page }) => {
+  await page.goto('/instruments');
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  const first = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const name = first.getByRole('textbox', { name: 'Назва' });
+  const amount = first.getByRole('textbox', { name: 'Кількість' });
+  await expect(lang.getByRole('radio')).toHaveCount(3);
+  await amount.fill('21 капсула');
+  await lang.getByRole('radio', { name: 'EN' }).click();
+  await expect(name).toHaveText('Nutrition facts');
+  await expect(amount).toHaveText('21 capsules');
+  await expect(lang.getByRole('radio', { name: 'EN' })).toBeChecked();
+  await page.reload();
+  await expect(lang.getByRole('radio', { name: 'EN' })).toBeChecked();
+  await expect(amount).toHaveText('21 capsules');
+  await lang.getByRole('radio', { name: 'UA' }).click();
+  await expect(name).toHaveText('Харчова цінність');
+  await expect(amount).toHaveText('21 капсула');
+});

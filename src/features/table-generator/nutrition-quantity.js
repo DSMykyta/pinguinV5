@@ -29,12 +29,13 @@ const BARE = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/u;
 // International tokens are valid in either mode; explicit Cyrillic
 // variants follow the selected language. Never convert IU to mass.
 const localized = [
-  [/(?<![\p{L}])(?:IU|UI|МО|МЕ)(?![\p{L}])/giu, 'МО', 'МЕ'],
-  [/(?<![\p{L}])(?:CFUs?|КУО|КОЕ)(?![\p{L}])/giu, 'КУО', 'КОЕ'],
-  [/(?<![\p{L}])(?:тис\.?|тыс\.?)(?![\p{L}])/giu, 'тис.', 'тыс.'],
-  [/(?<![\p{L}])(?:од\.?|ед\.?)(?![\p{L}])/giu, 'од.', 'ед.'],
+  [/(?<![\p{L}])(?:IU|UI|МО|МЕ)(?![\p{L}])/giu, 'МО', 'МЕ', 'IU'],
+  [/(?<![\p{L}])(?:CFUs?|КУО|КОЕ)(?![\p{L}])/giu, 'КУО', 'КОЕ', 'CFU'],
+  [/(?<![\p{L}])(?:тис\.?|тыс\.?)(?![\p{L}])/giu, 'тис.', 'тыс.', 'thousand'],
+  [/(?<![\p{L}])(?:од\.?|ед\.?)(?![\p{L}])/giu, 'од.', 'ед.', 'U'],
 ];
 const wrongLanguage = {
+  en: /\p{Script=Cyrillic}/u,
   ua: /(?<![\p{L}])(?:МЕ|КОЕ|тыс\.?|ед\.?|споры)(?![\p{L}])/iu,
   ru: /(?<![\p{L}])(?:МО|КУО|тис\.?|од\.?|спори)(?![\p{L}])/iu,
 };
@@ -55,9 +56,16 @@ export function isAmountSyntax(value, name = '') {
 }
 
 export function translateQuantity(value, language, name = '') {
-  if (!['ua','ru'].includes(language)) throw new TypeError('Invalid quantity language');
+  if (!['ua','ru','en'].includes(language)) throw new TypeError('Invalid quantity language');
   if (!isAmountSyntax(value, name)) return value;
-  const translated = localized.reduce((text, [pattern, ua, ru], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,language === 'ua' ? ua : ru)), value);
+  const translated = localized.reduce((text, [pattern, ua, ru, en], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,({ua,ru,en})[language])), value);
+  if (language === 'en') {
+    const english = { 'г':'g', 'мг':'mg', 'мкг':'mcg', 'кг':'kg', 'мл':'ml', 'л':'l', 'ккал':'kcal', 'кдж':'kJ', 'спор':'spores', 'спора':'spore', 'спори':'spores', 'споры':'spores', 'млн':'million', 'млн.':'million', 'млрд':'billion', 'млрд.':'billion', 'трлн.':'trillion' };
+    return translated.replace(/(?<![\p{L}])(?:г|мг|мкг|кг|мл|л|ккал|кдж|спор(?:а|и|ы)?|млн\.?|млрд\.?|трлн\.?)(?![\p{L}])/giu, token => english[token.toLowerCase()] ?? token)
+      .replace(/фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты)/giu, 'folic acid')
+      .replace(/мільйон(?:ів|и)?|миллион(?:ов|а)?/giu, 'million')
+      .replace(/мільярд(?:ів|и)?|миллиард(?:ов|а)?/giu, 'billion');
+  }
   // Spore count is not interchangeable with CFU; shared genitive plural 'спор' stays unchanged.
   return translated.replace(/(?<![\p{L}])(?:спори|споры)(?![\p{L}])/giu, language === 'ua' ? 'спори' : 'споры');
 }
@@ -87,9 +95,9 @@ export function parseNutritionQuantity(value, basis = false) {
   if (mass !== null) return { type: 'mass', n: mass };
   if (basis) {
     const counted = input.match(/^(?:\d+\s+)?(?:порція|порция|порцію|порцию|serving|ампула|ampoule|пляшка|bottle)\s*\(([^()]+)\)$/iu);
-    const volume = numberWithUnit(counted?.[1] ?? input, 'ml|мл|мілілітр(?:ів|и)?|миллилитр(?:ов|а)?|l|л|літр(?:ів|и)?|литр(?:ов|а)?');
+    const volume = numberWithUnit(counted?.[1] ?? input, 'ml|мл|мілілітр(?:ів|и)?|миллилитр(?:ов|а)?|millilit(?:re|er)s?|l|л|літр(?:ів|и)?|литр(?:ов|а)?|lit(?:re|er)s?');
     if (!volume || !volume.n) return null;
-    return { type: 'volume', n: /^(?:l|л|літр.*|литр.*)$/iu.test(volume.unit) ? volume.n * 1000 : volume.n };
+    return { type: 'volume', n: /^(?:l|л|літр.*|литр.*|lit(?:re|er)s?)$/iu.test(volume.unit) ? volume.n * 1000 : volume.n };
   }
   const energy = numberWithUnit(input, 'ккал|kcal|кдж|kj');
   return energy ? { type: 'energy', n: /^(?:кдж|kj)$/iu.test(energy.unit) ? energy.n / 4.184 : energy.n } : null;

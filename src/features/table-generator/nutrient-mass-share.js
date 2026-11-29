@@ -31,7 +31,7 @@ export function getNutrientMassShares(entries, capabilities = {}, language) {
       continue;
     }
     if (isServingHeader(entry)) {
-      const locale = language ?? (entry.name === 'Харчова цінність' ? 'ua' : 'ru');
+      const locale = language ?? (entry.name === 'Харчова цінність' ? 'ua' : entry.name === 'Nutrition facts' ? 'en' : 'ru');
       serving = entry.layout === 'two' && !getServingIssue(entry, locale, capabilities)
         ? (capabilities.servingStructureGuard ? parseServing(entry.value)?.massGrams ?? null : parseServingMassGrams(entry.value))
         : null;

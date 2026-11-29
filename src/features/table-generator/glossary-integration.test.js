@@ -43,3 +43,30 @@ test('registered templates, semantic IDs and ingredient text share the same glos
  const magic=parseMagicSource('Інгредієнти: '+input,'ru');
  assert.equal(magic.rows.at(-1).fields.name,expected);
 });
+
+
+test('EN uses the shared glossary, serving forms, quantity grammar and draft model',()=>{
+  const model=createTableModel();
+  model.setLanguage('ua');
+  const heading=model.getSnapshot().entries[0];
+  model.updateEntry(heading.id,{value:'21 капсула'});
+  const ingredients=model.addTemplate('ingredients');
+  model.updateEntry(ingredients.at(-1).id,{name:'концентрат сироваткового білка, Unknown'});
+  model.setLanguage('en');
+  const snapshot=model.getSnapshot();
+  assert.equal(snapshot.language,'en');
+  assert.equal(snapshot.entries[0].name,'Nutrition facts');
+  assert.equal(snapshot.entries[0].value,'21 capsules');
+  assert.equal(snapshot.entries.find(row=>row.id===ingredients.at(-1).id).name,'whey protein concentrate, Unknown');
+  assert.equal(translateServing('1 капсула','en'),'1 capsule');
+  assert.equal(translateServing('0,5 капсули','en'),'0,5 capsules');
+  assert.equal(translateQuantity('10 мкг (400 МО)','en'),'10 mcg (400 IU)');
+  const restored=createTableModel();
+  restored.restore(snapshot);
+  assert.equal(restored.getLanguage(),'en');
+  restored.setLanguage('ru');
+  assert.equal(restored.getSnapshot().entries[0].name,'Пищевая ценность');
+  assert.equal(restored.getSnapshot().entries[0].value,'21 капсула');
+  const magic=parseMagicSource('Інгредієнти: концентрат сироваткового білка','en');
+  assert.equal(magic.rows.at(-1).fields.name,'whey protein concentrate');
+});

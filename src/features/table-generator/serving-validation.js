@@ -53,7 +53,7 @@ export function getServingIssue(entry, language, capabilities) {
     return { code: 'missing-serving', message: profile ? 'Заповніть базу амінокислотного профілю.' : 'Заповніть розмір порції у заголовку харчової цінності.' };
   }
   if ((hasServing && isServingValueInvalid(entry.value, language, capabilities)) ||
-      (capabilities.servingLanguageGuard && entry.name !== (profile ? translateAminoProfileTitle(entry.name, language) : termName('section.nutrition',language,language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность')))) {
+      (capabilities.servingLanguageGuard && entry.name !== (profile ? translateAminoProfileTitle(entry.name, language) : termName('section.nutrition',language,({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' })[language])))) {
     return { code: 'serving-language', message: 'Перевірте мову, відмінювання та пробіли розміру порції.' };
   }
   if (hasServing && capabilities.servingStructureGuard && (profile ? !(parseMassGrams(entry.value) > 0) : !parseServing(entry.value))) {

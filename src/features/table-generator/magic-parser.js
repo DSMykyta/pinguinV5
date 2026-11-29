@@ -216,7 +216,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
 
   function writeServing(size) {
     const fields = {
-      kind: 'header', name: termName('section.nutrition', language, language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность'),
+      kind: 'header', name: termName('section.nutrition', language, ({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' })[language]),
       value: capabilities.magicServingTranslation
         ? translateServing(size, language, { normalizeSpacing: capabilities.servingSpacing })
         : capabilities.servingSpacing ? normalizeServingSpacing(size) : size,

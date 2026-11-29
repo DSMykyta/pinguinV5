@@ -16,7 +16,7 @@ export function createLanguageControl({ model, signal, lockNodes, beforeChange, 
   let busy = false;
   const widget = createSegmentSwitch({
     label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
-    options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
+    options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }, { label: 'EN', value: 'en' }],
     async onChange(value) {
       if (busy || signal.aborted) return;
       busy = true;

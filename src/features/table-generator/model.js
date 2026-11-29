@@ -15,7 +15,7 @@ import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { termName, findTerm, isIngredientTitle, translateGlossaryText } from '../../core/glossary.js';
 
-const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
+const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' });
 const nutritionTitle = lang => termName('section.nutrition',lang,NUTRITION_TITLE[lang]);
 const isNutritionTitle = name => Object.values(NUTRITION_TITLE).includes(name) || findTerm(name,['section'])?.systemKey === 'section.nutrition';
 // Repair the reserved facts title from earlier imports without changing
@@ -194,7 +194,7 @@ export function createTableModel(overrides) {
       return normalizeImportedServing({ ...fields, name: normalizeTemplateName(fields), id });
     });
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
-    const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === nutritionTitle('ua')) ? 'ua' : 'ru');
+    const restoredLanguage = snapshot.language ?? (['ua','en'].find(lang => next.some(row => row.kind === 'header' && row.name === nutritionTitle(lang))) ?? 'ru');
     if (!Object.hasOwn(NUTRITION_TITLE, restoredLanguage)) throw new TypeError('Invalid table language');
     entries = next;
     language = restoredLanguage;

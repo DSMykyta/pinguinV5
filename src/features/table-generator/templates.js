@@ -2,10 +2,10 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — TABLE GENERATOR TEMPLATES                                                               ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Двомовні шаблони складу.                                                        ║
+ * ║ ПРИЗНАЧЕННЯ: Тримовні шаблони складу.                                                        ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
  * ║ ПУБЛІЧНИЙ API: getTemplateEntries(), translateTemplateName(), resolveTemplateLabel().                                                                 ║
- * ║ ПРИНЦИП: Шаблони UA/RU, без DOM або стану.                                                ║
+ * ║ ПРИНЦИП: Шаблони UA/RU/EN, без DOM або стану.                                                ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -13,6 +13,57 @@ import { getGlossary, findTerm, termName } from '../../core/glossary.js';
 
 // Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
+  en: {
+    "nutrition": [
+      "Calories",
+      "Fat",
+      "- saturated fat",
+      "- trans fat",
+      "Cholesterol",
+      "Carbohydrates",
+      "Dietary fiber",
+      "- sugar",
+      "Protein",
+      "Salt"
+    ],
+    "vitamins": [
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin D",
+      "Vitamin E",
+      "Vitamin K",
+      "Vitamin B1",
+      "Vitamin B2",
+      "Vitamin B3",
+      "Vitamin B5",
+      "Vitamin B6",
+      "Vitamin B7",
+      "Vitamin B9",
+      "Vitamin B12"
+    ],
+    "aminos": [
+      "Alanine",
+      "Arginine",
+      "Asparagine",
+      "Aspartic acid",
+      "Cysteine",
+      "Glutamine",
+      "Glutamic acid",
+      "Glycine",
+      "Histidine",
+      "Isoleucine",
+      "Leucine",
+      "Lysine",
+      "Methionine",
+      "Phenylalanine",
+      "Proline",
+      "Serine",
+      "Threonine",
+      "Tryptophan",
+      "Tyrosine",
+      "Valine"
+    ]
+  },
   "ru": {
     "nutrition": [
       "Калории",
@@ -118,12 +169,13 @@ const LISTS = {
 };
 // Optional recognized nutrition labels are not prefilled in every table.
 const OPTIONAL_NUTRITION = [
-  { ua: '- поліоли', ru: '- полиолы', aliases: ['polyols', 'sugar alcohols', 'поліоли', 'полиолы'] },
+  { ua: '- поліоли', ru: '- полиолы', en: '- polyols', aliases: ['polyols', 'sugar alcohols', 'поліоли', 'полиолы'] },
 ];
-const INGREDIENTS = { ru: 'Ингредиенты', ua: 'Інгредієнти' };
+const INGREDIENTS = { ru: 'Ингредиенты', ua: 'Інгредієнти', en: 'Ingredients' };
 const COMPOSITION = {
   ru: 'Состав может незначительно отличаться в зависимости от вкуса',
   ua: 'Склад може незначно відрізнятися залежно від смаку',
+  en: 'Composition may vary slightly depending on the flavour',
 };
 
 export function getTemplateEntries(type, language) {
@@ -206,14 +258,14 @@ const labelLookup = new Map();
 for (const [type, names] of Object.entries(LISTS.ua)) {
   names.forEach((name, index) => {
     const reference = { type, index };
-    for (const spelling of [name, LISTS.ru[type][index], ...(type === 'nutrition' ? NUTRITION_ALIASES[index] : [])]) {
+    for (const spelling of [name, LISTS.ru[type][index], LISTS.en[type][index], ...(type === 'nutrition' ? NUTRITION_ALIASES[index] : [])]) {
       labelLookup.set(labelKey(spelling), reference);
     }
   });
 }
-for (const { ua, ru, aliases } of OPTIONAL_NUTRITION) {
-  const reference = { ua, ru, optional: true };
-  for (const spelling of [ua, ru, ...aliases]) labelLookup.set(labelKey(spelling), reference);
+for (const { ua, ru, en, aliases } of OPTIONAL_NUTRITION) {
+  const reference = { ua, ru, en, optional: true };
+  for (const spelling of [ua, ru, en, ...aliases]) labelLookup.set(labelKey(spelling), reference);
 }
 export function resolveTemplateLabel(name, language) {
   const registered = findTerm(name,['nutrient','vitamin','amino_acid','ingredient']);
