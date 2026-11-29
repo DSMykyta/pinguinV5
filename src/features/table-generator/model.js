@@ -25,8 +25,11 @@ const ENUMS = {
 function validate(fields) {
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) throw new TypeError('Expected entry fields');
   for (const [key, value] of Object.entries(fields)) {
-    if (!Object.hasOwn(DEFAULT_ENTRY, key) ||
-      (Object.hasOwn(ENUMS, key) ? !ENUMS[key].includes(value) : typeof value !== typeof DEFAULT_ENTRY[key])) {
+    const schemaValue = key === 'preserveSource' ? false
+      : Object.hasOwn(DEFAULT_ENTRY, key) ? DEFAULT_ENTRY[key] : undefined;
+    const type = typeof schemaValue;
+    if (type === 'undefined' ||
+      (Object.hasOwn(ENUMS, key) ? !ENUMS[key].includes(value) : typeof value !== type)) {
       throw new TypeError('Invalid entry field: ' + key);
     }
   }
@@ -93,6 +96,31 @@ export function createTableModel() {
     notify();
     return added.map(entry => ({ ...entry }));
   }
+  function importEntries(fieldsList) {
+    if (!Array.isArray(fieldsList)) throw new TypeError('Expected row list');
+    fieldsList.forEach(validate);
+    if (!fieldsList.length || !validOrder(fieldsList) || fieldsList[0].kind === 'separator' ||
+        fieldsList.at(-1).kind === 'separator') return false;
+
+    const first = entries[0];
+    const incoming = fieldsList[0];
+    const placeholder = entries.length === 1 && isServingHeader(first) && first.layout === 'two' &&
+      !first.value && !first.bold && !first.italic && !first.isTemplate &&
+      first.inputMode === 'row' && !first.preserveSource;
+    const next = placeholder ? [] : entries.slice();
+    const section = next.slice(next.findLastIndex(entry => entry.kind === 'separator') + 1);
+    const sameServing = isServingHeader(incoming) && section.some(entry =>
+      isServingHeader(entry) && entry.value === incoming.value && entry.layout === 'two');
+    const startsSection = isServingHeader(incoming) || incoming.kind === 'header';
+    const added = fieldsList.slice(sameServing ? 1 : 0).map(make);
+    if (!added.length) return false;
+    if (placeholder && isServingHeader(incoming)) added[0].id = first.id;
+    const firstId = added[0].id;
+    if (startsSection && !sameServing && section.length) added.unshift(make({ kind: 'separator' }));
+    entries = [...next, ...added];
+    notify();
+    return { firstId, replacesPlaceholder: placeholder, added: added.map(entry => ({ ...entry })) };
+  }
   function addTemplate(type) {
     const fields = getTemplateEntries(type, language);
     if (entries.at(-1)?.kind === 'separator' && fields[0]?.kind === 'separator') fields.shift();
@@ -140,7 +168,7 @@ export function createTableModel() {
       if (!record || typeof record !== 'object' || Array.isArray(record)) throw new TypeError('Invalid draft row');
       const { id, ...fields } = record;
       validate(fields);
-      if (Object.keys(fields).length !== Object.keys(DEFAULT_ENTRY).length ||
+      if (Object.keys(DEFAULT_ENTRY).some(key => !Object.hasOwn(fields, key)) ||
           typeof id !== 'string' || !/^entry-[1-9][0-9]*$/.test(id) ||
           !Number.isSafeInteger(Number(id.slice(6))) || Number(id.slice(6)) >= Number.MAX_SAFE_INTEGER ||
           ids.has(id)) throw new TypeError('Invalid draft row identity or fields');
@@ -181,7 +209,7 @@ export function createTableModel() {
   reset();
   return Object.freeze({
     getSnapshot: () => ({ version: 1, language, entries: entries.map(entry => ({ ...entry })) }),
-    addEntry, addEntries, addTemplate, insertEntry, updateEntry, removeEntry, moveEntry, reset,
+    addEntry, addEntries, importEntries, addTemplate, insertEntry, updateEntry, removeEntry, moveEntry, reset,
     canAdd, canSetKind, canRemove, canMove, restore, setLanguage,
     getLanguage: () => language,
     subscribe(listener) {

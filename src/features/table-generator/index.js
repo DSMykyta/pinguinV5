@@ -10,6 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
+import { showMagicDialog } from './magic-dialog.js';
 import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
@@ -527,6 +528,39 @@ export function createTableGenerator() {
     },
   });
   let translating = false;
+  let importing = false;
+  async function openMagic() {
+    if (importing || translating || signal.aborted) return;
+    importing = true;
+    let firstId;
+    try {
+      const decision = await showMagicDialog({
+        language: model.getLanguage(),
+        onImport(fields) {
+          if (signal.aborted) return false;
+          const change = model.importEntries(fields);
+          if (!change) return false;
+          firstId = change.firstId;
+          reorder.cancel();
+          if (change.replacesPlaceholder) clearRows();
+          for (const entry of change.added) appendEntry(entry, null, false);
+          updateAvailability();
+          return true;
+        },
+      });
+      if (decision === 'confirm' && !signal.aborted) {
+        const row = rows.get(firstId)?.row;
+        row?.querySelector('[contenteditable]:not([hidden])')?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        showToast('Рядки додано до таблиці.', { type: 'success' });
+      }
+    } catch (error) {
+      console.error('Table Magic:', error);
+      if (!signal.aborted) showToast('Не вдалося відкрити імпорт складу.', { type: 'error' });
+    } finally {
+      importing = false;
+    }
+  }
   const languageSwitch = createSegmentSwitch({
     label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
     options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
@@ -583,9 +617,7 @@ export function createTableGenerator() {
     getAsideContext: () => ({
       title: 'Таблиці',
       controls,
-      links: [
-        { label: 'План генератора таблиць', icon: 'file-text', url: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/research/table-generator-migration.md' },
-      ],
+      fabAction: { label: 'Магія', icon: 'science', popup: 'dialog', onActivate: openMagic },
     }),
     destroy() {
       draft.destroy();

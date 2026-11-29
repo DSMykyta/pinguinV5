@@ -1345,3 +1345,73 @@ test('delayed busy overlay appears only while a real operation is pending', asyn
   await expect(overlay).toHaveCount(0);
   await expect(page.getByRole('radiogroup', { name: 'Мова складу' })).toBeVisible();
 });
+
+test('Magic reads the HTML clipboard table, previews the serving column, and persists one import', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const trigger = page.getByRole('button', { name: 'Магія', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Магія' });
+  const source = dialog.getByRole('textbox', { name: 'Текст етикетки' });
+  await expect(source).toBeFocused();
+  const text = 'Nutrition Facts Serving size: 10 g L-leucine 20 000 mg 2 000 mg';
+  const html = [
+    '<p>Nutrition Facts</p><p>Serving size: 10 g</p>',
+    '<table><tr><th>Active ingredients</th><th>Per 100 g</th><th>Per serving</th></tr>',
+    '<tr><td>L-leucine</td><td>20 000 mg</td><td>2 000 mg</td></tr>',
+    '<tr><th colspan="3">EAA SUPPORT</th></tr>',
+    '<tr><td>L-glutamine</td><td>5 500 mg</td><td><img src="/magic-clipboard-probe">550 mg</td></tr>',
+    '</table><p hidden>Hidden text</p><script>document.body.dataset.magicScript = "ran"</script>',
+  ].join('');
+  const requested = [];
+  page.on('request', request => {
+    if (request.url().endsWith('/magic-clipboard-probe')) requested.push(request.url());
+  });
+  await source.evaluate((textarea, { text, html }) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    data.setData('text/html', html);
+    textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, { text, html });
+  await expect(source).toHaveValue(/L-leucine\t20 000 mg\t2 000 mg/);
+  const preview = dialog.getByRole('table', { name: 'Попередній перегляд імпорту' });
+  await expect(preview.getByRole('row').filter({ hasText: 'L-leucine' })).toContainText('2 000 mg');
+  await expect(preview.getByRole('row').filter({ hasText: 'L-leucine' })).not.toContainText('20 000 mg');
+  await expect(preview.getByText('EAA', { exact: true })).toBeVisible();
+  await expect(preview.getByText('EAA SUPPORT')).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Додати до таблиці' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('2 000 mg');
+  await expect(page.locator('body')).not.toHaveAttribute('data-magic-script', 'ran');
+  expect(requested).toEqual([]);
+  await page.reload();
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('10 g');
+});
+
+test('Magic keeps review text editable in a narrow dialog and cancel leaves the document intact', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const trigger = page.getByRole('button', { name: 'Магія', exact: true });
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Магія' });
+  const source = dialog.getByRole('textbox', { name: 'Текст етикетки' });
+  const preview = dialog.getByRole('table', { name: 'Попередній перегляд імпорту' });
+  await source.fill('Білок 25 г\nНевідома примітка');
+  await expect(preview.getByText('Перевірити', { exact: true })).toBeVisible();
+  await source.fill('Білок 25 г\nЖир 1,250 г');
+  await expect(preview.getByText('Перевірити', { exact: true })).toHaveCount(0);
+  await expect(preview.getByRole('cell', { name: '1,250 г' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Скасувати' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(source).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});

@@ -35,6 +35,7 @@ export function createAsideFab({
   actions.setAttribute('aria-label', label.charAt(0).toLocaleUpperCase('uk') + label.slice(1));
 
   let open = false;
+  let directAction = null;
 
   function setOpen(value) {
     open = Boolean(value);
@@ -43,8 +44,9 @@ export function createAsideFab({
     actions.inert = !open;
     actions.setAttribute('aria-hidden', String(!open));
     if (open) syncChoices();
-    button.setAttribute('aria-expanded', String(open));
-    const title = (open ? 'Закрити ' : 'Відкрити ') + label;
+    if (directAction) button.removeAttribute('aria-expanded');
+    else button.setAttribute('aria-expanded', String(open));
+    const title = directAction?.label ?? ((open ? 'Закрити ' : 'Відкрити ') + label);
     button.setAttribute('aria-label', title);
     button.dataset.pgTooltip = title;
   }
@@ -55,7 +57,7 @@ export function createAsideFab({
     action,
     variant: 'corner',
     tooltip: true,
-    onClick: () => setOpen(!open),
+    onClick: () => directAction ? directAction.onActivate() : setOpen(!open),
   });
   button.classList.add('pg-fab__trigger');
   // Both FAB instances use exactly the same face and same hover/open motion.
@@ -65,8 +67,6 @@ export function createAsideFab({
   const iconNode = button.firstElementChild;
   if (iconNode) face.append(iconNode);
   button.append(face);
-  button.setAttribute('aria-controls', actions.id);
-  button.setAttribute('aria-haspopup', 'true');
 
   // Each independent instance can expose links or page-supplied actions.
   // The Shell owns placement; page content never creates a second FAB implementation.
@@ -116,9 +116,16 @@ export function createAsideFab({
   }
 
   function setContext(context) {
+    const previousAction = directAction;
+    directAction = context?.fabAction ?? null;
+    if (previousAction || directAction) face.replaceChildren(createIcon(directAction?.icon ?? icon));
+    if (directAction) button.removeAttribute('aria-controls');
+    else button.setAttribute('aria-controls', actions.id);
+    button.setAttribute('aria-haspopup', directAction?.popup ?? 'true');
     setOpen(false);
     actions.replaceChildren();
-    actionContext = context?.fabActions ?? null;
+    actionContext = directAction ? null : (context?.fabActions ?? null);
+    if (directAction) return;
     const entries = actionContext ? actionContext.items : context?.links ?? DEFAULT_LINKS;
     if (!Array.isArray(entries)) throw new TypeError('FAB items must be an array');
     if (actionContext && typeof actionContext.onSelect !== 'function') {

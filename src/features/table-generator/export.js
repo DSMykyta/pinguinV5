@@ -12,9 +12,10 @@
 import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
 
 // Preserve legacy normalization; escape text before introducing fixed markup.
-function sanitize(text) {
-  return text.trim().replace(/МСМ/g, 'MSM').replace(/(\d+),(\d+)/g, '$1.$2')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+function sanitize(text, preserveSource = false) {
+  const value = text.trim();
+  const normalized = preserveSource ? value : value.replace(/МСМ/g, 'MSM').replace(/(\d+),(\d+)/g, '$1.$2');
+  return normalized.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function twoCells(row) {
@@ -27,7 +28,7 @@ function hasContent(row) {
   return Boolean(row.name.trim() || right);
 }
 function cellContent(text, row) {
-  let content = sanitize(text).replace(/\(([^)]+)\)/g, '<em>($1)</em>');
+  let content = sanitize(text, row.preserveSource).replace(/\(([^)]+)\)/g, '<em>($1)</em>');
   if (row.italic) content = '<em>' + content + '</em>';
   if (row.kind === 'header' || row.bold) content = '<strong>' + content + '</strong>';
   return content;
@@ -44,7 +45,7 @@ export function exportHtml(entries) {
     if (!hasContent(row)) continue;
     if (row.kind === 'heading') {
       closeTable();
-      output.push('<h3>' + sanitize(row.name) + '</h3>');
+      output.push('<h3>' + sanitize(row.name, row.preserveSource) + '</h3>');
       continue;
     }
     if (!open) { output.push('<table><tbody>'); open = true; }
@@ -62,8 +63,8 @@ export function exportBr(entries) {
   for (const row of entries) {
     if (row.kind === 'separator') { output.push('<br>'); continue; }
     if (!hasContent(row)) continue;
-    const left = isServingHeader(row) ? '' : sanitize(row.name);
-    const right = twoCells(row) ? sanitize(row.value) : '';
+    const left = isServingHeader(row) ? '' : sanitize(row.name, row.preserveSource);
+    const right = twoCells(row) ? sanitize(row.value, row.preserveSource) : '';
     let line = [left, right].filter(Boolean).join(' ');
     if (!line) continue;
     // Legacy BR keeps strong hierarchy but ignores italic.

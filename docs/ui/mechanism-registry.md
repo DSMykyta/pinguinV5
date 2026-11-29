@@ -32,6 +32,10 @@
 - `src/features/table-generator/serving-language.js`
 - `src/features/table-generator/export.js`
 - `src/features/table-generator/copy-result.js`
+- `src/features/table-generator/magic-clipboard.js`
+- `src/features/table-generator/magic-parser.js`
+- `src/features/table-generator/magic-dialog.js`
+- [Контракт «Магії»](table-magic.md)
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
 

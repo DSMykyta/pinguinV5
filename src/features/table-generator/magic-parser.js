@@ -1,0 +1,283 @@
+/**
+ * ╔══════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TABLE MAGIC PARSER                                    ║
+ * ╠══════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розпізнає рядки та колонки скопійованих етикеток.         ║
+ * ║ ЗАЛЕЖНОСТІ: Serving Language.                                       ║
+ * ║ ПУБЛІЧНИЙ API: parseMagicSource().                                   ║
+ * ║ ПРИНЦИП: Невизначені значення залишаються видимими у перегляді.       ║
+ * ╚══════════════════════════════════════════════════════════════════════╝
+ */
+
+import { translateServing } from './serving-language.js';
+
+const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
+const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
+const UNIT = String.raw`(?:fl\.?\s*oz|kg|mg|mcg|[µμu]g|g|[μµu]l|ml|cl|dl|l|oz|lb|кг|мкг|мг|г|мл|л|kcal|kj|cal|ккал|кдж|iu|ui|м[ео]|cfu|к[оу][ео]|jut|hut|gdu|tu|fip|lacu|galu|alu|skb|du|lu|hcu|pu|fcc(?:pu|lu)?|sau|agu|cu|su|xu|ajdu|dp|usp|pc|endo-pgu|mu|invu|ags|spu|%|capsules?|tablets?|softgels?|scoops?)`;
+const QUANTITY = String.raw`[<>≤≥~≈]?\s*`;
+const RANGE = '(?:\\s*[-–−]\\s*' + NUMBER + ')?';
+const BASE = QUANTITY + NUMBER + RANGE + MULTIPLIER + '\\s*' + UNIT;
+const MEASURE = BASE + '(?:\\s+(?:RAE|DFE|NE|RE|α-TE|ATE|АТЕ|TE))?(?:\\s*/\\s*' + BASE + '|\\s*\\(\\s*' + BASE + '(?:\\s+(?:folic acid|фолієва кислота|фолиевая кислота))?\\s*\\))?';
+const DAILY_VALUE = /^(?:[<>≤≥]?\s*\d+(?:[.,]\d+)?\s*%\s*[*†‡]*|[*†‡—–-]+)$/u;
+const AMOUNT = new RegExp('^' + MEASURE + '(?:\\s*[*†‡]+)?$', 'iu');
+const AMOUNT_SERIES = new RegExp('^(.+?)(?:\\s*[:：]\\s*|\\s+)(' + MEASURE +
+  '(?:\\s+(?:' + MEASURE + '|[*†‡—–-]+))*(?:\\s*[*†‡]+)?)$', 'iu');
+const SEPARATE_AMOUNTS = new RegExp('^(' + MEASURE + '(?:\\s*[*†‡]+)?|[*†‡—–-]+)(?:\\s+(.+))?$', 'iu');
+const ENERGY = /^(?:calories?|калорії|калорий|калории)\s*:?\s+(\d+(?:[.,]\d+)?)$/iu;
+const SERVING = /^(?:serving size|size of serving|розмір порції|об['’]єм порції|обсяг порції|размер порции|объ[её]м порции|величина порции|wielkość porcji|tamaño de la porción|taille de la portion|portionsgröße|porcja|порція|порция)\s*(?:[:：]\s*|\s+|$)(.+)?$/iu;
+const FACTS = /^(?:supplement facts|nutrition(?:al)? (?:facts|information|declaration|value)|харчова цінність|поживна цінність|питательная ценность|пищевая ценность|wartość odżywcza)\s*:?\s*$/iu;
+const INGREDIENTS = /^(інші інгредієнти|інші компоненти|другие ингредиенты|остальные ингредиенты|other ingredients|ingredients|інгредієнти|ингредиенты|склад|состав|składniki|skład)\s*(?:[:：]\s*(.*)|$)$/iu;
+const NOTES = /^(?:warnings?|caution|important information|allergen(?:s| information)?|may contain|попередження|застереження|може містити|предупреждение|может содержать|ostrzeżenie)(?:\s*[:：]|\s|$)/iu;
+const META = /^(?:servings per (?:container|package)|number of servings|кількість порцій|количество порций|liczba porcji|net weight|вага нетто|маса нетто|вес нетто|masa netto|suggested use|directions for use|рекомендації щодо застосування|спосіб застосування|способ применения)(?=\s|[:：]|$)/iu;
+const SERVING_COLUMN = /^(?:(?:amount|quantity)?\s*per (?:1\s+)?serving|(?:кількість\s+)?на (?:1\s+|одну\s+)?порцію|(?:количество\s+)?на (?:1\s+|одну\s+)?порцию|w (?:1\s+)?porcji|na (?:1\s+)?porcję|per portion|pro portion|je portion|par portion|por porción)(?=\s|[:：(]|$)/iu;
+const DAILY_COLUMN = /(?:daily value|daily intake|\b%?\s*(?:dv|ri|nrv|rzws|rws)\b|добов[аоїу]|денн[аоїу]\s+норм|суточн[а-яё]*\s+(?:норм|потреб)|referencyjn[ea]\s+wartoś|valeur quotidienne|valor diario|referenzmenge)/iu;
+const BASIS = /(?:^|[\s(])(\d+(?:[.,]\d+)?)\s*(g|г|ml|мл)(?=$|[\s)*†‡])/iu;
+const LABEL = /^(?:active ingredients?|dietary ingredients?|ingredients?|nutrients?|description|components?|amount|активн[іые]\s+[іи]нгреди[еє]нти|активн[іые] (?:компоненти|компоненты)|назва|название|składniki aktywne)$/iu;
+const AMINO = /^(?:[ld][-‑– ]\s*)?(?:histidine|гістидин|гистидин|isoleucine|ізолейцин|изолейцин|leucine|лейцин|lysine|лізин|лизин|methionine|метіонін|метионин|phenylalanine|фенілаланін|фенилаланин|threonine|треонін|треонин|tryptophan|триптофан|valine|валін|валин)(?=$|[\s(])/iu;
+const VITAMIN_FORMS = [
+  [/(?:retinyl palmitate|ретин[іи]л[а-яіїє]* пальмітат|ретин[іи]л[а-яіїє]* пальмитат)/iu, 'A · ретиніл пальмітат'],
+  [/(?:beta[- ]carotene|бета[- ]каротин)/iu, 'A · бета-каротин'],
+  [/(?:thiamin(?:e)?|тіамін|тиамин)/iu, 'B1 · тіамін'],
+  [/(?:riboflavin|рибофлав[іи]н)/iu, 'B2 · рибофлавін'],
+  [/(?:niacinamide|ніацинамід|ниацинамид)/iu, 'B3 · ніацинамід'],
+  [/(?:pantothenic acid|пантотенов[а-яіїє]+ кислот)/iu, 'B5 · пантотенова кислота'],
+  [/(?:calcium pantothenate|пантотенат кальц[іюия]+)/iu, 'B5 · пантотенат кальцію'],
+  [/(?:pyridoxine|п[іи]ридоксин)/iu, 'B6 · піридоксин'],
+  [/(?:biotin|біотин|биотин)/iu, 'B7 · біотин'],
+  [/(?:folic acid|фол[іиеє]{1,2}в[а-яіїє]+ кислот)/iu, 'B9 · фолієва кислота'],
+  [/(?:methylcobalamin|метилкобалам[іи]н)/iu, 'B12 · метилкобаламін'],
+  [/(?:cyanocobalamin|ц[іи]анокобалам[іи]н)/iu, 'B12 · ціанокобаламін'],
+  [/(?:ascorbic acid|аскорб[іи]нов[а-яіїє]+ кислот)/iu, 'C · аскорбінова кислота'],
+  [/(?:ergocalciferol|ергокальциферол)/iu, 'D2 · ергокальциферол'],
+  [/(?:cholecalciferol|холекальциферол)/iu, 'D3 · холекальциферол'],
+  [/(?:tocopheryl succinate|токоферил[а-яіїє]* сукцинат)/iu, 'E · сукцинат токоферилу'],
+  [/(?:phytonadione|phylloquinone|філохінон|филлохинон)/iu, 'K1 · філохінон'],
+  [/(?:menaquinone|менах[іи]нон)/iu, 'K2 · менахінон'],
+];
+
+function hintsFor(name, value = '') {
+  const forms = VITAMIN_FORMS.filter(([pattern]) => pattern.test(name + ' ' + value)).map(([, label]) => label);
+  return AMINO.test(name) ? ['EAA', ...forms] : forms;
+}
+
+function splitCells(line) {
+  if (line.includes('\t')) return line.split('\t').map(cell => cell.trim());
+  if (/^ *\|.*\| *$|[^\\]\s+\|\s+/.test(line)) {
+    return line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'));
+  }
+  const aligned = line.trim().split(/ {2,}/).map(cell => cell.trim());
+  if (aligned.length > 1 && aligned.slice(1).some(cell =>
+    AMOUNT.test(cell) || SERVING_COLUMN.test(cell) || DAILY_COLUMN.test(cell) || BASIS.test(cell))) return aligned;
+  // Some browsers flatten the header of a copied table to single spaces.
+  const flattened = line.trim().split(/\s+(?=(?:(?:(?:amount|quantity)\s+)?per|на|na|w)\s|%\s*(?:daily|dv|від|от))/iu);
+  if (flattened.length > 1 && (LABEL.test(flattened[0]) || FACTS.test(flattened[0])) &&
+      flattened.slice(1).every(cell => SERVING_COLUMN.test(cell) || DAILY_COLUMN.test(cell) || BASIS.test(cell))) {
+    return flattened;
+  }
+  return [line.trim()];
+}
+
+function basisLabel(text) {
+  const match = text.match(BASIS);
+  if (!match) return '';
+  return match[1].replace(',', '.') + ' ' + (/^[mм]/i.test(match[2]) ? 'ml' : 'g');
+}
+
+function getColumns(cells, serving) {
+  if (cells.length < 2) return null;
+  const first = cells[0];
+  const labels = cells.slice(1);
+  if (first && !LABEL.test(first) && !FACTS.test(first) &&
+    !labels.every(label => !label || DAILY_COLUMN.test(label) || SERVING_COLUMN.test(label) ||
+      (BASIS.test(label) && !AMOUNT.test(label)))) return null;
+  if (!labels.some(label => DAILY_COLUMN.test(label) || SERVING_COLUMN.test(label) ||
+    BASIS.test(label) || LABEL.test(first))) return null;
+  const daily = labels.map(label => DAILY_COLUMN.test(label));
+  const eligible = labels.map((label, index) => ({ label, index })).filter(({ index }) => !daily[index]);
+  const explicit = eligible.filter(({ label }) => SERVING_COLUMN.test(label));
+  const basis = basisLabel(serving);
+  const matching = basis ? eligible.filter(({ label }) => basisLabel(label) === basis) : [];
+  const preferred = explicit.length ? explicit : matching;
+  const selected = preferred.length === 1 ? preferred[0].index
+    : eligible.length === 1 && !basisLabel(eligible[0].label) ? eligible[0].index : -1;
+  return { labels, daily, selected };
+}
+
+function recognizedQuantity(value) {
+  return value.length <= 500 && (AMOUNT.test(value) || /^\d+(?:[.,]\d+)?$/.test(value));
+}
+
+function structuredValue(values, columns) {
+  const quantities = values.map((value, index) => ({ value, index })).filter(({ value, index }) =>
+    value && !(columns?.daily[index] && DAILY_VALUE.test(value)));
+  const preferred = quantities.find(({ index }) => columns?.selected === index);
+  const fullShape = columns && (values.length === columns.labels.length ||
+    (columns.daily.slice(values.length).every(Boolean) && !DAILY_VALUE.test(preferred?.value ?? '')));
+  if (preferred && fullShape && quantities.every(({ index }) => index === columns.selected ||
+    (columns.labels[index] && !columns.daily[index]))) {
+    return { value: preferred.value, review: !recognizedQuantity(preferred.value) };
+  }
+  if (quantities.length === 1 && !columns) {
+    const [{ value }] = quantities;
+    return { value, review: !recognizedQuantity(value) };
+  }
+  return {
+    value: quantities.map(({ value, index }) => {
+      const label = columns?.labels[index];
+      return label ? label + ': ' + value : value;
+    }).join(' · '),
+    review: true,
+  };
+}
+
+function splitQuantities(value) {
+  const quantities = [];
+  let remaining = value;
+  while (remaining) {
+    const match = remaining.match(SEPARATE_AMOUNTS);
+    if (!match) return [];
+    quantities.push(match[1]);
+    remaining = match[2] ?? '';
+  }
+  return quantities;
+}
+
+function getUnstructuredRow(line) {
+  if (line.length > 1_000) return { name: line, value: '', review: true };
+  const energy = line.match(ENERGY);
+  if (energy) return { name: energy[0].slice(0, -energy[1].length).trim().replace(/:$/, ''), value: energy[1] };
+  const match = line.match(AMOUNT_SERIES);
+  if (!match || AMOUNT.test(line) || !/\p{L}/u.test(match[1])) return { name: line, value: '', review: true };
+  const [, name, value] = match;
+  return { name, value, review: !AMOUNT.test(value) };
+}
+
+export function parseMagicSource(source, language = 'ru') {
+  const result = [];
+  let columns = null;
+  let serving = '';
+  let mode = 'rows';
+  let notices = 0;
+  let choseServing = false;
+  let sawColumnData = false;
+
+  function add(fields, review = false, hints = []) {
+    result.push({ fields: { ...fields, preserveSource: true }, review, hints });
+  }
+  function boundary() {
+    if (result.length && result.at(-1).fields.kind !== 'separator') add({ kind: 'separator' });
+  }
+
+  const lines = source.split(/\r\n|[\n\r\u2028\u2029]/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (!line.trim()) {
+      if (sawColumnData) columns = null;
+      continue;
+    }
+    const cells = splitCells(line);
+    const [name, ...values] = cells;
+    if (cells.length > 1 && cells.every(cell => /^:?-{2,}:?$/.test(cell))) continue;
+    const ordinary = cells.filter(Boolean).join(' ');
+    const servingMatch = ordinary.match(SERVING);
+    if (servingMatch) {
+      const nextLine = lines[index + 1]?.trim();
+      const continuedSize = !servingMatch[1] && nextLine?.length <= 500 &&
+        /^\d+(?:[.,]\d+)?\s+[\p{L}]/u.test(nextLine) ? nextLine : '';
+      const size = servingMatch[1] || continuedSize;
+      if (size && /^\s*(?:\d|[.,]\d|[¼½¾⅓⅔])/.test(size)) {
+        if (continuedSize) index++;
+        boundary();
+        serving = size;
+        add({ kind: 'header', name: language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность',
+          value: translateServing(size, language) });
+        columns = null;
+        mode = 'rows';
+        continue;
+      }
+    }
+    if (META.test(ordinary) || (/^[*†‡%]/.test(ordinary) && DAILY_COLUMN.test(ordinary))) {
+      notices++;
+      continue;
+    }
+    const nextColumns = getColumns(cells, serving);
+    if (nextColumns) {
+      columns = nextColumns;
+      sawColumnData = false;
+      choseServing ||= columns.selected >= 0 && columns.labels.filter((_, index) => !columns.daily[index]).length > 1;
+      notices += columns.daily.filter(Boolean).length;
+      mode = 'rows';
+      continue;
+    }
+    if (FACTS.test(ordinary)) {
+      const justReadServing = serving && result.at(-1)?.fields.kind === 'header' && result.at(-1).fields.value;
+      if (!justReadServing) {
+        boundary();
+        serving = '';
+      }
+      columns = null;
+      mode = 'rows';
+      continue;
+    }
+    const ingredients = ordinary.match(INGREDIENTS);
+    if (ingredients) {
+      boundary();
+      add({ kind: 'header', name: ingredients[1], layout: 'single' });
+      if (ingredients[2]) add({ name: ingredients[2], layout: 'single', inputMode: 'field' });
+      mode = 'ingredients';
+      continue;
+    }
+    if (NOTES.test(ordinary)) {
+      if (mode !== 'notes') boundary();
+      add({ name: ordinary, layout: 'single', inputMode: 'field' });
+      mode = 'notes';
+      continue;
+    }
+    if (mode !== 'rows' && (cells.length === 1 || !values.some(cell => AMOUNT.test(cell)))) {
+      add({ name: ordinary, layout: 'single', inputMode: 'field' });
+      continue;
+    }
+    mode = 'rows';
+
+    if (cells.length > 1 && name && values.some(Boolean)) {
+      const { value, review } = structuredValue(values, columns);
+      add({ name, value, inputMode: 'field' }, review, hintsFor(name, value));
+      sawColumnData = Boolean(columns);
+      continue;
+    }
+    if (cells.length > 1 && !name) {
+      add({ name: ordinary, layout: 'single', inputMode: 'field' }, true);
+      continue;
+    }
+    // A table group label in a row with empty value columns is structural.
+    if (cells.length > 1 && name && columns) {
+      add({ name, kind: 'subheader', layout: 'merged' });
+      continue;
+    }
+
+    const row = getUnstructuredRow(ordinary);
+    if (row.review && !row.value && row.name.length <= 500 && /\p{L}/u.test(row.name) && !AMOUNT.test(row.name)) {
+      const following = [];
+      for (let offset = index + 1; offset < lines.length; offset++) {
+        const candidate = lines[offset].trim();
+        if (!candidate || candidate.length > 500 ||
+          !(AMOUNT.test(candidate) || (columns && DAILY_VALUE.test(candidate)))) break;
+        following.push(candidate);
+      }
+      if (following.length) {
+        const matchColumns = columns && following.length === columns.labels.length;
+        Object.assign(row, structuredValue(following, matchColumns ? columns : null));
+        index += following.length;
+      }
+    }
+    if (columns && row.review && row.value) {
+      const quantities = splitQuantities(row.value);
+      if (quantities.length === columns.labels.length) Object.assign(row, structuredValue(quantities, columns));
+    }
+    add({ name: row.name, value: row.value, inputMode: 'field', layout: row.value ? 'two' : 'single' },
+      Boolean(row.review), hintsFor(row.name, row.value));
+    if (row.value) sawColumnData = Boolean(columns);
+  }
+  if (result.at(-1)?.fields.kind === 'separator') result.pop();
+  return { rows: result, notices, choseServing };
+}
