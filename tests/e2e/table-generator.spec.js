@@ -514,3 +514,46 @@ test('separator adjacency is blocked by aside, type menu, delete and reorder', a
   await expect(gap).toBeDisabled();
   await expect(rows.nth(2).getByRole('button', { name: 'Видалити рядок' })).toBeEnabled();
 });
+
+
+test('row menu composes two connected button groups and the shared input switch', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const first = rows.first();
+  const trigger = first.getByRole('button', { name: 'Дії рядка' });
+  await first.getByRole('textbox', { name: 'Кількість' }).fill('25 г');
+  await trigger.click();
+  const popup = first.locator('.pg-menu__panel');
+  const formats = popup.getByRole('group', { name: 'Форматування рядка' });
+  const inserts = popup.getByRole('group', { name: 'Створення рядка' });
+  await expect(popup.locator('.pg-menu__separator')).toHaveCount(3);
+  await expect(formats.getByRole('button')).toHaveCount(5);
+  await expect(inserts.getByRole('button')).toHaveCount(2);
+  await expect(formats.getByRole('button', { name: 'Жирний', exact: true })).toBeDisabled();
+  const merge = formats.getByRole('button', { name: 'Об’єднати' });
+  await merge.click();
+  await expect(merge).toHaveAttribute('aria-pressed', 'true');
+  await expect(first.getByRole('textbox', { name: 'Кількість' })).toHaveCount(0);
+  await expect(first.locator('[colspan="2"]')).toHaveCount(1);
+  await merge.click();
+  await expect(first.getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await formats.getByRole('button', { name: 'Заголовок H3' }).click();
+  await expect(first.locator('h3')).toHaveCount(1);
+  await expect(popup.getByRole('menuitemradio', { checked: true })).toHaveCount(0);
+  await formats.getByRole('button', { name: 'Заголовок H3' }).click();
+  await expect(first).toHaveAttribute('data-pg-entry-kind', 'data');
+  await formats.getByRole('button', { name: 'Жирний', exact: true }).click();
+  await expect(first.locator('td > strong')).toHaveCount(2);
+  await formats.getByRole('button', { name: 'Курсив' }).click();
+  await expect(first.locator('em')).toHaveCount(2);
+  await popup.getByText('Поле', { exact: true }).click();
+  await expect(first.getByRole('textbox', { name: 'Назва' })).toHaveAttribute('aria-multiline', 'true');
+  await inserts.getByRole('button', { name: 'Створити вгорі' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await rows.nth(1).hover();
+  await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
+  await rows.nth(1).getByRole('button', { name: 'Створити внизу' }).click();
+  await expect(rows).toHaveCount(3);
+});

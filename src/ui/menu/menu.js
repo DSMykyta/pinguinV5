@@ -52,10 +52,11 @@ function normalizeEntries(items, stack = new Set()) {
   return entries;
 }
 
-export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, onSelect } = {}) {
+export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], preferredWidth = 170, onSelect } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Menu label is required');
   if (!['start', 'end'].includes(align)) throw new TypeError('Invalid menu alignment');
   const entries = normalizeEntries(items);
+  if (!Array.isArray(sections) || sections.some(section => !(section instanceof HTMLElement))) throw new TypeError('Menu sections must be elements');
   const uid = id || 'pg-menu-' + (++sequence);
   const element = document.createElement('div');
   element.className = 'pg-menu';
@@ -102,7 +103,17 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     panel.setAttribute('role', 'menu');
     panel.setAttribute('aria-label', nodeLabel);
     if (supportsPopover) panel.setAttribute('popover', 'manual');
-    const node = { panel, parent, parentButton, buttons: [], children: new Map(),
+    const composed = !parent && sections.length > 0;
+    const list = composed ? document.createElement('div') : panel;
+    if (composed) {
+      panel.setAttribute('role', 'group');
+      list.className = 'pg-menu__list';
+      list.id = nodeId + '-items';
+      list.setAttribute('role', 'menu');
+      list.setAttribute('aria-label', nodeLabel);
+      panel.append(list);
+    }
+    const node = { panel, list, parent, parentButton, buttons: [], children: new Map(),
       activeChild: null, open: false };
     allNodes.push(node);
     const hasSubmenus = nodeEntries.some(entry => entry.items);
@@ -130,7 +141,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
         setButtonColor(button, { tone: entry.tone, appearance: entry.appearance ?? 'ghost' });
       }
       node.buttons.push(button);
-      panel.append(button);
+      list.append(button);
       if (entry.items) {
         const subNode = createNode(entry.label, nodeId + '-sub-' + node.buttons.length,
           entry.items, node, button);
@@ -144,7 +155,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
         button.append(arrow);
         // Popover subpanels remain descendants in the DOM but escape any
         // scroll clipping in the browser top layer.
-        panel.append(subNode.panel);
+        list.append(subNode.panel);
       }
 
       button.addEventListener('click', event => {
@@ -192,6 +203,21 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
       }
     }
 
+    if (composed) {
+      for (const section of sections) {
+        const divider = document.createElement('div');
+        divider.className = 'pg-menu__separator';
+        divider.setAttribute('role', 'separator');
+        panel.append(divider, section);
+      }
+      panel.addEventListener('focusout', () => {
+        queueMicrotask(() => {
+          if (openState && !panel.contains(document.activeElement) &&
+              document.activeElement !== trigger) close();
+        });
+      }, { signal });
+    }
+
     // When a long parent menu scrolls, its anchored submenu must follow
     // the same row; hide it if that row is no longer in the scroll viewport.
     if (hasSubmenus) panel.addEventListener('scroll', () => {
@@ -205,7 +231,20 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
     panel.addEventListener('keydown', event => {
       // Nested popup events bubble to the ancestor menu as well.
-      if (event.target.closest('[role="menu"]') !== panel) return;
+      if (event.target.closest('[role="menu"]') !== list) {
+        if (composed && sections.some(section => section.contains(event.target))) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close(true);
+          } else if (event.key === 'Tab' && event.shiftKey &&
+              event.target === panel.querySelector('.pg-menu__separator + * button:not(:disabled)')) {
+            event.preventDefault();
+            focusItem(node, -1);
+          }
+        }
+        return;
+      }
       const enabled = node.buttons.filter(button => !button.disabled);
       const index = enabled.indexOf(document.activeElement);
       const current = enabled[index];
@@ -228,7 +267,13 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
         event.preventDefault();
         focusItem(node, event.key === 'Home' ? 0 : enabled.length - 1);
       } else if (event.key === 'Tab') {
-        close();
+        const firstControl = composed && !event.shiftKey && sections
+          .flatMap(section => [...section.querySelectorAll('button:not(:disabled), input:not(:disabled)')])
+          .find(control => control.tabIndex >= 0);
+        if (firstControl) {
+          event.preventDefault();
+          firstControl.focus();
+        } else close();
       } else if (event.key.length === 1 && event.key !== ' ' &&
           !event.ctrlKey && !event.altKey && !event.metaKey) {
         typeBuffer += event.key.toLocaleLowerCase();
@@ -254,6 +299,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   const root = createNode(label, uid + '-panel', entries);
   element.append(trigger, root.panel);
+  if (sections.length) trigger.setAttribute('aria-controls', root.list.id);
 
   function focusItem(node, index) {
     const enabled = node.buttons.filter(button => !button.disabled);
@@ -264,7 +310,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
   function positionNode(node) {
     if (!node.open) return;
     const anchor = node.parentButton ?? pointAnchor ?? (anchorGroup ? element : trigger);
-    const width = Math.max(170, ...node.buttons.map(button => button.scrollWidth + 12),
+    const width = Math.max(node === root ? preferredWidth : 170, ...node.buttons.map(button => button.scrollWidth + 12),
       anchorGroup && node === root && !pointAnchor ? anchor.offsetWidth : 0);
     const geometry = positionPopup({
       anchor, popup: node.panel,
@@ -378,6 +424,15 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   return Object.freeze({
     element, trigger, panel: root.panel, open, openAt, close,
+    setCheckedRadio(value) {
+      if (value != null && !entries.some(entry => entry.type === 'radio' && entry.value === String(value))) return false;
+      entries.forEach((entry, index) => {
+        if (entry.type !== 'radio') return;
+        entry.checked = value != null && entry.value === String(value);
+        root.buttons[index].setAttribute('aria-checked', String(entry.checked));
+      });
+      return true;
+    },
     setItemDisabled(value, disabled) {
       // Root-level entries are addressed by value. Keep DOM and entry state in sync.
       const index = entries.findIndex(entry => entry.value === String(value));

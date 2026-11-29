@@ -98,3 +98,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-button-group > .pg-button--group { transition: none; transform: none !important; }
 }
+
+/* Equal-width groups fit a containing surface without changing existing groups. */
+.pg-button-group[data-pg-fill='true'] { inline-size: 100%; min-inline-size: 0; }
+.pg-button-group[data-pg-fill='true'] > .pg-button--group {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-inline: var(--pg-space-1);
+  white-space: normal;
+}

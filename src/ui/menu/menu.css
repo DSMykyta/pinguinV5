@@ -41,3 +41,11 @@
 
 /* Optional leading action icons reuse the common list-item skin. */
 .pg-menu__item--with-icon { justify-content: flex-start; }
+
+/* Composed menu sections retain the native control semantics of their owners. */
+.pg-menu__list { display: grid; gap: 2px; min-inline-size: 0; }
+.pg-menu__separator {
+  block-size: 1px;
+  margin: var(--pg-space-1) var(--pg-space-2);
+  background: var(--pg-color-border);
+}

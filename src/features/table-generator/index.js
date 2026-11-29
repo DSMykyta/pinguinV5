@@ -13,6 +13,8 @@ import { createTableModel } from './model.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
+import { createButtonGroup } from '../../ui/button-group/button-group.js';
+import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
 
 export function createTableGenerator() {
@@ -65,6 +67,7 @@ export function createTableGenerator() {
     reorder.cancel();
     const next = record.row.nextElementSibling ?? record.row.previousElementSibling;
     if (!model.removeEntry(id)) return;
+    record.disposeControls();
     record.menu.destroy();
     record.controller.abort();
     record.row.remove();
@@ -73,11 +76,13 @@ export function createTableGenerator() {
     next?.querySelector('[contenteditable]:not([hidden]), [data-pg-drag-handle]')?.focus({ preventScroll: true });
   }
 
-  function appendEntry(entry) {
+  function appendEntry(entry, before = null) {
     reorder.cancel();
     const rowController = new AbortController();
     const signal = rowController.signal;
     const row = body.insertRow();
+    if (before) body.insertBefore(row, before);
+    let current = entry;
     row.dataset.pgEntryId = entry.id;
     row.dataset.pgEntryKind = entry.kind;
     row.toggleAttribute('data-pg-table-separator', entry.kind === 'separator');
@@ -97,6 +102,7 @@ export function createTableGenerator() {
     function cell(key, label) {
       let td = row.insertCell();
       const content = document.createElement('span');
+      let multiline = entry.inputMode === 'field';
       content.className = 'pg-collection-view__cell-content';
       content.contentEditable = 'plaintext-only';
       content.setAttribute('role', 'textbox');
@@ -107,59 +113,136 @@ export function createTableGenerator() {
       // Ordinary document cells remain editable at all times. Native input,
       // selection and IME events never rerender the row during normal typing.
       content.addEventListener('beforeinput', event => {
-        if (['insertParagraph', 'insertLineBreak'].includes(event.inputType)) event.preventDefault();
+        if (!multiline && ['insertParagraph', 'insertLineBreak'].includes(event.inputType)) event.preventDefault();
       }, { signal });
       content.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+        if (!multiline && event.key === 'Enter' && !event.isComposing) event.preventDefault();
       }, { signal });
       content.addEventListener('input', () => {
-        const value = content.innerText.replace(/[\r\n]+/g, ' ');
+        const value = multiline ? content.innerText.replace(/\r\n?/g, '\n') : content.innerText.replace(/[\r\n]+/g, ' ');
         // Normalize a multiline paste without accepting markup into the model.
-        if (content.textContent !== value || content.childElementCount) {
+        if (!multiline && (content.textContent !== value || content.childElementCount)) {
           content.textContent = value;
           const selection = content.ownerDocument.getSelection();
           if (selection && content.contains(selection.anchorNode)) selection.collapse(content, content.childNodes.length);
         }
-        model.updateEntry(entry.id, { [key]: value });
+        current = model.updateEntry(entry.id, { [key]: value }) || current;
       }, { signal });
 
-      function setKind(kind) {
-        const empty = kind === 'separator';
-        const tag = kind === 'data' || empty ? 'td' : 'th';
+      function render(state) {
+        const empty = state.kind === 'separator';
+        const heading = state.kind === 'heading';
+        const wide = heading || (!empty && state.layout !== 'two');
+        const collapsed = wide && key === 'value';
+        const tag = ['header', 'subheader'].includes(state.kind) ? 'th' : 'td';
         if (td.localName !== tag) {
           const next = document.createElement(tag);
           td.replaceWith(next);
           td = next;
         }
-        content.hidden = empty;
-        if (empty) delete td.dataset.pgAction;
+        td.colSpan = wide && key === 'name' ? 2 : 1;
+        td.toggleAttribute('data-pg-cell-collapsed', collapsed);
+        content.hidden = empty || collapsed;
+        if (empty || collapsed) delete td.dataset.pgAction;
         else td.dataset.pgAction = 'cell-edit-inline';
-        if (kind === 'header') {
-          const strong = document.createElement('strong');
-          strong.append(content);
-          td.replaceChildren(strong);
-        } else {
-          td.replaceChildren(content);
+        multiline = state.inputMode === 'field';
+        content.setAttribute('aria-multiline', String(multiline));
+        // Values are preserved by the model even when a mode hides a cell.
+        content.textContent = state[key];
+        let node = content;
+        if (state.italic && !empty) {
+          const em = document.createElement('em');
+          em.append(node); node = em;
         }
+        if (state.kind === 'header' || (state.bold && !empty && !heading)) {
+          const strong = document.createElement('strong');
+          strong.append(node); node = strong;
+        }
+        if (heading && key === 'name') {
+          const title = document.createElement('h3');
+          title.append(node); node = title;
+        }
+        td.replaceChildren(node);
       }
-      setKind(entry.kind);
-      return { content, setKind };
+      render(entry);
+      return { content, render };
     }
     const name = cell('name', 'Назва');
     const amount = cell('value', 'Кількість');
-    function setKind(kind) {
-      if (!model.updateEntry(entry.id, { kind })) return;
-      row.dataset.pgEntryKind = kind;
-      row.toggleAttribute('data-pg-table-separator', kind === 'separator');
-      name.setKind(kind);
-      amount.setKind(kind);
+
+    function apply(patch) {
+      const next = model.updateEntry(entry.id, patch);
+      if (!next) return;
+      current = next;
+      row.dataset.pgEntryKind = next.kind;
+      row.toggleAttribute('data-pg-table-separator', next.kind === 'separator');
+      row.toggleAttribute('data-pg-table-heading', next.kind === 'heading');
+      name.render(next);
+      amount.render(next);
+      menu.setCheckedRadio(next.kind === 'heading' ? null : next.kind);
+      syncFormatting();
       updateAvailability();
+    }
+    function setKind(kind) { apply({ kind, bold: false }); }
+
+    const formatItems = [
+      { id: 'bold', label: 'Жирний', icon: 'format-bold' },
+      { id: 'italic', label: 'Курсив', icon: 'format-italic' },
+      { id: 'heading', label: 'Заголовок H3', icon: 'format-h3' },
+      { id: 'merged', label: "Об’єднати", icon: 'fit-page' },
+      { id: 'single', label: 'Одна колонка', icon: 'crop-portrait' },
+    ];
+    function toggleFormat(id) {
+      if (current.kind === 'separator') return;
+      if (id === 'heading') apply({ kind: current.kind === 'heading' ? 'data' : 'heading', bold: false });
+      else if (id === 'bold' || id === 'italic') apply({ [id]: !current[id] });
+      else apply({ layout: current.layout === id ? 'two' : id });
+    }
+    const formatting = createButtonGroup({
+      label: 'Форматування рядка', size: 'xs', fill: true, selection: 'none',
+      items: formatItems.map(item => ({ ...item, iconOnly: true, onClick: () => toggleFormat(item.id) })),
+    });
+    for (const item of formatItems) {
+      const button = formatting.element.querySelector('[data-pg-group-item="' + item.id + '"]');
+      button.dataset.pgTooltip = item.label;
+    }
+    function insert(position) {
+      const added = model.insertEntry(entry.id, position);
+      if (!added) return;
+      menu.close();
+      appendEntry(added, position === 'above' ? row : row.nextElementSibling).focus();
+    }
+    const insertion = createButtonGroup({
+      label: 'Створення рядка', size: 'xs', fill: true, selection: 'none',
+      items: [
+        { id: 'above', label: 'Створити вгорі', onClick: () => insert('above') },
+        { id: 'below', label: 'Створити внизу', onClick: () => insert('below') },
+      ],
+    });
+    const inputMode = createSegmentSwitch({
+      label: 'Режим вводу', compact: true, value: entry.inputMode,
+      options: [{ label: 'Строка', value: 'row' }, { label: 'Поле', value: 'field' }],
+      onChange: value => apply({ inputMode: value }),
+    });
+    function syncFormatting() {
+      const implicit = ['header', 'heading'].includes(current.kind);
+      const empty = current.kind === 'separator';
+      const active = { bold: implicit || current.bold, italic: current.italic,
+        heading: current.kind === 'heading', merged: current.layout === 'merged', single: current.layout === 'single' };
+      for (const item of formatItems) {
+        const button = formatting.element.querySelector('[data-pg-group-item="' + item.id + '"]');
+        button.disabled = empty || (item.id === 'bold' && implicit) ||
+          (current.kind === 'heading' && ['merged', 'single'].includes(item.id));
+        button.setAttribute('aria-pressed', String(!empty && active[item.id]));
+      }
+      inputMode.setDisabled(empty);
     }
     const actions = row.insertCell();
     actions.className = 'pg-collection-view__actions-cell';
     actions.dataset.pgActionsCount = '2';
     const menu = createMenu({
-      label: 'Дії рядка', align: 'end',
+      label: 'Дії рядка', align: 'end', preferredWidth: 300,
+      sections: [formatting.element, insertion.element, inputMode.element],
       items: [
         { label: 'Заголовок', value: 'header', type: 'radio', checked: entry.kind === 'header' },
         { label: 'Підзаголовок', value: 'subheader', type: 'radio', checked: entry.kind === 'subheader' },
@@ -181,7 +264,10 @@ export function createTableGenerator() {
     rowControls.className = 'pg-collection-view__row-controls';
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
-    rows.set(entry.id, { row, menu, remove, controller: rowController });
+    rows.set(entry.id, { row, menu, remove, controller: rowController,
+      disposeControls() { formatting.destroy(); insertion.destroy(); inputMode.destroy(); },
+    });
+    syncFormatting();
     updateAvailability();
     return entry.kind === 'separator' ? handle : name.content;
   }
@@ -217,7 +303,8 @@ export function createTableGenerator() {
       reorder.destroy();
       resize.disconnect();
       controller.abort();
-      for (const { menu, controller: rowController } of rows.values()) {
+      for (const { menu, controller: rowController, disposeControls } of rows.values()) {
+        disposeControls();
         rowController.abort();
         menu.destroy();
       }

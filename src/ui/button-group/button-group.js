@@ -20,7 +20,7 @@ const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 /** Apply only Material group geometry/appearance metadata; keep the owner's semantics. */
 export function configureButtonGroup(element, {
-  variant = 'connected', appearance = 'ghost', shape = 'round', size = 's',
+  variant = 'connected', appearance = 'ghost', shape = 'round', size = 's', fill = false,
 } = {}) {
   if (!(element instanceof HTMLElement)) throw new TypeError('Button Group requires an HTMLElement');
   if (!VARIANTS.has(variant) || !APPEARANCES.has(appearance) ||
@@ -32,13 +32,14 @@ export function configureButtonGroup(element, {
   element.dataset.pgAppearance = appearance;
   element.dataset.pgShape = shape;
   element.dataset.pgSize = size;
+  element.dataset.pgFill = String(Boolean(fill));
   return element;
 }
 
 /** Create an independent group of native buttons. Tab panels remain owned by createTabs(). */
 export function createButtonGroup({
   label, items, variant = 'connected', appearance = 'tonal', shape = 'round',
-  size = 's', selection = 'single', required = true, value, onChange,
+  size = 's', fill = false, selection = 'single', required = true, value, onChange,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) {
     throw new TypeError('Button Group needs an accessible label');
@@ -57,7 +58,7 @@ export function createButtonGroup({
   const root = document.createElement('div');
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', label);
-  configureButtonGroup(root, { variant, appearance, shape, size });
+  configureButtonGroup(root, { variant, appearance, shape, size, fill });
 
   const available = new Set(items.filter(item => !item.disabled).map(item => item.id));
   const initial = value === undefined && selection !== 'none'

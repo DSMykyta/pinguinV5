@@ -112,28 +112,28 @@
   width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
 }
 .pg-table > thead > tr:first-child > :is(th, td):first-child,
-.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator]) > :is(td, th):first-child,
-.pg-table tbody tr[data-pg-table-separator] + tr:not([data-pg-table-separator]) > :is(td, th):first-child {
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
+.pg-table tbody tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child {
   border-start-start-radius: var(--pg-radius-lg);
 }
 .pg-table > thead > tr:first-child > :is(th, td):last-child,
-.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator]) > :is(td, th):last-child,
-.pg-table tbody tr[data-pg-table-separator] + tr:not([data-pg-table-separator]) > :is(td, th):last-child {
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
+.pg-table tbody tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child:not([data-pg-table-separator]) > :is(td, th):first-child,
-.pg-table tbody tr:not([data-pg-table-separator]):has(+ tr[data-pg-table-separator]) > :is(td, th):first-child {
+.pg-table tbody tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
+.pg-table tbody tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):first-child {
   border-end-start-radius: var(--pg-radius-lg);
 }
-.pg-table tbody tr:last-child:not([data-pg-table-separator]) > :is(td, th):last-child,
-.pg-table tbody tr:not([data-pg-table-separator]):has(+ tr[data-pg-table-separator]) > :is(td, th):last-child {
+.pg-table tbody tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
+.pg-table tbody tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
 /* A row owns its tone; the data and action cells paint the same surface. */
 .pg-table tbody tr:has(> th) {
   --pg-table-row-background: var(--pg-color-surface-soft);
 }
-.pg-table tbody tr:has(> th > strong) {
+.pg-table tbody tr[data-pg-entry-kind='header'] {
   --pg-table-row-background: var(--pg-color-selected);
 }
 .pg-table tbody th {
@@ -141,10 +141,10 @@
   font-weight: 700;
   color: var(--pg-color-text-secondary);
 }
-.pg-table tbody th:has(> strong) {
+.pg-table tbody tr[data-pg-entry-kind='header'] th {
   color: var(--pg-color-text-primary);
 }
-.pg-table tbody th > strong { font-weight: 900; }
+.pg-table tbody tr[data-pg-entry-kind='header'] th > strong { font-weight: 900; }
 /* A single translucent state layer over each row's own opaque base.
  * Hover, focus, menu and drag do not stack or erase the row's semantic tone. */
 .pg-table tbody tr:hover :is(td, th),
@@ -163,6 +163,23 @@
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
   outline: none;
 }
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable] {
+  display: block;
+  min-block-size: 1.4em;
+  cursor: text;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable][aria-multiline='true'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] h3 {
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 700;
+}
+.pg-table tbody [data-pg-cell-collapsed] { display: none; }
+
 /* Only adjacent editable data cells have an inset vertical divider.
  * Ordinary row borders remain full width, including action columns. */
 .pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline'] {
