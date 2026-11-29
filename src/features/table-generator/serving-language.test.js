@@ -80,3 +80,12 @@ test('joined serving units are recognized and spacing is repaired without guessi
   assert.equal(isServingLanguageInvalid('100 грамм','ua'), true);
   assert.equal(isServingLanguageInvalid('100 таблеток','ua'), false);
 });
+
+
+test('abbreviated serving quantities round trip through EN',()=>{
+ for(const [ua,en] of [['40 г','40 g'],['100 мг','100 mg'],['250 мкг','250 mcg'],['25 мл','25 ml'],['1 порція (40 г)','1 serving (40 g)']]){
+ assert.equal(translateServing(ua,'en'),en);
+ assert.equal(translateServing(en,'ua'),ua);
+ assert.equal(translateServing(translateServing(en,'ru'),'ua'),ua);
+ }
+});

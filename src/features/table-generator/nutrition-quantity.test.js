@@ -60,3 +60,14 @@ test('spore counts retain their original dimension, including millions', () => {
   assert.equal(getTableResult(model.getSnapshot()).errors.length, 0);
   assert.match(getTableResult(model.getSnapshot()).html, /350 млн спор/);
 });
+
+
+test('UA/RU/EN quantities round trip without changing numbers or dimensions',()=>{
+ for(const [ua,en] of [['147,8 ккал','147,8 kcal'],['1 г','1 g'],['1000 мг','1000 mg'],['10 мкг (400 МО)','10 mcg (400 IU)'],['398 кДж / 94 ккал','398 kJ / 94 kcal'],['350 млн спор','350 million spores'],['5 млрд КУО','5 billion CFU'],['306 мкг DFE (180 мкг фолієвої кислоти)','306 mcg DFE (180 mcg folic acid)']]){
+ assert.equal(translateQuantity(ua,'en'),en);
+ assert.equal(translateQuantity(en,'ua'),ua);
+ assert.equal(translateQuantity(translateQuantity(en,'ru'),'ua'),ua);
+ }
+ assert.equal(translateQuantity('10 µg','ua'),'10 мкг');
+ assert.equal(translateQuantity('unknown 10 mg','ru'),'unknown 10 mg');
+});

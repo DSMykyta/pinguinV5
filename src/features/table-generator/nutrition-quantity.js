@@ -26,14 +26,30 @@ export const MEASURE = BASE + '(?:\\s+(?:RAE|DFE|NE|RE|[αa]-?TE|ATE|АТЕ|TE))
 const AMOUNT = new RegExp('^' + MEASURE + '(?:\\s*[*†‡]+)?$', 'iu');
 const BARE = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/u;
 
-// International tokens are valid in either mode; explicit Cyrillic
-// variants follow the selected language. Never convert IU to mass.
+// Canonical spelling comes from the shared glossary; offline fallbacks use
+// the same semantic keys. All three directions share a single mapping.
 const localized = [
-  [/(?<![\p{L}])(?:IU|UI|МО|МЕ)(?![\p{L}])/giu, 'МО', 'МЕ', 'IU'],
-  [/(?<![\p{L}])(?:CFUs?|КУО|КОЕ)(?![\p{L}])/giu, 'КУО', 'КОЕ', 'CFU'],
-  [/(?<![\p{L}])(?:тис\.?|тыс\.?)(?![\p{L}])/giu, 'тис.', 'тыс.', 'thousand'],
-  [/(?<![\p{L}])(?:од\.?|ед\.?)(?![\p{L}])/giu, 'од.', 'ед.', 'U'],
-];
+  ['unit.g','g|г','г','г','g'],
+  ['unit.mg','mg|мг','мг','мг','mg'],
+  ['unit.mcg','mcg|[µμu]g|мкг','мкг','мкг','mcg'],
+  ['unit.kg','kg|кг','кг','кг','kg'],
+  ['unit.ml','ml|мл','мл','мл','ml'],
+  ['unit.l','l|л','л','л','l'],
+  ['unit.kcal','kcal|ккал','ккал','ккал','kcal'],
+  ['unit.kj','kj|кдж','кДж','кДж','kJ'],
+  ['unit.iu','IU|UI|МО|МЕ','МО','МЕ','IU'],
+  ['unit.cfu','CFUs?|КУО|КОЕ','КУО','КОЕ','CFU'],
+  ['unit.thousand','thousand|тис\\.?|тыс\\.?','тис.','тыс.','thousand'],
+  ['unit.million','million|млн\\.?|мільйон(?:ів|и)?|миллион(?:ов|а)?','млн','млн','million'],
+  ['unit.billion','billion|млрд\\.?|мільярд(?:ів|и)?|миллиард(?:ов|а)?','млрд','млрд','billion'],
+  ['unit.unit','U|од\\.?|ед\\.?','од.','ед.','U'],
+  ['unit.trillion','trillion|трлн\\.?','трлн.','трлн.','trillion'],
+].map(([key,pattern,ua,ru,en])=>({key,pattern,exact:new RegExp('^(?:'+pattern+')$','iu'),names:{ua,ru,en}}));
+const unitTokens=new RegExp('(?<![\\p{L}])(?:'+localized.map(u=>u.pattern).join('|')+')(?![\\p{L}])','giu');
+export function translateQuantityUnit(token,language){
+  const unit=localized.find(candidate=>candidate.exact.test(token));
+  return unit?termName(unit.key,language,unit.names[language]):token;
+}
 const wrongLanguage = {
   en: /\p{Script=Cyrillic}/u,
   ua: /(?<![\p{L}])(?:МЕ|КОЕ|тыс\.?|ед\.?|споры)(?![\p{L}])/iu,
@@ -58,16 +74,25 @@ export function isAmountSyntax(value, name = '') {
 export function translateQuantity(value, language, name = '') {
   if (!['ua','ru','en'].includes(language)) throw new TypeError('Invalid quantity language');
   if (!isAmountSyntax(value, name)) return value;
-  const translated = localized.reduce((text, [pattern, ua, ru, en], i) => text.replace(pattern, termName(['unit.iu','unit.cfu','unit.thousand','unit.unit'][i],language,({ua,ru,en})[language])), value);
-  if (language === 'en') {
-    const english = { 'г':'g', 'мг':'mg', 'мкг':'mcg', 'кг':'kg', 'мл':'ml', 'л':'l', 'ккал':'kcal', 'кдж':'kJ', 'спор':'spores', 'спора':'spore', 'спори':'spores', 'споры':'spores', 'млн':'million', 'млн.':'million', 'млрд':'billion', 'млрд.':'billion', 'трлн.':'trillion' };
-    return translated.replace(/(?<![\p{L}])(?:г|мг|мкг|кг|мл|л|ккал|кдж|спор(?:а|и|ы)?|млн\.?|млрд\.?|трлн\.?)(?![\p{L}])/giu, token => english[token.toLowerCase()] ?? token)
-      .replace(/фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты)/giu, 'folic acid')
-      .replace(/мільйон(?:ів|и)?|миллион(?:ов|а)?/giu, 'million')
-      .replace(/мільярд(?:ів|и)?|миллиард(?:ов|а)?/giu, 'billion');
+  const translated=value.replace(unitTokens,token=>translateQuantityUnit(token,language));
+  if(language==='en'){
+    return translated.replace(/(?<![\p{L}])(?:спор|спора|спори|споры)(?![\p{L}])/giu,token=>token.toLowerCase()==='спора'?'spore':'spores')
+      .replace(/фолієв(?:а кислота|ої кислоти)|фолиев(?:ая кислота|ой кислоты)/giu,'folic acid');
   }
-  // Spore count is not interchangeable with CFU; shared genitive plural 'спор' stays unchanged.
-  return translated.replace(/(?<![\p{L}])(?:спори|споры)(?![\p{L}])/giu, language === 'ua' ? 'спори' : 'споры');
+  return translated.replace(/(?<![\p{L}])(?:spores?|спори|споры)(?![\p{L}])/giu,(token,offset,text)=>{
+    const prefix=text.slice(0,offset).trimEnd();
+    if(/(?:млн|млрд|трлн\.|тис\.|тыс\.)$/iu.test(prefix))return 'спор';
+    if(/^spore$/iu.test(token))return 'спора';
+    if(/^spores$/iu.test(token)){
+      const count=prefix.match(/(?:^|\s)(\d+)$/u)?.[1];
+      if(count){const n=Number(count),last=n%10,tens=n%100;
+        if(last===1&&tens!==11)return 'спора';
+        if(last>=2&&last<=4&&!(tens>=12&&tens<=14))return language==='ua'?'спори':'споры';
+      }
+      return 'спор';
+    }
+    return language==='ua'?'спори':'споры';
+  }).replace(/folic acid/giu,language==='ua'?'фолієвої кислоти':'фолиевой кислоты');
 }
 
 export function getQuantityIssue(entry, language, capabilities) {

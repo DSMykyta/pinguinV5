@@ -10,6 +10,7 @@
  */
 
 import { getGlossary, findTerm, termName } from '../../core/glossary.js';
+import { translateQuantityUnit } from './nutrition-quantity.js';
 
 // Catalogue vocabulary: Sport Atlet natural supplements form filter and
 // product serving labels. Grams use the owner's editorial convention.
@@ -170,8 +171,7 @@ function replacePart(part, language) {
   const [, start, number, space, word, end] = match;
   const form = getGlossary()?.form(word) ?? lookup.get(word.toLocaleLowerCase());
   if (!form) {
-    const en = { 'г':'g', 'мг':'mg', 'мкг':'mcg', 'кг':'kg', 'мл':'ml', 'л':'l' };
-    return language === 'en' && Object.hasOwn(en, word.toLowerCase()) ? start + number + space + en[word.toLowerCase()] + end : part;
+    return abbreviations.has(word.toLowerCase()) ? start + number + space + translateQuantityUnit(word,language) + end : part;
   }
   const index = category(number, language);
   let translated = index === -1 ? form.fractional[['ua','ru','en'].indexOf(language)] : form[language][index];

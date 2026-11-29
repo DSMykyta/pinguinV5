@@ -212,13 +212,13 @@ export function normalizeTemplateName(entry) {
 // Template origin is not a language signal; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
   if (entry.kind === 'data' && entry.layout === 'two') {
-    const registered = findTerm(entry.name, entry.isTemplate ? ['nutrient','vitamin','amino_acid','ingredient'] : ['nutrient','ingredient']);
+    const registered = findTerm(entry.name,['nutrient','vitamin','amino_acid']) ?? findTerm(entry.name,['ingredient']);
     if (registered) return registered.names[to];
     const reference = labelLookup.get(labelKey(entry.name));
     if (reference?.optional || reference?.type === 'nutrition') {
       return resolveTemplateLabel(entry.name, to);
     }
-    if (entry.isTemplate && reference) return resolveTemplateLabel(entry.name, to);
+    if (reference && ['vitamins','aminos'].includes(reference.type)) return resolveTemplateLabel(entry.name, to);
   }
   if (entry.isTemplate) {
     for (const type of Object.keys(LISTS[from])) {
@@ -249,7 +249,7 @@ const NUTRITION_ALIASES = [
   ['dietary fiber', 'dietary fibre', 'fiber', 'fibre', 'харчові волокна', 'клітковина', 'пищевые волокна', 'клетчатка'],
   ['total sugars', 'total sugar', 'sugars', 'sugar', 'цукор', 'цукри', 'усього цукру', 'всього цукру', 'усього цукрів', 'всього цукрів', 'загальна кількість цукру', 'сахар', 'сахара', 'всего сахара', 'всего сахаров', 'общее количество сахаров'],
   ['protein', 'proteins', 'білки', 'білка', 'білків', 'белки', 'белка', 'белков'],
-  ['salt'],
+  ['salt', 'Cіль'], // exact legacy spelling in old drafts
 ];
 function labelKey(name) {
   return name.trim().replace(/^[-–—•]\s*/, '').replace(/\s+/gu, ' ').toLocaleLowerCase();
@@ -268,7 +268,7 @@ for (const { ua, ru, en, aliases } of OPTIONAL_NUTRITION) {
   for (const spelling of [ua, ru, en, ...aliases]) labelLookup.set(labelKey(spelling), reference);
 }
 export function resolveTemplateLabel(name, language) {
-  const registered = findTerm(name,['nutrient','vitamin','amino_acid','ingredient']);
+  const registered = findTerm(name,['nutrient','vitamin','amino_acid']) ?? findTerm(name,['ingredient']);
   if (registered) return registered.names[language];
   const reference = labelLookup.get(labelKey(name));
   if (!reference) return null;
