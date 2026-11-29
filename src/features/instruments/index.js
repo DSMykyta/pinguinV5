@@ -15,8 +15,15 @@ import { createGlossaryView } from '../glossary/index.js';
 
 export function mount(host, { localNavigation, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext }) {
   const generator = createTableGenerator();
-  const glossary = createGlossaryView();
   let active = 'tables';
+  const glossary = createGlossaryView({onAvailabilityChange(){
+    if(active==='glossary')syncGlossaryFooter();
+  }});
+  function syncGlossaryFooter(){
+    const available=glossary.isAvailable();
+    setFooterContent(available?glossary.footerContent:null);
+    setPageFabContext(available?glossary.getPageFabContext():null);
+  }
   // At narrow widths keep the same live group in the existing tab row,
   // avoiding overlap with the fixed header controls and mobile title.
   const narrow = window.matchMedia('(max-width: 640px)');
@@ -39,8 +46,7 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
         glossary.render();
         setAsideContext(glossary.getAsideContext());
         setHeaderActions(glossary.headerActions);
-        setFooterContent(glossary.footerContent);
-        setPageFabContext(glossary.getPageFabContext());
+        syncGlossaryFooter();
         setSearchContext(glossary.getSearchContext());
       } else {
         setAsideContext(generator.getAsideContext());

@@ -52,7 +52,7 @@ function validateColumns(columns) {
 export function createCollectionView({
   label,rows=[],columns,getRowId=row=>row.id,renderTile,
   modes=['table'],initialMode='table',initialSort=null,
-  selectable=false,rowActions=[],pageSize=25,density='compact',
+  selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,
 }={}) {
   if(typeof label!=='string'||!label.trim())throw new TypeError('Collection label is required');
@@ -93,7 +93,7 @@ export function createCollectionView({
   tiles.className='pg-collection-view__tiles pg-scrollbar';
   tiles.setAttribute('role','list');
   tiles.setAttribute('aria-label','Плитки: '+label);
-  const empty=document.createElement('p');
+  const empty=document.createElement('div');
   empty.className='pg-collection-view__empty';
   empty.textContent='Немає записів';
   empty.setAttribute('role','status');
@@ -508,7 +508,13 @@ export function createCollectionView({
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
     }
     empty.hidden=dataState==='ready'&&all.length>0;
-    if(!empty.hidden) {
+    empty.toggleAttribute('data-pg-centered',dataState==='error'&&Boolean(errorPresentation));
+    if(!empty.hidden && dataState==='error' && errorPresentation) {
+      const icon=createIcon(errorPresentation.icon);
+      const title=document.createElement('strong');title.textContent=dataMessage||'Не вдалося завантажити записи';
+      const description=document.createElement('span');description.textContent=errorPresentation.description??'';
+      empty.replaceChildren(icon,title,description);
+    } else if(!empty.hidden) {
       empty.textContent=dataState==='loading'?'Завантаження записів…'
         :dataState==='error'?(dataMessage||'Не вдалося завантажити записи')
         :dataset.length===0?'Немає записів'

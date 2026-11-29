@@ -13,9 +13,11 @@
 import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
+import { createIconButton } from '../../ui/button/button.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showToast } from '../../ui/toast/toast.js';
 
-export function createGlossaryView(){
+export function createGlossaryView({onAvailabilityChange}={}){
   const controller=new AbortController(),{signal}=controller;
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[{key:'ua',label:'Українська',primary:true},{key:'ru',label:'Російська'},{key:'en',label:'Англійська'},
@@ -27,35 +29,42 @@ export function createGlossaryView(){
   });
   const collection=createCollectionView({label:'Терміни',columns,pageSize:25,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
+    errorPresentation:{icon:'cloud-off',description:'Імпортуйте CSV або оновіть із Google Sheets.'},
     onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange});
   pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
   let rendered,refreshing=false;
+  const headerActions=document.createElement('div');
+  configureToolbar(headerActions,{variant:'plain',density:'compact'});
+  const refreshButton=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-glossary',variant:'mini',tooltip:true,onClick:refresh});
+  headerActions.append(refreshButton);
   async function refresh(){
     if(refreshing)return;
     refreshing=true;
+    refreshButton.disabled=true;
     const before=getGlossary();
     try{
       const result=await loadGlossary({force:true});
       if(signal.aborted)return;
       render();
       if(!result||result===before)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
-    }finally{refreshing=false;}
+    }finally{refreshing=false;refreshButton.disabled=false;}
   }
   function render(){
     const data=getGlossary(),origin=getGlossarySource();
     if(data!==rendered){
+      const wasAvailable=Boolean(rendered);
       rendered=data;
       collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
-      if(!data)collection.setDataState('error','Словник не підключено. Імпортуйте CSV або оновіть із Google Sheets.');
+      if(!data)collection.setDataState('error','Словник не підключено');
+      if(wasAvailable!==Boolean(data))onAvailabilityChange?.(Boolean(data));
     }
     status.textContent=data?data.entries.length+' термінів · '+(origin==='sheets'?'Google Sheets':'Локальний CSV (до перезавантаження)'):
       'Джерело не підключено.';
   }
   const fabActions={items:[
     {value:'import',label:'Імпорт Terms.csv та ServingForms.csv',icon:'arrow-up'},
-    {value:'refresh',label:'Оновити з Google Sheets',icon:'refresh'},
-  ],onSelect(value){if(value==='import')file.click();else if(value==='refresh')void refresh();}};
+  ],onSelect(value){if(value==='import')file.click();}};
   file.addEventListener('change',async()=>{
     try{
       let terms=null,servingForms=null;
@@ -73,8 +82,9 @@ export function createGlossaryView(){
     finally{file.value='';}
   },{signal});
   collection.element.append(file);render();
-  return Object.freeze({element:collection.element,headerActions:null,footerContent:collection.footerContent,
+  return Object.freeze({element:collection.element,headerActions,footerContent:collection.footerContent,
+    isAvailable:()=>Boolean(getGlossary()),
     getAsideContext:()=>({title:'Глосарій',controls:pageControls.asideControls,fabActions}),
     getSearchContext:pageControls.getSearchContext,getPageFabContext:pageControls.getPageFabContext,
-    render,destroy(){controller.abort();collection.destroy();pageControls.destroy();}});
+    render,destroy(){controller.abort();headerActions.remove();collection.destroy();pageControls.destroy();}});
 }

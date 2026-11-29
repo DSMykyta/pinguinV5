@@ -1837,11 +1837,40 @@ test('switching glossary tabs preserves first generator row and collection shell
     await glossary.click();
     await expect(page.getByRole('searchbox',{name:'Шукати у Глосарії'})).toBeVisible();
     await expect(page.locator('#pg-instruments-panel-glossary .pg-page')).toHaveCount(0);
-    await expect(page.locator('[data-pg-action="page-fab-toggle"]')).toBeVisible();
+    await expect(page.locator('[data-pg-action="refresh-glossary"]')).toBeVisible();
     await tables.click();
     await expect(first).toHaveAttribute('data-pg-entry-id',id);
     await expect(first.getByRole('textbox',{name:'Кількість'})).toHaveText('37 г');
     await expect(first).toBeInViewport();
     await expect(page.locator('.pg-search')).toBeHidden();
   }
+});
+
+test('disconnected glossary centers shared cloud state; header refresh restores collection footer', async ({page}) => {
+  let ready=false;
+  await page.route('**/api/glossary',route=>route.fulfill({json:ready?{
+    terms:[['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'],
+    [1,'ingredient','кава','кофе','coffee']]
+  }:{available:false,reason:'not-configured'}}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  const panel=page.locator('#pg-instruments-panel-glossary');
+  const empty=panel.locator('[data-pg-centered]');
+  await expect(empty.getByText('Словник не підключено',{exact:true})).toBeVisible();
+  await expect(empty.locator('svg')).toBeVisible();
+  await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','false');
+  const refresh=page.locator('.pg-shell__header [data-pg-action="refresh-glossary"]');
+  await expect(refresh).toBeVisible();
+  const centered=await empty.evaluate(node=>{
+    const a=node.getBoundingClientRect(),b=node.parentElement.getBoundingClientRect();
+    const title=node.querySelector('strong').getBoundingClientRect();
+    return Math.abs((a.y+a.height/2)-(b.y+b.height/2))<3 &&
+      Math.abs((title.y+title.height/2)-(b.y+b.height/2))<48;
+  });
+  expect(centered).toBeTruthy();
+  ready=true;
+  await refresh.click();
+  await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
+  await expect(page.locator('.pg-shell__footer')).toHaveAttribute('data-pg-has-content','true');
+  await expect(page.locator('[data-pg-action="page-fab-toggle"]')).toBeVisible();
 });
