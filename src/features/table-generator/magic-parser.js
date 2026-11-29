@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — TABLE MAGIC PARSER                                    ║
  * ╠══════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Розпізнає рядки та колонки скопійованих етикеток.         ║
- * ║ ЗАЛЕЖНОСТІ: Serving Language.                                       ║
+ * ║ ЗАЛЕЖНОСТІ: Serving Language, Templates, Capabilities.                                       ║
  * ║ ПУБЛІЧНИЙ API: parseMagicSource().                                   ║
  * ║ ПРИНЦИП: Невизначені значення залишаються видимими у перегляді.       ║
  * ╚══════════════════════════════════════════════════════════════════════╝
@@ -11,6 +11,7 @@
 
 import { translateServing, normalizeServingSpacing } from './serving-language.js';
 import { resolveTableCapabilities } from './capabilities.js';
+import { resolveTemplateLabel } from './templates.js';
 
 const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
@@ -207,7 +208,12 @@ export function parseMagicSource(source, language = 'ru', overrides) {
   let sawColumnData = false;
 
   function add(fields, review = false, hints = []) {
-    result.push({ fields: { ...fields, preserveSource: true }, review, hints });
+    // Normalize only recognized quantitative rows. Unknown names, chemical
+    // forms, qualifiers, ambiguous amounts and free text stay as copied.
+    const canonical = capabilities.magicTemplateNormalization && !review &&
+      (fields.kind ?? 'data') === 'data' && (fields.layout ?? 'two') === 'two' &&
+      fields.value && fields.name ? resolveTemplateLabel(fields.name, language) : null;
+    result.push({ fields: { ...fields, ...(canonical ? { name: canonical, isTemplate: true } : {}), preserveSource: true }, review, hints });
   }
   function boundary() {
     if (result.length && result.at(-1).fields.kind !== 'separator') add({ kind: 'separator' });

@@ -159,7 +159,7 @@ test('keeps one-gummy amounts distinct from the two daily-value columns on a Ukr
     ['Харчова цінність', serving],
     [basis, undefined],
     ['Калорії', '10'],
-    ['Усього цукру', '1\u00a0г'],
+    ['- цукор', '1\u00a0г'],
     ['Доданий цукор', '1\u00a0г'],
     ['Вітамін A (у вигляді ретинілпальмітату)', '325 мкг'],
     ['Вітамін E (у вигляді DL-альфа-токоферилацетату)', '9,5 мг'],
@@ -208,8 +208,8 @@ test('aligns copied daily-value headings after the amount column when the headin
     assert.deepEqual(rows.map(({ fields, review }) => [fields.name, fields.value, review]), [
       ['Харчова цінність', '1 жувальна таблетка', false],
       ['Калорії', '10', false],
-      ['Усього вуглеводів', '3\u00a0г', false],
-      ['Усього цукру', '1\u00a0г', false],
+      ['Вуглеводи', '3\u00a0г', false],
+      ['- цукор', '1\u00a0г', false],
       ['Доданий цукор', '1\u00a0г', false],
       ['Вітамін A', '325\u00a0мкг', false],
     ]);
@@ -226,4 +226,41 @@ test('leaves daily-value columns unresolved when the source has an extra unlabel
     ['325 mcg · 650 mcg · 36% · 72%', true],
     ['1.4 mcg · 2.8 mcg · 58% · 117%', true],
   ]);
+});
+
+
+test('Magic uses the existing template labels without changing quantities or merging distinct nutrients', () => {
+  const source = [
+    'Розмір порції: 1 жувальна таблетка',
+    'Калорії 10',
+    'Усього вуглеводів 2 г',
+    'Усього цукру 1 г',
+    'Містить 1 г доданого цукру',
+    'Total Fat 0 г',
+    'Saturated Fat 0 г',
+    'Dietary Fiber 0 г',
+    'Protein 0,25 г',
+    'Sodium 5 мг',
+    'Vitamin A (as Retinyl Palmitate) 325 мкг',
+    'L-leucine 2 мг',
+  ].join('\n');
+  const result = parseMagicSource(source, 'ua');
+  assert.deepEqual(result.rows.map(({fields}) => [fields.name, fields.value]), [
+    ['Харчова цінність','1 жувальна таблетка'], ['Калорії','10'],
+    ['Вуглеводи','2 г'], ['- цукор','1 г'], ['Доданий цукор','1 г'],
+    ['Жири','0 г'], ['- насичені','0 г'], ['- харчові волокна','0 г'], ['Білок','0,25 г'],
+    ['Sodium','5 мг'], ['Vitamin A (as Retinyl Palmitate)','325 мкг'], ['L-leucine','2 мг'],
+  ]);
+  const model = createTableModel({ languageSwitch: true });
+  model.setLanguage('ua');
+  model.importEntries(result.rows.map(row => row.fields));
+  model.setLanguage('ru');
+  const entries = model.getSnapshot().entries;
+  assert.deepEqual(entries.slice(1,5).map(row => row.name), ['Калории','Углеводы','- сахар','Доданий цукор']);
+  assert.equal(entries[8].value, '0,25 г');
+  const raw = parseMagicSource(source, 'ua', { magicTemplateNormalization: false });
+  assert.equal(raw.rows[2].fields.name, 'Усього вуглеводів');
+  assert.equal(raw.rows[3].fields.name, 'Усього цукру');
+  assert.equal(raw.rows[2].fields.isTemplate, undefined);
+  assert.equal(raw.rows[2].fields.value, '2 г');
 });

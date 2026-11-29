@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Двомовні шаблони складу.                                                        ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
- * ║ ПУБЛІЧНИЙ API: getTemplateEntries(), translateTemplateName().                                                                 ║
+ * ║ ПУБЛІЧНИЙ API: getTemplateEntries(), translateTemplateName(), resolveTemplateLabel().                                                                 ║
  * ║ ПРИНЦИП: Точний порядок legacy, без DOM або стану.                                                ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -155,4 +155,36 @@ export function translateTemplateName(entry, from, to) {
   if (entry.kind === 'data' && entry.layout === 'single' && entry.inputMode === 'field' &&
       entry.name === COMPOSITION[from]) return COMPOSITION[to];
   return entry.name;
+}
+
+
+// Exact aliases, indexed by the existing nutrition template. The canonical
+// spelling and UA/RU mapping always come from LISTS, not from import code.
+const NUTRITION_ALIASES = [
+  ['calories', 'calorie', 'калорій', 'калорий'],
+  ['total fat', 'fat', 'fats', 'усього жирів', 'всього жирів', 'загальні жири', 'жир', 'жирів', 'всего жиров', 'общий жир', 'жиров'],
+  ['saturated fat', 'saturated fats', 'saturates', 'насичені', 'насичені жири', 'насичені жирні кислоти', 'насичених жирів', 'насыщенные', 'насыщенные жиры', 'насыщенные жирные кислоты', 'насыщенных жиров'],
+  ['trans fat', 'trans fats', 'трансжири', 'транс-жири', 'транс-жиры', 'транс жиры', 'транс жири'],
+  ['cholesterol'],
+  ['total carbohydrate', 'total carbohydrates', 'carbohydrate', 'carbohydrates', 'усього вуглеводів', 'всього вуглеводів', 'загальна кількість вуглеводів', 'вуглеводів', 'всего углеводов', 'общее количество углеводов', 'углеводов'],
+  ['dietary fiber', 'dietary fibre', 'fiber', 'fibre', 'харчові волокна', 'клітковина', 'пищевые волокна', 'клетчатка'],
+  ['total sugars', 'total sugar', 'sugars', 'sugar', 'цукор', 'цукри', 'усього цукру', 'всього цукру', 'усього цукрів', 'всього цукрів', 'загальна кількість цукру', 'сахар', 'сахара', 'всего сахара', 'всего сахаров', 'общее количество сахаров'],
+  ['protein', 'proteins', 'білки', 'білка', 'білків', 'белки', 'белка', 'белков'],
+  ['salt'],
+];
+function labelKey(name) {
+  return name.trim().replace(/^[-–—•]\s*/, '').replace(/\s+/gu, ' ').toLocaleLowerCase();
+}
+const labelLookup = new Map();
+for (const [type, names] of Object.entries(LISTS.ua)) {
+  names.forEach((name, index) => {
+    const reference = { type, index };
+    for (const spelling of [name, LISTS.ru[type][index], ...(type === 'nutrition' ? NUTRITION_ALIASES[index] : [])]) {
+      labelLookup.set(labelKey(spelling), reference);
+    }
+  });
+}
+export function resolveTemplateLabel(name, language) {
+  const reference = labelLookup.get(labelKey(name));
+  return reference ? LISTS[language][reference.type][reference.index] : null;
 }

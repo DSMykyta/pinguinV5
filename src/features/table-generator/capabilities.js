@@ -16,6 +16,7 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   requiredServingGuard: true,    // Обов'язковий розмір порції.
   adjacentSeparatorGuard: true,  // Заборона сусідніх розділювачів.
   magicServingTranslation: true,// Переклад порції при імпорті.
+  magicTemplateNormalization: true, // Єдині назви шаблону при імпорті.
 });
 
 export function resolveTableCapabilities(overrides = {}) {

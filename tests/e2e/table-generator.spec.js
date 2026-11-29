@@ -1501,3 +1501,24 @@ test('disabled table capabilities omit the language control and leave joined uni
   await expect(fixture.getByRole('button', { name: 'Склад', exact: true })).toBeVisible();
   await expect(fixture.getByRole('button', { name: 'Оновити таблицю' })).toBeVisible();
 });
+
+
+test('Magic preview and imported nutrition labels match the manual template', async ({ page }) => {
+  await page.goto('/instruments');
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await lang.getByText('UA', { exact: true }).click();
+  await page.getByRole('button', { name: 'Магія', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Магія' });
+  await dialog.getByRole('textbox', { name: 'Текст етикетки' }).fill('Розмір порції: 1 жувальна таблетка\nУсього вуглеводів 2 г\nУсього цукру 1 г\nМістить 1 г доданого цукру');
+  const preview = dialog.getByRole('table', { name: 'Попередній перегляд імпорту' });
+  await expect(preview.getByRole('cell', { name: 'Вуглеводи', exact: true })).toBeVisible();
+  await expect(preview.getByRole('cell', { name: '- цукор', exact: true })).toBeVisible();
+  await expect(preview.getByRole('cell', { name: 'Доданий цукор', exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Додати до таблиці' }).click();
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Назва' })).toHaveText('Вуглеводи');
+  await expect(rows.nth(2).getByRole('textbox', { name: 'Назва' })).toHaveText('- цукор');
+  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText('Доданий цукор');
+  await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('2 г');
+});
