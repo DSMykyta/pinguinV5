@@ -1067,6 +1067,7 @@ test('copies exact HTML and BR source, validates serving and handles rejected cl
 
 test('shared disclosure hides rows without resetting data and leaves copy actions available', async ({ page }) => {
   await page.goto('/instruments');
+  await page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Кількість' }).fill('100 грамм');
   await page.locator('[data-pg-action="aside-toggle"]').click();
   const aside = page.locator('#pg-aside-panel');
   const disclosure = aside.getByRole('button', { name: 'Рядки', exact: true });
@@ -1081,10 +1082,8 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   await expect(panel).toHaveJSProperty('inert', true);
   await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
   const header = page.locator('.pg-shell__header-actions');
-  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('100 грамм');
   await expect(header.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
   await expect(header.getByRole('button', { name: '1 порція', exact: true })).toBeVisible();
-  await page.locator('[data-pg-action="aside-toggle"]').click();
   await expect(aside.locator('[data-pg-action^="copy-"]')).toHaveCount(0);
   await expect(aside.locator('.pg-aside__divider')).toHaveCount(1);
   for (const list of await aside.locator('.pg-disclosure .pg-aside__list').all()) {
