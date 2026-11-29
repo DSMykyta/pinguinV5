@@ -14,6 +14,7 @@
 
 ### src/core — Тема та збереження налаштувань
 
+- `src/core/clipboard.js`
 - `src/core/preferences.js`
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
@@ -32,6 +33,7 @@
 - `src/features/table-generator/draft.js`
 - `src/features/table-generator/templates.js`
 - `src/features/table-generator/serving-language.js`
+- `src/features/table-generator/serving-validation.js`
 - `src/features/table-generator/mass.js`
 - `src/features/table-generator/essential-amino-acids.js`
 - `src/features/table-generator/nutrient-mass-share.js`

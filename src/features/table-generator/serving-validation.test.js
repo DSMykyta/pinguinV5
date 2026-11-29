@@ -34,3 +34,14 @@ test('structure, language and required checks can be disabled independently', ()
   assert.equal(issue('0,5 капсулы'),'serving-language');
   assert.equal(issue('0,5 капсули'),null);
 });
+
+
+test('age-qualified alternative servings preserve legitimate imported labels without inferring mass', () => {
+  const value = '1 жувальна таблетка (4–8 років), 2 жувальні таблетки (від 9 років)';
+  const row = { kind:'header', layout:'two', name:'Харчова цінність', value };
+  assert.equal(getServingIssue(row,'ua',resolveTableCapabilities()),null);
+  assert.equal(parseServing(value).massGrams,null);
+  assert.equal(parseServing('1 капсула (4–8 років), 2 капсули'),null);
+  assert.ok(parseServing('1 жувальна мармеладка'));
+  assert.equal(parseServing('1 капсула (8–4 років)'),null);
+});

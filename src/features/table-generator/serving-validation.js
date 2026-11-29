@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { isServingHeader, isServingValueInvalid, knownUnit, matchServingPart } from './serving-language.js';
+import { isServingHeader, isServingValueInvalid, knownUnit, matchServingPart, matchServingAge } from './serving-language.js';
 import { parseMassGrams, parseQuantityNumber } from './mass.js';
 
 function parsePart(text) {
@@ -25,18 +25,23 @@ function parsePart(text) {
 // Never infer mass from count, volume or a sum of mixed quantities.
 export function parseServing(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
+  const alternatives = value.split(/(?<=\)),\s*/u);
   const parts = [];
-  for (const term of value.split('+')) {
-    const match = term.trim().match(/^([^()]+?)(?:\s*\(([^()]+)\))?$/u);
-    if (!match) return null;
-    const main = parsePart(match[1]);
-    const equivalent = match[2] === undefined ? null : parsePart(match[2]);
-    if (!main || (match[2] !== undefined && !equivalent)) return null;
-    if (main.grams !== null && equivalent?.grams != null && Math.abs(main.grams-equivalent.grams)>Math.max(main.grams,equivalent.grams)*1e-9) return null;
-    parts.push({ main, equivalent });
+  for (const alternative of alternatives) {
+    for (const term of alternative.split('+')) {
+      const match = term.trim().match(/^([^()]+?)(?:\s*\(([^()]+)\))?$/u);
+      if (!match) return null;
+      const main = parsePart(match[1]);
+      const age = match[2] === undefined ? null : matchServingAge(match[2]);
+      const equivalent = match[2] === undefined || age ? null : parsePart(match[2]);
+      if (!main || (match[2] !== undefined && !equivalent && !age)) return null;
+      if (alternatives.length > 1 && !age) return null;
+      if (main.grams !== null && equivalent?.grams != null && Math.abs(main.grams-equivalent.grams)>Math.max(main.grams,equivalent.grams)*1e-9) return null;
+      parts.push({ main, equivalent, age });
+    }
   }
   const first = parts[0];
-  return { parts, massGrams: parts.length === 1 ? (first.main.grams ?? first.equivalent?.grams ?? null) : null };
+  return { parts, massGrams: parts.length === 1 && !first.age ? (first.main.grams ?? first.equivalent?.grams ?? null) : null };
 }
 
 export function getServingIssue(entry, language, capabilities) {

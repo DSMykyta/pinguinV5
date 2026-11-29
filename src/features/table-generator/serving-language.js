@@ -28,6 +28,8 @@ const FORMS = [
   [['пакетик','пакетики','пакетиків'], ['пакетик','пакетика','пакетиков']],
   [['пастилка','пастилки','пастилок'], ['пастилка','пастилки','пастилок']],
   [['желейка','желейки','желейок'], ['желейка','желейки','желеек']],
+  [['жувальна мармеладка','жувальні мармеладки','жувальних мармеладок'], ['жевательная мармеладка','жевательные мармеладки','жевательных мармеладок']],
+  [['мармеладка','мармеладки','мармеладок'], ['мармеладка','мармеладки','мармеладок']],
   [['цукерка','цукерки','цукерок'], ['конфета','конфеты','конфет']],
   [['ампула','ампули','ампул'], ['ампула','ампулы','ампул']],
   [['порція','порції','порцій'], ['порция','порции','порций']],
@@ -57,6 +59,8 @@ const fractions = new Map([
   ['пакетик', ['пакетика', 'пакетика']],
   ['пастилка', ['пастилки', 'пастилки']],
   ['желейка', ['желейки', 'желейки']],
+  ['жувальна мармеладка', ['жувальної мармеладки', 'жевательной мармеладки']],
+  ['мармеладка', ['мармеладки', 'мармеладки']],
   ['цукерка', ['цукерки', 'конфеты']],
   ['ампула', ['ампули', 'ампулы']],
   ['порція', ['порції', 'порции']],
@@ -95,8 +99,31 @@ export function knownUnit(word) {
   const key = word.toLocaleLowerCase();
   return lookup.has(key) || abbreviations.has(key);
 }
+// Age annotations are not quantities and never supply the serving mass.
+// Keep their grammar explicit; comma separators only follow a closed group.
+const servingDelimiters = /([+()]|(?<=\)),[ \t]*)/u;
+export function matchServingAge(value) {
+  const match = value.trim().match(/^(?:(від|до|от|с)\s+)?(\d{1,3})(?:\s*([–—-])\s*(\d{1,3}))?\s+(роки|рік|року|років|года|год|лет)$/iu);
+  if (!match) return null;
+  const [, prefix = '', first, dash, second, unit] = match;
+  if ((prefix && second !== undefined) || (second !== undefined && Number(second) < Number(first))) return null;
+  return { prefix, first, dash, second, unit };
+}
+function translateServingAge(value, language) {
+  const age = matchServingAge(value);
+  if (!age) return null;
+  const { prefix, first, second, unit } = age;
+  const n = Number(second ?? first), index = category(String(n), language);
+  const genitive = prefix && ['від','от','с','до'].includes(prefix.toLowerCase());
+  const word = language === 'ua' ? (genitive ? (index === 0 ? 'року' : 'років') : ['рік','роки','років'][index])
+    : (genitive ? (index === 0 ? 'года' : 'лет') : ['год','года','лет'][index]);
+  const translatedPrefix = prefix.toLowerCase() === 'до' ? 'до' : language === 'ua' ? 'від' : 'от';
+  let result = value.replace(new RegExp(unit + '(?=\\s*$)', 'iu'), word);
+  if (prefix) result = result.replace(new RegExp('^(\\s*)' + prefix, 'iu'), '$1' + translatedPrefix);
+  return result;
+}
 export function normalizeServingSpacing(value) {
-  return value.split(/([+()])/).map(part => {
+  return value.split(servingDelimiters).map(part => {
     const match = matchServingPart(part);
     if (!match) return part;
     const [, start, number, space, word, end] = match;
@@ -105,6 +132,8 @@ export function normalizeServingSpacing(value) {
 }
 // Only complete known forms are translated. Unknown expressions remain intact.
 function replacePart(part, language) {
+  const age = translateServingAge(part, language);
+  if (age !== null) return age;
   const match = matchServingPart(part);
   if (!match) return part;
   const [, start, number, space, word, end] = match;
@@ -120,7 +149,7 @@ export function translateServing(value, language, { normalizeSpacing = true } = 
   if (!['ua','ru'].includes(language)) throw new TypeError('Invalid serving language');
   // Support simple combined servings and optional parenthesized quantities,
   // retaining delimiters; unknown parts are not translated or marked errors.
-  return (normalizeSpacing ? normalizeServingSpacing(value) : value).split(/([+()])/).map(part => replacePart(part, language)).join('');
+  return (normalizeSpacing ? normalizeServingSpacing(value) : value).split(servingDelimiters).map(part => replacePart(part, language)).join('');
 }
 export function isServingLanguageInvalid(value, language) {
   return translateServing(value, language) !== value;
