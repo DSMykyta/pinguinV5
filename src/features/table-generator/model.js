@@ -17,7 +17,7 @@ import { termName, findTerm, isIngredientTitle, translateGlossaryText } from '..
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
 const nutritionTitle = lang => termName('section.nutrition',lang,NUTRITION_TITLE[lang]);
-const isNutritionTitle = name => Object.values(NUTRITION_TITLE).includes(name) || findTerm(name,['section'])?.id === 'section.nutrition';
+const isNutritionTitle = name => Object.values(NUTRITION_TITLE).includes(name) || findTerm(name,['section'])?.systemKey === 'section.nutrition';
 // Repair the reserved facts title from earlier imports without changing
 // row order, ID, value or the user's free-text/merged sections.
 function normalizeImportedServing(entry) {

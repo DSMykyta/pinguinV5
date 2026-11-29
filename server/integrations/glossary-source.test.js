@@ -28,7 +28,7 @@ test('private dictionary reads fixed ranges, rechecks permission on cache hits',
  assert.deepEqual(calls,[]);
  const snapshot=await load({allowed:true});
  assert.equal(snapshot.terms[1][4],'milk');
- assert.deepEqual(calls.sort(),["/v4/spreadsheets/private-book/values/'ServingForms'!A1:K10000","/v4/spreadsheets/private-book/values/'Terms'!A1:J10000"]);
+ assert.deepEqual(calls.sort(),["/v4/spreadsheets/private-book/values/'ServingForms'!A1:L10000","/v4/spreadsheets/private-book/values/'Terms'!A1:K10000"]);
  await assert.rejects(load({allowed:false}),/forbidden/);
  assert.equal(await load({allowed:true}),snapshot);
  assert.equal(calls.length,2);

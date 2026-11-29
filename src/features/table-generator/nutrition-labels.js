@@ -38,8 +38,8 @@ const canonicalKeys = new Map([['Калорії','energy'],['Жири','fat'],['
 export function getNutrientKey(value) {
   const label = normalizeNutritionLabel(value);
   const term = findTerm(label,['nutrient']);
-  if (term?.id.startsWith('nutrient.')) {
-    const id=term.id.slice(9);
+  if (term?.systemKey.startsWith('nutrient.')) {
+    const id=term.systemKey.slice(9);
     if(id==='added_sugar')return 'addedSugar';
     if(Object.hasOwn(keys,id))return id;
   }

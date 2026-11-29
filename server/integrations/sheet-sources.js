@@ -34,8 +34,8 @@ export const sheetSources = Object.freeze({
 const operations = Object.freeze({
   banned: Object.freeze({ book: 'main', sheet: 'Banned', columns: 'A:Z', maxRows: 10000 }),
   glossary: Object.freeze({ book: 'main', sheet: 'Glossary', columns: 'A:Z', maxRows: 10000 }),
-  translationTerms: Object.freeze({ book: 'translations', sheet: 'Terms', columns: 'A:J', maxRows: 10000 }),
-  translationForms: Object.freeze({ book: 'translations', sheet: 'ServingForms', columns: 'A:K', maxRows: 10000 }),
+  translationTerms: Object.freeze({ book: 'translations', sheet: 'Terms', columns: 'A:K', maxRows: 10000 }),
+  translationForms: Object.freeze({ book: 'translations', sheet: 'ServingForms', columns: 'A:L', maxRows: 10000 }),
 });
 
 export function resolveReadSource(key, environment = process.env) {

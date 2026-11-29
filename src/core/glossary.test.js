@@ -39,3 +39,17 @@ test('CSV quotes, BOM and invalid schema; failed replacement preserves active da
  assert.equal(getGlossary(),g);
  assert.equal(await loadGlossary({force:true,fetcher:async()=>({ok:false})}),g);
 });
+
+
+test('numeric IDs are independent of optional semantic keys; new author terms need no key',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'section','Харчова цінність','Пищевая ценность','Nutrition facts','','','','','','section.nutrition'],
+ [2,'ingredient','кава','кофе','coffee'],
+ [304,'ingredient','молоко','молоко','milk']]});
+ assert.equal(g.get('section.nutrition').id,'1');
+ assert.equal(g.get(2).systemKey,'');
+ assert.equal(g.find('coffee').id,'2');
+ assert.equal(g.translate('кава, молоко','ru'),'кофе, молоко');
+ assert.equal(g.nextId(),305);
+ assert.throws(()=>createGlossary({terms:[TERM_COLUMNS,[1,'ingredient','а','б','c'],[1,'ingredient','г','д','e']]}));
+});

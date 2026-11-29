@@ -10,7 +10,7 @@
  */
 
 
-import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS } from '../../core/glossary.js';
+import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createPageView } from '../../ui/page/page.js';
 import { createInput } from '../../ui/input/input.js';
@@ -44,8 +44,8 @@ export function mount(host,{setHeaderActions,setSearchEntries,setSearchContext})
       for(const item of file.files){
         if(item.size>8_000_000)throw new Error('Завеликий CSV');
         const rows=parseGlossaryCsv(await item.text());
-        if(rows[0].slice(0,TERM_COLUMNS.length).join(',')===TERM_COLUMNS.join(',')){if(terms)throw new Error('Два Terms');terms=rows;}
-        else if(rows[0].slice(0,FORM_COLUMNS.length).join(',')===FORM_COLUMNS.join(',')){if(servingForms)throw new Error('Два ServingForms');servingForms=rows;}
+        if(matchesGlossaryHeader(rows[0],TERM_COLUMNS)){if(terms)throw new Error('Два Terms');terms=rows;}
+        else if(matchesGlossaryHeader(rows[0],FORM_COLUMNS)){if(servingForms)throw new Error('Два ServingForms');servingForms=rows;}
         else throw new Error('Невідомий формат CSV');
       }
       if(!terms)throw new Error('Потрібен Terms.csv');

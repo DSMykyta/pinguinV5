@@ -10,28 +10,37 @@
  */
 
 
-export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order']);
-export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural']);
+export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
+export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key']);
 const languages = ['ua','ru','en'];
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
 const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase();
 const labelKey = s => key(s).replace(/^[-–—•]\s*/u,'');
 const escape = s => s.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
+export function matchesGlossaryHeader(row,columns){
+  if(!Array.isArray(row))return false;
+  const length=row[columns.length-1]==='system_key'?columns.length:columns.length-1;
+  return columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim());
+}
 function records(rows, columns) {
   if (!Array.isArray(rows) || rows.length < 2 || rows.length > 10000 ||
-      !Array.isArray(rows[0]) || columns.some((c,i)=>rows[0][i]!==c) ||
-      rows[0].slice(columns.length).some(v=>String(v).trim())) throw new Error('Invalid glossary headers or size');
-  const result=[], ids=new Set();
+      !matchesGlossaryHeader(rows[0],columns)) throw new Error('Invalid glossary headers or size');
+  const result=[], ids=new Set(), systemKeys=new Set();
   for(const raw of rows.slice(1)){
     if(!Array.isArray(raw)||raw.slice(columns.length).some(v=>String(v).trim()))throw new Error('Invalid glossary row');
     const values=columns.map((_,i)=>String(raw[i]??'').trim());
     if(values.every(v=>!v))continue;
     const row=Object.fromEntries(columns.map((c,i)=>[c,values[i]]));
-    if(!/^[a-z][a-z0-9_.-]{1,100}$/.test(row.local_id)||ids.has(row.local_id)||
+    // Accept old CSV exports during migration; new IDs are fixed positive integers.
+    const numeric=/^[1-9]\d*$/.test(row.local_id)&&Number.isSafeInteger(Number(row.local_id));
+    const legacy=/^[a-z][a-z0-9_.-]{1,100}$/.test(row.local_id);
+    if(legacy&&!row.system_key)row.system_key=row.local_id;
+    if((!numeric&&!legacy)||ids.has(row.local_id)||
+       (row.system_key&&(!/^[a-z][a-z0-9_.-]{1,100}$/.test(row.system_key)||systemKeys.has(row.system_key)))||
        values.some(v=>v.length>2000||/[\u0000-\u001f\u007f]/u.test(v))||
        !row.name_uk||!row.name_ru||!row.name_en)throw new Error('Invalid glossary row: '+row.local_id);
-    ids.add(row.local_id);result.push(row);
+    ids.add(row.local_id);if(row.system_key)systemKeys.add(row.system_key);result.push(row);
   }
   if(!result.length)throw new Error('Empty glossary');
   return result;
@@ -45,16 +54,17 @@ function caseLike(source,target){
 }
 export function createGlossary({terms,servingForms=null}={}){
   const entries=records(terms,TERM_COLUMNS).map(r=>{
-    if(!types.has(r.param_type)||(!r.local_id.startsWith(r.param_type+'.')&&
-      !(r.param_type==='phrase'&&r.local_id.startsWith('text.'))&&
-      !(r.param_type==='amino_acid'&&r.local_id.startsWith('amino.'))))throw new Error('Invalid term category: '+r.local_id);
+    if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
+    if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
+      !(r.param_type==='phrase'&&r.system_key.startsWith('text.'))&&
+      !(r.param_type==='amino_acid'&&r.system_key.startsWith('amino.')))throw new Error('Invalid system key: '+r.system_key);
     if(r.template_group ? !groups.has(r.template_group)||!/^[1-9]\d{0,3}$/.test(r.template_order) : Boolean(r.template_order))
       throw new Error('Invalid template order: '+r.local_id);
-    return Object.freeze({id:r.local_id,type:r.param_type,names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
+    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:r.param_type,names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
       aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
       group:r.template_group,order:Number(r.template_order)||0});
   });
-  const byId=new Map(entries.map(t=>[t.id,t])), labels=new Map(), byGroup=new Map();
+  const byId=new Map(entries.map(t=>[t.id,t])), byKey=new Map(entries.filter(t=>t.systemKey).map(t=>[t.systemKey,t])), labels=new Map(), byGroup=new Map();
   for(const term of entries){
     if(term.group){
       const group=byGroup.get(term.group)??[];
@@ -68,7 +78,7 @@ export function createGlossary({terms,servingForms=null}={}){
   }
   const forms=new Map();
   if(servingForms)for(const r of records(servingForms,FORM_COLUMNS)){
-    if(!r.local_id.startsWith('serving.')||FORM_COLUMNS.some(c=>!r[c]))throw new Error('Invalid serving form');
+    if((r.system_key&&!r.system_key.startsWith('serving.'))||FORM_COLUMNS.slice(0,-1).some(c=>!r[c]))throw new Error('Invalid serving form');
     const form=Object.freeze({ua:Object.freeze([r.name_uk,r.uk_2_4,r.uk_5_plus]),ru:Object.freeze([r.name_ru,r.ru_2_4,r.ru_5_plus]),
       en:Object.freeze([r.name_en,r.en_plural,r.en_plural]),fractional:Object.freeze([r.uk_fraction,r.ru_fraction,r.en_plural])});
     for(const spelling of [...form.ua,...form.ru,...form.en,...form.fractional]){
@@ -100,7 +110,8 @@ export function createGlossary({terms,servingForms=null}={}){
   }
   return Object.freeze({
     entries:Object.freeze(entries),
-    get:id=>byId.get(id)??null,
+    get:id=>byId.get(String(id))??byKey.get(id)??null,
+    nextId:()=>Math.max(0,...entries.map(t=>Number(t.id)||0))+1,
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
     template(group){return [...(byGroup.get(group)??[])].sort((a,b)=>a.order-b.order);},
     form:value=>forms.get(key(value))??null,
@@ -122,7 +133,7 @@ export function findTerm(name,types){return active?.find(name,new Set(types))??n
 export function translateGlossaryText(text,lang){return active?.translate(text,lang)??text;}
 export function isIngredientTitle(name){
   const term=findTerm(name,['section']);
-  return ['section.ingredients','section.other_ingredients','section.composition'].includes(term?.id)||
+  return ['section.ingredients','section.other_ingredients','section.composition'].includes(term?.systemKey)||
     /^(?:інгредієнти|ингредиенты|ingredients|інші інгредієнти|другие ингредиенты|other ingredients|склад|состав|composition)$/iu.test(String(name).trim().replace(/:$/u,''));
 }
 export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){

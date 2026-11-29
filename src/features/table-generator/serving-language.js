@@ -80,7 +80,7 @@ for (const [ua, ru, aliases = []] of FORMS) {
   for (const word of [...ua, ...ru, ...aliases, ...fractional]) lookup.set(word, { ua, ru, fractional });
 }
 export function isServingHeader(entry) {
-  return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность'].includes(entry.name) || findTerm(entry.name,['section'])?.id === 'section.nutrition');
+  return entry.kind === 'header' && (['Харчова цінність', 'Пищевая ценность'].includes(entry.name) || findTerm(entry.name,['section'])?.systemKey === 'section.nutrition');
 }
 function category(number, language) {
   const n = Number(number.replace(/\s/g, '').replace(',', '.'));

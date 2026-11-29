@@ -180,7 +180,7 @@ export function translateTemplateName(entry, from, to) {
     if (entry.name === INGREDIENTS[from]) return INGREDIENTS[to];
   }
   if (entry.kind === 'data' && entry.layout === 'single' && entry.inputMode === 'field' &&
-      (entry.name === COMPOSITION[from] || findTerm(entry.name,['phrase'])?.id === 'text.flavour_variation')) return termName('text.flavour_variation',to,COMPOSITION[to]);
+      (entry.name === COMPOSITION[from] || findTerm(entry.name,['phrase'])?.systemKey === 'text.flavour_variation')) return termName('text.flavour_variation',to,COMPOSITION[to]);
   return entry.name;
 }
 
