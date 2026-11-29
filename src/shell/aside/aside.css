@@ -19,10 +19,12 @@
   max-height: calc(100dvh - 76px);
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  --pg-aside-pad-block: 10px;
-  --pg-aside-pad-inline: 8px;
-  scroll-padding-block-start: calc(var(--pg-aside-pad-block) + var(--pg-compact-control-size) + 5px + var(--pg-glass-edge-extent));
-  padding: var(--pg-aside-pad-block) var(--pg-aside-pad-inline);
+  /* One content inset for all four edges; sticky header owns its top inset. */
+  --pg-aside-inset: var(--pg-space-4);
+  --pg-aside-header-gap: var(--pg-space-2);
+  scroll-padding-block-start: calc(var(--pg-aside-inset) + var(--pg-compact-control-size) + var(--pg-aside-header-gap) + var(--pg-glass-edge-extent));
+  scroll-padding-block-end: var(--pg-aside-inset);
+  padding: 0;
   border: 1px solid var(--pg-color-border-strong);
   border-radius: 18px;
   background: var(--pg-color-surface);
@@ -57,11 +59,8 @@
   align-items: center;
   justify-content: space-between;
   min-height: 32px;
-  /* Move the original outer top padding into the sticky header. It is at the
-     same position before and after scrolling, with no exposed strip above it. */
-  margin-block-start: calc(-1 * var(--pg-aside-pad-block));
-  margin-inline: calc(-1 * var(--pg-aside-pad-inline));
-  padding: var(--pg-aside-pad-block) calc(var(--pg-aside-pad-inline) + 1px) 5px var(--pg-aside-pad-inline);
+  /* Full-width sticky glass, with no negative margins or doubled insets. */
+  padding: var(--pg-aside-inset) var(--pg-aside-inset) var(--pg-aside-header-gap);
 }
 .pg-aside__header::before {
   content: '';
@@ -82,7 +81,7 @@
 
 .pg-aside__heading {
   margin: 0;
-  padding: 3px 10px 4px;
+  padding: 0;
   color: var(--pg-color-text-muted);
   font-size: 12px;
   font-weight: 480;
@@ -104,7 +103,10 @@
 }
 
 /* One optional contextual content slot, owned and supplied by the active page. */
-.pg-aside__controls { padding: 12px 10px 20px; display: grid; gap: 14px; min-inline-size: 0; }
+.pg-aside__list, .pg-aside__controls {
+  padding: 0 var(--pg-aside-inset) var(--pg-aside-inset);
+}
+.pg-aside__controls { display: grid; gap: 14px; min-inline-size: 0; }
 .pg-aside__controls[hidden], .pg-aside__list[hidden] { display: none; }
 
 /* Size is animated by the shared size-transition controller, anchored at top. */
