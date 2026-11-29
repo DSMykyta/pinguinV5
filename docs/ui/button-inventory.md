@@ -93,3 +93,5 @@
 ## 2026-11-27 — погоджені Sort та Micro
 
 Додано за прямою вимогою: спеціалізований Sort Button перенесено з CollectionView до глобального Button, а Micro IconButton — окремий компактний глобальний варіант. Обидва внесено до `scripts/check-conventions.mjs`. Mini 32px та checkbox залишаються без змін. Сортування і фільтрація даних залишаються в CollectionView.
+
+| `pg-button--disclosure` | Shared Disclosure | Спільний main `panel-group-summary`, адаптований у `button.css` | 32px, прозорий фон, 13px/500, 8px padding, focus outline; стрілка належить Disclosure |

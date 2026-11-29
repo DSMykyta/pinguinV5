@@ -1112,3 +1112,35 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-button--group { transition: none; }
 }
+
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DISCLOSURE SUMMARY                                                                    ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--disclosure                                                                           ║
+ * ║ ПРИЗНАЧЕННЯ: Текстовий заголовок групи, що згортається.                                               ║
+ * ║ НАВІЩО: Відтворити main panel-group-summary, без плашки на hover.                                      ║
+ * ║ ДЕ: Shared Disclosure, будь-який контейнер.                                                           ║
+ * ║ ГЕОМЕТРІЯ: 32px minimum, padding 0 8px, gap 4px, label-l 13px/500.                                     ║
+ * ║ СТАНИ: Прозорий фон завжди; focus-visible — контур; disabled — базовий стан.                           ║
+ * ║ МЕЖА: Стрілка та анімація вмісту належать Disclosure, не Button.                                        ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--disclosure {
+  min-block-size: 32px;
+  padding: 0 var(--pg-space-2);
+  gap: var(--pg-space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pg-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+  justify-content: flex-start;
+  user-select: none;
+}
+.pg-button--disclosure:is(:hover, [aria-expanded='true'], :active) { background: transparent; }
+.pg-button--disclosure:focus-visible { outline: 1px solid var(--pg-color-focus); outline-offset: -1px; }

@@ -1061,7 +1061,7 @@ test('shared disclosure hides rows without resetting data and leaves copy action
   await expect(rows).toHaveCount(2);
   await disclosure.click();
   await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
-  const panel = aside.locator('.pg-disclosure__panel');
+  const panel = aside.locator('.pg-disclosure').filter({ has: disclosure }).locator('.pg-disclosure__panel');
   await expect(panel).toHaveJSProperty('inert', true);
   await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().height)).toBe(0);
   await expect(aside.getByRole('button', { name: 'Склад', exact: true })).toHaveAttribute('data-pg-appearance', 'soft');
@@ -1146,4 +1146,35 @@ test('aside header stays at its initial position during overflow scroll with fea
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
   await aside.evaluate(el => { el.scrollTop = 0; });
   await expect(aside).toHaveAttribute('data-pg-scrolled', 'false');
+});
+
+
+test('main disclosure style is transparent and both aside groups collapse independently', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const rows = aside.getByRole('button', { name: 'Рядки', exact: true });
+  const templates = aside.getByRole('button', { name: 'Заповнення', exact: true });
+  for (const trigger of [rows, templates]) {
+    await expect(trigger).toHaveClass(/\bpg-button--disclosure\b/);
+    await expect(trigger).toHaveCSS('font-weight', '500');
+    await expect(trigger).toHaveCSS('padding-left', '8px');
+    await trigger.hover();
+    await expect(trigger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(trigger.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '1');
+  }
+  await page.mouse.move(5, 5);
+  await expect(rows.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '0');
+  await expect(templates.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '0');
+  await templates.click();
+  await expect(templates).toHaveAttribute('aria-expanded', 'false');
+  await expect(rows).toHaveAttribute('aria-expanded', 'true');
+  await expect(aside.getByRole('button', { name: 'Додати харчову цінність' })).toHaveCount(0);
+  await page.mouse.move(5, 5);
+  await expect(templates.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '1');
+  await expect(aside.getByRole('button', { name: 'Новий рядок', exact: true })).toBeVisible();
+  await templates.press('Enter');
+  await expect(templates).toHaveAttribute('aria-expanded', 'true');
+  await expect(aside.getByRole('button', { name: 'Додати харчову цінність' })).toBeVisible();
 });

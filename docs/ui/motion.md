@@ -48,3 +48,5 @@ Vertical Reel для тексту успадковує фактичні computed
 ## Feathered glass edges
 
 Параметри чинного скла редактора винесено в спільні `--pg-glass-edge-*` tokens (6px blur, 36% tint, 22px extension, top/bottom masks). Aside використовує той самий top mask у sticky header при scrollTop > 0.5, без окремої анімації чи прямої нижньої межі. Контроли над склом інтерактивні, overlay pointer-events none. Editor top/bottom зберігають попередні значення.
+
+Disclosure узгоджено з main: стрілка 18px, поворот 90°, opacity 150ms, поворот через чинний effects-normal 210ms (у main 200ms). На desktop у відкритій групі стрілка прихована до hover/focus-visible; закрита група і touch завжди показують індикатор. Чинний плавний grid 0fr↔1fr збережено.

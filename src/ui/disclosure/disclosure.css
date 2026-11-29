@@ -16,13 +16,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 14px;
-  block-size: 14px;
-  flex: 0 0 14px;
-  transition: transform var(--pg-motion-spatial-selection-duration) var(--pg-motion-spatial-ease);
+  inline-size: 18px;
+  block-size: 18px;
+  flex: 0 0 18px;
+  opacity: 1;
+  transition: opacity var(--pg-duration-fast) var(--pg-ease),
+    transform var(--pg-motion-effects-normal-duration) var(--pg-motion-spatial-ease);
 }
 .pg-disclosure__chevron > svg { inline-size: 100%; block-size: 100%; }
 .pg-disclosure[data-pg-expanded='true'] .pg-disclosure__chevron { transform: rotate(90deg); }
+/* Main panel-group contract: expanded summaries reveal their arrow on intent. */
+@media (hover: hover) {
+  .pg-disclosure[data-pg-expanded='true'] .pg-disclosure__chevron { opacity: 0; }
+  .pg-disclosure[data-pg-expanded='true'] .pg-disclosure__trigger:is(:hover, :focus-visible) .pg-disclosure__chevron { opacity: 1; }
+}
 .pg-disclosure__panel {
   display: grid;
   grid-template-rows: 0fr;

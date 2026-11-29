@@ -24,7 +24,7 @@ export function createDisclosure({ label, content, expanded = true } = {}) {
   heading.className = 'pg-disclosure__heading';
   const trigger = document.createElement('button');
   trigger.type = 'button';
-  trigger.className = 'pg-button pg-button--quiet pg-disclosure__trigger';
+  trigger.className = 'pg-button pg-button--disclosure pg-disclosure__trigger';
   trigger.dataset.pgAlign = 'start';
   trigger.dataset.pgAction = 'disclosure-toggle';
   const chevron = document.createElement('span');

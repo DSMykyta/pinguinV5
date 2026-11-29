@@ -377,16 +377,6 @@ export function createTableGenerator() {
     const first = added.find(entry => entry.kind !== 'separator');
     if (first) rows.get(first.id)?.row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  function group(title) {
-    const section = document.createElement('section');
-    section.className = 'pg-aside__list';
-    section.setAttribute('aria-label', title);
-    const label = document.createElement('h3');
-    label.className = 'pg-aside__heading';
-    label.textContent = title;
-    section.append(label);
-    return section;
-  }
   const rowGroup = document.createElement('div');
   rowGroup.className = 'pg-aside__list';
   const rowDisclosure = createDisclosure({ label: 'Рядки', content: rowGroup, expanded: true });
@@ -397,7 +387,9 @@ export function createTableGenerator() {
   ingredients.append(createIcon('science'), document.createTextNode('Інгредієнти'));
   ingredients.addEventListener('click', () => appendTemplate('ingredients'), { signal });
   rowGroup.append(add, separator, ingredients);
-  const templateGroup = group('Заповнення');
+  const templateGroup = document.createElement('div');
+  templateGroup.className = 'pg-aside__list';
+  const templateDisclosure = createDisclosure({ label: 'Заповнення', content: templateGroup, expanded: true });
   const templateToolbar = document.createElement('div');
   configureToolbar(templateToolbar, { variant: 'floating', density: 'compact' });
   templateToolbar.setAttribute('role', 'group');
@@ -452,7 +444,7 @@ export function createTableGenerator() {
   const templateDivider = document.createElement('hr');
   templateDivider.className = 'pg-aside__divider';
   controls.className = 'pg-aside__groups';
-  controls.append(resultGroup, resultDivider, rowDisclosure.element, templateDivider, templateGroup);
+  controls.append(resultGroup, resultDivider, rowDisclosure.element, templateDivider, templateDisclosure.element);
   // The active tool owns page shortcuts, even when no cell has focus.
   // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
@@ -549,6 +541,7 @@ export function createTableGenerator() {
       clearRows();
       languageSwitch.destroy();
       rowDisclosure.destroy();
+      templateDisclosure.destroy();
       headerActions.remove();
       element.remove();
       controls.remove();
