@@ -60,7 +60,8 @@ export function createBilingualField({
     const previous = fields[to].getValue();
     busy = true;
     sync();
-    status.textContent = 'Переклад…';
+    status.textContent = '';
+    fields[to].setStatus('Переклад…');
     try {
       const result = await translate({ from, to, text: source, signal: controller.signal });
       if (controller.signal.aborted) return;
@@ -76,7 +77,10 @@ export function createBilingualField({
       if (!controller.signal.aborted) status.textContent = error instanceof Error ? error.message : 'Переклад недоступний.';
     } finally {
       busy = false;
-      if (!controller.signal.aborted) sync();
+      if (!controller.signal.aborted) {
+        fields[to].setStatus('');
+        sync();
+      }
     }
   }
   for (const to of ['uk', 'ru']) {
@@ -93,7 +97,7 @@ export function createBilingualField({
     const input = createInput({
       label: label + ' (' + names[to] + ')', labelPresentation: 'sr-only',
       name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled,
-      leading: button, trailing: language, errorPresentation: 'sr-only',
+      leading: button, trailing: language, errorPresentation: 'sr-only', inlineStatus: true,
       onInput() { sync(); emit(); },
     });
     input.input.lang = to;

@@ -28,7 +28,9 @@ export function createComplexStructuresDemo() {
   const bilingual = createBilingualField({
     label: 'Текст перед назвою', name: 'demo-prefix',
     value: { uk: phrases[0].uk, ru: '' },
-    translate({ from, to, text }) {
+    async translate({ from, to, text }) {
+      // Simulate network latency only in the demo so the inline state is observable.
+      await new Promise(resolve => setTimeout(resolve, 650));
       const match = phrases.find(item => item[from].toLocaleLowerCase() === text.trim().toLocaleLowerCase());
       if (!match) throw new Error('Демо: доступні три фрази — Текст перед назвою, Вміст порції, Розмір порції.');
       return match[to];
@@ -74,7 +76,7 @@ export function createComplexStructuresDemo() {
     selection: 'contains',
   });
   const hint = document.createElement('p');
-  hint.textContent = 'Демо перекладу: три фіксовані фрази, без зовнішнього сервісу.';
+  hint.textContent = 'Демо перекладу: три фіксовані фрази, з імітацією затримки запиту, без зовнішнього сервісу.';
   const paginationTitle = document.createElement('p');
   paginationTitle.textContent = 'Демо пагінації: 1249 сторінок';
   const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });

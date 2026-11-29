@@ -109,3 +109,33 @@ test('pagination ellipsis opens a shared numeric field and jumps directly', asyn
   await dialog.getByRole('button', {name:'Перейти',exact:true}).click();
   await expect(pagination.getByRole('button', {name:'Сторінка 1249',exact:true})).toHaveAttribute('aria-current','page');
 });
+
+test('translation progress stays inside the target input without moving either field', async ({ page }) => {
+  const group = page.getByRole('group', { name: 'Текст перед назвою' });
+  const uk = group.getByRole('textbox', { name: 'Текст перед назвою (укр)' });
+  const ru = group.getByRole('textbox', { name: 'Текст перед назвою (рус)' });
+  await ru.fill('Размер порции');
+  const before = await group.locator('.pg-field__surface').evaluateAll(nodes => nodes.map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  await page.clock.install();
+  await group.getByRole('button', { name: 'Перекласти рус → укр' }).click();
+  const target = group.locator('.pg-input').first();
+  const source = group.locator('.pg-input').last();
+  const status = target.locator('.pg-field__edit > .pg-input__inline-status');
+  await expect(status).toHaveText('Переклад…');
+  await expect(source.locator('.pg-input__inline-status')).toBeEmpty();
+  await expect(group.locator('.pg-compound-field__status')).toBeEmpty();
+  await expect(uk).toHaveValue('Текст перед назвою');
+  await expect(uk).toHaveCSS('padding-top', '12px');
+  const after = await group.locator('.pg-field__surface').evaluateAll(nodes => nodes.map(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  expect(after).toEqual(before);
+  await page.clock.runFor(700);
+  await expect(uk).toHaveValue('Розмір порції');
+  await expect(status).toBeEmpty();
+  await expect(uk).toHaveCSS('padding-top', '0px');
+});

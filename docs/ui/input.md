@@ -78,3 +78,7 @@
 ## Уточнення visual contract 2026-11-08
 
 The shared `src/ui/field` now owns the outlined label geometry. Floating label moves from the inside of an empty field **onto the top border** and rests there while focused or filled. A surface-backed notch is visible behind it. Input, Select, Combobox and Tag Field use one outline. `leading` / `trailing` DOM slots let an Input contain arbitrary icons, text, units, or buttons without moving the label or duplicating CSS. Standard and search variants retain their accessible separate patterns. See [field.md](field.md).
+
+## Inline status and native autofill (2026-11-29)
+
+`createInput({ inlineStatus: true })` opts into a small live status inside the editable region. The returned `setStatus(message)` displays the message above the value; `setStatus('')` restores the usual baseline. Field height, label and accessory positions stay unchanged. The status is not part of the value, and error handling remains independent. Shared Field styles neutralize the browser autofill rectangle using the current surface token without disabling native suggestions or overriding forced colors.

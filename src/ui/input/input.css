@@ -95,3 +95,25 @@
   .pg-input__rotating-word[data-pg-state='entering'],
   .pg-input__rotating-word[data-pg-state='leaving'] { animation: none; }
 }
+
+/* Optional live status: retain the exact Field height and keep both baselines readable. */
+.pg-input__inline-status-host { position: relative; }
+.pg-input__inline-status {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline: 14px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--pg-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.pg-input--search .pg-input__inline-status { inset-inline-start: 10px; }
+.pg-input__inline-status-host:has(> .pg-input__inline-status:not(:empty)) > .pg-input__control {
+  padding-block-start: 12px;
+}
+.pg-input__inline-status-host:has(> .pg-input__inline-status:not(:empty)) > .pg-input__rotating-placeholder {
+  visibility: hidden;
+}

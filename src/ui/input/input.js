@@ -24,6 +24,7 @@ export function createInput({
   required = false, disabled = false, readOnly = false,
   autocomplete, inputMode, clearable, leading, trailing, info, labelAction, onInput, onChange,
   rotatingPlaceholder, placeholderHistoryKey, placeholderInterval, placeholderSave = 'change',
+  inlineStatus = false,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Input label must be a non-empty string');
   if (!VARIANTS.has(variant)) throw new TypeError('Unknown input variant: ' + variant);
@@ -99,6 +100,18 @@ export function createInput({
     ? mountRotatingPlaceholder(input, {
       historyKey: placeholderHistoryKey, interval: placeholderInterval,
     }) : null;
+
+  // Optional inline live status belongs to the editable region, not the label or support row.
+  const statusElement = inlineStatus ? document.createElement('span') : null;
+  if (statusElement) {
+    statusElement.className = 'pg-input__inline-status';
+    statusElement.setAttribute('role', 'status');
+    frame.edit.classList.add('pg-input__inline-status-host');
+    frame.edit.append(statusElement);
+  }
+  function setStatus(message = '') {
+    statusElement.textContent = String(message ?? '');
+  }
 
   const support = document.createElement('div');
   support.className = 'pg-input__support';
@@ -176,6 +189,7 @@ export function createInput({
       refreshRotatingPlaceholder(input);
     },
     setError,
+    ...(statusElement ? { setStatus } : {}),
     focus: () => input.focus(),
     destroy() { disposeRotating?.(); controller.abort(); frame.destroy(); element.remove(); },
   });
