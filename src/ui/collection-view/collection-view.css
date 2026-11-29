@@ -162,6 +162,9 @@
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable] {
   display: block;
   min-block-size: 1.4em;
+  /* Single-line plaintext editors retain intentional leading spaces exactly
+   * as their animated text slots do. Multiline mode overrides with pre-wrap. */
+  white-space: pre;
   cursor: text;
 }
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable][aria-multiline='true'] {

@@ -24,8 +24,9 @@
 .pg-vertical-reel__slot { display: grid; place-items: center; min-inline-size: 0; }
 .pg-vertical-reel[data-pg-align='start'] .pg-vertical-reel__slot {
   display: block;
-  align-content: center;
-  white-space: nowrap;
+  /* Text slots use the same first-line baseline as the real editable node. */
+  align-content: start;
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
 }

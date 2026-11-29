@@ -54,10 +54,22 @@ export function mountTextReel(target) {
     if (previous === value) return;
     const view = target.ownerDocument.defaultView;
     const height = target.getBoundingClientRect().height;
+    const style = view.getComputedStyle(target);
+    // Preserve the editor's exact whitespace and font geometry. A plain span
+    // otherwise collapses a leading space differently from contenteditable.
+    const textStyle = Object.fromEntries([
+      'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch',
+      'line-height', 'letter-spacing', 'word-spacing', 'white-space',
+      'overflow-wrap', 'word-break', 'text-align', 'text-indent', 'text-transform',
+      'direction', 'tab-size',
+    ].map(property => [property, style.getPropertyValue(property)]));
     target.textContent = value;
     if (!height || !target.isConnected || target.matches(':focus') ||
         view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const motion = createVerticalReel({ items: [value, previous], index: 1, size: height + 'px', align: 'start' });
+    for (const slot of motion.track.children) {
+      for (const [property, value] of Object.entries(textStyle)) slot.style.setProperty(property, value);
+    }
     active = motion;
     element.dataset.pgRolling = 'true';
     element.append(motion.element);

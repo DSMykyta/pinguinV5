@@ -955,3 +955,53 @@ test('serving language errors use shared field token and switch corrects known f
   await amount.fill('100 грам');
   await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
 });
+
+
+test('indented nutrition labels keep the same horizontal position during language reel', async ({ page }) => {
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Додати харчову цінність' }).click();
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(11);
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await page.evaluate(() => {
+    window.__pgIndentedReels = [];
+    const observer = new MutationObserver(() => {
+      const hosts = [...document.querySelectorAll('.pg-vertical-reel__text-host[data-pg-rolling="true"]')];
+      for (const host of hosts) {
+        const target = host.querySelector('[contenteditable]');
+        if (!target?.textContent.startsWith(' - ')) continue;
+        const slots = [...host.querySelectorAll('.pg-vertical-reel__slot')];
+        if (slots.length !== 2) continue;
+        function hyphenOffset(node) {
+          const range = document.createRange();
+          range.setStart(node.firstChild, 1);
+          range.setEnd(node.firstChild, 2);
+          return range.getBoundingClientRect().left - node.getBoundingClientRect().left;
+        }
+        window.__pgIndentedReels.push({
+          text: target.textContent,
+          live: hyphenOffset(target),
+          incoming: hyphenOffset(slots[0]),
+          outgoing: hyphenOffset(slots[1]),
+          whiteSpace: getComputedStyle(target).whiteSpace,
+          slotSpace: getComputedStyle(slots[0]).whiteSpace,
+        });
+      }
+      if (window.__pgIndentedReels.length >= 4) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText(' - насичені');
+  const measured = await page.evaluate(() => window.__pgIndentedReels);
+  expect(measured.length).toBeGreaterThanOrEqual(4);
+  for (const item of measured) {
+    expect(item.whiteSpace).toBe('pre');
+    expect(item.slotSpace).toBe(item.whiteSpace);
+    expect(Math.abs(item.incoming - item.live)).toBeLessThan(0.5);
+    expect(Math.abs(item.outgoing - item.live)).toBeLessThan(0.5);
+  }
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText(' - насыщенные');
+});
