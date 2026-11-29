@@ -62,9 +62,9 @@ async function audit(file) {
 
   // IconButton, menu items and tab/manifest options also pass names through
   // an object property; checking only direct createIcon() missed these.
-  for (const hit of commentsRemoved.matchAll(/\bicon\s*:\s*['"`]([^'"`]+)['"`]/g)) {
-    if (!Object.hasOwn(MATERIAL_SYMBOLS, hit[1])) {
-      failures.push(path + ': unknown shared icon option ' + hit[1]);
+  for (const hit of commentsRemoved.matchAll(/(?:^|[,{;\n])\s*icon\s*:\s*(['"`])([^'"`\r\n]+)\1/gm)) {
+    if (!Object.hasOwn(MATERIAL_SYMBOLS, hit[2])) {
+      failures.push(path + ': unknown shared icon option ' + hit[2]);
     }
   }
 
