@@ -28,7 +28,7 @@ test('Material Symbols registry contains the existing public aliases', () => {
     'format-h1', 'format-h2', 'format-h3', 'format-list-bulleted',
     'format-list-numbered', 'format-quote', 'undo', 'redo', 'chevron-right',
     'visibility', 'visibility-off', 'fit-page', 'crop-portrait',
-    'science', 'call-split', 'nutrition', 'local-pharmacy', 'pill',
+    'science', 'call-split', 'nutrition', 'local-pharmacy', 'pill', 'notes',
   ];
   assert.equal(Object.keys(MATERIAL_SYMBOLS).length, required.length);
   for (const name of required) {

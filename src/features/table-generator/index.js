@@ -12,6 +12,8 @@
 import { createTableModel } from './model.js';
 import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
 import { createTableDraft } from './draft.js';
+import { getTableResult } from './export.js';
+import { copyTableResult } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createIconButton } from '../../ui/button/button.js';
@@ -410,7 +412,38 @@ export function createTableGenerator() {
   }
   templateGroup.append(templateToolbar);
   controls.className = 'pg-aside__list';
-  controls.append(rowGroup, templateGroup);
+  const resultGroup = document.createElement('section');
+  resultGroup.className = 'pg-aside__list';
+  resultGroup.setAttribute('aria-label', 'Результат');
+  const getResult = () => getTableResult(model.getSnapshot());
+  let copying = false;
+  for (const [format, label, icon] of [
+    ['html', 'Склад', 'code'],
+    ['br', '1 порція', 'notes'],
+  ]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pg-button pg-button--list-item';
+    button.dataset.pgAlign = 'start';
+    button.dataset.pgAction = 'copy-' + format;
+    button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
+    button.append(createIcon(icon), document.createTextNode(label));
+    button.addEventListener('click', async () => {
+      if (copying || signal.aborted) return;
+      copying = true;
+      try {
+        await copyTableResult({
+          result: getResult(), format,
+          writeText: value => navigator.clipboard.writeText(value),
+          notify: (message, options) => { if (!signal.aborted) showToast(message, options); },
+        });
+      } finally {
+        copying = false;
+      }
+    }, { signal });
+    resultGroup.append(button);
+  }
+  controls.append(resultGroup, rowGroup, templateGroup);
   // The active tool owns page shortcuts, even when no cell has focus.
   // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
@@ -490,6 +523,7 @@ export function createTableGenerator() {
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,
+    getResult,
     headerActions,
     getAsideContext: () => ({
       title: 'Таблиці',

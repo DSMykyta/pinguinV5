@@ -1,0 +1,58 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TABLE EXPORT TESTS                                                                  ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Golden fixtures, escaping, validation.                                                ║
+ * ║ ЗАЛЕЖНОСТІ: Node test, legacy fixtures, exporter.                                                  ║
+ * ║ ПУБЛІЧНИЙ API: node --test.                                                                        ║
+ * ║ ПРИНЦИП: Без DOM, перевірка фактичних рядків.                                                      ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { exportHtml, exportBr, getTableResult } from './export.js';
+const fixtures = JSON.parse(readFileSync(new URL('../../../docs/research/fixtures/table-generator-legacy.json', import.meta.url), 'utf8')).exports;
+function fromLegacy(rows) {
+  return rows.map(({ left, right, classes }, index) => ({
+    id: 'entry-' + (index + 1), name: left, value: right,
+    kind: classes.includes('new-table') ? 'separator' : classes.includes('h3') ? 'heading' :
+      classes.includes('th-strong') ? 'header' : classes.includes('th') ? 'subheader' : 'data',
+    layout: classes.includes('colspan2') ? 'merged' : classes.includes('single') ? 'single' : 'two',
+    isTemplate: classes.includes('added'), bold: classes.includes('bold'), italic: classes.includes('italic'),
+  }));
+}
+for (const fixture of fixtures) test('legacy golden: ' + fixture.id, () => {
+  const entries = fromLegacy(fixture.rows);
+  const language = entries.some(row => row.name === 'Харчова цінність') ? 'ua' : 'ru';
+  const result = getTableResult({ entries, language });
+  const safe = fixture.id === 'escaping-defect';
+  assert.equal(result.html, safe ? '<table><tbody><tr><td>A &amp; B &lt; C</td><td>&gt; 2 мг</td></tr></tbody></table>' : fixture.html);
+  assert.equal(result.br, safe ? 'A &amp; B &lt; C &gt; 2 мг<br>' : fixture.br);
+  assert.equal(Boolean(result.errors.length), fixture.blocked);
+});
+function row(fields = {}) {
+  return { id: 'entry-1', name: '', value: '', kind: 'data', layout: 'two', isTemplate: false, bold: false, italic: false, ...fields };
+}
+test('escaping includes quotes and prevents user markup', () => {
+  const entries = [row({name: '<img src=x onerror="x"> & \'a\'', value: '<script>bad</script>'})];
+  assert.equal(exportHtml(entries), '<table><tbody><tr><td>&lt;img src=x onerror=&quot;x&quot;&gt; &amp; &#39;a&#39;</td><td>&lt;script&gt;bad&lt;/script&gt;</td></tr></tbody></table>');
+  assert.equal(exportBr(entries).includes('<script>'), false);
+});
+test('hidden content cannot create empty table or leak into result', () => {
+  const entries = [row({kind:'separator'}), row({layout:'single',value:'hidden'}), row({kind:'heading',value:'hidden'}), row({kind:'separator'})];
+  assert.equal(exportHtml(entries), '');
+  assert.equal(exportBr(entries), '<br><br>');
+  assert.equal(getTableResult({entries, language:'ru'}).errors[0].code, 'empty');
+});
+test('all serving headers validated without inventing requirements for ingredients', () => {
+  const good = row({kind:'header', name:'Харчова цінність', value:'100 грам'});
+  const wrong = row({id:'entry-2',kind:'header',name:'Харчова цінність',value:'100 грамм'});
+  const missing = row({id:'entry-3',kind:'header',name:'Харчова цінність',layout:'single',value:'100 грам'});
+  const result = getTableResult({entries:[good,wrong,missing],language:'ua'});
+  assert.deepEqual(result.errors.map(e => [e.code,e.id]), [['serving-language','entry-2'],['missing-serving','entry-3']]);
+  assert.equal(getTableResult({entries:[good],language:'ua'}).errors.length,0);
+  assert.equal(getTableResult({entries:[row({name:'Інгредієнти',kind:'header',layout:'single'})],language:'ua'}).errors.length,0);
+  assert.equal(getTableResult({entries:[row({name:'Пищевая ценность',kind:'header',value:'2 капсули'})],language:'ua'}).errors[0].code,'serving-language');
+});

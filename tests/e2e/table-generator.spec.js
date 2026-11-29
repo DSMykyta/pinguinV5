@@ -1005,3 +1005,45 @@ test('hyphen-prefixed nutrition labels keep the same horizontal position during 
   await lang.getByText('RU', { exact: true }).click();
   await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText('- насыщенные');
 });
+
+
+test('copies exact HTML and BR source, validates serving and handles rejected clipboard', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__pgClipboard = [];
+    window.__pgClipboardReject = false;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async value => {
+        if (window.__pgClipboardReject) throw new Error('denied');
+        window.__pgClipboard.push(value);
+      },
+    } });
+  });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const html = aside.getByRole('button', { name: 'Склад', exact: true });
+  const br = aside.getByRole('button', { name: '1 порція', exact: true });
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const amount = rows.first().getByRole('textbox', { name: 'Кількість' });
+  await html.click();
+  await expect(page.getByText('Заповніть розмір порції у заголовку харчової цінності.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__pgClipboard)).toEqual([]);
+  await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
+  await amount.fill('100 грамм');
+  await br.click();
+  await expect(page.getByText('Перевірте мову заголовка та розміру порції.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__pgClipboard)).toEqual([]);
+  await amount.fill('100 грам');
+  await aside.getByRole('button', { name: 'Додати харчову цінність' }).click();
+  await rows.nth(1).getByRole('textbox', { name: 'Кількість' }).fill('0');
+  await html.click();
+  await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(1);
+  expect(await page.evaluate(() => window.__pgClipboard[0])).toBe('<table><tbody><tr><th><strong>Харчова цінність</strong></th><th><strong>100 грам</strong></th></tr><tr><td>Калорії</td><td>0</td></tr></tbody></table>');
+  await br.click();
+  await expect.poll(() => page.evaluate(() => window.__pgClipboard.length)).toBe(2);
+  expect(await page.evaluate(() => window.__pgClipboard[1])).toBe('<strong>100 грам</strong><br>Калорії 0<br>');
+  await page.evaluate(() => {window.__pgClipboardReject = true;});
+  await br.click();
+  await expect(page.getByText('Помилка копіювання', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__pgClipboard.length)).toBe(2);
+});
