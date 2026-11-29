@@ -343,6 +343,11 @@
 - `src/ui/selection-actions/selection-actions.css`
 - `src/ui/selection-actions/selection-actions.js`
 
+### src/ui/vertical-reel — Спільна вертикальна заміна іконки або тексту
+
+- `src/ui/vertical-reel/vertical-reel.css`
+- `src/ui/vertical-reel/vertical-reel.js`
+
 ### src/ui/size-transition — Анімація зміни розміру
 
 - `src/ui/size-transition/size-transition.js`

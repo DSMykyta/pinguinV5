@@ -9,6 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
 const DEFAULT_ENTRY = Object.freeze({
   kind: 'data', name: '', value: '', layout: 'two', inputMode: 'row',
   bold: false, italic: false, isTemplate: false,
@@ -30,6 +31,7 @@ function validate(fields) {
 
 export function createTableModel() {
   let sequence = 0;
+  let language = 'ru';
   let entries = [];
   const listeners = new Set();
   function notify() { for (const listener of listeners) listener(); }
@@ -129,19 +131,38 @@ export function createTableModel() {
       return { ...fields, id };
     });
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
+    const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === NUTRITION_TITLE.ua) ? 'ua' : 'ru');
+    if (!Object.hasOwn(NUTRITION_TITLE, restoredLanguage)) throw new TypeError('Invalid table language');
     entries = next;
+    language = restoredLanguage;
     sequence = maxId;
     notify();
   }
+  function setLanguage(next) {
+    if (!Object.hasOwn(NUTRITION_TITLE, next)) throw new TypeError('Invalid table language');
+    if (language === next) return [];
+    language = next;
+    const changed = [];
+    entries = entries.map(entry => {
+      if (entry.kind !== 'header' || !Object.values(NUTRITION_TITLE).includes(entry.name) ||
+          entry.name === NUTRITION_TITLE[next]) return entry;
+      const updated = { ...entry, name: NUTRITION_TITLE[next] };
+      changed.push({ ...updated });
+      return updated;
+    });
+    notify();
+    return changed;
+  }
   function reset() {
     entries = [];
-    return addEntry({ kind: 'header', name: 'Пищевая ценность' });
+    return addEntry({ kind: 'header', name: NUTRITION_TITLE[language] });
   }
   reset();
   return Object.freeze({
-    getSnapshot: () => ({ version: 1, entries: entries.map(entry => ({ ...entry })) }),
+    getSnapshot: () => ({ version: 1, language, entries: entries.map(entry => ({ ...entry })) }),
     addEntry, insertEntry, updateEntry, removeEntry, moveEntry, reset,
-    canAdd, canSetKind, canRemove, canMove, restore,
+    canAdd, canSetKind, canRemove, canMove, restore, setLanguage,
+    getLanguage: () => language,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

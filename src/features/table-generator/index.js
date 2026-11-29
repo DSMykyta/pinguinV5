@@ -18,6 +18,7 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
+import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
 
 export function createTableGenerator() {
@@ -127,6 +128,7 @@ export function createTableGenerator() {
       content.setAttribute('aria-label', label);
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
+      const textReel = key === 'name' ? mountTextReel(content) : null;
 
       // Ordinary document cells remain editable at all times. Native input,
       // selection and IME events never rerender the row during normal typing.
@@ -148,6 +150,7 @@ export function createTableGenerator() {
       }, { signal });
 
       function render(state) {
+        textReel?.cancel();
         const empty = state.kind === 'separator';
         const heading = state.kind === 'heading';
         const wide = heading || (!empty && state.layout !== 'two');
@@ -167,7 +170,7 @@ export function createTableGenerator() {
         content.setAttribute('aria-multiline', String(multiline));
         // Values are preserved by the model even when a mode hides a cell.
         content.textContent = state[key];
-        let node = content;
+        let node = textReel?.element ?? content;
         if (state.italic && !empty) {
           const em = document.createElement('em');
           em.append(node); node = em;
@@ -183,7 +186,7 @@ export function createTableGenerator() {
         td.replaceChildren(node);
       }
       render(entry);
-      return { content, render };
+      return { content, render, textReel };
     }
     const name = cell('name', 'Назва');
     const amount = cell('value', 'Кількість');
@@ -307,7 +310,11 @@ export function createTableGenerator() {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      disposeControls() { actionRow.remove(); inputMode.destroy(); },
+      syncLanguage(next) {
+        current = next;
+        name.textReel.replace(next.name);
+      },
+      disposeControls() { name.textReel.destroy(); actionRow.remove(); inputMode.destroy(); },
     });
     syncFormatting();
     updateAvailability();
@@ -400,11 +407,21 @@ export function createTableGenerator() {
       }
     },
   });
+  const languageSwitch = createSegmentSwitch({
+    label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
+    options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
+    onChange(value) {
+      for (const entry of model.setLanguage(value)) rows.get(entry.id)?.syncLanguage(entry);
+    },
+  });
+  const headerActions = document.createElement('div');
+  configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
+  headerActions.append(languageSwitch.element, refresh);
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,
-    headerActions: refresh,
+    headerActions,
     getAsideContext: () => ({
       title: 'Таблиці',
       controls,
@@ -418,7 +435,8 @@ export function createTableGenerator() {
       resize.disconnect();
       controller.abort();
       clearRows();
-      refresh.remove();
+      languageSwitch.destroy();
+      headerActions.remove();
       element.remove();
       controls.remove();
     },

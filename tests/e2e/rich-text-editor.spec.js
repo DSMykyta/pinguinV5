@@ -750,7 +750,7 @@ test('context menu reuses shared menu and exposes all copy formats', async ({ pa
 test('format glyph rolls vertically inside a stationary switch and respects reduced motion', async ({ page }) => {
   const { root, visual } = getEditor(page);
   const reel = root.locator('.pg-rich-text-editor__format-reel');
-  const track = reel.locator('.pg-rich-text-editor__format-track');
+  const track = reel.locator('.pg-vertical-reel__track');
   const geometry = await reel.boundingBox();
   await expect(track).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -17)');
   await expect(track).toHaveCSS('transition-duration', '0.28s');

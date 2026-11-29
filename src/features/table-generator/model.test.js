@@ -17,7 +17,7 @@ test('initial row and independent documents', () => {
   const a = createTableModel();
   const b = createTableModel();
   const snapshot = a.getSnapshot();
-  assert.deepEqual(snapshot, { version: 1, entries: [{
+  assert.deepEqual(snapshot, { version: 1, language: 'ru', entries: [{
     kind: 'header', name: 'Пищевая ценность', value: '', layout: 'two', inputMode: 'row',
     bold: false, italic: false, isTemplate: false, id: 'entry-1',
   }] });
@@ -115,5 +115,35 @@ test('invalid snapshot does not partially replace the document', () => {
   assert.throws(() => model.restore({ version: 1, entries: [before.entries[0], before.entries[0]] }), TypeError);
   assert.throws(() => model.restore({ version: 1, entries: [{ ...before.entries[0], layout: 'bad' }] }), TypeError);
   assert.throws(() => model.restore({ version: 1, entries: [{ ...before.entries[0], kind: 'separator' }, { ...before.entries[0], kind: 'separator', id: 'entry-2' }] }), TypeError);
+  assert.deepEqual(model.getSnapshot(), before);
+});
+
+test('language changes canonical headers only and survives reset', () => {
+  const model = createTableModel();
+  const initial = model.getSnapshot().entries[0];
+  model.updateEntry(initial.id, { value: '25 г', italic: true });
+  const custom = model.addEntry({ kind: 'header', name: 'Моя назва' });
+  const data = model.addEntry({ name: 'Пищевая ценность', value: '0' });
+  const changed = model.setLanguage('ua');
+  assert.equal(changed.length, 1);
+  assert.equal(changed[0].name, 'Харчова цінність');
+  assert.equal(changed[0].value, '25 г');
+  assert.equal(changed[0].italic, true);
+  assert.equal(model.getSnapshot().entries[1].name, custom.name);
+  assert.equal(model.getSnapshot().entries[2].name, data.name);
+  const restored = createTableModel();
+  restored.restore(model.getSnapshot());
+  assert.equal(restored.getLanguage(), 'ua');
+  assert.equal(restored.reset().name, 'Харчова цінність');
+  assert.equal(restored.setLanguage('ru')[0].name, 'Пищевая ценность');
+});
+test('old version-one drafts infer language and invalid language is atomic', () => {
+  const model = createTableModel();
+  const { language, ...old } = model.getSnapshot();
+  old.entries[0].name = 'Харчова цінність';
+  model.restore(old);
+  assert.equal(model.getLanguage(), 'ua');
+  const before = model.getSnapshot();
+  assert.throws(() => model.restore({ ...before, language: 'bad' }), TypeError);
   assert.deepEqual(model.getSnapshot(), before);
 });

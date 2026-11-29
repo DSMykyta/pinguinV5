@@ -72,3 +72,17 @@ test('explicit storage namespaces do not mix independent instances', () => {
   assert.equal(JSON.parse(storage.getItem('a')).entries[1].name, 'A');
   assert.equal(JSON.parse(storage.getItem('b')).entries[1].name, 'B');
 });
+
+test('language alone persists with custom headings', () => {
+  const storage = memory();
+  const model = createTableModel();
+  const draft = createTableDraft({ model, getStorage: () => storage });
+  model.updateEntry(model.getSnapshot().entries[0].id, { name: 'Custom' });
+  model.setLanguage('ua');
+  draft.destroy();
+  const restored = createTableModel();
+  const next = createTableDraft({ model: restored, getStorage: () => storage });
+  assert.equal(restored.getLanguage(), 'ua');
+  assert.equal(restored.getSnapshot().entries[0].name, 'Custom');
+  next.destroy();
+});

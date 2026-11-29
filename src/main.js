@@ -50,6 +50,7 @@ import './ui/photo-charm/photo-charm.css';
 import './ui/tag-field/tag-field.css';
 import './ui/textarea/textarea.css';
 import './ui/rich-text-editor/rich-text-editor.css';
+import './ui/vertical-reel/vertical-reel.css';
 import './ui/code-surface/code-surface.css';
 import './ui/number-field/number-field.css';
 import './ui/checkbox/checkbox.css';

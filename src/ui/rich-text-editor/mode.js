@@ -11,6 +11,7 @@
 
 
 import { createSegmentSwitch } from '../segment-switch/segment-switch.js';
+import { createVerticalReel } from '../vertical-reel/vertical-reel.js';
 
 /** Composition only: all radio semantics, geometry and plate motion are shared. */
 export function mountEditorModeSwitch({ host, controls, editorId, sourceId }) {
@@ -34,24 +35,22 @@ export function mountEditorModeSwitch({ host, controls, editorId, sourceId }) {
   const radio = switcher.element.querySelector('.pg-segment-switch__radio[value="html"]');
   const label = radio.nextElementSibling;
   const icon = label.firstElementChild;
-  const reel = document.createElement('span');
-  reel.className = 'pg-rich-text-editor__format-reel';
-  reel.setAttribute('aria-hidden', 'true');
-  const track = document.createElement('span');
-  track.className = 'pg-rich-text-editor__format-track';
   const md = document.createElement('span');
   md.className = 'pg-rich-text-editor__format-md';
   md.textContent = 'MD';
-  track.append(md, icon);
-  reel.append(track);
-  label.append(reel);
+  const reel = createVerticalReel({
+    items: [md, icon], size: '17px',
+    index: controls.getFormat() === 'markdown' ? 0 : 1,
+  });
+  reel.element.classList.add('pg-rich-text-editor__format-reel');
+  label.append(reel.element);
   function sync() {
     const format = controls.getFormat();
     const name = format === 'markdown' ? 'Markdown' : 'HTML';
     radio.setAttribute('aria-label', name);
     label.setAttribute('aria-label', name);
     if (label.dataset.pgTooltip !== name) label.dataset.pgTooltip = name;
-    reel.dataset.pgFormat = format;
+    reel.setIndex(format === 'markdown' ? 0 : 1);
     switcher.setValue(controls.getMode() === 'editor' ? 'editor' : 'html');
   }
   const unsubscribe = controls.subscribe(sync);

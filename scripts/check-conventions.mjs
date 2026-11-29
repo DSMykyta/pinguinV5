@@ -61,6 +61,7 @@ const cssOwnerByPrefix = new Map([
   ['pg-welcome-dialog', 'src/ui/welcome-dialog/welcome-dialog.css'],
   ['pg-input', 'src/ui/input/input.css'],
   ['pg-rich-text-editor', 'src/ui/rich-text-editor/rich-text-editor.css'],
+  ['pg-vertical-reel', 'src/ui/vertical-reel/vertical-reel.css'],
   ['pg-section-navigator', 'src/ui/section-navigator/section-navigator.css'],
   ['pg-tools-section-navigator-demo', 'src/features/tools/section-navigator-demo.css'],
   ['pg-tools-input-demo', 'src/features/tools/input-demo.css'],

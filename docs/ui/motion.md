@@ -34,3 +34,7 @@ Material 3 розділяє рух на **spatial** (позиція, розмі�
 5. `prefers-reduced-motion` — без непотрібного руху; при вимиканні повертається звичайна поведінка.
 
 **Межа:** не створювати другі animation classes у feature, глобальний animation manager чи дублікати місцевих transitions. Нові компоненти використовують виключно токени.
+
+## Vertical Reel
+
+Винесено існуючу стрічку Markdown/HTML у `src/ui/vertical-reel`. Два слоти, обрізане нерухоме вікно, translateY(-50%)/0 та чинний spatial selection 280ms. `createVerticalReel` підтримує реверсивний перехід; `mountTextReel` тимчасово показує старий і новий текст із рухом униз, зберігаючи реальний editable node. На focus/pointerdown або повторній зміні стрічка прибирається; reduced motion — миттєва заміна. Єдиний CSS owner, незалежні екземпляри, без глобального менеджера. Споживачі: glyph редактора і заголовок складу.

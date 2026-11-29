@@ -799,3 +799,50 @@ test('refresh cancels safely or resets document and saved draft after confirmati
   await expect(rows).toHaveCount(1);
   await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('');
 });
+
+
+test('language switch rolls canonical heading and persists without translating custom text', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const name = rows.first().getByRole('textbox', { name: 'Назва' });
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('25 г');
+  await page.keyboard.press('Control+Enter');
+  await rows.last().getByRole('textbox', { name: 'Назва' }).fill('Моя назва');
+  const height = (await rows.first().boundingBox()).height;
+  await page.evaluate(() => {
+    window.__pgReelObserved = null;
+    const observer = new MutationObserver(() => {
+      const track = document.querySelector('.pg-vertical-reel__text-host > .pg-vertical-reel > .pg-vertical-reel__track');
+      if (track) {
+        window.__pgReelObserved = { duration: getComputedStyle(track).transitionDuration, text: track.textContent };
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(name).toHaveText('Харчова цінність');
+  const observed = await page.evaluate(() => window.__pgReelObserved);
+  expect(observed?.duration).toBe('0.28s');
+  expect(observed?.text).toBe('Харчова цінністьПищевая ценность');
+  await expect(rows.first().locator('.pg-vertical-reel__text-host > .pg-vertical-reel')).toHaveCount(0);
+  expect((await rows.first().boundingBox()).height).toBe(height);
+  await expect(rows.last().getByRole('textbox', { name: 'Назва' })).toHaveText('Моя назва');
+  await expect(rows.first().getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
+  await page.reload();
+  await expect(lang.getByRole('radio', { name: 'UA' })).toBeChecked();
+  await expect(name).toHaveText('Харчова цінність');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(name).toHaveText('Пищевая ценность');
+  await expect(rows.first().locator('.pg-vertical-reel__text-host > .pg-vertical-reel')).toHaveCount(0);
+  await lang.getByText('UA', { exact: true }).click();
+  await page.getByRole('button', { name: 'Оновити таблицю' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Очистити', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(name).toHaveText('Харчова цінність');
+  await name.fill('Свій заголовок');
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(name).toHaveText('Свій заголовок');
+});

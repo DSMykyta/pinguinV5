@@ -32,3 +32,5 @@
 Другий споживач — меню рядка генератора таблиць: та сама `configureToolbar({variant:'floating', density:'compact'})` та п'ять `createIconButton({variant:'mini'})` із `aria-pressed`. Команди належать моделі таблиці; оболонка rich-text-editor не імпортується. Група створення рядка залишається окремим Button Group.
 
 У меню рядка дві окремі floating compact капсули: форматування (5) та вставлення (2 стрілки). Спільна геометрія Toolbar і mini IconButton; Menu відповідає лише за сусіднє розміщення та перенесення.
+
+`variant: 'plain'` використовує лише наявну базову геометрію Toolbar без фону, padding чи додаткового skin. Споживач — UA/RU та refresh у шапці генератора.

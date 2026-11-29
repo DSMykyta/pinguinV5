@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-const VARIANTS = new Set(['floating', 'docked']);
+const VARIANTS = new Set(['floating', 'docked', 'plain']);
 const DENSITIES = new Set(['compact', 'regular']);
 
 /** Decorate an existing semantic toolbar; do not recreate its buttons or behavior. */
