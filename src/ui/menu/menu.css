@@ -49,3 +49,15 @@
   margin: var(--pg-space-1) var(--pg-space-2);
   background: var(--pg-color-border);
 }
+
+/* A composed section can contain adjacent independent controls. On narrow
+ * viewports the controls wrap rather than overflow or shrink hit targets. */
+.pg-menu__section-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pg-space-1);
+  min-inline-size: 0;
+}
+.pg-menu__panel > [data-pg-fit='true'] { justify-self: center; }

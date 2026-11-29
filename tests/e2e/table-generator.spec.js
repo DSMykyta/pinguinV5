@@ -516,7 +516,7 @@ test('separator adjacency is blocked by aside, type menu, delete and reorder', a
 });
 
 
-test('row menu reuses compact floating toolbar, insertion group and input switch without dividers', async ({ page }) => {
+test('row menu places two compact toolbars side by side and fits the input switch', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
@@ -532,7 +532,21 @@ test('row menu reuses compact floating toolbar, insertion group and input switch
   await expect(formats).toHaveAttribute('data-pg-variant', 'floating');
   await expect(formats).toHaveAttribute('data-pg-density', 'compact');
   await expect(formats.locator('.pg-mini-button')).toHaveCount(5);
-  await expect(inserts).toHaveClass('pg-button-group');
+  await expect(inserts).toHaveClass('pg-toolbar');
+  await expect(inserts).toHaveAttribute('data-pg-density', 'compact');
+  await expect(inserts.locator('.pg-mini-button')).toHaveCount(2);
+  await expect(inserts.getByRole('button', { name: 'Створити вгорі' })).toHaveText('');
+  await expect(inserts.getByRole('button', { name: 'Створити внизу' })).toHaveText('');
+  const mode = popup.getByRole('radiogroup', { name: 'Режим вводу' });
+  await expect(mode).toHaveAttribute('data-pg-fit', 'true');
+  const [left, right, bounds, switchBounds] = await Promise.all([
+    formats.boundingBox(), inserts.boundingBox(), popup.boundingBox(), mode.boundingBox(),
+  ]);
+  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+  expect(bounds.x + bounds.width - right.x - right.width).toBeLessThanOrEqual(8);
+  expect(switchBounds.width).toBeLessThan(bounds.width * .75);
+  expect(Math.abs(switchBounds.x + switchBounds.width / 2 - bounds.x - bounds.width / 2)).toBeLessThan(2);
   await expect(formats.getByRole('button')).toHaveCount(5);
   await expect(inserts.getByRole('button')).toHaveCount(2);
   await expect(formats.getByRole('button', { name: 'Жирний', exact: true })).toBeDisabled();

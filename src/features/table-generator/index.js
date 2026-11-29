@@ -13,7 +13,6 @@ import { createTableModel } from './model.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
-import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
@@ -228,15 +227,24 @@ export function createTableGenerator() {
       menu.close();
       appendEntry(added, position === 'above' ? row : row.nextElementSibling).focus();
     }
-    const insertion = createButtonGroup({
-      label: 'Створення рядка', size: 'xs', fill: true, selection: 'none',
-      items: [
-        { id: 'above', label: 'Створити вгорі', onClick: () => insert('above') },
-        { id: 'below', label: 'Створити внизу', onClick: () => insert('below') },
-      ],
-    });
+    const insertion = document.createElement('div');
+    configureToolbar(insertion, { variant: 'floating', density: 'compact' });
+    insertion.setAttribute('role', 'group');
+    insertion.setAttribute('aria-label', 'Створення рядка');
+    for (const [position, label, icon] of [
+      ['above', 'Створити вгорі', 'arrow-up'],
+      ['below', 'Створити внизу', 'arrow-down'],
+    ]) {
+      insertion.append(createIconButton({
+        label, icon, action: 'insert-' + position, variant: 'mini', tooltip: true,
+        onClick: () => insert(position),
+      }));
+    }
+    const actionRow = document.createElement('div');
+    actionRow.className = 'pg-menu__section-row';
+    actionRow.append(formatting, insertion);
     const inputMode = createSegmentSwitch({
-      label: 'Режим вводу', compact: true, value: entry.inputMode,
+      label: 'Режим вводу', compact: true, fit: true, value: entry.inputMode,
       options: [{ label: 'Строка', value: 'row' }, { label: 'Поле', value: 'field' }],
       onChange: value => apply({ inputMode: value }),
     });
@@ -257,8 +265,8 @@ export function createTableGenerator() {
     actions.className = 'pg-collection-view__actions-cell';
     actions.dataset.pgActionsCount = '2';
     const menu = createMenu({
-      label: 'Дії рядка', align: 'end', preferredWidth: 300,
-      sections: [formatting, insertion.element, inputMode.element], sectionDividers: false,
+      label: 'Дії рядка', align: 'end', preferredWidth: 292,
+      sections: [actionRow, inputMode.element], sectionDividers: false,
       items: [
         { label: 'Заголовок', value: 'header', type: 'radio', checked: entry.kind === 'header' },
         { label: 'Підзаголовок', value: 'subheader', type: 'radio', checked: entry.kind === 'subheader' },
@@ -281,7 +289,7 @@ export function createTableGenerator() {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      disposeControls() { formatting.remove(); insertion.destroy(); inputMode.destroy(); },
+      disposeControls() { actionRow.remove(); inputMode.destroy(); },
     });
     syncFormatting();
     updateAvailability();
