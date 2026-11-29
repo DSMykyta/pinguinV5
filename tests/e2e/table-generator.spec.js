@@ -1698,3 +1698,21 @@ test('Magic restores facts header styling, valid serving and live fat hints', as
   await expect(rows.nth(2).locator('[data-pg-hint="mass-share"]')).toHaveText('25%');
   await expect(page.locator('[data-pg-action="copy-html"]')).toBeVisible();
 });
+
+test('manual fat name follows UA and RU without changing its quantity', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await lang.getByText('UA', { exact: true }).click();
+  await rows.first().getByRole('textbox', { name: 'Кількість' }).fill('100 грам');
+  await page.keyboard.press('Control+Enter');
+  const name = rows.last().getByRole('textbox', { name: 'Назва' });
+  const amount = rows.last().getByRole('textbox', { name: 'Кількість' });
+  await name.fill('Жиры');
+  await amount.fill('7.45 г');
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(name).toHaveText('Жиры');
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(name).toHaveText('Жири');
+  await expect(amount).toHaveText('7.45 г');
+});

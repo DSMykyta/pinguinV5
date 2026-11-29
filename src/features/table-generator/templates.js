@@ -152,11 +152,15 @@ export function normalizeTemplateName(entry) {
     ? entry.name.slice(1) : entry.name;
 }
 
-// Translate exact stock and registered optional labels; custom text is preserved.
+// Translate recognized quantitative nutrition labels in either source language.
+// Template origin is not a language signal; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
   if (entry.kind === 'data' && entry.layout === 'two') {
     const reference = labelLookup.get(labelKey(entry.name));
-    if (reference?.optional) return reference[to];
+    if (reference?.optional || reference?.type === 'nutrition') {
+      return resolveTemplateLabel(entry.name, to);
+    }
+    if (entry.isTemplate && reference) return resolveTemplateLabel(entry.name, to);
   }
   if (entry.isTemplate) {
     for (const type of Object.keys(LISTS[from])) {

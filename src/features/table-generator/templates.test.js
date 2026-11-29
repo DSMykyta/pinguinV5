@@ -74,7 +74,7 @@ test('both languages, exact names and values survive changes and restore', () =>
   assert.equal(byId(ingredients[1].id).name, 'Ингредиенты');
   assert.equal(byId(ingredients[2].id).name, 'Целюлоза');
   assert.equal(byId(composition[1].id).name, 'Состав может незначительно отличаться в зависимости от вкуса');
-  assert.equal(byId(manual.id).name, 'Білок');
+  assert.equal(byId(manual.id).name, 'Белок');
   restored.setLanguage('ua');
   assert.deepEqual(restored.getSnapshot(), before);
 });
@@ -100,9 +100,9 @@ test('hyphen prefixes have no leading space in either language, including restor
     assert.deepEqual(restored.getSnapshot(), expected);
     restored.setLanguage(language === 'ua' ? 'ru' : 'ua');
     const after = restored.getSnapshot().entries;
-    assert.equal(after.filter(row => row.name.startsWith('- ')).length, 3);
+    assert.equal(after.filter(row => row.name.startsWith('- ')).length, 4);
     assert.equal(after.find(row => row.id === stock[0].id).value, '0');
-    assert.equal(after.find(row => row.id === manual.id).name, manual.name);
+    assert.equal(after.find(row => row.id === manual.id).name, language === 'ua' ? '- сахар' : '- цукор');
     assert.equal(after.find(row => row.id === edited.id).name, edited.name);
   }
 });
@@ -126,4 +126,26 @@ test('optional polyols translate in both directions without changing the default
   assert.equal(byId(manual.id).name, '- поліоли');
   assert.equal(byId(imported.id).name, '- поліоли');
   assert.equal(getTemplateEntries('nutrition', 'ua').length, 10);
+});
+
+test('mixed-language fat labels translate regardless of template origin, without changing amounts or custom text', () => {
+  const model = createTableModel();
+  model.setLanguage('ua');
+  const manual = model.addEntry({ name: 'Жиры', value: '7.45 г' });
+  const imported = model.addEntry({ name: 'Жиры', value: '0 г', isTemplate: true, preserveSource: true });
+  const template = model.addEntry({ name: 'Жири', value: '2 г', isTemplate: true });
+  const alias = model.addEntry({ name: 'total fat', value: '1 г' });
+  const custom = model.addEntry({ name: 'Жири (рослинні)', value: '3 г' });
+  const ingredients = model.addEntry({ name: 'Жири', layout: 'single' });
+  const restored = createTableModel();
+  restored.restore(model.getSnapshot());
+  const byId = id => restored.getSnapshot().entries.find(row => row.id === id);
+  for (const [language, expected] of [['ru', 'Жиры'], ['ua', 'Жири'], ['ru', 'Жиры']]) {
+    restored.setLanguage(language);
+    for (const row of [manual, imported, template, alias]) {
+      assert.deepEqual(byId(row.id), { ...row, name: expected });
+    }
+    assert.deepEqual(byId(custom.id), custom);
+    assert.deepEqual(byId(ingredients.id), ingredients);
+  }
 });
