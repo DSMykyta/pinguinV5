@@ -191,3 +191,39 @@ test('leaves multiple genuine amount columns for review and extracts an explicit
   assert.equal(rows[0].fields.value, '0 g');
   assert.equal(rows[0].review, false);
 });
+
+test('aligns copied daily-value headings after the amount column when the heading lost its empty cells', () => {
+  const daily = '% від добової норми на 1 жувальну мармеладку†\t% від добової норми на 2 жувальні таблетки†';
+  const nutrients = [
+    'Калорії\t10\t\t',
+    'Усього вуглеводів\t3\u00a0г\t1\u00a0%\t2\u00a0%',
+    'Усього цукру\t1\u00a0г\t**\t**',
+    'Містить 1\u00a0г доданого цукру\t\t2\u00a0%\t4\u00a0%',
+    'Вітамін A\t325\u00a0мкг\t36\u00a0%\t72\u00a0%',
+  ];
+
+  for (const prefix of ['', '\t', '\t\t']) {
+    const { rows } = parseMagicSource(['Поживна цінність', 'Розмір порції: 1 жувальна таблетка',
+      prefix + daily, ...nutrients].join('\n'), 'ua');
+    assert.deepEqual(rows.map(({ fields, review }) => [fields.name, fields.value, review]), [
+      ['Харчова цінність', '1 жувальна таблетка', false],
+      ['Калорії', '10', false],
+      ['Усього вуглеводів', '3\u00a0г', false],
+      ['Усього цукру', '1\u00a0г', false],
+      ['Доданий цукор', '1\u00a0г', false],
+      ['Вітамін A', '325\u00a0мкг', false],
+    ]);
+  }
+});
+
+test('leaves daily-value columns unresolved when the source has an extra unlabeled amount', () => {
+  const { rows } = parseMagicSource([
+    '% Daily Value for 1 gummy\t% Daily Value for 2 gummies',
+    'Vitamin A\t325 mcg\t650 mcg\t36%\t72%',
+    'Vitamin B12\t1.4 mcg\t2.8 mcg\t58%\t117%',
+  ].join('\n'));
+  assert.deepEqual(rows.map(({ fields, review }) => [fields.value, review]), [
+    ['325 mcg · 650 mcg · 36% · 72%', true],
+    ['1.4 mcg · 2.8 mcg · 58% · 117%', true],
+  ]);
+});

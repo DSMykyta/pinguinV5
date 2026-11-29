@@ -119,7 +119,28 @@ function recognizedQuantity(value) {
   return value.length <= 500 && (AMOUNT.test(value) || /^\d+(?:[.,]\d+)?$/.test(value));
 }
 
+function abbreviatedDailyLabels(cells) {
+  const start = cells.findIndex(Boolean);
+  if (start < 0 || start > 1) return null;
+  const labels = cells.slice(start);
+  return labels.length > 1 && labels.every(label => DAILY_COLUMN.test(label)) ? labels : null;
+}
+
+function hasAmountAndDailyValues(lines, headerIndex, dailyCount) {
+  // Require a row in this section with one amount and matching trailing DV cells.
+  for (let index = headerIndex + 1; index < lines.length; index++) {
+    const [name, amount, ...daily] = splitCells(lines[index]);
+    if (SERVING.test(name) || FACTS.test(name) || INGREDIENTS.test(name) || NOTES.test(name) ||
+        isColumnLabel(amount ?? '') || daily.some(isColumnLabel)) return false;
+    if (amount && /\p{L}/u.test(name) && daily.length === dailyCount && recognizedQuantity(amount) &&
+        !DAILY_VALUE.test(amount) && daily.some(value => DAILY_VALUE.test(value)) &&
+        daily.every(value => !value || DAILY_VALUE.test(value))) return true;
+  }
+  return false;
+}
+
 function structuredValue(values, columns) {
+  if (columns?.inferred && values.length !== columns.labels.length) columns = null;
   const quantities = values.map((value, index) => ({ value, index })).filter(({ value, index }) =>
     value && !(columns?.daily[index] && DAILY_VALUE.test(value)));
   const preferred = quantities.find(({ index }) => columns?.selected === index);
@@ -222,13 +243,17 @@ export function parseMagicSource(source, language = 'ru', overrides) {
         continue;
       }
     }
-    if (META.test(ordinary) || (/^[*†‡%]/.test(ordinary) && DAILY_COLUMN.test(ordinary))) {
+    if (META.test(ordinary)) {
       notices++;
       continue;
     }
-    const nextColumns = getColumns(cells, serving);
+    const dailyLabels = abbreviatedDailyLabels(cells);
+    const inferred = Boolean(dailyLabels && hasAmountAndDailyValues(lines, index, dailyLabels.length));
+    const nextColumns = dailyLabels
+      ? (inferred ? getColumns(['', '', ...dailyLabels], serving) : null)
+      : getColumns(cells, serving);
     if (nextColumns) {
-      columns = nextColumns;
+      columns = { ...nextColumns, inferred };
       sawColumnData = false;
       choseServing ||= columns.selected >= 0 && columns.labels.filter((_, index) => !columns.daily[index]).length > 1;
       notices += columns.daily.filter(Boolean).length;
@@ -236,6 +261,11 @@ export function parseMagicSource(source, language = 'ru', overrides) {
         add({ name: columns.amountBasis, kind: 'subheader', layout: 'merged', inputMode: 'field' });
       }
       mode = 'rows';
+      continue;
+    }
+    if (dailyLabels || (/^[*†‡%]/.test(ordinary) && DAILY_COLUMN.test(ordinary))) {
+      if (dailyLabels) columns = null;
+      notices++;
       continue;
     }
     if (FACTS.test(ordinary)) {

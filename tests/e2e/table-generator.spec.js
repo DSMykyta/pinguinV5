@@ -1356,6 +1356,7 @@ test('Magic reads the HTML clipboard table, previews the serving column, and per
   const dialog = page.getByRole('dialog', { name: 'Магія' });
   const source = dialog.getByRole('textbox', { name: 'Текст етикетки' });
   await expect(source).toBeFocused();
+  expect((await source.getAttribute('placeholder'))?.trim() ?? '').toBe('');
   await expect(dialog.getByRole('table')).toBeHidden();
   expect((await dialog.boundingBox()).height).toBeLessThan(360);
   const text = 'Nutrition Facts Serving size: 10 g L-leucine 20 000 mg 2 000 mg';

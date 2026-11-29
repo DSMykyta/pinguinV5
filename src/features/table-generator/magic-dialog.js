@@ -117,7 +117,6 @@ export async function showMagicDialog({ language, capabilities, onImport }) {
 
   const field = createTextarea({
     label: 'Текст етикетки', rows: 3, maxRows: 6,
-    placeholder: 'Вставте склад із сайту або таблиці',
     onInput() {
       clearTimeout(timer);
       timer = setTimeout(update, 125);
