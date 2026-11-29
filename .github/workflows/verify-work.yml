@@ -33,7 +33,8 @@ jobs:
         run: npm run check
       - name: Live public glossary check (no credentials)
         continue-on-error: true
-        run: node --input-type=module -e "import {createGlossarySource} from './server/integrations/glossary-source.js'; import {createGlossary} from './src/core/glossary.js'; const snapshot=await createGlossarySource({mode:'public',environment:{},authorize:()=>true})({local:true}); const glossary=createGlossary(snapshot); if(!glossary.entries.some(t=>t.type==='ingredient')||glossary.translate('какао-порошок, мальтодекстрин','en')!=='cocoa powder, maltodextrin') throw new Error('Live glossary translation failed'); console.log('Live public glossary validated: '+glossary.entries.length+' terms; translation verified');"
+        run: >-
+          node --input-type=module -e "import {createGlossarySource} from './server/integrations/glossary-source.js'; import {createGlossary} from './src/core/glossary.js'; const snapshot=await createGlossarySource({mode:'public',environment:{},authorize:()=>true})({local:true}); const glossary=createGlossary(snapshot); if(!glossary.entries.some(t=>t.type==='ingredient')||glossary.translate('какао-порошок, мальтодекстрин','en')!=='cocoa powder, maltodextrin') throw new Error('Live glossary translation failed'); console.log('Live public glossary validated: '+glossary.entries.length+' terms; translation verified');"
       - name: Install Chromium headless shell
         run: npx playwright install --only-shell chromium
       - name: Exercise shell in a browser

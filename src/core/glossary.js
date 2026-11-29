@@ -148,7 +148,7 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
     try{
       // Same-origin local transport avoids cross-origin CSV redirects. Static
       // hosting can read public CSV directly when that local route is absent.
-      const res=await fetcher(force?'/api/glossary?refresh=1':'/api/glossary',{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(35000)});
+      const res=await fetcher('/api/glossary',{headers:{Accept:'application/json',...(force?{'X-PG-Refresh':'1'}:{})},cache:'no-store',signal:AbortSignal.timeout(35000)});
       if(res.ok&&res.headers.get('content-type')?.includes('application/json')){
         const payload=await res.json();
         if(payload?.available===false)return active;

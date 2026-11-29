@@ -36,7 +36,7 @@ function glossaryPlugin(environment){
       if(SHEETS_ACCESS_MODE==='authenticated'&&!environment.SPREADSHEET_ID_TRANSLATIONS&&url.pathname==='/api/glossary')return send(200,{available:false,reason:'not-configured'});
       try{
         if(url.pathname==='/api/sheets-read')return send(200,await transport.read(url.searchParams.get('source'),{local:true}));
-        return send(200,await read({local:true},{force:url.searchParams.get('refresh')==='1'}));
+        return send(200,await read({local:true},{force:req.headers['x-pg-refresh']==='1'}));
       }
       catch(error){
         // Do not log credentials or downloaded data. The class of failure is
