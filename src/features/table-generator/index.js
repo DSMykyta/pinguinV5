@@ -93,7 +93,7 @@ export function createTableGenerator() {
     rail.className = 'pg-collection-view__selection-cell';
     const handle = createIconButton({
       label: 'Перемістити рядок', icon: 'swap-vert', variant: 'mini',
-      action: 'move-row', tooltip: true, onClick: () => menu.open(),
+      action: 'move-row', tooltip: true,
     });
     handle.dataset.pgDragHandle = '';
     handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
@@ -322,25 +322,35 @@ export function createTableGenerator() {
   separator.addEventListener('click', () => addRow('separator'), { signal });
   separator.setAttribute('aria-keyshortcuts', 'Control+Shift+Enter');
   controls.append(add, separator);
-  // Scope to the generator's own DOM, including its separately mounted Aside.
-  // No document listener: other tools, search fields and dialogs keep their shortcuts.
+  // The active tool owns page shortcuts, even when no cell has focus.
+  // The listener is removed on unmount; hidden tabs and other editors keep theirs.
   function onShortcut(event) {
     if (event.defaultPrevented || event.isComposing ||
         event.repeat || !event.ctrlKey || event.altKey || event.metaKey ||
-        !element.isConnected || element.closest('[hidden], [inert]')) return;
+        !element.isConnected || element.closest('[hidden], [inert]') ||
+        !element.getClientRects().length || document.querySelector('dialog[open]') ||
+        body.dataset.pgDragState === 'active') return;
+    const target = event.target;
+    const local = element.contains(target) || controls.contains(target);
+    if (!local && target.closest?.('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="dialog"], [role="menu"], [role="listbox"], [popover]')) return;
     if (event.key === 'Enter') {
       event.preventDefault();
+      const kind = event.shiftKey ? 'separator' : 'data';
+      if (!model.canAdd(kind)) return;
       for (const { menu } of rows.values()) menu.close();
-      addRow(event.shiftKey ? 'separator' : 'data');
+      addRow(kind);
     } else if (event.key === 'Delete' && !event.shiftKey) {
-      const row = event.target.closest?.('tr[data-pg-entry-id]');
+      // Never guess from the last row. A focused row wins; otherwise the
+      // row directly under the pointer is an explicit target.
+      const focused = target.closest?.('tr[data-pg-entry-id]');
+      const hovered = body.querySelector('tr[data-pg-entry-id]:hover');
+      const row = focused && body.contains(focused) ? focused : hovered;
       if (!row || !body.contains(row)) return;
       event.preventDefault();
       removeRow(row.dataset.pgEntryId);
     }
   }
-  element.addEventListener('keydown', onShortcut, { signal });
-  controls.addEventListener('keydown', onShortcut, { signal });
+  document.addEventListener('keydown', onShortcut, { signal });
   for (const entry of model.getSnapshot().entries) appendEntry(entry);
   return Object.freeze({
     element,

@@ -445,7 +445,8 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   trigger.addEventListener('click', event => openState ? close(true) : open({ keyboard: event.detail === 0 }), { signal });
   trigger.addEventListener('keydown', event => {
-    if (!openState && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+    if (!openState && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey &&
+        ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
       event.preventDefault();
       open({ keyboard: true });
       if (event.key === 'ArrowUp') focusItem(root, -1);

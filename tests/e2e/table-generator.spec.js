@@ -617,10 +617,10 @@ test('settings stay open through repeated type, format, label and insertion pres
 });
 
 
-test('scoped shortcuts append, protect adjacent separators, and delete with focus recovery', async ({ page }) => {
+test('active page shortcuts append without cell focus and protect adjacent separators', async ({ page }) => {
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
-  await rows.first().getByRole('textbox', { name: 'Назва' }).focus();
+  await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Control+Enter');
   await expect(rows).toHaveCount(2);
   await expect(rows.last().getByRole('textbox', { name: 'Назва' })).toBeFocused();
@@ -637,7 +637,17 @@ test('scoped shortcuts append, protect adjacent separators, and delete with focu
   await expect(rows).toHaveCount(1);
   await page.locator('.pg-shell__local-nav').click();
   await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(2);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(5, 5);
+  await page.keyboard.press('Control+Delete');
+  await expect(rows).toHaveCount(2);
+  await rows.last().hover();
+  await page.keyboard.press('Control+Delete');
   await expect(rows).toHaveCount(1);
+  await page.goto('/tools');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('#pg-instruments-panel-tables')).toHaveCount(0);
 });
 
 test('field mode grows with plain Enter while Control+Enter appends a row', async ({ page }) => {
@@ -690,4 +700,51 @@ test('holding a dragged row at the scrollport edge scrolls and stops on release'
   await page.waitForTimeout(180);
   expect(await panel.evaluate(el => el.scrollTop)).toBe(after);
   expect(await row.evaluate(el => el.rowIndex)).toBeGreaterThan(0);
+});
+
+
+test('drag handle click never opens settings, including after separator shortcut', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.keyboard.press('Control+Shift+Enter');
+  await expect(rows).toHaveCount(2);
+  const row = rows.last();
+  const handle = row.getByRole('button', { name: 'Перемістити рядок' });
+  const trigger = row.getByRole('button', { name: 'Дії рядка' });
+  await row.hover();
+  await handle.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await handle.press('Enter');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await handle.press('ArrowUp');
+  await expect(rows.first()).toHaveAttribute('data-pg-entry-kind', 'separator');
+  await rows.first().hover();
+  await rows.first().getByRole('button', { name: 'Дії рядка' }).click();
+  await expect(page.getByRole('menu', { name: 'Дії рядка' })).toBeVisible();
+});
+
+test('page shortcuts respect external editors and modal dialogs', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.id = 'external-shortcut-editor';
+    document.body.append(input);
+    input.focus();
+  });
+  await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(1);
+  await page.evaluate(() => {
+    document.querySelector('#external-shortcut-editor').remove();
+    const dialog = document.createElement('dialog');
+    dialog.id = 'shortcut-test-dialog';
+    dialog.append(document.createElement('button'));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(1);
+  await page.evaluate(() => document.querySelector('#shortcut-test-dialog').remove());
+  await page.keyboard.press('Control+Enter');
+  await expect(rows).toHaveCount(2);
 });
