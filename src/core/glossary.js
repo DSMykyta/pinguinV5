@@ -72,7 +72,22 @@ function detailSegments(text,pattern,map,protectedPattern){
   const segments=[];let cursor=0,offset=0;
   function add(source,value,status){
     if(!source)return;
-    segments.push({source,text:value,status,start:offset,end:offset+value.length});
+    const part={source,text:value,status,start:offset,end:offset+value.length};
+    // Keep complete phrase translation/animation, but never paint an invariant
+    // brand or scientific name as an untranslated word inside that phrase.
+    if(protectedPattern&&['translated','ambiguous','unknown'].includes(status)){
+      const ranges=[];let from=0,matched=false;
+      function warning(start,end){
+        while(start<end&&/\s/u.test(source[start]))start++;
+        while(end>start&&/\s/u.test(source[end-1]))end--;
+        if(end>start)ranges.push({start,end});
+      }
+      for(const hit of source.matchAll(new RegExp(protectedPattern.source,'giu'))){
+        matched=true;warning(from,hit.index);from=hit.index+hit[0].length;
+      }
+      if(matched){warning(from,source.length);part.warningRanges=ranges;}
+    }
+    segments.push(part);
     offset+=value.length;
   }
   function unknownGap(value){

@@ -211,7 +211,8 @@ export function normalizeTemplateName(entry) {
 // Translate recognized quantitative nutrition labels in either source language.
 // Template origin is not a language signal; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
-  if(translateGlossaryDetailed(entry.name,to).segments.some(p=>p.status==='correction'))return entry.name;
+  const detail=translateGlossaryDetailed(entry.name,to);
+  if(detail.segments.some(p=>p.status==='correction'))return entry.kind==='data'&&entry.layout==='two'?detail.text:entry.name;
   if (entry.kind === 'data' && entry.layout === 'two') {
     const registered = findTerm(entry.name,['nutrient','vitamin','amino_acid']) ?? findTerm(entry.name,['ingredient']);
     if (registered) return registered.names[to];
@@ -220,6 +221,9 @@ export function translateTemplateName(entry, from, to) {
       return resolveTemplateLabel(entry.name, to);
     }
     if (reference && ['vitamins','aminos'].includes(reference.type)) return resolveTemplateLabel(entry.name, to);
+    // A numeric row can name a blend with several ingredients, not just an
+    // exact template term. Use the same longest-phrase matcher as Ingredients.
+    if(detail.text!==entry.name)return detail.text;
   }
   if (entry.isTemplate) {
     for (const type of Object.keys(LISTS[from])) {

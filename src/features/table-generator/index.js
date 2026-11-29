@@ -423,9 +423,9 @@ export function createTableGenerator(overrides) {
       syncLanguage(next, animate = true) {
         const isIngredient=model.getIngredientRowIds().has(next.id);
         if (current.name !== next.name) {
-          if(isIngredient){
-            const detail=translateGlossaryDetailed(current.name,model.getLanguage());
-            name.textReel.replaceParts(next.name,detail.segments,{animate:true});
+          const detail=translateGlossaryDetailed(current.name,model.getLanguage());
+          if((isIngredient||next.kind==='data'&&next.layout==='two')&&detail.text===next.name){
+            name.textReel.replaceParts(next.name,detail.segments,{animate});
           }else name.textReel.replace(next.name, { animate });
         }
         name.syncTranslationStatus(isIngredient,next);

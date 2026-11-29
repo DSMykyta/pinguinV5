@@ -128,8 +128,10 @@ export function mountTextReel(target) {
       const end=offset+part.source.length;
       if(['unknown','ambiguous','translated','correction'].includes(part.status)){
         count++;
-        const range=textRange(target,offset,end);
-        if(range)warnings.add(range);
+        for(const span of part.warningRanges??[{start:0,end:part.source.length}]){
+          const range=textRange(target,offset+span.start,offset+span.end);
+          if(range)warnings.add(range);
+        }
       }
       offset=end;
     }

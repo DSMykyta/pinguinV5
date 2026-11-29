@@ -138,3 +138,16 @@ test('approved typo remains unchanged until the explicit local correction',()=>{
  assert.equal(g.translateDetailed('Гістидин','ua').segments[0].status,'known');
  assert.equal(g.translateDetailed('Гістідіновий','ua').segments[0].status,'unknown');
 });
+
+
+test('diagnostic ranges exclude invariant brands within a translated compound',()=>{
+  const g=createGlossary({terms:[TERM_COLUMNS,
+    [521,'ingredient','PepForm®','PepForm®','PepForm®'],
+    [516,'ingredient','PepForm® L-лейцинові пептиди','PepForm® L-лейциновые пептиды','PepForm® L-leucine peptides','PepForm® L -лейцинові пептиди']
+  ]});
+  const source='PepForm® L -лейцинові пептиди';
+  const detail=g.translateDetailed(source,'ru');
+  assert.equal(detail.text,'PepForm® L-лейциновые пептиды');
+  assert.deepEqual(detail.segments[0].warningRanges.map(r=>source.slice(r.start,r.end)),['L -лейцинові пептиди']);
+  assert.equal(g.translateDetailed(detail.text,'ru').segments[0].status,'known');
+});

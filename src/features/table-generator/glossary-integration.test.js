@@ -83,3 +83,25 @@ test('old salt typo and imported amino labels round trip with quantity units',()
   assert.equal(rows.find(r=>r.id===amino.id).value,aminoValue);
  }
 });
+
+
+test('compound numeric labels use the same phrase matcher as ingredient fields in all languages',()=>{
+  setGlossary({terms:[TERM_COLUMNS,
+    [521,'ingredient','PepForm®','PepForm®','PepForm®'],
+    [529,'ingredient','Triple-Matrix','Triple-Matrix','Triple-Matrix'],
+    [516,'ingredient','PepForm® L-лейцинові пептиди','PepForm® L-лейциновые пептиды','PepForm® L-leucine peptides','PepForm® L -лейцинові пептиди'],
+    [517,'ingredient','PepForm® BCAA пептиди','PepForm® BCAA пептиды','PepForm® BCAA peptides'],
+    [320,'ingredient','триптофанові пептиди','триптофановые пептиды','tryptophan peptides']
+  ]});
+  const model=createTableModel();model.setLanguage('ua');
+  const row=model.addEntry({name:'PepForm® Triple-Matrix (PepForm® L -лейцинові пептиди, PepForm® BCAA пептиди 2:1:1, PepForm® Триптофанові пептиди)',value:'1000 мг'});
+  for(const [language,expected,amount] of [
+    ['ru','PepForm® Triple-Matrix (PepForm® L-лейциновые пептиды, PepForm® BCAA пептиды 2:1:1, PepForm® Триптофановые пептиды)','1000 мг'],
+    ['en','PepForm® Triple-Matrix (PepForm® L-leucine peptides, PepForm® BCAA peptides 2:1:1, PepForm® Tryptophan peptides)','1000 mg'],
+    ['ua','PepForm® Triple-Matrix (PepForm® L-лейцинові пептиди, PepForm® BCAA пептиди 2:1:1, PepForm® Триптофанові пептиди)','1000 мг']
+  ]){
+    model.setLanguage(language);
+    const actual=model.getSnapshot().entries.find(r=>r.id===row.id);
+    assert.equal(actual.name,expected);assert.equal(actual.value,amount);
+  }
+});
