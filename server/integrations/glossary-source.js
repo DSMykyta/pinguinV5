@@ -1,0 +1,62 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — GLOSSARY SOURCE
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Обмежений серверний snapshot приватного реєстру.
+ * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
+ * ║ ПУБЛІЧНИЙ API: createGlossarySource(), createServiceAccountToken().
+ * ║ ПРИНЦИП: Server only, fail closed.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+import { createSign } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createSheetsReader } from './sheets-reader.js';
+import { createGlossary } from '../../src/core/glossary.js';
+
+export function createServiceAccountToken(environment,fetcher=globalThis.fetch){
+  let cached=null,pending=null;
+  return async function getAccessToken(){
+    if(cached&&cached.until>Date.now()+60000)return cached.token;
+    if(pending)return pending;
+    pending=(async()=>{
+      let email=environment.GOOGLE_SERVICE_ACCOUNT_EMAIL,key=environment.GOOGLE_PRIVATE_KEY;
+      if(environment.GOOGLE_APPLICATION_CREDENTIALS){
+        const account=JSON.parse(await readFile(environment.GOOGLE_APPLICATION_CREDENTIALS,'utf8'));
+        if(account.type!=='service_account')throw new Error('Service account required');
+        email=account.client_email;key=account.private_key;
+      }
+      if(typeof email!=='string'||typeof key!=='string'||!email||!key)throw new Error('Google credentials not configured');
+      const endpoint='https://oauth2.googleapis.com/token',now=Math.floor(Date.now()/1000);
+      const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url');
+      const body=encode({alg:'RS256',typ:'JWT'})+'.'+encode({iss:email,scope:'https://www.googleapis.com/auth/spreadsheets.readonly',aud:endpoint,iat:now,exp:now+3600});
+      const signature=createSign('RSA-SHA256').update(body).sign(key.replace(/\\n/g,'\n')).toString('base64url');
+      const res=await fetcher(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:body+'.'+signature})});
+      if(!res.ok)throw new Error('Google authorization failed');
+      const data=await res.json();
+      if(typeof data.access_token!=='string'||!Number.isFinite(data.expires_in))throw new Error('Invalid Google token response');
+      cached={token:data.access_token,until:Date.now()+data.expires_in*1000};return cached.token;
+    })().finally(()=>{pending=null;});
+    return pending;
+  };
+}
+export function createGlossarySource({environment=process.env,authorize,getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,ttl=60000}={}){
+  const reader=createSheetsReader({environment,authorize,getAccessToken,fetcher});
+  let cache=null,pending=null;
+  return async principal=>{
+    if(!principal||await authorize(principal,'translationTerms')!==true||await authorize(principal,'translationForms')!==true)
+      throw new Error('Glossary read forbidden');
+    if(cache&&cache.until>Date.now())return cache.snapshot;
+    if(pending)return pending;
+    pending=(async()=>{
+      const [terms,forms]=await Promise.all([reader.read('translationTerms',principal),reader.read('translationForms',principal)]);
+      if(terms.potentiallyTruncated||forms.potentiallyTruncated)throw new Error('Glossary range limit reached');
+      const snapshot={terms:terms.rows,servingForms:forms.rows};
+      createGlossary(snapshot);
+      cache={snapshot,until:Date.now()+ttl};return snapshot;
+    })().finally(()=>{pending=null;});
+    return pending;
+  };
+}

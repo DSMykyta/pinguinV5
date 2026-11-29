@@ -15,9 +15,9 @@ import { sheetSources, resolveReadSource } from './sheet-sources.js';
 import { createSheetsReader } from './sheets-reader.js';
 
 const environment = { SPREADSHEET_ID: 'test-book' };
-test('inventory contains five books, 37 sheets; only dictionary operations resolve', () => {
-  assert.equal(Object.keys(sheetSources).length, 5);
-  assert.equal(Object.values(sheetSources).reduce((n, book) => n + book.sheets.length, 0), 37);
+test('inventory contains six books, 39 sheets; only dictionary operations resolve', () => {
+  assert.equal(Object.keys(sheetSources).length, 6);
+  assert.equal(Object.values(sheetSources).reduce((n, book) => n + book.sheets.length, 0), 39);
   assert.equal(resolveReadSource('banned', environment).range, "'Banned'!A1:Z10000");
   for (const key of ['Users', 'tasks', 'constructor', '__proto__', 'Banned!A1', 'unknown']) {
     assert.throws(() => resolveReadSource(key, environment), /Unsupported/);
