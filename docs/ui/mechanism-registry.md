@@ -16,6 +16,7 @@
 
 - `src/core/preferences.js`
 - `src/core/theme.js`
+- `src/core/yield-to-paint.js`
 
 ### src/features/instruments — Робоча сторінка інструментів
 

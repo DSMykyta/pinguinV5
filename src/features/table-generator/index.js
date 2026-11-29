@@ -22,7 +22,7 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
-import { runWithBusyOverlay } from '../../ui/busy-overlay/busy-overlay.js';
+import { yieldToPaint } from '../../core/yield-to-paint.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
@@ -533,33 +533,38 @@ export function createTableGenerator() {
     async onChange(value) {
       if (translating || signal.aborted) return;
       translating = true;
+      languageSwitch.setDisabled(true);
+      const locked = [element, controls, resultGroup].map(node => [node, node.inert]);
+      const refreshDisabled = refresh.disabled;
+      for (const [node] of locked) node.inert = true;
+      refresh.disabled = true;
       try {
-        await runWithBusyOverlay(async ({ yieldToPaint }) => {
+        reorder.cancel();
+        const changed = model.setLanguage(value);
+        const entries = model.getSnapshot().entries;
+        // Preserve the existing sequential, budgeted update without a modal.
+        const animate = changed.length <= 24;
+        let started = performance.now();
+        for (let i = 0; i < entries.length; i++) {
           if (signal.aborted) return;
-          reorder.cancel();
-          const changed = model.setLanguage(value);
-          const entries = model.getSnapshot().entries;
-          // Keep the approved reel for small edits. Bulk translation avoids
-          // a forced layout/animation for every individual changed cell.
-          const animate = changed.length <= 24;
-          let started = performance.now();
-          for (let i = 0; i < entries.length; i++) {
-            if (signal.aborted) return;
-            rows.get(entries[i].id)?.syncLanguage(entries[i], animate);
-            if (i + 1 < entries.length && performance.now() - started >= 8) {
-              await yieldToPaint();
-              started = performance.now();
-            }
+          rows.get(entries[i].id)?.syncLanguage(entries[i], animate);
+          if (i + 1 < entries.length && performance.now() - started >= 8) {
+            await yieldToPaint(window, signal);
+            started = performance.now();
           }
-        }, { label: 'Зміна мови складу', signal });
+        }
       } catch (error) {
         if (!signal.aborted) {
+          languageSwitch.setDisabled(false);
           languageSwitch.setValue(model.getLanguage());
           for (const entry of model.getSnapshot().entries) rows.get(entry.id)?.syncLanguage(entry, false);
           console.error('Table language:', error);
           showToast('Не вдалося змінити мову складу.', { type: 'error' });
         }
       } finally {
+        for (const [node, wasInert] of locked) node.inert = wasInert;
+        refresh.disabled = refreshDisabled;
+        if (!signal.aborted) languageSwitch.setDisabled(false);
         translating = false;
       }
     },

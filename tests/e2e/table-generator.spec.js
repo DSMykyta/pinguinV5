@@ -1283,7 +1283,7 @@ test('external table rails stay transparent on hover, focus, typing and open men
 });
 
 
-test('quick language change does not flash the busy overlay', async ({ page }) => {
+test('language change does not mount a busy overlay', async ({ page }) => {
   await page.goto('/instruments');
   const name = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Назва' });
   await page.evaluate(async () => {
@@ -1301,9 +1301,20 @@ test('quick language change does not flash the busy overlay', async ({ page }) =
   });
   expect(await page.evaluate(() => window.__pgBusyObserved)).toBe(false);
   await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
-  await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
+  await page.evaluate(() => {
+    window.__pgLanguageOverlayMounted = false;
+    const observer = new MutationObserver(records => {
+      if (records.some(record => [...record.addedNodes].some(node =>
+        node.matches?.('.pg-busy-overlay')))) window.__pgLanguageOverlayMounted = true;
+    });
+    observer.observe(document.body, { childList: true });
+  });
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await lang.getByText('UA', { exact: true }).click();
   await expect(name).toHaveText('Харчова цінність');
+  await expect(lang.getByRole('radio', { name: 'UA' })).toBeEnabled();
   await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__pgLanguageOverlayMounted)).toBe(false);
 });
 
 test('delayed busy overlay appears only while a real operation is pending', async ({ page }) => {
