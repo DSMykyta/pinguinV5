@@ -10,6 +10,7 @@
  */
 
 import { createTableModel } from './model.js';
+import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
 import { createTableDraft } from './draft.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -132,7 +133,18 @@ export function createTableGenerator() {
       content.setAttribute('aria-label', label);
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
-      const textReel = key === 'name' ? mountTextReel(content) : null;
+      const textReel = mountTextReel(content);
+      function validateLanguage(state) {
+        const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
+          isServingLanguageInvalid(state.value, model.getLanguage());
+        if (invalid) {
+          td.dataset.pgState = 'error';
+          content.setAttribute('aria-invalid', 'true');
+        } else {
+          delete td.dataset.pgState;
+          content.removeAttribute('aria-invalid');
+        }
+      }
 
       // Ordinary document cells remain editable at all times. Native input,
       // selection and IME events never rerender the row during normal typing.
@@ -151,6 +163,8 @@ export function createTableGenerator() {
           if (selection && content.contains(selection.anchorNode)) selection.collapse(content, content.childNodes.length);
         }
         current = model.updateEntry(entry.id, { [key]: value }) || current;
+        name.validateLanguage(current);
+        amount.validateLanguage(current);
       }, { signal });
 
       function render(state) {
@@ -188,9 +202,10 @@ export function createTableGenerator() {
           title.append(node); node = title;
         }
         td.replaceChildren(node);
+        validateLanguage(state);
       }
       render(entry);
-      return { content, render, textReel };
+      return { content, render, textReel, validateLanguage };
     }
     const name = cell('name', 'Назва');
     const amount = cell('value', 'Кількість');
@@ -315,10 +330,13 @@ export function createTableGenerator() {
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
       syncLanguage(next) {
+        if (current.name !== next.name) name.textReel.replace(next.name);
+        if (current.value !== next.value) amount.textReel.replace(next.value);
         current = next;
-        name.textReel.replace(next.name);
+        name.validateLanguage(next);
+        amount.validateLanguage(next);
       },
-      disposeControls() { name.textReel.destroy(); actionRow.remove(); inputMode.destroy(); },
+      disposeControls() { name.textReel.destroy(); amount.textReel.destroy(); actionRow.remove(); inputMode.destroy(); },
     });
     syncFormatting();
     if (sync) updateAvailability();
@@ -460,7 +478,8 @@ export function createTableGenerator() {
     label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
     options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
     onChange(value) {
-      for (const entry of model.setLanguage(value)) rows.get(entry.id)?.syncLanguage(entry);
+      model.setLanguage(value);
+      for (const entry of model.getSnapshot().entries) rows.get(entry.id)?.syncLanguage(entry);
     },
   });
   const headerActions = document.createElement('div');

@@ -919,3 +919,36 @@ test('ingredients are one rounded group and multiline controls do not move', asy
   expect(await corners(header)).toEqual(['16px','16px','0px','0px']);
   expect(await corners(field)).toEqual(['0px','0px','16px','16px']);
 });
+
+
+test('serving language errors use shared field token and switch corrects known forms', async ({ page }) => {
+  await page.goto('/instruments');
+  const first = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const amount = first.getByRole('textbox', { name: 'Кількість' });
+  const lang = page.getByRole('radiogroup', { name: 'Мова складу' });
+  await lang.getByText('UA', { exact: true }).click();
+  await amount.fill('100 грамм');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  expect(await amount.evaluate(el => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--pg-color-input-error)';
+    el.parentElement.append(probe);
+    const result = getComputedStyle(el).color === getComputedStyle(probe).color;
+    probe.remove(); return result;
+  })).toBe(true);
+  await lang.getByText('RU', { exact: true }).click();
+  await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(amount).toHaveText('100 грам');
+  await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+  await amount.fill('2 капсулы');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await lang.getByText('RU', { exact: true }).click();
+  await lang.getByText('UA', { exact: true }).click();
+  await expect(amount).toHaveText('2 капсули');
+  await amount.fill('100 грамм');
+  await page.reload();
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await amount.fill('100 грам');
+  await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+});

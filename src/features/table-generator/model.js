@@ -10,6 +10,7 @@
  */
 
 import { getTemplateEntries, translateTemplateName } from './templates.js';
+import { isServingHeader, translateServing } from './serving-language.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
 const DEFAULT_ENTRY = Object.freeze({
@@ -164,8 +165,9 @@ export function createTableModel() {
     entries = entries.map(entry => {
       const name = entry.kind === 'header' && Object.values(NUTRITION_TITLE).includes(entry.name)
         ? NUTRITION_TITLE[next] : translateTemplateName(entry, previous, next);
-      if (name === entry.name) return entry;
-      const updated = { ...entry, name };
+      const value = isServingHeader(entry) ? translateServing(entry.value, next) : entry.value;
+      if (name === entry.name && value === entry.value) return entry;
+      const updated = { ...entry, name, value };
       changed.push({ ...updated });
       return updated;
     });

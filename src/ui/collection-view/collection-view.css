@@ -161,6 +161,10 @@
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
   outline: none;
 }
+/* Same semantic error state and token as the shared Field. No new border or skin. */
+.pg-table tbody [data-pg-action='cell-edit-inline'][data-pg-state='error'] {
+  color: var(--pg-color-input-error);
+}
 .pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable] {
   display: block;
   min-block-size: 1.4em;

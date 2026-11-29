@@ -1,0 +1,80 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SERVING LANGUAGE                                                               ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Двомовні одиниці порції та форми випуску.                                                        ║
+ * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
+ * ║ ПУБЛІЧНИЙ API: isServingHeader(), translateServing(), isServingLanguageInvalid().                                                                 ║
+ * ║ ПРИНЦИП: Точні числові форми, без машинного перекладу.                                                ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+// Catalogue vocabulary: Sport Atlet natural supplements form filter and
+// product serving labels. Grams use the owner's editorial convention.
+const FORMS = [
+  [['грам','грам','грам'], ['грамм','грамм','грамм'], ['грама','грами','грамів','грамма','граммы','граммов']],
+  [['міліграм','міліграми','міліграмів'], ['миллиграмм','миллиграмма','миллиграммов']],
+  [['мілілітр','мілілітри','мілілітрів'], ['миллилитр','миллилитра','миллилитров']],
+  [['капсула','капсули','капсул'], ['капсула','капсулы','капсул']],
+  [['вегакапсула','вегакапсули','вегакапсул'], ['вегакапсула','вегакапсулы','вегакапсул']],
+  [['таблетка','таблетки','таблеток'], ['таблетка','таблетки','таблеток']],
+  [['жувальна таблетка','жувальні таблетки','жувальних таблеток'], ['жевательная таблетка','жевательные таблетки','жевательных таблеток']],
+  [['шипуча таблетка','шипучі таблетки','шипучих таблеток'], ['шипучая таблетка','шипучие таблетки','шипучих таблеток']],
+  [['каплета','каплети','каплет'], ['каплета','каплеты','каплет']],
+  [['крапля','краплі','крапель'], ['капля','капли','капель']],
+  [['пакетик','пакетики','пакетиків'], ['пакетик','пакетика','пакетиков']],
+  [['пастилка','пастилки','пастилок'], ['пастилка','пастилки','пастилок']],
+  [['желейка','желейки','желейок'], ['желейка','желейки','желеек']],
+  [['цукерка','цукерки','цукерок'], ['конфета','конфеты','конфет']],
+  [['ампула','ампули','ампул'], ['ампула','ампулы','ампул']],
+  [['порція','порції','порцій'], ['порция','порции','порций']],
+  [['мірна ложка','мірні ложки','мірних ложок'], ['мерная ложка','мерные ложки','мерных ложек']],
+  [['чайна ложка','чайні ложки','чайних ложок'], ['чайная ложка','чайные ложки','чайных ложек']],
+  [['столова ложка','столові ложки','столових ложок'], ['столовая ложка','столовые ложки','столовых ложек']],
+  [['батончик','батончики','батончиків'], ['батончик','батончика','батончиков']],
+  [['саше','саше','саше'], ['саше','саше','саше']],
+  [['натискання','натискання','натискань'], ['нажатие','нажатия','нажатий']],
+  [['софтгел','софтгелі','софтгелів'], ['софтгель','софтгеля','софтгелей']],
+];
+const lookup = new Map();
+for (const [ua, ru, aliases = []] of FORMS) {
+  for (const word of [...ua, ...ru, ...aliases]) lookup.set(word, { ua, ru });
+}
+export function isServingHeader(entry) {
+  return entry.kind === 'header' && ['Харчова цінність', 'Пищевая ценность'].includes(entry.name);
+}
+function category(number, language) {
+  const n = Number(number.replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(n)) return 2;
+  // Fractional counts are genitive singular in both languages. Ukrainian
+  // forms below include nominative plural in slot 1; handle fractions separately.
+  if (!Number.isInteger(n)) return -1;
+  const last = n % 10, tens = n % 100;
+  if (tens >= 11 && tens <= 14) return 2;
+  return last === 1 ? 0 : last >= 2 && last <= 4 ? 1 : 2;
+}
+// Restrict matching to a number followed by a complete known form. Preserve
+// decimal punctuation, spaces, case and suffixes of unsupported expressions.
+function replacePart(part, language) {
+  const match = part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]+)([\p{L}]+(?:[ -][\p{L}]+)*)(\s*)$/u);
+  if (!match) return part;
+  const [, start, number, space, word, end] = match;
+  const form = lookup.get(word.toLocaleLowerCase());
+  if (!form) return part;
+  const index = category(number, language);
+  // Do not guess fractional count inflections or rewrite unfamiliar phrases.
+  if (index === -1 && form.ua[0] !== 'грам') return part;
+  let translated = form[language][Math.max(index, 0)];
+  if (word === word.toUpperCase()) translated = translated.toUpperCase();
+  else if (word[0] === word[0].toUpperCase()) translated = translated[0].toUpperCase() + translated.slice(1);
+  return start + number + space + translated + end;
+}
+export function translateServing(value, language) {
+  if (!['ua','ru'].includes(language)) throw new TypeError('Invalid serving language');
+  // Support simple combined servings and optional parenthesized quantities,
+  // retaining delimiters; unknown parts are not translated or marked errors.
+  return value.split(/([+()])/).map(part => replacePart(part, language)).join('');
+}
+export function isServingLanguageInvalid(value, language) {
+  return translateServing(value, language) !== value;
+}
