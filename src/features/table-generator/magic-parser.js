@@ -10,6 +10,7 @@
  */
 
 import { translateServing, normalizeServingSpacing } from './serving-language.js';
+import { parseServing } from './serving-validation.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
 import { isEssentialAminoAcid } from './essential-amino-acids.js';
@@ -212,6 +213,23 @@ export function parseMagicSource(source, language = 'ru', overrides) {
     if (result.length && result.at(-1).fields.kind !== 'separator') add({ kind: 'separator' });
   }
 
+  function writeServing(size) {
+    const fields = {
+      kind: 'header', name: language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность',
+      value: capabilities.magicServingTranslation
+        ? translateServing(size, language, { normalizeSpacing: capabilities.servingSpacing })
+        : capabilities.servingSpacing ? normalizeServingSpacing(size) : size,
+    };
+    const previous = result.at(-1);
+    if (previous?.fields.kind === 'header' && !previous.fields.value &&
+        FACTS.test(previous.fields.name)) result.pop();
+    boundary();
+    add(fields);
+    serving = size;
+    columns = null;
+    mode = 'rows';
+  }
+
   const lines = source.split(/\r\n|[\n\r\u2028\u2029]/);
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -223,6 +241,19 @@ export function parseMagicSource(source, language = 'ru', overrides) {
     const [name, ...values] = cells;
     if (cells.length > 1 && cells.every(cell => /^:?-{2,}:?$/.test(cell))) continue;
     const ordinary = cells.filter(Boolean).join(' ');
+    // An exported Pinguin table already has its facts title and serving
+    // in the same row. Recognize it before generic amount/column parsing.
+    const localFacts = /^(?:харчова цінність|поживна цінність|пищевая ценность|питательная ценность)\s*:?$/iu;
+    const cleanTitle = name.replace(/^\*\*(.*?)\*\*$/u, '$1').trim();
+    const nonempty = values.filter(Boolean);
+    const pairedFacts = localFacts.test(cleanTitle) && nonempty.length === 1 &&
+      !isColumnLabel(nonempty[0]);
+    const inlineFacts = cells.length === 1
+      ? ordinary.match(/^(?:\*\*)?(?:харчова цінність|поживна цінність|пищевая ценность|питательная ценность)(?:\*\*)?\s*[:：]?\s+(\d.*)$/iu)?.[1] : '';
+    if (pairedFacts || inlineFacts) {
+      writeServing(pairedFacts ? nonempty[0] : inlineFacts);
+      continue;
+    }
     const servingMatch = ordinary.match(SERVING);
     if (servingMatch) {
       const nextLine = lines[index + 1]?.trim();
@@ -231,16 +262,21 @@ export function parseMagicSource(source, language = 'ru', overrides) {
       const size = servingMatch[1] || continuedSize;
       if (size && /^\s*(?:\d|[.,]\d|[¼½¾⅓⅔])/.test(size)) {
         if (continuedSize) index++;
-        boundary();
-        serving = size;
-        add({ kind: 'header', name: language === 'ua' ? 'Харчова цінність' : 'Пищевая ценность',
-          value: capabilities.magicServingTranslation
-            ? translateServing(size, language, { normalizeSpacing: capabilities.servingSpacing })
-            : capabilities.servingSpacing ? normalizeServingSpacing(size) : size });
-        columns = null;
-        mode = 'rows';
+        writeServing(size);
         continue;
       }
+    }
+    if (localFacts.test(cleanTitle) && !nonempty.length) {
+      const previous = result.at(-1);
+      if (previous?.fields.kind === 'header' && FACTS.test(previous.fields.name)) continue;
+      const nextLine = lines[index + 1]?.trim();
+      if (nextLine && parseServing(nextLine)) {
+        writeServing(nextLine);
+        index++;
+      } else {
+        writeServing('');
+      }
+      continue;
     }
     if (META.test(ordinary)) {
       notices++;

@@ -161,3 +161,21 @@ test('batch append is atomic and notifies once', () => {
   assert.equal(added[0].id, 'entry-2');
   assert.equal(notices, 1);
 });
+
+
+test('restoring old imported facts rows repairs header kind and keeps data intact', () => {
+  const model=createTableModel();
+  model.setLanguage('ua');
+  const snapshot=model.getSnapshot();
+  snapshot.entries[0]={...snapshot.entries[0],kind:'data',value:'50 грам',preserveSource:true};
+  const restored=createTableModel();
+  restored.restore(snapshot);
+  const row=restored.getSnapshot().entries[0];
+  assert.equal(row.kind,'header');
+  assert.equal(row.id,snapshot.entries[0].id);
+  assert.equal(row.name,'Харчова цінність');
+  assert.equal(row.value,'50 грам');
+  const imported=createTableModel();
+  imported.importEntries([{name:'Пищевая ценность',value:'50 грамм'}]);
+  assert.equal(imported.getSnapshot().entries[0].kind,'header');
+});

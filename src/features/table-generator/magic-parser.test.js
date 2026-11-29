@@ -288,3 +288,31 @@ test('ingredient paragraphs use one shared template field and preserve paragraph
   assert.equal(parseMagicSource(source, 'ua', { magicIngredientBlock: false }).rows[0].fields.name, 'Інші інгредієнти');
   assert.equal(parseMagicSource(source, 'ua', { magicTemplateNormalization: false }).rows[0].fields.name, 'Інші інгредієнти');
 });
+
+
+test('Magic recognizes copied local nutrition titles as real serving headers', () => {
+  const cases = [
+    ['Харчова цінність\t50 грам','ua','50 грам'],
+    ['Харчова цінність 50 грам','ua','50 грам'],
+    ['Харчова цінність    50 грам','ua','50 грам'],
+    ['| Харчова цінність | 50 грам |','ua','50 грам'],
+    ['**Харчова цінність**\t50 грам','ua','50 грам'],
+    ['Пищевая ценность\t50 грамм','ru','50 грамм'],
+    ['Пищевая ценность\t50 грамм','ua','50 грам'],
+    ['Харчова цінність\n50 грам','ua','50 грам'],
+    ['Харчова цінність\nРозмір порції: 50 грам','ua','50 грам'],
+    ['Харчова цінність','ua',''],
+  ];
+  for (const [first,language,amount] of cases) {
+    const result = parseMagicSource(first+'\nЖири\t7.45 г\nБілок\t12.5 г', language);
+    const headers = result.rows.filter(row=>row.fields.kind==='header');
+    assert.equal(headers.length,1,first);
+    assert.equal(result.rows[0].fields.kind,'header',first);
+    assert.equal(headers[0].fields.name,language==='ua'?'Харчова цінність':'Пищевая ценность');
+    assert.equal(headers[0].fields.value,amount);
+    const model=createTableModel();
+    model.setLanguage(language);
+    model.importEntries(result.rows.map(row=>row.fields));
+    assert.equal(getTableResult(model.getSnapshot()).errors.length,amount?0:1,first);
+  }
+});

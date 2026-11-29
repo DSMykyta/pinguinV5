@@ -1676,3 +1676,25 @@ test('right quantity cells reject prose and unknown units, and translate activit
   await lang.getByText('UA',{exact:true}).click();
   await expect(value).toHaveText('5 млрд КУО');
 });
+
+
+test('Magic restores facts header styling, valid serving and live fat hints', async ({ page }) => {
+  await page.goto('/instruments');
+  const language=page.getByRole('radiogroup',{name:'Мова складу'});
+  await language.getByText('UA',{exact:true}).click();
+  await page.getByRole('button',{name:'Магія',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Магія'});
+  await dialog.getByRole('textbox',{name:'Текст етикетки'}).fill('Харчова цінність\t50 грам\nЖирі\t7.45 г\nБілок\t12.5 г');
+  const preview=dialog.getByRole('table',{name:'Попередній перегляд імпорту'});
+  await expect(preview.locator('tr[data-pg-entry-kind="header"]')).toHaveCount(1);
+  await dialog.getByRole('button',{name:'Додати до таблиці'}).click();
+  const rows=page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toHaveAttribute('data-pg-entry-kind','header');
+  await expect(rows.first().getByRole('textbox',{name:'Кількість'})).not.toHaveAttribute('aria-invalid','true');
+  await expect(rows.nth(1).locator('[data-pg-hint="mass-share"]')).toHaveCount(0);
+  await rows.nth(1).getByRole('textbox',{name:'Назва'}).fill('Жири');
+  await expect(rows.nth(1).locator('[data-pg-hint="mass-share"]')).toHaveText('15%');
+  await expect(rows.nth(2).locator('[data-pg-hint="mass-share"]')).toHaveText('25%');
+  await expect(page.locator('[data-pg-action="copy-html"]')).toBeVisible();
+});

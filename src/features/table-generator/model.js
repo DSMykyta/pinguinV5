@@ -15,6 +15,13 @@ import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность' });
+// Repair the reserved facts title from earlier imports without changing
+// row order, ID, value or the user's free-text/merged sections.
+function normalizeImportedServing(entry) {
+  return ['data', 'subheader'].includes(entry.kind ?? 'data') &&
+    (entry.layout ?? 'two') === 'two' && Object.values(NUTRITION_TITLE).includes(entry.name)
+    ? { ...entry, kind: 'header', isTemplate: false } : entry;
+}
 const DEFAULT_ENTRY = Object.freeze({
   kind: 'data', name: '', value: '', layout: 'two', inputMode: 'row',
   bold: false, italic: false, isTemplate: false,
@@ -102,6 +109,7 @@ export function createTableModel(overrides) {
   function importEntries(fieldsList) {
     if (!Array.isArray(fieldsList)) throw new TypeError('Expected row list');
     fieldsList.forEach(validate);
+    fieldsList = fieldsList.map(normalizeImportedServing);
     if (!fieldsList.length || !validOrder(fieldsList) || fieldsList[0].kind === 'separator' ||
         fieldsList.at(-1).kind === 'separator') return false;
 
@@ -177,7 +185,7 @@ export function createTableModel(overrides) {
           ids.has(id)) throw new TypeError('Invalid draft row identity or fields');
       ids.add(id);
       maxId = Math.max(maxId, Number(id.slice(6)));
-      return { ...fields, name: normalizeTemplateName(fields), id };
+      return normalizeImportedServing({ ...fields, name: normalizeTemplateName(fields), id });
     });
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
     const restoredLanguage = snapshot.language ?? (next.some(row => row.kind === 'header' && row.name === NUTRITION_TITLE.ua) ? 'ua' : 'ru');
