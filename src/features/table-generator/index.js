@@ -224,8 +224,7 @@ export function createTableGenerator() {
     function insert(position) {
       const added = model.insertEntry(entry.id, position);
       if (!added) return;
-      menu.close();
-      appendEntry(added, position === 'above' ? row : row.nextElementSibling).focus();
+      appendEntry(added, position === 'above' ? row : row.nextElementSibling);
     }
     const insertion = document.createElement('div');
     configureToolbar(insertion, { variant: 'floating', density: 'compact' });
@@ -265,7 +264,7 @@ export function createTableGenerator() {
     actions.className = 'pg-collection-view__actions-cell';
     actions.dataset.pgActionsCount = '2';
     const menu = createMenu({
-      label: 'Дії рядка', align: 'end', preferredWidth: 292,
+      label: 'Дії рядка', align: 'end', preferredWidth: 292, interaction: 'settings',
       sections: [actionRow, inputMode.element], sectionDividers: false,
       items: [
         { label: 'Заголовок', value: 'header', type: 'radio', checked: entry.kind === 'header' },

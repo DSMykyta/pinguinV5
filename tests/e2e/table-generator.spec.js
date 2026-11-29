@@ -34,14 +34,10 @@ test('real instruments page has a native table without framed fields or demo con
   await expect(first.locator('th')).toHaveCount(2);
   await expect(first.locator('th > strong')).toHaveCount(0);
   await expect(amount).toHaveText('25 г');
-  await first.hover();
-  await first.getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).click();
   await expect(first.locator('th')).toHaveCount(0);
   await expect(first.locator('td')).toHaveCount(4);
   await expect(name).toHaveText('Пищевая ценность');
-  await first.hover();
-  await first.getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Заголовок', exact: true }).click();
   await expect(first.locator('th > strong')).toHaveCount(2);
   await expect(amount).toHaveText('25 г');
@@ -226,11 +222,11 @@ test('open row menu retains the shared row hover and has only row type commands'
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
   await expect(menu.getByRole('menuitemradio', { name: /Перемістити/ })).toHaveCount(0);
-  await page.mouse.move(5, 5);
+  await menu.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).hover();
   await expect(menu).toBeVisible();
   await expect.poll(color).toEqual(hover);
   await expect(row.locator('.pg-collection-view__selection-cell > .pg-collection-view__row-controls')).toHaveCSS('opacity', '1');
-  await page.keyboard.press('Escape');
+  await page.mouse.move(5, 5);
   await expect(menu).toBeHidden();
   await expect.poll(color).toEqual(idle);
 });
@@ -249,6 +245,8 @@ test('row hover blends with each semantic base in light and dark themes', async 
   await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   await expect(rows.nth(1)).toHaveAttribute('data-pg-entry-kind', 'subheader');
+  await page.mouse.move(5, 5);
+  await expect(page.getByRole('menu', { name: 'Дії рядка' })).toBeHidden();
   const colors = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).backgroundColor));
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
@@ -327,8 +325,6 @@ test('separator splits rounded groups and remains movable and reversible', async
   await separator.getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Порожній', exact: true }).click();
   await expect(separator.getByRole('textbox')).toHaveCount(0);
-  await separator.hover();
-  await separator.getByRole('button', { name: 'Дії рядка' }).click();
   await page.getByRole('menuitemradio', { name: 'Звичайний', exact: true }).click();
   await expect(separator.getByRole('textbox', { name: 'Назва' })).toHaveText('Збережений текст');
   expect(await corners(rows.nth(0))).toEqual(top);
@@ -433,9 +429,11 @@ test('row type menu shows exactly one persistent checkmark independently for eac
   await selected(menu, 'Заголовок');
   await menu.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
   await expect(first).toHaveAttribute('data-pg-entry-kind', 'subheader');
-  menu = await open(first);
   await selected(menu, 'Підзаголовок');
   await menu.getByRole('menuitemradio', { name: 'Підзаголовок', exact: true }).click();
+  await selected(menu, 'Підзаголовок');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
   menu = await open(first);
   await selected(menu, 'Підзаголовок');
   await page.keyboard.press('Escape');
@@ -459,12 +457,13 @@ test('row actions fade after pointer selection without losing keyboard focus acc
   await row.hover();
   await trigger.click();
   await expect(menu).toBeVisible();
-  await page.mouse.move(5, 5);
+  await menu.getByRole('menuitemradio', { name: 'Порожній', exact: true }).hover();
   await expect(controls).toHaveCSS('opacity', '1');
   await menu.getByRole('menuitemradio', { name: 'Порожній', exact: true }).click();
-  await expect(menu).toBeHidden();
-  await expect(trigger).toBeFocused();
+  await expect(row).toHaveAttribute('data-pg-entry-kind', 'separator');
+  await expect(menu).toBeVisible();
   await page.mouse.move(5, 5);
+  await expect(menu).toBeHidden();
   await expect(controls).toHaveCSS('opacity', '0');
   await expect(controls).toHaveCSS('pointer-events', 'none');
 
@@ -520,7 +519,8 @@ test('row menu places two compact toolbars side by side and fits the input switc
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
-  const first = rows.first();
+  const id = await rows.first().getAttribute('data-pg-entry-id');
+  const first = page.locator('[data-pg-entry-id="' + id + '"]');
   const trigger = first.getByRole('button', { name: 'Дії рядка' });
   await first.getByRole('textbox', { name: 'Кількість' }).fill('25 г');
   await trigger.click();
@@ -571,8 +571,47 @@ test('row menu places two compact toolbars side by side and fits the input switc
   await inserts.getByRole('button', { name: 'Створити вгорі' }).click();
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
-  await rows.nth(1).hover();
-  await rows.nth(1).getByRole('button', { name: 'Дії рядка' }).click();
-  await rows.nth(1).getByRole('button', { name: 'Створити внизу' }).click();
+  await expect(popup).toBeVisible();
+  await inserts.getByRole('button', { name: 'Створити внизу' }).click();
   await expect(rows).toHaveCount(3);
+});
+
+
+test('settings stay open through repeated type, format, label and insertion presses, then dismiss on leave', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const row = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first();
+  const popup = row.locator('.pg-menu__panel');
+  const trigger = row.getByRole('button', { name: 'Дії рядка' });
+  await row.hover();
+  await trigger.click();
+  await expect(popup).toHaveAttribute('data-pg-popup-motion', '');
+  await expect(popup).toBeVisible();
+  const types = ['Порожній', 'Звичайний', 'Підзаголовок', 'Звичайний'];
+  const kinds = ['separator', 'data', 'subheader', 'data'];
+  for (let i = 0; i < types.length; i++) {
+    await popup.getByRole('menuitemradio', { name: types[i], exact: true }).click();
+    await expect(row).toHaveAttribute('data-pg-entry-kind', kinds[i]);
+    await expect(popup).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  }
+  await popup.getByRole('button', { name: 'Курсив' }).click();
+  await expect(popup.getByRole('button', { name: 'Курсив' })).toHaveAttribute('aria-pressed', 'true');
+  await popup.getByText('Поле', { exact: true }).click();
+  await expect(row.getByRole('textbox', { name: 'Назва' })).toHaveAttribute('aria-multiline', 'true');
+  await expect(popup).toBeVisible();
+  // A short transit outside the surface must not swallow an intended click.
+  await page.mouse.move(5, 5);
+  await popup.getByText('Строка', { exact: true }).click();
+  await expect(row.getByRole('textbox', { name: 'Назва' })).toHaveAttribute('aria-multiline', 'false');
+  await popup.getByRole('button', { name: 'Створити внизу' }).click();
+  await expect(page.locator('#pg-instruments-panel-tables .pg-table tbody tr')).toHaveCount(2);
+  await expect(popup).toBeVisible();
+  await popup.getByRole('button', { name: 'Створити внизу' }).click();
+  await expect(page.locator('#pg-instruments-panel-tables .pg-table tbody tr')).toHaveCount(3);
+  await expect(popup).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(popup).toHaveJSProperty('inert', true);
+  await expect(popup).toBeHidden();
 });

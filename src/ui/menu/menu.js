@@ -52,9 +52,11 @@ function normalizeEntries(items, stack = new Set()) {
   return entries;
 }
 
-export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], sectionDividers = true, preferredWidth = 170, onSelect } = {}) {
+export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], sectionDividers = true, preferredWidth = 170, interaction = 'action', onSelect } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Menu label is required');
   if (!['start', 'end'].includes(align)) throw new TypeError('Invalid menu alignment');
+  if (!['action', 'settings'].includes(interaction)) throw new TypeError('Invalid menu interaction');
+  const settings = interaction === 'settings';
   const entries = normalizeEntries(items);
   if (!Array.isArray(sections) || sections.some(section => !(section instanceof HTMLElement))) throw new TypeError('Menu sections must be elements');
   const uid = id || 'pg-menu-' + (++sequence);
@@ -83,6 +85,9 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
   let graceTimer = null;
   let typeTimer = null;
   let typeBuffer = '';
+  let leaveTimer = null;
+  let pressedPointer = null;
+  let keyboardInteraction = false;
 
   function cancelGrace() {
     if (graceTimer !== null) clearTimeout(graceTimer);
@@ -98,6 +103,11 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     const panel = document.createElement('div');
     panel.className = 'pg-menu__panel pg-scrollbar';
     if (parent) panel.classList.add('pg-menu__subpanel');
+    if (settings && !parent) {
+      panel.classList.add('pg-popup-surface');
+      panel.dataset.pgPopupMotion = '';
+      panel.inert = true;
+    }
     panel.id = nodeId;
     panel.hidden = true;
     panel.setAttribute('role', 'menu');
@@ -172,8 +182,12 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
             node.buttons[index].setAttribute('aria-checked', String(choice.checked));
           });
         }
-        close(true);
+        if (!settings) close(true);
         onSelect?.(entry.value, { ...entry }, event);
+        if (settings && openState) {
+          position();
+          scrollDismiss.arm();
+        }
       }, { signal });
 
       if (hasSubmenus) button.addEventListener('pointerenter', event => {
@@ -213,7 +227,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
         }
         panel.append(section);
       }
-      panel.addEventListener('focusout', () => {
+      if (!settings) panel.addEventListener('focusout', () => {
         queueMicrotask(() => {
           if (openState && !panel.contains(document.activeElement) &&
               document.activeElement !== trigger) close();
@@ -322,6 +336,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
       preferredWidth: width, align, gap: 4,
     });
     if (node.parentButton) node.parentButton.dataset.pgSide = geometry.direction;
+    if (settings && node === root && geometry) node.panel.dataset.pgPopupDirection = geometry.direction;
   }
   function position() {
     for (const node of allNodes) if (node.open) positionNode(node);
@@ -329,6 +344,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
   function openNode(node) {
     if (node.open || disposed) return;
     node.open = true;
+    if (settings && node === root) node.panel.inert = false;
     node.panel.hidden = false;
     if (supportsPopover) node.panel.showPopover();
     else if (node.parent) document.body.append(node.panel);
@@ -339,6 +355,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     if (node.activeChild) closeNode(node.activeChild);
     node.activeChild = null;
     node.open = false;
+    if (settings && node === root) node.panel.inert = true;
     if (supportsPopover && node.panel.matches(':popover-open')) node.panel.hidePopover();
     node.panel.hidden = true;
     if (node.parent) {
@@ -367,8 +384,29 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     }, HOVER_GRACE);
   }
 
-  function open() {
+  function cancelLeave() {
+    if (leaveTimer !== null) clearTimeout(leaveTimer);
+    leaveTimer = null;
+  }
+  function belongs(target) {
+    return target instanceof Node && (element.contains(target) ||
+      allNodes.some(node => node.open && node.panel.contains(target)));
+  }
+  function scheduleLeave() {
+    cancelLeave();
+    if (!settings || !openState || keyboardInteraction || pressedPointer !== null) return;
+    leaveTimer = setTimeout(() => {
+      leaveTimer = null;
+      if (!openState || keyboardInteraction || pressedPointer !== null) return;
+      if (!element.matches(':hover') && !allNodes.some(node => node.open && node.panel.matches(':hover'))) close();
+    }, HOVER_GRACE);
+  }
+
+  function open({ keyboard = false } = {}) {
     if (openState || disposed || trigger.disabled) return;
+    keyboardInteraction = keyboard;
+    pressedPointer = null;
+    cancelLeave();
     openState = true;
     trigger.setAttribute('aria-expanded', 'true');
     element.dataset.pgOpen = 'true';
@@ -389,9 +427,12 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
   function close(restore = false) {
     if (!openState) return;
     cancelGrace();
+    cancelLeave();
     clearTypeahead();
-    closeNode(root);
+    pressedPointer = null;
+    keyboardInteraction = false;
     openState = false;
+    closeNode(root);
     scrollDismiss.disarm();
     trigger.setAttribute('aria-expanded', 'false');
     element.dataset.pgOpen = 'false';
@@ -402,11 +443,11 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     if (restore) focusTarget.focus({ preventScroll: true });
   }
 
-  trigger.addEventListener('click', () => openState ? close(true) : open(), { signal });
+  trigger.addEventListener('click', event => openState ? close(true) : open({ keyboard: event.detail === 0 }), { signal });
   trigger.addEventListener('keydown', event => {
     if (!openState && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
       event.preventDefault();
-      open();
+      open({ keyboard: true });
       if (event.key === 'ArrowUp') focusItem(root, -1);
     }
   }, { signal });
@@ -414,13 +455,64 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
   document.addEventListener('pointerdown', event => {
     if (!openState) return;
     const target = event.target;
-    if (element.contains(target) ||
-        allNodes.some(node => node.open && node.panel.contains(target))) return;
+    if (belongs(target)) {
+      if (settings) {
+        keyboardInteraction = false;
+        pressedPointer = event.pointerId;
+        cancelLeave();
+      }
+      return;
+    }
     close();
   }, { signal });
+  if (settings) {
+    // A settings surface stays interactive across native focus transitions,
+    // including the temporary scroll-ancestor focus during label presses.
+    document.addEventListener('focusin', event => {
+      if (openState && !belongs(event.target) &&
+          !(pressedPointer !== null && event.target.contains(root.panel))) close();
+    }, { signal });
+    document.addEventListener('keydown', event => {
+      if (openState && belongs(event.target)) {
+        keyboardInteraction = true;
+        cancelLeave();
+      }
+    }, { signal, capture: true });
+    for (const surface of [element, root.panel]) {
+      surface.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' || event.pointerType === 'pen') cancelLeave();
+      }, { signal });
+      surface.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+        keyboardInteraction = false;
+        cancelLeave();
+      }, { signal });
+      surface.addEventListener('pointerleave', event => {
+        if ((event.pointerType === 'mouse' || event.pointerType === 'pen') &&
+            !belongs(event.relatedTarget)) scheduleLeave();
+      }, { signal });
+    }
+    const release = event => {
+      if (event.pointerId !== pressedPointer) return;
+      pressedPointer = null;
+      if (!openState) return;
+      scrollDismiss.arm();
+      if ((event.pointerType === 'mouse' || event.pointerType === 'pen') &&
+          !belongs(event.target)) scheduleLeave();
+    };
+    document.addEventListener('pointerup', release, { signal, capture: true });
+    document.addEventListener('pointercancel', release, { signal, capture: true });
+    // Commands may change the anchor's row or clamp the scroll position.
+    // Refresh shared positioning and rearm after those layout updates.
+    for (const type of ['click', 'change']) root.panel.addEventListener(type, () => {
+      if (!openState) return;
+      position();
+      scrollDismiss.arm();
+    }, { signal });
+  }
   window.addEventListener('resize', position, { signal });
   const scrollDismiss = dismissOnOutsideScroll({
-    popup: root.panel, isOpen: () => openState, dismiss: () => close(),
+    popup: root.panel, isOpen: () => openState, dismiss: () => { if (pressedPointer === null) close(); },
     containsTarget: target => allNodes.some(node => node.open && node.panel.contains(target)),
     signal,
   });
