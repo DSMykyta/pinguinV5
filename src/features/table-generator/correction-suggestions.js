@@ -15,8 +15,19 @@ export function createCorrectionSuggestions({target,reel,onApply}){
   let frame=0,active=null,hideTimer=0;
   const contains=(rect,x,y)=>rect&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
   function cancelHide(){view.clearTimeout(hideTimer);hideTimer=0;}
+  function trackPointer(e){
+    const current=records.get(active);
+    if(current&&inBridge(current,e.clientX,e.clientY))cancelHide();
+    else if(!host.contains(e.target))deferHide();
+  }
+  function deactivate(){
+    active=null;
+    target.ownerDocument.removeEventListener('pointermove',trackPointer,true);
+    schedule();
+  }
   function activate(id){
     cancelHide();
+    if(active===null)target.ownerDocument.addEventListener('pointermove',trackPointer,{capture:true,signal});
     if(active!==id){active=id;schedule();}
   }
   function deferHide(){
@@ -24,7 +35,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     hideTimer=view.setTimeout(()=>{
       hideTimer=0;
       if(records.get(active)?.button===target.ownerDocument.activeElement)return;
-      active=null;schedule();
+      deactivate();
     },350);
   }
   // Treat the word, button and the connecting gap as one hover region.
@@ -90,7 +101,9 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       const record={anchor,button,reveal,start,end,source:part.source,suggestion:part.suggestion};
       records.set(id,record);
       anchor.addEventListener('pointerenter',()=>activate(id),{signal});
-      anchor.addEventListener('pointerleave',deferHide,{signal});
+      anchor.addEventListener('pointerleave',e=>{
+        if(inBridge(record,e.clientX,e.clientY))cancelHide();else deferHide();
+      },{signal});
       button.addEventListener('focus',()=>activate(id),{signal});
       button.addEventListener('blur',deferHide,{signal});
       button.addEventListener('pointerdown',e=>{activate(id);e.preventDefault();},{signal});
@@ -99,7 +112,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
         onApply({start,end,source:record.source,suggestion:record.suggestion});
       },{signal});
     }
-    for(const [id,r] of records)if(!next.has(id)){if(active===id){cancelHide();active=null;}remove(r);records.delete(id);}
+    for(const [id,r] of records)if(!next.has(id)){if(active===id){cancelHide();deactivate();}remove(r);records.delete(id);}
     schedule();
   }
   host.addEventListener('pointermove',e=>{
@@ -112,7 +125,11 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     }
     deferHide();
   },{signal});
-  host.addEventListener('pointerleave',deferHide,{signal});
+  host.addEventListener('pointerleave',e=>{
+    const current=records.get(active);
+    if(current&&inBridge(current,e.clientX,e.clientY))cancelHide();
+    else deferHide();
+  },{signal});
   target.addEventListener('keydown',e=>{
     if(e.altKey&&e.key==='ArrowDown'&&records.size){
       e.preventDefault();const ids=[...records.keys()];activate(ids[(ids.indexOf(active)+1)%ids.length]);position();records.get(active)?.button.focus();
