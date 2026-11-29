@@ -1106,3 +1106,44 @@ test('aside grows to its natural content height and scrolls only at the viewport
   await aside.evaluate(el => { el.scrollTop = el.scrollHeight; });
   await expect.poll(() => aside.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
 });
+
+
+test('aside header stays at its initial position during overflow scroll with feathered glass', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const aside = page.locator('#pg-aside-panel');
+  const header = aside.locator('.pg-aside__header');
+  const title = header.locator('.pg-aside__heading');
+  const pin = header.locator('[data-pg-action="aside-pin"]');
+  await expect(aside).toBeVisible();
+  await expect(aside).toHaveAttribute('data-pg-scrolled', 'false');
+  await aside.evaluate(el => {
+    const extra = document.createElement('div');
+    extra.style.height = '1000px';
+    el.querySelector('.pg-aside__controls').append(extra);
+  });
+  const before = await header.boundingBox();
+  const titleBefore = await title.boundingBox();
+  const pinBefore = await pin.boundingBox();
+  await aside.evaluate(el => { el.scrollTop = 250; });
+  await expect(aside).toHaveAttribute('data-pg-scrolled', 'true');
+  const after = await header.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(Math.abs((await title.boundingBox()).y - titleBefore.y)).toBeLessThan(1);
+  expect(Math.abs((await pin.boundingBox()).y - pinBefore.y)).toBeLessThan(1);
+  const glass = await header.evaluate(el => {
+    const style = getComputedStyle(el, '::before');
+    return { blur: style.backdropFilter, mask: style.maskImage, opacity: style.opacity, pointer: style.pointerEvents };
+  });
+  expect(glass.blur).toBe('blur(6px)');
+  expect(glass.mask).toContain('linear-gradient');
+  expect(glass.opacity).toBe('1');
+  expect(glass.pointer).toBe('none');
+  await expect(pin).toBeVisible();
+  await pin.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await aside.evaluate(el => { el.scrollTop = 0; });
+  await expect(aside).toHaveAttribute('data-pg-scrolled', 'false');
+});

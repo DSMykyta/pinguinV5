@@ -44,3 +44,7 @@ Vertical Reel для тексту успадковує фактичні computed
 ## Disclosure
 
 `createDisclosure({label,content,expanded})` — незалежний компонент для будь-якого контейнера. Native button з aria-expanded/controls, aria-hidden та inert для закритого вмісту, відновлення фокусу до trigger. CSS grid 0fr↔1fr і поворот спільної стрілки на 90° використовують spatial selection tokens, реверсивні та підтримують reduced motion. Збереження DOM/обробників, без таймерів і глобального state.
+
+## Feathered glass edges
+
+Параметри чинного скла редактора винесено в спільні `--pg-glass-edge-*` tokens (6px blur, 36% tint, 22px extension, top/bottom masks). Aside використовує той самий top mask у sticky header при scrollTop > 0.5, без окремої анімації чи прямої нижньої межі. Контроли над склом інтерактивні, overlay pointer-events none. Editor top/bottom зберігають попередні значення.

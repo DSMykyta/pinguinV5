@@ -161,16 +161,16 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-  inset-block-end: -22px;
+  inset-block-end: calc(-1 * var(--pg-glass-edge-extent));
   z-index: -1;
   pointer-events: none;
   border-radius: var(--pg-radius-md) var(--pg-radius-md) 0 0;
-  background: color-mix(in srgb, var(--pg-rich-editor-header-surface) 36%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--pg-rich-editor-header-surface) var(--pg-glass-edge-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
+  backdrop-filter: blur(var(--pg-glass-edge-blur));
   /* Both tint and backdrop blur dissolve instead of ending at a straight edge. */
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
+  -webkit-mask-image: var(--pg-glass-edge-mask-top);
+  mask-image: var(--pg-glass-edge-mask-top);
 }
 .pg-rich-text-editor[data-pg-layout='contained'][data-pg-mode='html'] {
   --pg-rich-editor-glass-surface: var(--pg-color-code-surface);
@@ -191,15 +191,15 @@
   content: '';
   position: absolute;
   inset-inline: 0;
-  inset-block-start: -22px;
+  inset-block-start: calc(-1 * var(--pg-glass-edge-extent));
   inset-block-end: 0;
   z-index: -1;
   pointer-events: none;
-  background: color-mix(in srgb, var(--pg-rich-editor-glass-surface) 36%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 65%, black 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 65%, black 100%);
+  background: color-mix(in srgb, var(--pg-rich-editor-glass-surface) var(--pg-glass-edge-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
+  backdrop-filter: blur(var(--pg-glass-edge-blur));
+  -webkit-mask-image: var(--pg-glass-edge-mask-bottom);
+  mask-image: var(--pg-glass-edge-mask-bottom);
 }
 
 

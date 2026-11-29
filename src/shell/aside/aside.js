@@ -28,6 +28,10 @@ export function createAside({ onPinToggle }) {
   aside.setAttribute('aria-label', 'Контекстне меню');
   aside.setAttribute('aria-hidden', 'true');
   aside.inert = true;
+  const controller = new AbortController();
+  function syncScrolled() { aside.dataset.pgScrolled = String(aside.scrollTop > 0.5); }
+  syncScrolled();
+  aside.addEventListener('scroll', syncScrolled, { passive: true, signal: controller.signal });
 
   const title = document.createElement('h2');
   title.className = 'pg-aside__heading';
@@ -71,6 +75,7 @@ export function createAside({ onPinToggle }) {
     controlsHost.replaceChildren(...(controls ? [controls] : []));
     controlsHost.hidden = !controls;
     list.hidden = Boolean(controls);
+    syncScrolled();
     for (const link of links) {
     const item = createLink({
       label: link.label, href: link.url, icon: link.icon,
@@ -107,6 +112,6 @@ export function createAside({ onPinToggle }) {
 
   return {
     element: aside, pinButton, setPinned, setContext,
-    destroy() { sizeMotion.destroy(); },
+    destroy() { controller.abort(); sizeMotion.destroy(); },
   };
 }
