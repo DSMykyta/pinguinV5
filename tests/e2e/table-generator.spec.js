@@ -1788,3 +1788,20 @@ test('row hint badges reuse the right reveal and cancel exit when the same error
     movingBeforeRemoval: true, noFinalJump: true });
   expect(state.transition).toContain('transform');
 });
+
+
+test('Glossary is an adjacent independent tab and CSV terms translate ingredient blocks', async ({page}) => {
+  await page.goto('/instruments');
+  await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toHaveAttribute('aria-selected','true');
+  const glossary=page.getByRole('tab',{name:'Глосарій',exact:true});
+  await glossary.click();
+  await expect(page.getByRole('tabpanel',{name:'Глосарій',exact:true})).toBeVisible();
+  await expect(page.getByRole('tabpanel',{name:'Таблиці',exact:true})).toBeHidden();
+  const csv='local_id,param_type,name_uk,name_ru,name_en,aliases_uk,aliases_ru,aliases_en,template_group,template_order,system_key\n1,ingredient,кава,кофе,coffee,,,,,,\n';
+  await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({name:'Terms.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(page.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
+  await page.getByRole('tab',{name:'Таблиці',exact:true}).click();
+  await expect(page.getByRole('tabpanel',{name:'Таблиці',exact:true})).toBeVisible();
+  await glossary.click();
+  await expect(page.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
+});

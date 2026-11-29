@@ -22,7 +22,6 @@
 
 ### src/features/glossary — Реєстр термінів, локальний імпорт та перегляд
 
-- `src/features/glossary/manifest.js`
 - `src/features/glossary/index.js`
 
 ### src/features/instruments — Робоча сторінка інструментів

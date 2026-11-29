@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Перегляд словника і локальний імпорт CSV для тестування.
  * ║ ЗАЛЕЖНОСТІ: Спільні UI механізми і Glossary.
- * ║ ПУБЛІЧНИЙ API: mount().
+ * ║ ПУБЛІЧНИЙ API: createGlossaryView().
  * ║ ПРИНЦИП: Без дублювання стилів, даних та фабрик.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
@@ -18,7 +18,7 @@ import { createIconButton } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showToast } from '../../ui/toast/toast.js';
 
-export function mount(host,{setHeaderActions,setSearchEntries,setSearchContext}){
+export function createGlossaryView(){
   const controller=new AbortController(),{signal}=controller;
   const page=createPageView({title:'Глосарій'});
   const status=document.createElement('p');status.setAttribute('role','status');
@@ -55,7 +55,7 @@ export function mount(host,{setHeaderActions,setSearchEntries,setSearchContext})
     finally{file.value='';}
   },{signal});
   controls.append(importer,refresh,file);
-  setHeaderActions(controls);setSearchEntries([]);setSearchContext(false);
-  page.body.append(status,search.element,collection.element);host.replaceChildren(page.element);render();
-  return ()=>{controller.abort();setHeaderActions(null);collection.destroy();search.destroy();host.replaceChildren();};
+  page.body.append(status,search.element,collection.element);render();
+  return Object.freeze({element:page.element,headerActions:controls,footerContent:collection.footerContent,
+    render,destroy(){controller.abort();collection.destroy();search.destroy();page.element.remove();controls.remove();}});
 }
