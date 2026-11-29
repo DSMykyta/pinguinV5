@@ -52,6 +52,7 @@
 - `src/features/table-generator/nutrition-quality.js`
 - `src/features/table-generator/row-hints.js`
 - `src/features/table-generator/row-hint-badges.js`
+- `src/features/table-generator/correction-suggestions.js`
 - `src/features/table-generator/export.js`
 - `src/features/table-generator/copy-result.js`
 - `src/features/table-generator/magic-clipboard.js`

@@ -126,7 +126,7 @@ export function mountTextReel(target) {
     let offset=0,count=0;
     for(const part of parts){
       const end=offset+part.source.length;
-      if(['unknown','ambiguous','translated'].includes(part.status)){
+      if(['unknown','ambiguous','translated','correction'].includes(part.status)){
         count++;
         const range=textRange(target,offset,end);
         if(range)warnings.add(range);
@@ -174,6 +174,7 @@ export function mountTextReel(target) {
   }
   return Object.freeze({
     element, replace, replaceParts, setUntranslated, cancel,
+    range:(start,end)=>textRange(target,start,end),
     destroy() { cancel(); warnings.clear(); controller.abort(); },
   });
 }

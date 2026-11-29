@@ -126,3 +126,15 @@ test('case adaptation never changes registered brand or taxon inside a translate
  assert.equal(g.translate('ПЕПТИДИ PEPFORM® L-ЛЕЙЦИНУ','en'),'PepForm® L-leucine peptides');
  assert.equal(g.translate('ЕКСТРАКТ BACILLUS COAGULANS','en'),'Bacillus coagulans extract');
 });
+
+
+test('approved typo remains unchanged until the explicit local correction',()=>{
+ const columns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
+ const g=createGlossary({terms:[TERM_COLUMNS,[45,'amino_acid','Гістидин','Гистидин','Histidine','','',''],[55,'amino_acid','Тирозин','Тирозин','Tyrosine','тирозін']],corrections:[columns,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved'],[2,'ua','Тирозін','Terms',55,'label_or_ingredient','approved']]});
+ const result=g.translateDetailed('Гістідін, Тирозін, невідомий','ua');
+ assert.equal(result.text,'Гістідін, Тирозін, невідомий');
+ assert.deepEqual(result.segments.filter(p=>p.status==='correction').map(p=>[p.source,p.suggestion]),[['Гістідін','Гістидин'],['Тирозін','Тирозин']]);
+ assert.equal(g.translateDetailed('Гістідін','en').segments[0].suggestion,'Histidine');
+ assert.equal(g.translateDetailed('Гістидин','ua').segments[0].status,'known');
+ assert.equal(g.translateDetailed('Гістідіновий','ua').segments[0].status,'unknown');
+});

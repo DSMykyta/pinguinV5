@@ -211,6 +211,7 @@ export function normalizeTemplateName(entry) {
 // Translate recognized quantitative nutrition labels in either source language.
 // Template origin is not a language signal; custom text is preserved.
 export function translateTemplateName(entry, from, to) {
+  if(translateGlossaryDetailed(entry.name,to).segments.some(p=>p.status==='correction'))return entry.name;
   if (entry.kind === 'data' && entry.layout === 'two') {
     const registered = findTerm(entry.name,['nutrient','vitamin','amino_acid']) ?? findTerm(entry.name,['ingredient']);
     if (registered) return registered.names[to];
@@ -278,7 +279,9 @@ export function resolveTemplateLabel(name, language) {
 /** Audit the visible label, not a newly proposed replacement. Exact template
  * names remain valid offline; unresolved or foreign ranges retain diagnostics. */
 export function getLabelTranslationSegments(name,language){
+  const detail=translateGlossaryDetailed(name,language);
+  if(detail.segments.some(p=>p.status==='correction'))return detail.segments;
   const canonical=resolveTemplateLabel(name,language);
   if(canonical!==null&&labelKey(canonical)===labelKey(name))return [];
-  return translateGlossaryDetailed(name,language).segments;
+  return detail.segments;
 }

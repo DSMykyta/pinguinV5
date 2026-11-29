@@ -19,6 +19,7 @@ import { getQuantityIssue } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { getTableRowHints } from './row-hints.js';
 import { createRowHintBadges } from './row-hint-badges.js';
+import { createCorrectionSuggestions } from './correction-suggestions.js';
 import { createLanguageControl } from './language-control.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
@@ -164,6 +165,18 @@ export function createTableGenerator(overrides) {
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
       const textReel = mountTextReel(content);
+      const suggestions=key==='name'?createCorrectionSuggestions({target:content,reel:textReel,onApply({start,end,source,suggestion}){
+        const old=content.textContent;
+        if(old.slice(start,end)!==source||current.name!==old)return;
+        const next=old.slice(0,start)+suggestion+old.slice(end);
+        const updated=model.updateEntry(entry.id,{name:next});
+        if(!updated)return;
+        current=updated;textReel.replace(next,{animate:false});
+        updateAvailability();
+        content.focus({preventScroll:true});
+        const selection=content.ownerDocument.getSelection();
+        if(content.firstChild)selection?.collapse(content.firstChild,start+suggestion.length);
+      }}):null;
       const hintBadges = (key === 'value' ? hasRowHints : capabilities.nutritionQualityHints) ? createRowHintBadges() : null;
       let cellLayout = hintBadges ? document.createElement('span') : null;
       if (cellLayout) cellLayout.className = 'pg-table__cell-layout';
@@ -273,9 +286,10 @@ export function createTableGenerator(overrides) {
           const parts=content.hidden?[]:isIngredient?translateGlossaryDetailed(content.textContent,language).segments:
             state.kind==='data'&&state.layout==='two'?getLabelTranslationSegments(content.textContent,language):[];
           textReel.setUntranslated(parts);
+          suggestions?.sync(parts);
         },
         syncHints(hints) { hintBadges?.render(hints); },
-        destroyHints() { hintBadges?.destroy(); },
+        destroyHints() { suggestions?.destroy(); hintBadges?.destroy(); },
       };
     }
     const name = cell('name', 'Назва');
@@ -658,6 +672,8 @@ export function createTableGenerator(overrides) {
   headerActions.append(refresh);
   for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
   updateAvailability();
+  // Existing shared snapshot, including the approved Corrections registry.
+  if(!getGlossary()?.correctionCount)void loadGlossary({force:true}).then(()=>{if(!signal.aborted)updateAvailability();});
   return Object.freeze({
     element,
     getSnapshot: model.getSnapshot,

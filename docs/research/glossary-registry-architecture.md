@@ -59,3 +59,6 @@ ID Terms/Units/Invariants глобально унікальні після cutov
 3. Реалізувати адаптер correction warning з наявних UI; регресії single/all, невідомих, редагування після зміни мови, EAA, keyboard, export.
 4. Cutover і приймання всіх п'яти реєстрів; видалити лише staging-дублювання після перевірки. Повторний повний аудит XML; реєстр unresolved. Не вважати кінець етапу 1 кінцем задачі.
 5. Будь-яка майбутня зміна загальних правил із сайту — окремий авторизований write endpoint через існуючий transport і role check; whitelist, validate, idempotency/revision, audit, оновлення snapshot. Public CSV ніколи не пише; не видавати credentials або доступ Writer усім за посиланням. До приймання записи лише через уповноважене редагування Sheets. Не змінювати Vercel без окремого етапу.
+
+## Часткове підключення Corrections
+Reader через спільний transport читає Corrections разом з Terms/ServingForms; approved exact rules мають статус correction, не автозамінюються. Локальна кнопка біля DOM Range застосовує одне виправлення у моделі, відновлює фокус і перераховує QA. Для щільного тексту пропозиція доступна при наведенні на фрагмент або Alt+Down. Units та Invariants залишаються staging до окремого cutover. Повне меню, all-replace, додаткові вкладки й браузерне приймання ще OPEN.

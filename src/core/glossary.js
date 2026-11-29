@@ -14,6 +14,7 @@ import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access
 export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
 export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key']);
+export const CORRECTION_COLUMNS = Object.freeze(['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url']);
 const languages = ['ua','ru','en'];
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
@@ -95,6 +96,12 @@ function detailSegments(text,pattern,map,protectedPattern){
   if(pattern)for(const match of text.matchAll(pattern)){
     gap(text.slice(cursor,match.index));
     const hit=map.get(key(match[0]));
+    if(hit?.correction){
+      add(match[0],match[0],'correction');
+      Object.assign(segments.at(-1),{correctionId:hit.correction.id,suggestion:caseLike(match[0],hit.correction.suggestion,protectedPattern)});
+      cursor=match.index+match[0].length;
+      continue;
+    }
     const value=hit?.value?caseLike(match[0],hit.value,protectedPattern):match[0];
     add(match[0],value,!hit||hit.values.size!==1?'ambiguous':value===match[0]?'known':'translated');
     cursor=match.index+match[0].length;
@@ -102,7 +109,7 @@ function detailSegments(text,pattern,map,protectedPattern){
   gap(text.slice(cursor));
   return {text:segments.map(part=>part.text).join(''),segments};
 }
-export function createGlossary({terms,servingForms=null}={}){
+export function createGlossary({terms,servingForms=null,corrections=null}={}){
   const entries=records(terms,TERM_COLUMNS,true).map(r=>{
     if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
     if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
@@ -147,6 +154,25 @@ export function createGlossary({terms,servingForms=null}={}){
   const invariantAlternatives=[...invariantSpellings].sort((a,b)=>b.length-a.length)
     .map(s=>escape(s).replace(/\s+/gu,'\\s+'));
   const protectedPattern=invariantAlternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+invariantAlternatives.join('|')+')(?![\\p{L}\\p{N}])','iu'):null;
+  const correctionRules=new Map(), correctionIds=new Set();
+  if(corrections!==null){
+    if(!Array.isArray(corrections)||corrections.length>10000||!CORRECTION_COLUMNS.every((c,i)=>corrections[0]?.[i]===c))throw new Error('Invalid glossary corrections headers');
+    for(const raw of corrections.slice(1)){
+      if(!Array.isArray(raw)||raw.slice(11).some(Boolean))throw new Error('Invalid glossary correction row');
+      const [id,lang,wrong,sheet,targetId,scope,status]=raw.map(v=>String(v??'').trim());
+      if(!id&&!wrong)continue;
+      const target=byId.get(targetId);
+      if(!/^[1-9]\d*$/u.test(id)||correctionIds.has(id)||!languages.includes(lang)||!wrong||wrong.length>250||/[\u0000-\u001f\u007f]/u.test(wrong)||sheet!=='Terms'||!target||!textTypes.has(target.type)||scope!=='label_or_ingredient'||!['approved','pending','rejected'].includes(status))throw new Error('Invalid glossary correction: '+id);
+      correctionIds.add(id);
+      if(status!=='approved')continue;
+      const k=key(wrong),existing=correctionRules.get(k);
+      if(existing&&existing.target!==target)throw new Error('Conflicting glossary correction: '+wrong);
+      for(const term of labels.get(labelKey(wrong))??[]){
+        if(term!==target||languages.some(l=>key(term.names[l])===k))throw new Error('Correction collides with valid term: '+wrong);
+      }
+      correctionRules.set(k,{id,wrong,target});
+    }
+  }
   const matchers=new Map();
   function matcher(target){
     if(matchers.has(target))return matchers.get(target);
@@ -165,6 +191,7 @@ export function createGlossary({terms,servingForms=null}={}){
     // Match ambiguous phrases as a whole but leave them unchanged. Identical
     // spellings and aliases of a single concept do not create false conflicts.
     for(const hit of map.values())hit.value=hit.values.size===1&&!hit.targetSpelling?[...hit.values.values()][0]:null;
+    for(const [k,rule] of correctionRules)map.set(k,{literal:rule.wrong,correction:{id:rule.id,suggestion:rule.target.names[target]}});
     const alternatives=[...map.values()].sort((a,b)=>b.literal.length-a.literal.length)
       .map(o=>escape(o.literal).replace(/\s+/gu,'\\s+'));
     const pattern=alternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+alternatives.join('|')+')(?![\\p{L}\\p{N}])','giu'):null;
@@ -172,6 +199,7 @@ export function createGlossary({terms,servingForms=null}={}){
   }
   return Object.freeze({
     entries:Object.freeze(entries),
+    correctionCount:correctionRules.size,
     get:id=>byId.get(String(id))??byKey.get(id)??null,
     nextId:()=>Math.max(0,...entries.map(t=>Number(t.id)||0))+1,
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
@@ -220,9 +248,9 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
         return setGlossary(payload,'sheets');
       }
       if(SHEETS_ACCESS_MODE!=='public'||res.status!==404)return active;
-      const [terms,forms]=await Promise.all([readPublicSheet('translationTerms',{fetcher}),readPublicSheet('translationForms',{fetcher})]);
-      if(terms.potentiallyTruncated||forms.potentiallyTruncated)return active;
-      return setGlossary({terms:terms.rows,servingForms:forms.rows},'sheets');
+      const [terms,forms,corrections]=await Promise.all([readPublicSheet('translationTerms',{fetcher}),readPublicSheet('translationForms',{fetcher}),readPublicSheet('translationCorrections',{fetcher})]);
+      if([terms,forms,corrections].some(s=>s.potentiallyTruncated))return active;
+      return setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows},'sheets');
     }catch{return active;}
     finally{pending=null;}
   })();
