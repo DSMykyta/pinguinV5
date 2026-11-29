@@ -114,3 +114,15 @@ test('invariant scientific and brand names and compact formulae are known, other
  assert.equal(g.translate('пептиди L-лейцину, PepForm®','en'),'L-leucine peptides, PepForm®');
  assert.equal(g.translate('PepForm® L-leucine peptides','ua'),'PepForm® Пептиди L-лейцину');
 });
+
+
+test('case adaptation never changes registered brand or taxon inside a translated phrase',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'ingredient','PepForm®','PepForm®','PepForm®'],
+ [2,'ingredient','Bacillus coagulans','Bacillus coagulans','Bacillus coagulans'],
+ [3,'ingredient','PepForm® L-лейцинові пептиди','PepForm® L-лейциновые пептиды','PepForm® L-leucine peptides','пептиди PepForm® L-лейцину; пептиди PepForm® L-leucine'],
+ [4,'ingredient','екстракт Bacillus coagulans','экстракт Bacillus coagulans','Bacillus coagulans extract']]});
+ assert.equal(g.translate('пептиди PepForm® L-leucine','en'),'PepForm® L-leucine peptides');
+ assert.equal(g.translate('ПЕПТИДИ PEPFORM® L-ЛЕЙЦИНУ','en'),'PepForm® L-leucine peptides');
+ assert.equal(g.translate('ЕКСТРАКТ BACILLUS COAGULANS','en'),'Bacillus coagulans extract');
+});

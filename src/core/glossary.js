@@ -48,7 +48,8 @@ function records(rows, columns, allowEmpty=false) {
   return result;
 }
 function aliasList(s){return s.split(';').map(v=>v.trim()).filter(Boolean);}
-function caseLike(source,target){
+function caseLike(source,target,protectedPattern){
+  if(protectedPattern?.test(target))return target;
   if(source===source.toUpperCase()&&source!==source.toLowerCase()&&source.length>6)return target.toUpperCase();
   if(source[0]===source[0].toUpperCase()&&source[0]!==source[0].toLowerCase())
     return target[0].toUpperCase()+target.slice(1);
@@ -66,7 +67,7 @@ function isCompactFormula(value){
   const atoms=[...value.matchAll(/([A-Z][a-z]?)[0-9₀-₉]*/gu)];
   return atoms.length>=2&&atoms.map(m=>m[0]).join('')===value&&atoms.every(m=>elementSymbols.has(m[1]));
 }
-function detailSegments(text,pattern,map){
+function detailSegments(text,pattern,map,protectedPattern){
   const segments=[];let cursor=0,offset=0;
   function add(source,value,status){
     if(!source)return;
@@ -94,7 +95,7 @@ function detailSegments(text,pattern,map){
   if(pattern)for(const match of text.matchAll(pattern)){
     gap(text.slice(cursor,match.index));
     const hit=map.get(key(match[0]));
-    const value=hit?.value?caseLike(match[0],hit.value):match[0];
+    const value=hit?.value?caseLike(match[0],hit.value,protectedPattern):match[0];
     add(match[0],value,!hit||hit.values.size!==1?'ambiguous':value===match[0]?'known':'translated');
     cursor=match.index+match[0].length;
   }
@@ -137,6 +138,15 @@ export function createGlossary({terms,servingForms=null}={}){
     }
   }
   const textTypes=new Set(['ingredient','phrase','vitamin','amino_acid','nutrient']);
+  const invariantSpellings=new Set();
+  for(const term of entries)if(textTypes.has(term.type)&&languages.every(lang=>term.names[lang]===term.names.en)){
+    for(const spelling of [term.names.en,...term.aliases.en]){
+      if(languages.every(lang=>term.names[lang]===spelling||term.aliases[lang].includes(spelling)))invariantSpellings.add(spelling);
+    }
+  }
+  const invariantAlternatives=[...invariantSpellings].sort((a,b)=>b.length-a.length)
+    .map(s=>escape(s).replace(/\s+/gu,'\\s+'));
+  const protectedPattern=invariantAlternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+invariantAlternatives.join('|')+')(?![\\p{L}\\p{N}])','iu'):null;
   const matchers=new Map();
   function matcher(target){
     if(matchers.has(target))return matchers.get(target);
@@ -170,12 +180,12 @@ export function createGlossary({terms,servingForms=null}={}){
     translateDetailed(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');
       const {map,pattern}=matcher(target);
-      return detailSegments(String(text),pattern,map);
+      return detailSegments(String(text),pattern,map,protectedPattern);
     },
     translate(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');
       const {map,pattern}=matcher(target);
-      return detailSegments(String(text),pattern,map).text;
+      return detailSegments(String(text),pattern,map,protectedPattern).text;
     }
   });
 }
