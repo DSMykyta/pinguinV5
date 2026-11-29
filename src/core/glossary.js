@@ -253,6 +253,16 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
     template(group){return [...(byGroup.get(group)??[])].sort((a,b)=>a.order-b.order);},
     form:value=>forms.get(key(value))??null,
+    labelName(term,source,target){
+      const value=term.names[target];
+      if(term.invariantKind||languages.every(lang=>term.names[lang]===value))return value;
+      // User-authored ingredient labels use the same case policy as phrases.
+      // Standard nutrient/template aliases retain their canonical spelling,
+      // but never lose a capital initial already present in the source.
+      if(term.type==='ingredient'||/^\p{Lu}/u.test(source.trim())&&/^\p{Ll}/u.test(value))
+        return caseLike(source.trim(),value,protectedPattern);
+      return value;
+    },
     translateDetailed(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');
       const {map,pattern}=matcher(target);
@@ -273,6 +283,7 @@ export function setGlossary(snapshot,origin='local'){
 }
 export function termName(id,lang,fallback){return active?.get(id)?.names[lang]??fallback;}
 export function findTerm(name,types){return active?.find(name,new Set(types))??null;}
+export function localizedTermLabel(term,source,language){return active?.labelName(term,source,language)??term.names[language];}
 export function translateGlossaryDetailed(text,lang){
   return active?.translateDetailed(text,lang)??detailSegments(String(text),null,null);
 }

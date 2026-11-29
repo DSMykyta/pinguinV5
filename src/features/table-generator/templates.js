@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getGlossary, findTerm, termName, translateGlossaryDetailed, isIngredientTitle } from '../../core/glossary.js';
+import { getGlossary, findTerm, termName, translateGlossaryDetailed, isIngredientTitle, localizedTermLabel } from '../../core/glossary.js';
 
 // Stable internal indices for UA/RU aliases; presentation order is set in getTemplateEntries.
 const LISTS = {
@@ -215,7 +215,7 @@ export function translateTemplateName(entry, from, to) {
   if(detail.segments.some(p=>p.status==='correction'))return entry.kind==='data'&&entry.layout==='two'?detail.text:entry.name;
   if (entry.kind === 'data' && entry.layout === 'two') {
     const registered = findTerm(entry.name,['nutrient','vitamin','amino_acid']) ?? findTerm(entry.name,['ingredient']);
-    if (registered) return registered.names[to];
+    if (registered) return localizedTermLabel(registered,entry.name,to);
     const reference = labelLookup.get(labelKey(entry.name));
     if (reference?.optional || reference?.type === 'nutrition') {
       return resolveTemplateLabel(entry.name, to);
@@ -274,7 +274,7 @@ for (const { ua, ru, en, aliases } of OPTIONAL_NUTRITION) {
 }
 export function resolveTemplateLabel(name, language) {
   const registered = findTerm(name,['nutrient','vitamin','amino_acid']) ?? findTerm(name,['ingredient']);
-  if (registered) return registered.names[language];
+  if (registered) return localizedTermLabel(registered,name,language);
   const reference = labelLookup.get(labelKey(name));
   if (!reference) return null;
   return reference.optional ? reference[language] : LISTS[language][reference.type][reference.index];

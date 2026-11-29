@@ -105,3 +105,38 @@ test('compound numeric labels use the same phrase matcher as ingredient fields i
     assert.equal(actual.name,expected);assert.equal(actual.value,amount);
   }
 });
+
+
+test('exact ingredient labels preserve initial case from the first language switch and Magic import',()=>{
+ setGlossary({terms:[TERM_COLUMNS,
+  [758,'ingredient','екстракт кореня кульбаби','экстракт корня одуванчика','dandelion root extract'],
+  [611,'ingredient','екстракт насіння гуарани','экстракт семян гуараны','guarana seed extract'],
+  [768,'ingredient','екстракт кореня кропиви','экстракт корня крапивы','nettle root extract'],
+  [144,'ingredient','фолієва кислота','фолиевая кислота','folic acid'],
+  [13,'nutrient','Білок','Белок','Protein','білки'],
+  [800,'ingredient','HydroBeef','HydroBeef','HydroBeef']
+ ]});
+ const model=createTableModel();model.setLanguage('ua');
+ const examples=[
+  ['Екстракт кореня кульбаби','Экстракт корня одуванчика','Dandelion root extract'],
+  ['Екстракт насіння гуарани','Экстракт семян гуараны','Guarana seed extract'],
+  ['Екстракт кореня кропиви','Экстракт корня крапивы','Nettle root extract'],
+  ['Фолієва кислота','Фолиевая кислота','Folic acid'],
+  ['екстракт кореня кульбаби','экстракт корня одуванчика','dandelion root extract'],
+  ['HydroBeef','HydroBeef','HydroBeef']
+ ];
+ const rows=examples.map(([name])=>model.addEntry({name,value:'100 мг'}));
+ for(const [language,index] of [['ru',1],['en',2],['ua',0],['en',2],['ru',1],['ua',0]]){
+  model.setLanguage(language);
+  const snapshot=model.getSnapshot();
+  rows.forEach((row,i)=>{
+   const actual=snapshot.entries.find(r=>r.id===row.id);
+   assert.equal(actual.name,examples[i][index]);
+   assert.equal(actual.value,language==='en'?'100 mg':'100 мг');
+  });
+ }
+ const imported=parseMagicSource('Екстракт кореня кульбаби\t100 мг','en');
+ assert.ok(imported.rows.some(row=>row.fields.name==='Dandelion root extract'));
+ const lower=parseMagicSource('екстракт кореня кульбаби\t100 мг','en');
+ assert.ok(lower.rows.some(row=>row.fields.name==='dandelion root extract'));
+});
