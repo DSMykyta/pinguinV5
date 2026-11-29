@@ -43,7 +43,7 @@ function validate(options) {
       throw new TypeError('Dialog ' + name + ' must be a function');
   }
   const size = options.size ?? 'standard';
-  if (!['standard', 'editor', 'workspace'].includes(size)) throw new TypeError('Invalid dialog size');
+  if (!['standard', 'wide', 'editor', 'workspace'].includes(size)) throw new TypeError('Invalid dialog size');
   // Edge-to-edge is a reusable PRESENTATION of the same native Dialog.
   // It has no header/footer action bar: content fills the panel and the
   // existing close button floats above it.
@@ -342,8 +342,8 @@ export function mountDialogs() {
     const item = active;
     try {
       const d = doc.createElement('dialog');
-      d.className = 'pg-dialog' + (item.options.size === 'workspace'
-        ? ' pg-dialog--workspace' : item.options.size === 'editor' ? ' pg-dialog--editor' : '');
+      d.className = 'pg-dialog';
+      if (item.options.size !== 'standard') d.classList.add('pg-dialog--' + item.options.size);
       d.dataset.pgState = 'entering';
       if (item.options.presentation === 'edge-to-edge') {
         d.dataset.pgPresentation = 'edge-to-edge';
@@ -544,10 +544,12 @@ export function mountDialogs() {
       doc.body.append(d);
       d.showModal();
       doc.dispatchEvent(new Event('pg:modal-change'));
-      (item.options.presentation === 'edge-to-edge' ? (item.options.showClose ? closeButton : body)
-        : (item.options.size === 'editor' || item.options.size === 'workspace'
-          ? (item.options.content?.querySelector('[autofocus]') || title)
-          : (cancelButton ?? item.confirmButton))).focus({ preventScroll: true });
+      const defaultFocus = item.options.size === 'editor' || item.options.size === 'workspace'
+        ? title : (cancelButton ?? item.confirmButton);
+      const focusTarget = item.options.presentation === 'edge-to-edge'
+        ? (item.options.showClose ? closeButton : body)
+        : (item.options.content?.querySelector('[autofocus]') ?? defaultFocus);
+      focusTarget.focus({ preventScroll: true });
       view.requestAnimationFrame(() => {
         if (!destroyed && active === item && !item.closing) {
           d.dataset.pgState = 'visible';

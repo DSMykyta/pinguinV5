@@ -71,6 +71,10 @@ const approved = await showConfirmDialog({
 
 The shared Dialog additionally supports an `editor` size, caller-owned DOM `content`, async `validate` / `onConfirm`, `closeGuard`, an optional destructive left action, and a stationary header/footer around a scrollable body. `src/ui/form-dialog/form-dialog.js` composes these primitives and delegates business validation/persistence to the calling feature. Compact Dialog/Confirm remain unchanged. See [form-dialog.md](form-dialog.md).
 
+### Діалог із ширшим вмістом
+
+Розмір `wide` дає спільному Dialog ширину до 680 px і підлаштовується під висоту вмісту. Залишає звичайну шапку, область прокрутки та кнопки. Явний `autofocus` у вмісті задає початковий фокус.
+
 ## Актуалізація обробки дій (2026-11-10)
 
 - Кнопки Dialog/Confirm/Form Dialog мають стандартні класи `pg-button` із варіантами `primary`, `secondary` або `destructive`. `pg-dialog__button` позначає лише структурну роль; локальних primary/secondary/danger skin немає.

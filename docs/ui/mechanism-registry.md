@@ -35,6 +35,7 @@
 - `src/features/table-generator/magic-clipboard.js`
 - `src/features/table-generator/magic-parser.js`
 - `src/features/table-generator/magic-dialog.js`
+- `src/features/table-generator/magic-dialog.css`
 - [Контракт «Магії»](table-magic.md)
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient

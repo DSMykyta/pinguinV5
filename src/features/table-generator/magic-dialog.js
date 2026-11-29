@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — TABLE MAGIC DIALOG                                    ║
  * ╠══════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Вставка джерела, перегляд і підтвердження імпорту.       ║
- * ║ ЗАЛЕЖНОСТІ: Dialog, Textarea, Badge і парсер генератора.             ║
+ * ║ ЗАЛЕЖНОСТІ: Dialog, Textarea, Badge, Table і парсер генератора.             ║
  * ║ ПУБЛІЧНИЙ API: showMagicDialog().                                    ║
  * ║ ПРИНЦИП: Запис у документ виконує переданий callback.                ║
  * ╚══════════════════════════════════════════════════════════════════════╝
@@ -12,11 +12,15 @@
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
 import { createBadge } from '../../ui/badge/badge.js';
+import { syncTableGroupEdges } from '../../ui/collection-view/table-group-layout.js';
+import './magic-dialog.css';
 import { readMagicClipboard } from './magic-clipboard.js';
 import { parseMagicSource } from './magic-parser.js';
 
 const MAX_SOURCE = 100_000;
 const MAX_ROWS = 500;
+const ROW_PLURAL = new Intl.PluralRules('uk');
+const ROW_LABELS = { one: 'рядок', few: 'рядки', many: 'рядків', other: 'рядків' };
 
 function renderRows(body, rows) {
   const fragment = document.createDocumentFragment();
@@ -26,12 +30,15 @@ function renderRows(body, rows) {
     row.toggleAttribute('data-pg-table-separator', fields.kind === 'separator');
     const name = document.createElement(fields.kind === 'header' || fields.kind === 'subheader' ? 'th' : 'td');
     name.textContent = fields.name ?? '';
-    name.style.overflowWrap = 'anywhere';
     if (name.tagName === 'TH') name.scope = 'row';
-    const notes = [...hints, ...(review ? ['Перевірити'] : [])];
-    for (const hint of notes) {
-      name.append(' ', createBadge({ variant: 'text', value: hint,
-        tone: hint === 'Перевірити' ? 'warning' : 'info' }).element);
+    if (hints.length || review) {
+      const badges = document.createElement('div');
+      badges.className = 'pg-table-magic__row-hints';
+      for (const hint of hints) {
+        badges.append(createBadge({ variant: 'text', value: hint, tone: 'info' }).element);
+      }
+      if (review) badges.append(createBadge({ variant: 'text', value: 'Перевірити', tone: 'warning' }).element);
+      name.append(badges);
     }
     row.append(name);
     if (fields.layout === 'single' || fields.layout === 'merged' || fields.kind === 'separator') {
@@ -39,22 +46,47 @@ function renderRows(body, rows) {
     } else {
       const value = row.insertCell();
       value.textContent = fields.value ?? '';
-      value.style.overflowWrap = 'anywhere';
+      value.dataset.pgAlign = 'end';
     }
     fragment.append(row);
   }
+  syncTableGroupEdges(fragment.children);
   body.replaceChildren(fragment);
 }
 
 export async function showMagicDialog({ language, onImport }) {
   const controller = new AbortController();
   const content = document.createElement('div');
+  content.className = 'pg-table-magic';
+
+  const preview = document.createElement('section');
+  preview.className = 'pg-table-magic__preview pg-table-surface';
+  const bar = document.createElement('header');
+  bar.className = 'pg-table-magic__preview-bar';
+  const title = document.createElement('h3');
+  title.className = 'pg-table-magic__preview-title';
+  title.textContent = 'Попередній перегляд';
   const summary = document.createElement('p');
+  summary.className = 'pg-table-magic__status';
   summary.setAttribute('role', 'status');
+  const countLabel = document.createElement('span');
+  const servingBadge = createBadge({ variant: 'text' });
+  const reviewBadge = createBadge({ variant: 'text', tone: 'warning' });
+  summary.append(servingBadge.element, reviewBadge.element, countLabel);
+  bar.append(title, summary);
+
   const table = document.createElement('table');
   table.className = 'pg-table';
+  table.dataset.pgTableWrap = '';
   table.setAttribute('aria-label', 'Попередній перегляд імпорту');
-  const columns = table.createTHead().insertRow();
+  const colgroup = document.createElement('colgroup');
+  const amount = document.createElement('col');
+  amount.className = 'pg-table-magic__amount';
+  colgroup.append(document.createElement('col'), amount);
+  table.append(colgroup);
+  const labels = table.createTHead();
+  labels.className = 'pg-table__column-labels--sr-only';
+  const columns = labels.insertRow();
   for (const label of ['Назва', 'Кількість']) {
     const cell = document.createElement('th');
     cell.textContent = label;
@@ -62,6 +94,8 @@ export async function showMagicDialog({ language, onImport }) {
     columns.append(cell);
   }
   const body = table.createTBody();
+  body.dataset.pgGrouped = '';
+  preview.append(bar, table);
   let state;
   let timer;
 
@@ -74,20 +108,16 @@ export async function showMagicDialog({ language, onImport }) {
     const rows = state?.rows ?? [];
     const count = rows.filter(({ fields }) => fields.kind !== 'separator').length;
     const reviewCount = rows.filter(row => row.review).length;
-    const notes = [
-      count ? 'Рядків до імпорту: ' + count + '.' : '',
-      reviewCount ? 'Потребують перевірки: ' + reviewCount + '.' : '',
-      state?.choseServing ? 'Для таблиці з кількома базами взято колонку на порцію.' : '',
-      state?.notices ? 'Службові дані етикетки залишилися в полі вставки.' : '',
-    ];
-    summary.textContent = notes.filter(Boolean).join(' ');
-    table.hidden = !count;
+    countLabel.textContent = count + ' ' + ROW_LABELS[ROW_PLURAL.select(count)];
+    servingBadge.setValue(state?.choseServing ? 'На порцію' : '');
+    reviewBadge.setValue(reviewCount ? 'Перевірити ' + reviewCount : '');
+    preview.hidden = !count;
     renderRows(body, rows);
   }
 
   const field = createTextarea({
-    label: 'Текст етикетки', rows: 4, maxRows: 8,
-    description: 'Вставте склад із сайту або таблиці. Виправте сумнівні рядки перед імпортом.',
+    label: 'Текст етикетки', rows: 3, maxRows: 6,
+    placeholder: 'Вставте склад із сайту або таблиці',
     onInput() {
       clearTimeout(timer);
       timer = setTimeout(update, 125);
@@ -104,12 +134,12 @@ export async function showMagicDialog({ language, onImport }) {
     field.textarea.setRangeText(clipboard, field.textarea.selectionStart, field.textarea.selectionEnd, 'end');
     field.textarea.dispatchEvent(new Event('input', { bubbles: true }));
   }, { signal: controller.signal });
-  content.append(field.element, summary, table);
+  content.append(field.element, preview);
   update();
 
   try {
     return await showDialog({
-      title: 'Магія', size: 'editor', content, confirmText: 'Додати до таблиці', cancelText: 'Скасувати',
+      title: 'Магія', size: 'wide', content, confirmText: 'Додати до таблиці', cancelText: 'Скасувати',
       validate() {
         clearTimeout(timer);
         update();

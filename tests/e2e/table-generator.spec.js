@@ -1347,6 +1347,8 @@ test('delayed busy overlay appears only while a real operation is pending', asyn
 });
 
 test('Magic reads the HTML clipboard table, previews the serving column, and persists one import', async ({ page }) => {
+  await page.setViewportSize({ width: 1230, height: 892 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
   const trigger = page.getByRole('button', { name: 'Магія', exact: true });
@@ -1354,6 +1356,8 @@ test('Magic reads the HTML clipboard table, previews the serving column, and per
   const dialog = page.getByRole('dialog', { name: 'Магія' });
   const source = dialog.getByRole('textbox', { name: 'Текст етикетки' });
   await expect(source).toBeFocused();
+  await expect(dialog.getByRole('table')).toBeHidden();
+  expect((await dialog.boundingBox()).height).toBeLessThan(360);
   const text = 'Nutrition Facts Serving size: 10 g L-leucine 20 000 mg 2 000 mg';
   const html = [
     '<p>Nutrition Facts</p><p>Serving size: 10 g</p>',
@@ -1379,6 +1383,22 @@ test('Magic reads the HTML clipboard table, previews the serving column, and per
   await expect(preview.getByRole('row').filter({ hasText: 'L-leucine' })).not.toContainText('20 000 mg');
   await expect(preview.getByText('EAA', { exact: true })).toBeVisible();
   await expect(preview.getByText('EAA SUPPORT')).toBeVisible();
+  const leucine = preview.getByRole('row').filter({ hasText: 'L-leucine' });
+  await expect(leucine.getByRole('cell', { name: '2 000 mg' })).toHaveCSS('text-align', 'end');
+  const layout = await leucine.evaluate(row => {
+    const [name, value] = row.cells;
+    const hint = name.querySelector('.pg-badge').getBoundingClientRect();
+    const label = document.createRange();
+    label.selectNode(name.firstChild);
+    return {
+      nameWidthPercent: Math.round(name.offsetWidth * 100 / row.offsetWidth),
+      inset: parseFloat(getComputedStyle(name).paddingInlineStart),
+      hintBelowName: hint.top >= label.getBoundingClientRect().bottom,
+    };
+  });
+  expect(layout).toMatchObject({ nameWidthPercent: 70, hintBelowName: true });
+  expect(layout.inset).toBeGreaterThanOrEqual(12);
+  expect((await dialog.boundingBox()).height).toBeLessThan(page.viewportSize().height * .75);
   await expect(rows).toHaveCount(1);
   await dialog.getByRole('button', { name: 'Додати до таблиці' }).click();
   await expect(dialog).toHaveCount(0);
@@ -1406,7 +1426,18 @@ test('Magic keeps review text editable in a narrow dialog and cancel leaves the 
   await source.fill('Білок 25 г\nЖир 1,250 г');
   await expect(preview.getByText('Перевірити', { exact: true })).toHaveCount(0);
   await expect(preview.getByRole('cell', { name: '1,250 г' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Скасувати' }).click();
+  const cancel = dialog.getByRole('button', { name: 'Скасувати' });
+  const longName = 'НерозривнийТекстЕтикетки'.repeat(4);
+  await source.fill(Array.from({ length: 18 }, (_, index) => longName + index + ' 25 г').join('\n'));
+  await expect(preview.getByRole('row').filter({ hasText: longName })).toHaveCount(18);
+  const initialButton = await cancel.boundingBox();
+  const viewport = await dialog.locator('.pg-dialog__body').evaluate(body => {
+    body.scrollTop = body.scrollHeight;
+    return { scrolled: body.scrollTop > 0, overflow: body.scrollWidth > body.clientWidth };
+  });
+  expect(viewport).toEqual({ scrolled: true, overflow: false });
+  expect((await cancel.boundingBox()).y).toBeCloseTo(initialButton.y, 0);
+  await cancel.click();
   await expect(dialog).toHaveCount(0);
   await expect(rows).toHaveCount(1);
   await expect(trigger).toBeFocused();

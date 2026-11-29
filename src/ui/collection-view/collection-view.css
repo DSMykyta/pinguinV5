@@ -67,7 +67,7 @@
   font-size: 13px; line-height: 1.4;
 }
 .pg-collection-view__table { min-width: 1050px; }
-.pg-table__caption {
+.pg-table__caption, .pg-table__column-labels--sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0;
   margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
@@ -81,7 +81,7 @@
   white-space: nowrap;
 }
 .pg-collection-view__table thead th[data-pg-align='end'],
-.pg-collection-view__table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
+.pg-table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
 .pg-table tbody :is(td, th) {
   height: var(--pg-collection-row-height);
   padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
@@ -89,6 +89,15 @@
   /* Match the page while keeping sticky cells opaque during horizontal scroll. */
   background-color: var(--pg-table-row-background, var(--pg-color-page));
   white-space: nowrap;
+}
+.pg-table[data-pg-table-wrap] tbody :is(td, th) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pg-table[data-pg-table-wrap] tbody tr[data-pg-table-separator] > td {
+  height: var(--pg-space-2);
+  padding-block: 0;
+  background: transparent;
 }
 .pg-collection-view__table tbody tr:last-child :is(td, th) { border-block-end: 0; }
 /* A structural separator is only whitespace. Preserve the allocated border

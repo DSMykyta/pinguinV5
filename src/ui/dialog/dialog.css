@@ -163,6 +163,8 @@ body:has(> .pg-dialog[open]) #app *::after {
   z-index: 2;
 }
 
+.pg-dialog--wide { width: min(680px, calc(100vw - 32px)); }
+
 .pg-dialog--editor { width: min(1100px, 90vw); max-width: 90vw; height: min(90dvh, 900px); max-height: 90dvh; }
 
 .pg-dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px 10px; }

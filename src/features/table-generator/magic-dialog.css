@@ -1,0 +1,58 @@
+/*
+ * ╔══════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TABLE MAGIC COMPOSITION                              ║
+ * ╠══════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Відступи поля, перегляду та підказок імпорту.           ║
+ * ║ ЗАЛЕЖНОСТІ: Dialog, Table, Badge, спільні токени.                   ║
+ * ║ ПУБЛІЧНИЙ API: .pg-table-magic та її структурні елементи.           ║
+ * ║ ПРИНЦИП: Вигляд поля, рядків і кнопок належить спільному UI.         ║
+ * ╚══════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-table-magic {
+  display: grid;
+  gap: var(--pg-space-1);
+  min-inline-size: 0;
+  padding-block: var(--pg-space-2);
+}
+
+.pg-table-magic__preview:not([hidden]) {
+  display: grid;
+  gap: var(--pg-space-2);
+}
+
+.pg-table-magic__preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--pg-space-1) var(--pg-space-2);
+  padding-inline: var(--pg-space-1);
+}
+
+.pg-table-magic__preview-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pg-table-magic__status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--pg-space-1) var(--pg-space-2);
+  margin: 0;
+  color: var(--pg-color-text-secondary);
+  font-size: 12px;
+}
+
+.pg-table-magic__amount {
+  width: 30%;
+}
+
+.pg-table-magic__row-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pg-space-1);
+  margin-block-start: var(--pg-space-1);
+}
