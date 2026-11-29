@@ -264,3 +264,27 @@ test('Magic uses the existing template labels without changing quantities or mer
   assert.equal(raw.rows[2].fields.isTemplate, undefined);
   assert.equal(raw.rows[2].fields.value, '2 г');
 });
+
+
+test('ingredient paragraphs use one shared template field and preserve paragraph breaks in export', () => {
+  const paragraphs = ['Крохмальна патока, цукор, вода, пектин.', 'Не містить яєць, пшениці (глютену), молока.', 'Обробляється на підприємстві з продуктами, що містять рибу.'];
+  const source = 'Інші інгредієнти\n' + paragraphs.join('\n\n') + '\n\nhttps://sport-atlet.ua/';
+  const { rows } = parseMagicSource(source, 'ua');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].fields.name, 'Інгредієнти');
+  assert.equal(rows[0].fields.layout, 'single');
+  assert.equal(rows[1].fields.name, paragraphs.join('\n\n'));
+  assert.equal(rows[1].fields.inputMode, 'field');
+  assert.equal(rows[1].fields.layout, 'single');
+  const model = createTableModel({ languageSwitch: true });
+  model.setLanguage('ua');
+  model.importEntries(rows.map(row => row.fields));
+  const result = getTableResult(model.getSnapshot());
+  for (const output of [result.html, result.br]) {
+    assert.match(output, /пектин\.<br><br>Не містить/);
+    assert.match(output, /молока\.<br><br>Обробляється/);
+    assert.doesNotMatch(output, /sport-atlet/);
+  }
+  assert.equal(parseMagicSource(source, 'ua', { magicIngredientBlock: false }).rows[0].fields.name, 'Інші інгредієнти');
+  assert.equal(parseMagicSource(source, 'ua', { magicTemplateNormalization: false }).rows[0].fields.name, 'Інші інгредієнти');
+});

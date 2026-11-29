@@ -1,6 +1,7 @@
 /**
  * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — TABLE CAPABILITIES                                                                 ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Конфігурація опційних механізмів генератора.                                         ║
  * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                ║
  * ║ ПУБЛІЧНИЙ API: TABLE_GENERATOR_CAPABILITIES, resolveTableCapabilities().                          ║
@@ -17,6 +18,7 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   adjacentSeparatorGuard: true,  // Заборона сусідніх розділювачів.
   magicServingTranslation: true,// Переклад порції при імпорті.
   magicTemplateNormalization: true, // Єдині назви шаблону при імпорті.
+  magicIngredientBlock: true, // Один багаторядковий блок інгредієнтів.
 });
 
 export function resolveTableCapabilities(overrides = {}) {

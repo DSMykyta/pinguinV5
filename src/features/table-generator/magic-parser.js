@@ -11,7 +11,7 @@
 
 import { translateServing, normalizeServingSpacing } from './serving-language.js';
 import { resolveTableCapabilities } from './capabilities.js';
-import { resolveTemplateLabel } from './templates.js';
+import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
 
 const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
@@ -287,6 +287,30 @@ export function parseMagicSource(source, language = 'ru', overrides) {
     const ingredients = ordinary.match(INGREDIENTS);
     if (ingredients) {
       boundary();
+      if (capabilities.magicIngredientBlock) {
+        const [, heading, field] = getTemplateEntries('ingredients', language);
+        add({ ...heading, name: capabilities.magicTemplateNormalization ? heading.name : ingredients[1] });
+        const paragraphs = ingredients[2] ? [ingredients[2]] : [];
+        // A prose block ends at an explicit next section or a new amount
+        // table. Blank lines are content, not row boundaries.
+        while (index + 1 < lines.length) {
+          const next = lines[index + 1].trim();
+          const nextCells = splitCells(lines[index + 1]);
+          const nextText = nextCells.filter(Boolean).join(' ');
+          if (SERVING.test(nextText) || FACTS.test(nextText) ||
+              INGREDIENTS.test(nextText) || NOTES.test(nextText) ||
+              META.test(nextText) || getColumns(nextCells, '') ||
+              (nextCells.length > 1 && nextCells.slice(1).some(value => AMOUNT.test(value)))) break;
+          index++;
+          if (/^https?:\/\/\S+$/iu.test(next)) { notices++; continue; }
+          paragraphs.push(next);
+        }
+        const content = paragraphs.join('\n').trim();
+        if (content) add({ ...field, name: content });
+        columns = null;
+        mode = 'rows';
+        continue;
+      }
       add({ kind: 'header', name: ingredients[1], layout: 'single' });
       if (ingredients[2]) add({ name: ingredients[2], layout: 'single', inputMode: 'field' });
       mode = 'ingredients';

@@ -1,9 +1,12 @@
 /*
- * PINGUIN NEXT — BUSY OVERLAY
- * ПРИЗНАЧЕННЯ: Засвітлення всього viewport і центрований індикатор.
- * ЗАЛЕЖНОСТІ: tokens.css, shared Material loading keyframes in button.css.
- * ПУБЛІЧНИЙ API: .pg-busy-overlay, .pg-busy-overlay__indicator.
- * ПРИНЦИП: Native top layer; без власних keyframes морфінгу та live blur.
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BUSY OVERLAY                                                                       ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Засвітлення всього viewport і центрований індикатор.                                 ║
+ * ║ ЗАЛЕЖНОСТІ: tokens.css, shared Material loading keyframes in button.css.                          ║
+ * ║ ПУБЛІЧНИЙ API: .pg-busy-overlay, .pg-busy-overlay__indicator.                                     ║
+ * ║ ПРИНЦИП: Native top layer; без власних keyframes морфінгу та live blur.                           ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 .pg-busy-overlay {
   position: fixed;

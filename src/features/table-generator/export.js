@@ -19,6 +19,12 @@ function sanitize(text, preserveSource = false) {
   return normalized.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+function exportedText(text, row) {
+  const escaped = sanitize(text, row.preserveSource);
+  // Imported prose retains paragraph boundaries in the rendered result.
+  return row.preserveSource && row.layout === 'single' && row.inputMode === 'field'
+    ? escaped.replace(/\r\n|\r|\n/g, '<br>') : escaped;
+}
 function twoCells(row) {
   return row.layout === 'two' && row.kind !== 'heading';
 }
@@ -29,7 +35,7 @@ function hasContent(row) {
   return Boolean(row.name.trim() || right);
 }
 function cellContent(text, row) {
-  let content = sanitize(text, row.preserveSource).replace(/\(([^)]+)\)/g, '<em>($1)</em>');
+  let content = exportedText(text, row).replace(/\(([^)]+)\)/g, '<em>($1)</em>');
   if (row.italic) content = '<em>' + content + '</em>';
   if (row.kind === 'header' || row.bold) content = '<strong>' + content + '</strong>';
   return content;
@@ -64,7 +70,7 @@ export function exportBr(entries) {
   for (const row of entries) {
     if (row.kind === 'separator') { output.push('<br>'); continue; }
     if (!hasContent(row)) continue;
-    const left = isServingHeader(row) ? '' : sanitize(row.name, row.preserveSource);
+    const left = isServingHeader(row) ? '' : exportedText(row.name, row);
     const right = twoCells(row) ? sanitize(row.value, row.preserveSource) : '';
     let line = [left, right].filter(Boolean).join(' ');
     if (!line) continue;
