@@ -22,26 +22,40 @@
 .pg-shell__context-tools { display:flex; flex:0 0 auto; align-items:center; gap:6px; min-width:0; }
 
 .pg-shell__page-actions:empty { display: none; }
-/* Global local navigation owns the feathered glass; its inner row keeps
- * horizontal overflow independent of the decorative overlay. */
-.pg-shell__local-nav-frame { position: relative; z-index: 6; flex: 0 0 auto; min-width: 0; }
+/* Glass stays inside the existing navigation frame, not below it.
+ * The active scrollport overlaps its lower edge; the compensating scrollable
+ * inset preserves the original resting position of the first content row. */
+.pg-shell__local-nav-frame { position: relative; isolation: isolate; z-index: 6; flex: 0 0 auto; min-width: 0; }
 .pg-shell__local-nav-frame:has(> .pg-shell__local-nav:empty) { display: none; }
-.pg-shell__local-nav-frame::after {
+.pg-shell__local-nav-frame::before {
   content: '';
   position: absolute;
+  inset-block: 0;
   inset-inline: var(--pg-workspace-chrome-inset);
-  inset-block-start: 100%;
-  block-size: var(--pg-glass-edge-extent);
+  z-index: -1;
   pointer-events: none;
-  background: linear-gradient(to bottom, var(--pg-color-page) 0%,
-    color-mix(in srgb, var(--pg-color-page) var(--pg-glass-edge-tint), transparent) 45%);
+  background: linear-gradient(to bottom,
+    var(--pg-color-page) calc(100% - var(--pg-glass-edge-extent)),
+    color-mix(in srgb, var(--pg-color-page) var(--pg-glass-edge-tint), transparent) 100%);
   -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
   backdrop-filter: blur(var(--pg-glass-edge-blur));
-  -webkit-mask-image: var(--pg-glass-edge-mask-top);
-  mask-image: var(--pg-glass-edge-mask-top);
+  --pg-local-nav-glass-mask: linear-gradient(to bottom,
+    black calc(100% - var(--pg-glass-edge-extent)), transparent 100%);
+  -webkit-mask-image: var(--pg-local-nav-glass-mask);
+  mask-image: var(--pg-local-nav-glass-mask);
   opacity: 0;
 }
-.pg-shell__local-nav-frame[data-pg-scrolled='true']::after { opacity: 1; }
+.pg-shell__local-nav-frame[data-pg-scrolled='true']::before { opacity: 1; }
+/* Allow only the registered page scrollport to extend under the tab bar.
+ * Contained editors and pages without local navigation keep their layout. */
+.pg-shell__local-nav-frame:has(> .pg-shell__local-nav:not(:empty)) + .pg-shell__content:has(> .pg-tabs > .pg-tabs__content > [data-pg-scrollbar-primary]:not([hidden])) {
+  overflow: visible;
+}
+.pg-shell__local-nav-frame:has(> .pg-shell__local-nav:not(:empty)) + .pg-shell__content > .pg-tabs > .pg-tabs__content > [data-pg-scrollbar-primary]:not([hidden]) {
+  margin-block-start: calc(-1 * var(--pg-glass-edge-extent));
+  padding-block-start: var(--pg-glass-edge-extent);
+  scroll-padding-block-start: var(--pg-glass-edge-extent);
+}
 .pg-shell__local-nav { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: var(--pg-space-2); min-width: 0; min-height: 54px; padding-inline: var(--pg-workspace-chrome-inset); overflow-x: auto; scrollbar-width: none; }
 .pg-shell__local-nav > * { flex-shrink: 0; }
 .pg-shell__local-nav::-webkit-scrollbar { display: none; }

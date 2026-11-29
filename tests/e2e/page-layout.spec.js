@@ -388,14 +388,18 @@ test('shared local navigation feathers its lower edge only while the active page
   const main = page.locator('.pg-shell__content');
   await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
   const initial = await main.boundingBox();
+  const navBox = await frame.boundingBox();
   const glass = () => frame.evaluate(el => {
-    const s = getComputedStyle(el, '::after');
-    return { opacity: s.opacity, blur: s.backdropFilter, mask: s.maskImage, pointer: s.pointerEvents, height: s.height };
+    const s = getComputedStyle(el, '::before');
+    return { opacity: s.opacity, blur: s.backdropFilter, mask: s.maskImage, pointer: s.pointerEvents, height: s.height, top: s.top, bottom: s.bottom };
   });
+  expect(navBox.height).toBe(54);
+  expect(Math.abs(navBox.y + navBox.height - initial.y)).toBeLessThan(1);
   expect((await glass()).opacity).toBe('0');
   await source.evaluate(el => { el.scrollTop = 250; });
   await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
-  expect(await glass()).toMatchObject({ opacity: '1', blur: 'blur(6px)', pointer: 'none', height: '22px' });
+  expect(await glass()).toMatchObject({ opacity: '1', blur: 'blur(6px)', pointer: 'none', height: '54px', top: '0px', bottom: '0px' });
+  expect((await frame.boundingBox()).height).toBe(navBox.height);
   expect((await glass()).mask).toContain('linear-gradient');
   expect((await main.boundingBox()).y).toBe(initial.y);
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
@@ -416,25 +420,28 @@ test('shared local navigation feathers its lower edge only while the active page
 });
 
 
-test('local navigation glass does not cover a focused table cell while typing', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 480 });
+test('local navigation glass adds no strip and preserves the first row position', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/instruments');
-  await page.locator('[data-pg-action="aside-toggle"]').click();
-  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Додати харчову цінність' }).click();
   const frame = page.locator('.pg-shell__local-nav-frame');
+  const main = page.locator('.pg-shell__content');
   const panel = page.locator('#pg-instruments-panel-tables');
-  const field = panel.getByRole('textbox', { name: 'Назва' }).nth(3);
-  await field.evaluate(el => {
-    el.focus({ preventScroll: true });
-    const panel = el.closest('[role="tabpanel"]');
-    panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 2;
-  });
-  await expect.poll(() => panel.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
-  await field.press('End');
-  await field.press('X');
-  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
-  await field.evaluate(el => el.blur());
-  await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
+  const table = panel.locator('.pg-table');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const nav = await frame.boundingBox();
+    const canvas = await main.boundingBox();
+    const viewport = await panel.boundingBox();
+    const first = await table.boundingBox();
+    expect(nav.height).toBe(width <= 640 ? 48 : 54);
+    expect(Math.abs(nav.y + nav.height - canvas.y)).toBeLessThan(1);
+    expect(Math.abs(first.y - canvas.y)).toBeLessThan(1);
+    expect(Math.abs(viewport.y + 22 - canvas.y)).toBeLessThan(1);
+    await expect(panel).toHaveCSS('scroll-padding-top', '22px');
+    expect(await frame.evaluate(el => {
+      const s = getComputedStyle(el, '::before');
+      return [s.top, s.bottom, s.height];
+    })).toEqual(['0px', '0px', nav.height + 'px']);
+  }
 });
