@@ -83,7 +83,7 @@ test('table geometry stays in workspace in pinned and narrow modes', async ({ pa
 });
 
 
-test('document row fills its entire width and outer corners follow its first and last rows', async ({ page }) => {
+test('document surface excludes control rails and corners follow the first and last data rows', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/instruments');
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
@@ -96,11 +96,16 @@ test('document row fills its entire width and outer corners follow its first and
   await expect(rows).toHaveCount(1);
   await page.mouse.move(10, 10);
   let cells = await inspect(rows.first());
-  expect(new Set(cells.map(c => c.tone)).size).toBe(1);
-  expect(cells[0].tl).toBe('16px');
-  expect(cells[3].tr).toBe('16px');
-  expect(cells[0].bl).toBe('16px');
-  expect(cells[3].br).toBe('16px');
+  expect(cells[1].tone).toBe(cells[2].tone);
+  for (const rail of [cells[0], cells[3]]) {
+    expect(rail.tone).toBe('rgba(0, 0, 0, 0)');
+    expect(rail.borderColor).toBe('rgba(0, 0, 0, 0)');
+    expect([rail.tl, rail.tr, rail.bl, rail.br]).toEqual(['0px','0px','0px','0px']);
+  }
+  expect(cells[1].tl).toBe('16px');
+  expect(cells[2].tr).toBe('16px');
+  expect(cells[1].bl).toBe('16px');
+  expect(cells[2].br).toBe('16px');
   expect(cells.every(c => c.line === 'none')).toBe(true);
   await page.locator('[data-pg-action="aside-toggle"]').click();
   const add = page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' });
@@ -109,19 +114,24 @@ test('document row fills its entire width and outer corners follow its first and
   await page.mouse.move(10, 10);
   await expect(rows).toHaveCount(3);
   cells = await inspect(rows.first());
-  expect(new Set(cells.map(c => c.tone)).size).toBe(1);
-  expect(cells[0].tl).toBe('16px');
-  expect(cells[3].tr).toBe('16px');
-  expect(cells[0].bl).toBe('0px');
-  expect(cells[3].br).toBe('0px');
-  expect(cells.every(c => c.line === 'none' && c.border === '1px' && c.borderColor !== 'rgba(0, 0, 0, 0)')).toBe(true);
+  expect(cells[1].tone).toBe(cells[2].tone);
+  for (const rail of [cells[0], cells[3]]) {
+    expect(rail.tone).toBe('rgba(0, 0, 0, 0)');
+    expect(rail.borderColor).toBe('rgba(0, 0, 0, 0)');
+    expect([rail.tl, rail.tr, rail.bl, rail.br]).toEqual(['0px','0px','0px','0px']);
+  }
+  expect(cells[1].tl).toBe('16px');
+  expect(cells[2].tr).toBe('16px');
+  expect(cells[1].bl).toBe('0px');
+  expect(cells[2].br).toBe('0px');
+  expect(cells.slice(1, 3).every(c => c.line === 'none' && c.border === '1px' && c.borderColor !== 'rgba(0, 0, 0, 0)')).toBe(true);
   const middle = await inspect(rows.nth(1));
   expect(middle.every(c => [c.tl,c.tr,c.bl,c.br].every(radius => radius === '0px'))).toBe(true);
   const last = await inspect(rows.last());
-  expect(last[0].tl).toBe('0px');
-  expect(last[3].tr).toBe('0px');
-  expect(last[0].bl).toBe('16px');
-  expect(last[3].br).toBe('16px');
+  expect(last[1].tl).toBe('0px');
+  expect(last[2].tr).toBe('0px');
+  expect(last[1].bl).toBe('16px');
+  expect(last[2].br).toBe('16px');
   expect(last.every(c => c.line === 'none' && c.border === '1px')).toBe(true);
 });
 
@@ -247,7 +257,7 @@ test('row hover blends with each semantic base in light and dark themes', async 
   await expect(rows.nth(1)).toHaveAttribute('data-pg-entry-kind', 'subheader');
   await page.mouse.move(5, 5);
   await expect(page.getByRole('menu', { name: 'Дії рядка' })).toBeHidden();
-  const colors = row => row.evaluate(el => [...el.cells].map(cell => getComputedStyle(cell).backgroundColor));
+  const colors = row => row.evaluate(el => [...el.cells].slice(1, -1).map(cell => getComputedStyle(cell).backgroundColor));
   for (const theme of ['light', 'dark']) {
     await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
     await page.mouse.move(5, 5);
@@ -295,7 +305,8 @@ test('separator splits rounded groups and remains movable and reversible', async
   await add.click();
   await expect(rows).toHaveCount(4);
   const corners = row => row.evaluate(el => {
-    const first = getComputedStyle(el.cells[0]), last = getComputedStyle(el.cells[el.cells.length - 1]);
+    const data = [...el.cells].slice(1, -1).filter(cell => !cell.hasAttribute('data-pg-cell-collapsed'));
+    const first = getComputedStyle(data[0]), last = getComputedStyle(data.at(-1));
     return [first.borderTopLeftRadius, last.borderTopRightRadius, first.borderBottomLeftRadius, last.borderBottomRightRadius, first.borderBottomWidth];
   });
   const top = ['16px','16px','0px','0px','1px'];
@@ -305,7 +316,7 @@ test('separator splits rounded groups and remains movable and reversible', async
   expect(await corners(rows.nth(0))).toEqual(top);
   expect(await corners(rows.nth(1))).toEqual(bottom);
   expect(await corners(rows.nth(2))).toEqual(empty);
-  await expect(rows.nth(2).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+  await expect(rows.nth(2).locator('td').nth(1)).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
   expect(await corners(rows.nth(3))).toEqual(single);
   await expect(rows.nth(2).getByRole('textbox')).toHaveCount(0);
   const id = await rows.nth(2).getAttribute('data-pg-entry-id');
@@ -335,7 +346,7 @@ test('separator splits rounded groups and remains movable and reversible', async
   await expect(gap).toBeDisabled();
   expect(await corners(rows.nth(3))).toEqual(bottom);
   expect(await corners(rows.nth(4))).toEqual(empty);
-  await expect(rows.nth(4).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+  await expect(rows.nth(4).locator('td').nth(1)).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 });
 
 
@@ -360,13 +371,13 @@ test('two row actions share fixed space and deletion restores rounded groups', a
   expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
   await remove.click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.first().locator(':scope > :is(td,th)').first()).toHaveCSS('border-bottom-left-radius', '0px');
+  await expect(rows.first().locator(':scope > :is(td,th)').nth(1)).toHaveCSS('border-bottom-left-radius', '0px');
   await rows.last().hover();
   await rows.last().getByRole('button', { name: 'Видалити рядок' }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows.first().getByRole('button', { name: 'Видалити рядок' })).toBeDisabled();
-  await expect(rows.first().locator(':scope > :is(td,th)').first()).toHaveCSS('border-bottom-left-radius', '16px');
-  await expect(rows.first().locator(':scope > :is(td,th)').last()).toHaveCSS('border-bottom-width', '1px');
+  await expect(rows.first().locator(':scope > :is(td,th)').nth(1)).toHaveCSS('border-bottom-left-radius', '16px');
+  await expect(rows.first().locator(':scope > :is(td,th)').nth(2)).toHaveCSS('border-bottom-width', '1px');
   await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Пищевая ценность');
 });
 
@@ -894,9 +905,10 @@ test('ingredients are one rounded group and multiline controls do not move', asy
   const rows = page.locator('#pg-instruments-panel-tables .pg-table tbody tr');
   await expect(rows).toHaveCount(4);
   const header = rows.nth(2), field = rows.nth(3);
-  await expect(rows.nth(1).locator('td').first()).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+  await expect(rows.nth(1).locator('td').nth(1)).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
   const corners = row => row.evaluate(el => {
-    const a = getComputedStyle(el.cells[0]), b = getComputedStyle(el.cells[el.cells.length - 1]);
+    const data = [...el.cells].slice(1, -1).filter(cell => !cell.hasAttribute('data-pg-cell-collapsed'));
+    const a = getComputedStyle(data[0]), b = getComputedStyle(data.at(-1));
     return [a.borderTopLeftRadius, b.borderTopRightRadius, a.borderBottomLeftRadius, b.borderBottomRightRadius];
   });
   expect(await corners(header)).toEqual(['16px','16px','0px','0px']);

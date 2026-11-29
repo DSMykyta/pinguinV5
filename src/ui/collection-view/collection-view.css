@@ -108,26 +108,41 @@
 .pg-table > thead > tr:first-child > :is(th, td):first-child,
 .pg-table:not(:has(> thead > tr)) > tbody:first-of-type:not([data-pg-grouped]) > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
 .pg-table tbody:not([data-pg-grouped]) tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
-.pg-table tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):first-child {
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):first-child {
   border-start-start-radius: var(--pg-radius-lg);
 }
 .pg-table > thead > tr:first-child > :is(th, td):last-child,
 .pg-table:not(:has(> thead > tr)) > tbody:first-of-type:not([data-pg-grouped]) > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
 .pg-table tbody:not([data-pg-grouped]) tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
-.pg-table tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):last-child {
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):last-child {
   border-start-end-radius: var(--pg-radius-lg);
 }
 .pg-table tbody:not([data-pg-grouped]) tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
 .pg-table tbody:not([data-pg-grouped]) tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):first-child,
-.pg-table tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):first-child {
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):first-child {
   border-end-start-radius: var(--pg-radius-lg);
 }
 .pg-table tbody:not([data-pg-grouped]) tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
 .pg-table tbody:not([data-pg-grouped]) tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):last-child,
-.pg-table tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):last-child {
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):last-child {
   border-end-end-radius: var(--pg-radius-lg);
 }
-/* A row owns its tone; the data and action cells paint the same surface. */
+/* Optional external control rails for grouped document tables.
+ * Keep native cells, drag geometry and hit targets; only the data cells paint
+ * the rounded surface. A colspan row has one visible data cell on both edges. */
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):nth-child(2) {
+  border-start-start-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-start] > :nth-last-child(2 of :is(td, th):not([data-pg-cell-collapsed])) {
+  border-start-end-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):nth-child(2) {
+  border-end-start-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-end] > :nth-last-child(2 of :is(td, th):not([data-pg-cell-collapsed])) {
+  border-end-end-radius: var(--pg-radius-lg);
+}
+/* A row owns its tone; data and internal action cells paint the same surface. */
 .pg-table tbody tr:has(> th) {
   --pg-table-row-background: var(--pg-color-surface-soft);
 }
@@ -191,8 +206,15 @@
   vertical-align: top;
 }
 
+/* External rails stay unpainted during hover, focus, open menus and drag.
+ * A transparent border preserves the same row height. */
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell) {
+  background-color: transparent;
+  border-block-end-color: transparent;
+}
+
 /* Only adjacent editable data cells have an inset vertical divider.
- * Ordinary row borders remain full width, including action columns. */
+ * Ordinary internal-rail tables retain full-width row borders. */
 .pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline'] {
   position: relative;
 }

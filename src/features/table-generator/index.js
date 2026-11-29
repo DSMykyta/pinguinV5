@@ -46,6 +46,7 @@ export function createTableGenerator() {
   element.className = 'pg-table-surface';
   const table = document.createElement('table');
   table.className = 'pg-table';
+  table.dataset.pgControlRails = 'outside';
   table.setAttribute('aria-label', 'Таблиці');
   const columns = document.createElement('colgroup');
   const leading = document.createElement('col');
