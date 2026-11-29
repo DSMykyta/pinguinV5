@@ -13,7 +13,7 @@ import { createTableModel } from './model.js';
 import { isServingHeader, isServingLanguageInvalid } from './serving-language.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
-import { copyTableResult } from './copy-result.js';
+import { copyTableResult, getCopyIssue } from './copy-result.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createIconButton, setButtonColor } from '../../ui/button/button.js';
@@ -22,6 +22,7 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { configureButtonGroup } from '../../ui/button-group/button-group.js';
+import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
@@ -415,6 +416,7 @@ export function createTableGenerator() {
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot());
   let copying = false;
+  const copyButtons = new Map();
   for (const [format, label, icon] of [
     ['html', 'Склад', 'code'],
     ['br', '1 порція', 'notes'],
@@ -439,8 +441,25 @@ export function createTableGenerator() {
         copying = false;
       }
     }, { signal });
-    resultGroup.append(button);
+    copyButtons.set(format, button);
   }
+  const resultReveal = createRevealPanel({ element: resultGroup, direction: 'top' });
+  let availableFormats = '';
+  function syncCopyActions() {
+    const result = getResult();
+    const available = [...copyButtons].filter(([format]) => !getCopyIssue(result, format));
+    const signature = available.map(([format]) => format).join(',');
+    if (signature === availableFormats) return;
+    availableFormats = signature;
+    if (!available.length) {
+      resultReveal.setVisible(false);
+      return;
+    }
+    resultGroup.replaceChildren(...available.map(([, button]) => button));
+    resultReveal.setVisible(true);
+  }
+  const unsubscribeCopyActions = model.subscribe(syncCopyActions);
+  syncCopyActions();
   const templateDivider = document.createElement('hr');
   templateDivider.className = 'pg-aside__divider';
   controls.className = 'pg-aside__groups';
@@ -518,7 +537,7 @@ export function createTableGenerator() {
   });
   const headerActions = document.createElement('div');
   configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
-  headerActions.append(languageSwitch.element, refresh);
+  headerActions.append(resultGroup, languageSwitch.element, refresh);
   for (const entry of model.getSnapshot().entries) appendEntry(entry, null, false);
   updateAvailability();
   return Object.freeze({
@@ -544,6 +563,8 @@ export function createTableGenerator() {
       rowDisclosure.destroy();
       templateDisclosure.destroy();
       headerActions.remove();
+      unsubscribeCopyActions();
+      resultReveal.destroy();
       resultGroup.remove();
       element.remove();
       controls.remove();

@@ -14,6 +14,14 @@ import { createTableGenerator } from '../table-generator/index.js';
 
 export function mount(host, { localNavigation, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions }) {
   const generator = createTableGenerator();
+  // At narrow widths keep the same live group in the existing tab row,
+  // avoiding overlap with the fixed header controls and mobile title.
+  const narrow = window.matchMedia('(max-width: 640px)');
+  function placeResultActions() {
+    if (narrow.matches) localNavigation.append(generator.resultActions);
+    else generator.headerActions.prepend(generator.resultActions);
+  }
+  narrow.addEventListener('change', placeResultActions);
   const tabs = createTabs({
     idPrefix: 'pg-instruments',
     label: 'Інструменти',
@@ -22,13 +30,14 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
     onChange: () => {
       setAsideContext(generator.getAsideContext());
       setHeaderActions(generator.headerActions);
-      localNavigation.append(generator.resultActions);
+      placeResultActions();
     },
   });
   setSearchEntries([]);
   setSearchContext(false);
   host.replaceChildren(tabs.element);
   return () => {
+    narrow.removeEventListener('change', placeResultActions);
     setHeaderActions(null);
     generator.destroy();
     tabs.destroy();

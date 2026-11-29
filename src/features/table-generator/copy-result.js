@@ -9,17 +9,24 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-export async function copyTableResult({ result, format, writeText, notify }) {
+// One readiness rule for both the live action group and the clipboard guard.
+export function getCopyIssue(result, format) {
   if (!['html', 'br'].includes(format)) throw new RangeError('Unknown export format');
-  if (result.errors.length) {
-    notify(result.errors[0].message, { type: 'error' });
+  if (result.errors.length) return { message: result.errors[0].message, type: 'error' };
+  const value = result[format];
+  if (!value || (format === 'br' && !value.replace(/<br>/g, '').trim())) {
+    return { message: 'Немає заповнених рядків для копіювання.', type: 'warning' };
+  }
+  return null;
+}
+
+export async function copyTableResult({ result, format, writeText, notify }) {
+  const issue = getCopyIssue(result, format);
+  if (issue) {
+    notify(issue.message, { type: issue.type });
     return false;
   }
   const value = result[format];
-  if (!value || (format === 'br' && !value.replace(/<br>/g, '').trim())) {
-    notify('Немає заповнених рядків для копіювання.', { type: 'warning' });
-    return false;
-  }
   try {
     await writeText(value);
   } catch {

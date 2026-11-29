@@ -279,12 +279,27 @@ export function mountShell(host) {
   function syncLocalNavigationGlass() {
     const source = [...content.querySelectorAll('[data-pg-scrollbar-primary]')]
       .find(node => node.clientHeight > 0 && !node.closest('[hidden]')) ?? content;
-    localNavigationFrame.dataset.pgScrolled = String(source.scrollTop > .5);
+    const active = document.activeElement;
+    // Keep the glass off a focused text field if it intersects the feather.
+    // The normal scroll state resumes as soon as the editor leaves this edge.
+    const editing = active instanceof HTMLElement && content.contains(active) &&
+      active.matches('[contenteditable]:not([contenteditable="false"]), input, textarea');
+    const edge = localNavigationFrame.getBoundingClientRect().bottom;
+    const bounds = editing ? active.getBoundingClientRect() : null;
+    const extent = parseFloat(getComputedStyle(localNavigationFrame)
+      .getPropertyValue('--pg-glass-edge-extent')) || 0;
+    const covered = bounds && bounds.top < edge + extent && bounds.bottom > edge;
+    localNavigationFrame.dataset.pgScrolled = String(source.scrollTop > .5 && !covered);
   }
   const localNavigationEvents = new AbortController();
   content.addEventListener('scroll', syncLocalNavigationGlass, {
     capture: true, passive: true, signal: localNavigationEvents.signal,
   });
+  content.addEventListener('focusin', syncLocalNavigationGlass, { signal: localNavigationEvents.signal });
+  content.addEventListener('focusout', () => {
+    queueMicrotask(() => { if (!localNavigationEvents.signal.aborted) syncLocalNavigationGlass(); });
+  }, { signal: localNavigationEvents.signal });
+  content.addEventListener('input', syncLocalNavigationGlass, { signal: localNavigationEvents.signal });
   const localNavigationObserver = new MutationObserver(syncLocalNavigationGlass);
   localNavigationObserver.observe(content, {
     subtree: true, childList: true, attributes: true,

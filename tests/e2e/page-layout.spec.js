@@ -414,3 +414,27 @@ test('shared local navigation feathers its lower edge only while the active page
   await page.goto('/login-demo');
   await expect(frame).toBeHidden();
 });
+
+
+test('local navigation glass does not cover a focused table cell while typing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button', { name: 'Додати харчову цінність' }).click();
+  const frame = page.locator('.pg-shell__local-nav-frame');
+  const panel = page.locator('#pg-instruments-panel-tables');
+  const field = panel.getByRole('textbox', { name: 'Назва' }).nth(3);
+  await field.evaluate(el => {
+    el.focus({ preventScroll: true });
+    const panel = el.closest('[role="tabpanel"]');
+    panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 2;
+  });
+  await expect.poll(() => panel.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  await field.press('End');
+  await field.press('X');
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
+  await field.evaluate(el => el.blur());
+  await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
+});
