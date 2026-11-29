@@ -21,6 +21,7 @@ import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { configureButtonGroup } from '../../ui/button-group/button-group.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
@@ -408,7 +409,7 @@ export function createTableGenerator() {
   templateGroup.append(templateToolbar);
   controls.className = 'pg-aside__list';
   const resultGroup = document.createElement('div');
-  configureToolbar(resultGroup, { variant: 'plain', density: 'compact' });
+  configureButtonGroup(resultGroup, { variant: 'connected', appearance: 'tonal', shape: 'round', size: 's' });
   resultGroup.setAttribute('role', 'group');
   resultGroup.setAttribute('aria-label', 'Результат');
   const getResult = () => getTableResult(model.getSnapshot());
@@ -419,9 +420,8 @@ export function createTableGenerator() {
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'pg-button pg-button--secondary';
+    button.className = 'pg-button pg-button--group';
     setButtonColor(button, { tone: 'main', appearance: 'soft' });
-    button.dataset.pgAlign = 'start';
     button.dataset.pgAction = 'copy-' + format;
     button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
     button.append(createIcon(icon), document.createTextNode(label));
