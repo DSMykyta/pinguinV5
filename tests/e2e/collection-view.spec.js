@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test';
 
 const root = page => page.locator('#pg-tools-panel-data-views .pg-collection-view');
-const table = page => root(page).locator('.pg-collection-view__table');
+const table = page => root(page).locator('.pg-collection-view__table-scroll > .pg-collection-view__table');
 const switchTo = async (page, mode) => {
   const label = mode === 'tiles' ? 'Плитки' : 'Таблиця';
   await page.locator('.pg-shell__page-actions .pg-view-switch .pg-segment-switch__label[title="' + label + '"]').click();
@@ -711,7 +711,7 @@ test('empty-result crossfade affects only body, is interruptible and respects re
   const header=view.element.querySelector('thead');
   const rect=()=>{const r=header.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
   const original=rect();
-  const realRows=()=>view.element.querySelector('table:not(.unused) tbody');
+  const realRows=()=>view.element.querySelector('.pg-collection-view__table-scroll > table > tbody');
   view.setFilter('name',[]);
   const exit=view.element.querySelector('.pg-collection-view__body-exit');
   const first={state:view.getPresentation(),animated:!!exit?.getAnimations().length,

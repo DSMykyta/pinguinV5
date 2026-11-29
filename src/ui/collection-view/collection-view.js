@@ -145,6 +145,8 @@ export function createCollectionView({
         !['ready','no-results'].includes(next)||presentation===next)return null;
     const outgoing=presentation==='no-results'?empty:currentMode==='table'?tbody:tiles;
     if(outgoing.hidden||!outgoing.getClientRects().length)return null;
+    const opacity=Number(win.getComputedStyle(outgoing).opacity);
+    const incomingOpacity=bodyExit?1- opacity:0;
     const root=element.getBoundingClientRect(),rect=outgoing.getBoundingClientRect();
     const viewport=(presentation==='no-results'&&empty.parentElement===tableScroller||outgoing===tbody)?tableScroller:element;
     const bounds=viewport.getBoundingClientRect();
@@ -175,6 +177,8 @@ export function createCollectionView({
       content.append(copy);
     }else if(outgoing===tbody){
       const copy=table.cloneNode(false);
+      // Keep the shared table skin but avoid a second live collection-table hook.
+      copy.classList.remove('pg-collection-view__table');
       copy.style.width=rect.width+'px';copy.style.minWidth='0';
       const colgroup=document.createElement('colgroup');
       for(const cell of heading.cells){
@@ -182,18 +186,23 @@ export function createCollectionView({
         col.style.width=cell.getBoundingClientRect().width+'px';colgroup.append(col);
       }
       copy.append(colgroup,tbody.cloneNode(true));content.append(copy);
-    }else content.append(tiles.cloneNode(true));
+    }else {
+      const copy=tiles.cloneNode(true);
+      copy.style.height=rect.height+'px';
+      content.append(copy);
+    }
     // A short-lived, inert visual layer has no duplicate IDs or active controls.
     content.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+    content.querySelectorAll('[data-pg-row-id]').forEach(node=>node.removeAttribute('data-pg-row-id'));
     layer.append(content);element.append(layer);
-    return {layer,cloud,animation:null};
+    return {layer,cloud,opacity,incomingOpacity,animation:null};
   }
   function playBodyMotion(exit,incoming){
     if(!exit)return;
     bodyExit=exit;
     const options=motionOptions();
-    exit.animation=exit.layer.animate([{opacity:1},{opacity:0}],options);
-    const enter=incoming.animate([{opacity:0},{opacity:1}],options);
+    exit.animation=exit.layer.animate([{opacity:exit.opacity},{opacity:0}],options);
+    const enter=incoming.animate([{opacity:exit.incomingOpacity},{opacity:1}],options);
     bodyEnter=enter;
     exit.animation.finished.then(()=>{
       if(bodyExit!==exit)return;
@@ -461,8 +470,8 @@ export function createCollectionView({
       :all.length===0?'no-results':'ready';
     // Cancel any previous visual layer before measuring. Rapid toggles always
     // keep the newest real data, never queue delayed renders.
-    cancelBodyMotion();
     const exit=snapshotBody(nextPresentation);
+    cancelBodyMotion();
     cleanupRows();
     tbody.replaceChildren();
     tiles.replaceChildren();
