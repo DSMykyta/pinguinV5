@@ -12,6 +12,7 @@
 import { translateServing, normalizeServingSpacing } from './serving-language.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { resolveTemplateLabel, getTemplateEntries } from './templates.js';
+import { isEssentialAminoAcid } from './essential-amino-acids.js';
 
 const NUMBER = String.raw`(?:\d+(?:(?:[., '\u00a0\u202f’]\d{3}){0,8}[.,]\d+|(?:[., '\u00a0\u202f’]\d{3}){0,8}|/\d+)|[.,]\d+|[¼½¾⅓⅔])`;
 const MULTIPLIER = String.raw`(?:\s+(?:thousand|million|billion|trillion|тис\.?|тыс\.?|млн\.?|млрд\.?|трлн\.?)|\s*[×x]\s*10(?:\^?[+-]?\d+|[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?`;
@@ -41,7 +42,6 @@ const COUNT_BASIS = /^(?:(?:amount|quantity)\s+(?:in|per|for)|(?:кількіс�
 const DAILY_COLUMN = /(?:daily value|daily intake|\b%?\s*(?:dv|ri|nrv|rzws|rws)\b|добов[аоїу]|денн[аоїу]\s+норм|суточн[а-яё]*\s+(?:норм|потреб)|referencyjn[ea]\s+wartoś|valeur quotidienne|valor diario|referenzmenge)/iu;
 const BASIS = /(?:^|[\s(])(\d+(?:[.,]\d+)?)\s*(g|г|ml|мл)(?=$|[\s)*†‡])/iu;
 const LABEL = /^(?:active ingredients?|dietary ingredients?|ingredients?|nutrients?|description|components?|amount|активн[іые]\s+[іи]нгреди[еє]нти|активн[іые] (?:компоненти|компоненты)|назва|название|składniki aktywne)$/iu;
-const AMINO = /^(?:[ld][-‑– ]\s*)?(?:histidine|гістидин|гистидин|isoleucine|ізолейцин|изолейцин|leucine|лейцин|lysine|лізин|лизин|methionine|метіонін|метионин|phenylalanine|фенілаланін|фенилаланин|threonine|треонін|треонин|tryptophan|триптофан|valine|валін|валин)(?=$|[\s(])/iu;
 const VITAMIN_FORMS = [
   [/(?:retinyl palmitate|ретин[іи]л[а-яіїє]*[\s-]*пальм[іи]тат)/iu, 'A · ретиніл пальмітат'],
   [/(?:beta[- ]carotene|бета[- ]каротин)/iu, 'A · бета-каротин'],
@@ -64,9 +64,9 @@ const VITAMIN_FORMS = [
   [/(?:menaquinone|менах[іи]нон)/iu, 'K2 · менахінон'],
 ];
 
-function hintsFor(name, value = '') {
+function hintsFor(name, value, capabilities) {
   const forms = VITAMIN_FORMS.filter(([pattern]) => pattern.test(name + ' ' + value)).map(([, label]) => label);
-  return AMINO.test(name) ? ['EAA', ...forms] : forms;
+  return capabilities.essentialAminoAcidHints && isEssentialAminoAcid(name) ? ['EAA', ...forms] : forms;
 }
 
 function isColumnLabel(label) {
@@ -333,7 +333,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
       const embedded = !value && readEmbeddedAddedSugar(name);
       if (embedded || values.some(Boolean)) {
         const row = embedded || { name, value };
-        add({ ...row, inputMode: 'field' }, !embedded && review, hintsFor(row.name, row.value));
+        add({ ...row, inputMode: 'field' }, !embedded && review, hintsFor(row.name, row.value, capabilities));
         sawColumnData = Boolean(columns);
       } else {
         add({ name, kind: 'subheader', layout: 'merged' });
@@ -364,7 +364,7 @@ export function parseMagicSource(source, language = 'ru', overrides) {
       if (quantities.length === columns.labels.length) Object.assign(row, structuredValue(quantities, columns));
     }
     add({ name: row.name, value: row.value, inputMode: 'field', layout: row.value ? 'two' : 'single' },
-      Boolean(row.review), hintsFor(row.name, row.value));
+      Boolean(row.review), hintsFor(row.name, row.value, capabilities));
     if (row.value) sawColumnData = Boolean(columns);
   }
   if (result.at(-1)?.fields.kind === 'separator') result.pop();

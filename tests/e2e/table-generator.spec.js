@@ -1534,3 +1534,32 @@ test('Magic preview and imported nutrition labels match the manual template', as
   await expect(rows.nth(3).getByRole('textbox', { name: 'Назва' })).toHaveText('Доданий цукор');
   await expect(rows.nth(1).getByRole('textbox', { name: 'Кількість' })).toHaveText('2 г');
 });
+
+
+test('row hints update outside editable cells and survive draft reload', async ({ page }) => {
+  await page.goto('/instruments');
+  const rows = page.locator('#pg-instruments-panel-tables table.pg-table tbody tr');
+  const serving = rows.first().getByRole('textbox', { name: 'Кількість' });
+  await serving.fill('50 г');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const add = page.locator('#pg-aside-panel').getByRole('button', { name: 'Новий рядок' });
+  await add.click();
+  const row = rows.nth(1);
+  const name = row.getByRole('textbox', { name: 'Назва' });
+  const amount = row.getByRole('textbox', { name: 'Кількість' });
+  await name.fill('Цукор');
+  await amount.fill('250 мг');
+  await expect(row.locator('[data-pg-hint="mass-share"]')).toHaveText('0,5%');
+  await expect(name).toHaveText('Цукор');
+  await serving.fill('25 г');
+  await expect(row.locator('[data-pg-hint="mass-share"]')).toHaveText('1%');
+  await name.fill('Лейцин');
+  await expect(row.locator('[data-pg-hint="mass-share"]')).toHaveCount(0);
+  await expect(row.locator('[data-pg-hint="essential"]')).toHaveText('EAA');
+  await serving.fill('2 капсули');
+  await expect(row.locator('[data-pg-hint="essential"]')).toHaveText('EAA');
+  await page.reload();
+  await expect(rows.nth(1).locator('[data-pg-hint="essential"]')).toHaveText('EAA');
+  await rows.nth(1).getByRole('textbox', { name: 'Назва' }).fill('Гліцин');
+  await expect(rows.nth(1).locator('[data-pg-hint="essential"]')).toHaveCount(0);
+});

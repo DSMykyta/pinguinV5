@@ -32,6 +32,11 @@
 - `src/features/table-generator/draft.js`
 - `src/features/table-generator/templates.js`
 - `src/features/table-generator/serving-language.js`
+- `src/features/table-generator/mass.js`
+- `src/features/table-generator/essential-amino-acids.js`
+- `src/features/table-generator/nutrient-mass-share.js`
+- `src/features/table-generator/row-hints.js`
+- `src/features/table-generator/row-hint-badges.js`
 - `src/features/table-generator/export.js`
 - `src/features/table-generator/copy-result.js`
 - `src/features/table-generator/magic-clipboard.js`
@@ -39,6 +44,7 @@
 - `src/features/table-generator/magic-dialog.js`
 - `src/features/table-generator/magic-dialog.css`
 - [Контракт «Магії»](table-magic.md)
+- [Масова частка, EAA та похідні Badge](table-row-hints.md)
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
 

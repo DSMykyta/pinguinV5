@@ -19,6 +19,8 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   magicServingTranslation: true,// Переклад порції при імпорті.
   magicTemplateNormalization: true, // Єдині назви шаблону при імпорті.
   magicIngredientBlock: true, // Один багаторядковий блок інгредієнтів.
+  nutrientMassShare: true, // Масова частка нутрієнтів від порції.
+  essentialAminoAcidHints: true, // EAA в документі та «Магії».
 });
 
 export function resolveTableCapabilities(overrides = {}) {

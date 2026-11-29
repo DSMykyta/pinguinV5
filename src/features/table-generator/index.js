@@ -13,6 +13,8 @@ import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
 import { isServingHeader, isServingValueInvalid, normalizeServingSpacing } from './serving-language.js';
 import { resolveTableCapabilities } from './capabilities.js';
+import { getTableRowHints } from './row-hints.js';
+import { createRowHintBadges } from './row-hint-badges.js';
 import { createLanguageControl } from './language-control.js';
 import { createTableDraft } from './draft.js';
 import { getTableResult } from './export.js';
@@ -66,6 +68,13 @@ export function createTableGenerator(overrides) {
   table.append(columns, body);
   element.append(table);
   const rows = new Map();
+  const hasRowHints = capabilities.nutrientMassShare || capabilities.essentialAminoAcidHints;
+  function syncRowHints() {
+    if (!hasRowHints) return;
+    const hints = getTableRowHints(model.getSnapshot().entries, capabilities);
+    for (const [id, record] of rows) record.syncHints(hints.get(id));
+  }
+  const unsubscribeRowHints = hasRowHints ? model.subscribe(syncRowHints) : null;
   const resize = new ResizeObserver(() => {
     const available = Math.max(0, element.clientWidth - leading.getBoundingClientRect().width - trailing.getBoundingClientRect().width);
     nameColumn.style.width = available * .7 + 'px';
@@ -84,6 +93,7 @@ export function createTableGenerator(overrides) {
   function updateAvailability() {
     // Read model order, including a committed drag before the physical DOM move.
     syncTableGroupEdges(model.getSnapshot().entries.map(entry => rows.get(entry.id)?.row).filter(Boolean));
+    syncRowHints();
     separator.disabled = !model.canAdd('separator');
     for (const [id, { remove, menu }] of rows) {
       remove.disabled = !model.canRemove(id);
@@ -144,6 +154,7 @@ export function createTableGenerator(overrides) {
       content.setAttribute('aria-multiline', 'false');
       content.textContent = entry[key];
       const textReel = mountTextReel(content);
+      const hintBadges = hasRowHints && key === 'name' ? createRowHintBadges() : null;
       function validateLanguage(state) {
         const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
           isServingValueInvalid(state.value, model.getLanguage(), capabilities);
@@ -225,7 +236,9 @@ export function createTableGenerator(overrides) {
         validateLanguage(state);
       }
       render(entry);
-      return { content, render, textReel, validateLanguage };
+      return { content, render, textReel, validateLanguage,
+        syncHints(hints) { hintBadges?.render(td, hints); },
+      };
     }
     const name = cell('name', 'Назва');
     const amount = cell('value', 'Кількість');
@@ -349,6 +362,7 @@ export function createTableGenerator(overrides) {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
+      syncHints: name.syncHints,
       syncLanguage(next, animate = true) {
         if (current.name !== next.name) name.textReel.replace(next.name, { animate });
         if (current.value !== next.value) amount.textReel.replace(next.value, { animate });
@@ -605,6 +619,7 @@ export function createTableGenerator(overrides) {
       templateDisclosure.destroy();
       headerActions.remove();
       unsubscribeCopyActions();
+      unsubscribeRowHints?.();
       copySplit.destroy();
       resultReveal.destroy();
       resultGroup.remove();
