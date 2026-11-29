@@ -24,14 +24,22 @@ for (const [pattern, factor] of [
   MASS_UNITS.set(pattern, factor);
 }
 
+// Shared numeric parsing for nutrient mass and serving quantities.
+export function parseQuantityNumber(raw) {
+  if (!/^(?:\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?|[.,]\d+)$/u.test(raw) ||
+      /^[1-9]\d{0,2}[.,]\d{3}$/u.test(raw)) return null;
+  const number = Number(raw.replace(/\s/gu, '').replace(',', '.'));
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
 export function parseMassGrams(value) {
   const match = value.trim().match(/^(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?|[.,]\d+)\s*([\p{L}µμ]+)\s*[*†‡]*$/u);
   if (!match) return null;
   const [, raw, unit] = match;
   // A lone comma/dot with three following digits can denote a thousands
   // separator. Refuse the ambiguous nonzero case, never silently scale it.
-  if (/^[1-9]\d{0,2}[.,]\d{3}$/u.test(raw)) return null;
-  const number = Number(raw.replace(/\s/gu, '').replace(',', '.'));
+  const number = parseQuantityNumber(raw);
+  if (number === null) return null;
   const key = unit.toLowerCase();
   let factor = MASS_UNITS.get(key);
   if (factor === undefined) {

@@ -15,6 +15,7 @@ export const TABLE_GENERATOR_CAPABILITIES = Object.freeze({
   servingSpacing: true,          // Пробіли у розмірі порції.
   servingLanguageGuard: true,    // Мовні помилки та блокування копіювання.
   requiredServingGuard: true,    // Обов'язковий розмір порції.
+  servingStructureGuard: true,   // Додатне число, відома одиниця та коректна структура.
   adjacentSeparatorGuard: true,  // Заборона сусідніх розділювачів.
   magicServingTranslation: true,// Переклад порції при імпорті.
   magicTemplateNormalization: true, // Єдині назви шаблону при імпорті.

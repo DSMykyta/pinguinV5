@@ -1616,3 +1616,22 @@ test('quality claim is a secondary badge in the quantity cell, not a mass percen
   await row.getByRole('textbox',{name:'Кількість'}).fill('10 г');
   await expect(badge).toHaveCount(0);
 });
+
+
+test('serving structure blocks both copy actions and restores them on correction', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
+  const amount = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Кількість' });
+  const copy = page.locator('[data-pg-action="copy-html"]');
+  for (const value of ['100', '0 грам', '-5 грам', '25 абв', '2 капсули +', '100 грам (', '1,250 грам', '100 ккал']) {
+    await amount.fill(value);
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(copy).toBeHidden();
+  }
+  for (const value of ['100 грам', '2 капсули', '2 капсули (1,5 грам)', '25 мл', '0,5 таблетки', '2 капсули + 1 таблетка']) {
+    await amount.fill(value);
+    await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(copy).toBeVisible();
+  }
+});

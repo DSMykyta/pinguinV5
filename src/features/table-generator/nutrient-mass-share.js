@@ -12,6 +12,7 @@
 import { parseMassGrams, parseServingMassGrams } from './mass.js';
 import { resolveTemplateLabel } from './templates.js';
 import { isServingHeader } from './serving-language.js';
+import { getServingIssue, parseServing } from './serving-validation.js';
 
 // Canonical names and synonyms stay in the existing template owner.
 const MASS_LABELS = new Set(['Жири', 'Вуглеводи', 'Білок']);
@@ -20,7 +21,7 @@ function isMassNutrient(name) {
   return MASS_LABELS.has(resolveTemplateLabel(name, 'ua'));
 }
 
-export function getNutrientMassShares(entries) {
+export function getNutrientMassShares(entries, capabilities = {}, language) {
   const shares = new Map();
   let serving = null;
   for (const entry of entries) {
@@ -30,7 +31,10 @@ export function getNutrientMassShares(entries) {
       continue;
     }
     if (isServingHeader(entry)) {
-      serving = entry.layout === 'two' ? parseServingMassGrams(entry.value) : null;
+      const locale = language ?? (entry.name === 'Харчова цінність' ? 'ua' : 'ru');
+      serving = entry.layout === 'two' && !getServingIssue(entry, locale, capabilities)
+        ? (capabilities.servingStructureGuard ? parseServing(entry.value)?.massGrams ?? null : parseServingMassGrams(entry.value))
+        : null;
       continue;
     }
     // A merged subheading may denote a different copied amount column.

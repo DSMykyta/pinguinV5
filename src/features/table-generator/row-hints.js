@@ -13,9 +13,9 @@ import { getNutrientMassShares } from './nutrient-mass-share.js';
 import { getAminoAcidHint } from './essential-amino-acids.js';
 import { getNutritionQualityHints } from './nutrition-quality.js';
 
-export function getTableRowHints(entries, capabilities) {
-  const shares = capabilities.nutrientMassShare ? getNutrientMassShares(entries) : new Map();
-  const quality = capabilities.nutritionQualityHints ? getNutritionQualityHints(entries) : new Map();
+export function getTableRowHints(entries, capabilities, language) {
+  const shares = capabilities.nutrientMassShare ? getNutrientMassShares(entries, capabilities, language) : new Map();
+  const quality = capabilities.nutritionQualityHints ? getNutritionQualityHints(entries, capabilities, language) : new Map();
   const hints = new Map();
   for (const entry of entries) {
     const data = entry.kind === 'data' && entry.layout === 'two';

@@ -11,7 +11,8 @@
 
 import { createTableModel } from './model.js';
 import { showMagicDialog } from './magic-dialog.js';
-import { isServingHeader, isServingValueInvalid, normalizeServingSpacing } from './serving-language.js';
+import { isServingHeader, normalizeServingSpacing } from './serving-language.js';
+import { getServingIssue } from './serving-validation.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { getTableRowHints } from './row-hints.js';
 import { createRowHintBadges } from './row-hint-badges.js';
@@ -71,7 +72,7 @@ export function createTableGenerator(overrides) {
   const hasRowHints = capabilities.nutrientMassShare || capabilities.essentialAminoAcidHints || capabilities.nutritionQualityHints;
   function syncRowHints() {
     if (!hasRowHints) return;
-    const hints = getTableRowHints(model.getSnapshot().entries, capabilities);
+    const hints = getTableRowHints(model.getSnapshot().entries, capabilities, model.getLanguage());
     for (const [id, record] of rows) record.syncHints(hints.get(id));
   }
   const unsubscribeRowHints = hasRowHints ? model.subscribe(syncRowHints) : null;
@@ -158,14 +159,18 @@ export function createTableGenerator(overrides) {
       let cellLayout = hintBadges ? document.createElement('span') : null;
       if (cellLayout) cellLayout.className = 'pg-table__cell-layout';
       function validateLanguage(state) {
-        const invalid = key === 'value' && !content.hidden && isServingHeader(state) &&
-          isServingValueInvalid(state.value, model.getLanguage(), capabilities);
+        const servingCell = key === (state.layout === 'two' ? 'value' : 'name');
+        const issue = servingCell && !content.hidden
+          ? getServingIssue(state, model.getLanguage(), capabilities) : null;
+        const invalid = Boolean(issue);
         if (invalid) {
           td.dataset.pgState = 'error';
           content.setAttribute('aria-invalid', 'true');
+          content.dataset.pgTooltip = issue.message;
         } else {
           delete td.dataset.pgState;
           content.removeAttribute('aria-invalid');
+          delete content.dataset.pgTooltip;
         }
       }
 

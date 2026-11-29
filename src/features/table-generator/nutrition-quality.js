@@ -10,14 +10,17 @@
  */
 
 import { isServingHeader } from './serving-language.js';
+import { getServingIssue } from './serving-validation.js';
 import { getIngredientSections, hasIngredientText, ingredientHeading } from './sugar-claims.js';
 import { getNutrientReferenceHints } from './nutrition-references.js';
 import { getNutritionSections, addNutritionCheckHints } from './nutrition-checks.js';
 import { addNutritionClaimHints } from './nutrition-claims.js';
 
-export function getNutritionQualityHints(entries) {
+export function getNutritionQualityHints(entries, capabilities = {}, language) {
   const rows = entries.map(entry => ({
-    left: entry.name, right: entry.value, serving: isServingHeader(entry),
+    left: entry.name,
+    right: getServingIssue(entry, language ?? (entry.name === 'Харчова цінність' ? 'ua' : 'ru'), capabilities) ? '' : entry.value,
+    serving: isServingHeader(entry),
     header: ['header','subheader','heading'].includes(entry.kind),
     separator: entry.kind === 'separator', single: entry.layout !== 'two' || entry.kind === 'heading',
   }));

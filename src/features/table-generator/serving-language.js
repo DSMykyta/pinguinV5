@@ -15,6 +15,9 @@ const FORMS = [
   [['грам','грам','грам'], ['грамм','грамм','грамм'], ['грама','грами','грамів','грамма','граммы','граммов']],
   [['міліграм','міліграми','міліграмів'], ['миллиграмм','миллиграмма','миллиграммов']],
   [['мілілітр','мілілітри','мілілітрів'], ['миллилитр','миллилитра','миллилитров']],
+  [['мікрограм','мікрограми','мікрограмів'], ['микрограмм','микрограмма','микрограммов']],
+  [['кілограм','кілограми','кілограмів'], ['килограмм','килограмма','килограммов']],
+  [['літр','літри','літрів'], ['литр','литра','литров']],
   [['капсула','капсули','капсул'], ['капсула','капсулы','капсул']],
   [['вегакапсула','вегакапсули','вегакапсул'], ['вегакапсула','вегакапсулы','вегакапсул']],
   [['таблетка','таблетки','таблеток'], ['таблетка','таблетки','таблеток']],
@@ -36,9 +39,39 @@ const FORMS = [
   [['натискання','натискання','натискань'], ['нажатие','нажатия','нажатий']],
   [['софтгел','софтгелі','софтгелів'], ['софтгель','софтгеля','софтгелей']],
 ];
+// Fractional quantities use genitive singular; grams retain the editorial convention.
+const fractions = new Map([
+  ['грам', ['грам', 'грамм']],
+  ['міліграм', ['міліграма', 'миллиграмма']],
+  ['мілілітр', ['мілілітра', 'миллилитра']],
+  ['мікрограм', ['мікрограма', 'микрограмма']],
+  ['кілограм', ['кілограма', 'килограмма']],
+  ['літр', ['літра', 'литра']],
+  ['капсула', ['капсули', 'капсулы']],
+  ['вегакапсула', ['вегакапсули', 'вегакапсулы']],
+  ['таблетка', ['таблетки', 'таблетки']],
+  ['жувальна таблетка', ['жувальної таблетки', 'жевательной таблетки']],
+  ['шипуча таблетка', ['шипучої таблетки', 'шипучей таблетки']],
+  ['каплета', ['каплети', 'каплеты']],
+  ['крапля', ['краплі', 'капли']],
+  ['пакетик', ['пакетика', 'пакетика']],
+  ['пастилка', ['пастилки', 'пастилки']],
+  ['желейка', ['желейки', 'желейки']],
+  ['цукерка', ['цукерки', 'конфеты']],
+  ['ампула', ['ампули', 'ампулы']],
+  ['порція', ['порції', 'порции']],
+  ['мірна ложка', ['мірної ложки', 'мерной ложки']],
+  ['чайна ложка', ['чайної ложки', 'чайной ложки']],
+  ['столова ложка', ['столової ложки', 'столовой ложки']],
+  ['батончик', ['батончика', 'батончика']],
+  ['саше', ['саше', 'саше']],
+  ['натискання', ['натискання', 'нажатия']],
+  ['софтгел', ['софтгелу', 'софтгеля']],
+]);
 const lookup = new Map();
 for (const [ua, ru, aliases = []] of FORMS) {
-  for (const word of [...ua, ...ru, ...aliases]) lookup.set(word, { ua, ru });
+  const fractional = fractions.get(ua[0]);
+  for (const word of [...ua, ...ru, ...aliases, ...fractional]) lookup.set(word, { ua, ru, fractional });
 }
 export function isServingHeader(entry) {
   return entry.kind === 'header' && ['Харчова цінність', 'Пищевая ценность'].includes(entry.name);
@@ -54,17 +87,17 @@ function category(number, language) {
   return last === 1 ? 0 : last >= 2 && last <= 4 ? 1 : 2;
 }
 // Recognize known unit abbreviations without translating their spelling.
-const abbreviations = new Set(['г', 'мг', 'мкг', 'кг', 'мл', 'л', 'g', 'mg', 'mcg', 'µg', 'μg', 'kg', 'ml', 'l']);
-function matchPart(part) {
+const abbreviations = new Set(['г', 'мг', 'мкг', 'кг', 'мл', 'л', 'g', 'mg', 'mcg', 'µg', 'μg', 'ug', 'kg', 'ml', 'l']);
+export function matchServingPart(part) {
   return part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]*)([\p{L}]+(?:[ -][\p{L}]+)*)(\s*)$/u);
 }
-function knownUnit(word) {
+export function knownUnit(word) {
   const key = word.toLocaleLowerCase();
   return lookup.has(key) || abbreviations.has(key);
 }
 export function normalizeServingSpacing(value) {
   return value.split(/([+()])/).map(part => {
-    const match = matchPart(part);
+    const match = matchServingPart(part);
     if (!match) return part;
     const [, start, number, space, word, end] = match;
     return !space && knownUnit(word) ? start + number + ' ' + word + end : part;
@@ -72,15 +105,13 @@ export function normalizeServingSpacing(value) {
 }
 // Only complete known forms are translated. Unknown expressions remain intact.
 function replacePart(part, language) {
-  const match = matchPart(part);
+  const match = matchServingPart(part);
   if (!match) return part;
   const [, start, number, space, word, end] = match;
   const form = lookup.get(word.toLocaleLowerCase());
   if (!form) return part;
   const index = category(number, language);
-  // Do not guess fractional count inflections or rewrite unfamiliar phrases.
-  if (index === -1 && form.ua[0] !== 'грам') return part;
-  let translated = form[language][Math.max(index, 0)];
+  let translated = index === -1 ? form.fractional[language === 'ua' ? 0 : 1] : form[language][index];
   if (word === word.toUpperCase()) translated = translated.toUpperCase();
   else if (word[0] === word[0].toUpperCase()) translated = translated[0].toUpperCase() + translated.slice(1);
   return start + number + space + translated + end;
