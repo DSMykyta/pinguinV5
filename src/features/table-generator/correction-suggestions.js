@@ -1,9 +1,12 @@
 /**
- * PINGUIN NEXT — CORRECTION SUGGESTIONS
- * ПРИЗНАЧЕННЯ: Локальні дії біля точного текстового діапазону.
- * ЗАЛЕЖНОСТІ: shared Badge, Reveal Panel, нейтральний Range API.
- * ПУБЛІЧНИЙ API: createCorrectionSuggestions().
- * ПРИНЦИП: Не змінює contenteditable, не читає Sheets і не містить словника.
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CORRECTION SUGGESTIONS
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Локальні дії біля точного текстового діапазону.
+ * ║ ЗАЛЕЖНОСТІ: Shared Badge, RevealPanel, Range API.
+ * ║ ПУБЛІЧНИЙ API: createCorrectionSuggestions().
+ * ║ ПРИНЦИП: Не змінює contenteditable, не читає Sheets і не містить словника.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 import { createBadge } from '../../ui/badge/badge.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
