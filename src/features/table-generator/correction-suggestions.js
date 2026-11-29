@@ -12,7 +12,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
   const host=reel.element,view=target.ownerDocument.defaultView;
   const controller=new AbortController(),{signal}=controller;
   const records=new Map();
-  let frame=0,active=null;
+  let frame=0,active=null,hideTimer=0;
   function schedule(){if(!frame)frame=view.requestAnimationFrame(()=>{frame=0;position();});}
   function remove(record){record.reveal.destroy();record.anchor.remove();}
   function position(){
@@ -23,6 +23,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       const range=reel.range(r.start,r.end),rect=range&&Array.from(range.getClientRects()).filter(x=>x.width&&x.height).at(-1);
       if(!rect){r.anchor.hidden=true;continue;}
       r.anchor.hidden=false;
+      r.reveal.setVisible(true);
       const width=r.button.getBoundingClientRect().width||r.button.scrollWidth;
       const height=r.button.getBoundingClientRect().height||23;
       const left=rect.right+6,top=rect.top+(rect.height-height)/2;
@@ -58,7 +59,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       button.append(badge.element);
       const anchor=target.ownerDocument.createElement('span');
       Object.assign(anchor.style,{position:'absolute',zIndex:'2',whiteSpace:'nowrap'});
-      const reveal=createRevealPanel({element:button,direction:'right',initialVisible:true});
+      const reveal=createRevealPanel({element:button,direction:'right',initialVisible:false});
       anchor.append(reveal.mountElement);host.append(anchor);
       const record={anchor,button,reveal,start,end,source:part.source,suggestion:part.suggestion};
       records.set(id,record);
@@ -71,6 +72,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     for(const [id,r] of records)if(!next.has(id)){remove(r);records.delete(id);}
     schedule();
   }
+  host.addEventListener('pointerenter',()=>view.clearTimeout(hideTimer),{signal});
   host.addEventListener('pointermove',e=>{
     if(e.target.closest?.('[data-pg-correction]'))return;
     let next=null;
@@ -80,13 +82,13 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     }
     if(next!==active){active=next;schedule();}
   },{signal});
-  host.addEventListener('pointerleave',()=>{active=null;schedule();},{signal});
+  host.addEventListener('pointerleave',()=>{view.clearTimeout(hideTimer);hideTimer=view.setTimeout(()=>{active=null;schedule();},200);},{signal});
   target.addEventListener('keydown',e=>{
     if(e.altKey&&e.key==='ArrowDown'&&records.size){
-      e.preventDefault();active=records.keys().next().value;position();records.get(active)?.button.focus();
+      e.preventDefault();const ids=[...records.keys()];active=ids[(ids.indexOf(active)+1)%ids.length];position();records.get(active)?.button.focus();
     }
   },{signal});
   const resize=new view.ResizeObserver(schedule);resize.observe(host);
   view.addEventListener('resize',schedule,{signal});
-  return {sync,destroy(){controller.abort();resize.disconnect();if(frame)view.cancelAnimationFrame(frame);for(const r of records.values())remove(r);records.clear();}};
+  return {sync,destroy(){controller.abort();view.clearTimeout(hideTimer);resize.disconnect();if(frame)view.cancelAnimationFrame(frame);for(const r of records.values())remove(r);records.clear();}};
 }

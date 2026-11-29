@@ -1973,3 +1973,33 @@ test('untranslated amino acid names receive the same yellow range diagnostic as 
   await expect(name).toHaveText('Tyrosine');
   await expect(name.locator('*')).toHaveCount(0);
 });
+
+
+test('correction badge is next to the erroneous name, applies only that span and refreshes EAA',async({page})=>{
+  const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
+  const correctionColumns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
+  await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[columns,[45,'amino_acid','Гістидин','Гистидин','Histidine'],[55,'amino_acid','Тирозин','Тирозин','Tyrosine','тирозін']],corrections:[correctionColumns,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved'],[2,'ua','Тирозін','Terms',55,'label_or_ingredient','approved']]}}));
+  await page.goto('/instruments');
+  await page.getByRole('radiogroup',{name:'Мова складу'}).getByRole('radio',{name:'UA'}).click();
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button',{name:'Новий рядок',exact:true}).click();
+  const row=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr').last();
+  const name=row.getByRole('textbox',{name:'Назва'});
+  const amount=row.getByRole('textbox',{name:'Кількість'});
+  await name.fill('Гістідін');
+  await amount.fill('1000 мг');
+  const suggestion=row.getByRole('button',{name:'Замінити Гістідін на Гістидин'});
+  await expect(suggestion).toBeVisible();
+  await expect.poll(async()=>suggestion.evaluate(button=>{
+    const field=button.closest('td,th').querySelector('[contenteditable]');
+    const range=document.createRange();range.selectNodeContents(field);
+    const text=range.getBoundingClientRect(),badge=button.getBoundingClientRect();
+    return badge.left>=text.right-1&&badge.left-text.right<24;
+  })).toBe(true);
+  await suggestion.click();
+  await expect(name).toHaveText('Гістидин');
+  await expect(amount).toHaveText('1000 мг');
+  await expect(suggestion).toHaveCount(0);
+  await expect(row.locator('[data-pg-hint="essential"]')).toHaveText('EAA');
+  await expect(name.locator('*')).toHaveCount(0);
+});
