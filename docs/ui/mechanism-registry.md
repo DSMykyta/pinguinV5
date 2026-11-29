@@ -204,6 +204,13 @@
 - `src/ui/data-row/data-row.css`
 - `src/ui/data-row/data-row.js`
 
+### src/ui/busy-overlay — Блокувальний стан тривалої операції
+
+Native top layer, світлий за темою veil і спільні Material loading keyframes. Працює до завершення переданої операції, не підмінює Dialog чи прогрес кнопки.
+
+- `src/ui/busy-overlay/busy-overlay.css`
+- `src/ui/busy-overlay/busy-overlay.js`
+
 ### src/ui/dialog — Модалки, підтвердження, lifecycle, overlay
 
 [Atmospheric Glass](dialog.md#atmospheric-glass--2026-11-27): спільне темне скло, чотири хмарні градієнти, розріджене зерно, 80s transform/opacity на native backdrop, decision без просторового руху; колір і motion у `src/styles/tokens.css`, без live blur.

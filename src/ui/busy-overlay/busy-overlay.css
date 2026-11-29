@@ -1,0 +1,46 @@
+/*
+ * PINGUIN NEXT — BUSY OVERLAY
+ * ПРИЗНАЧЕННЯ: Засвітлення всього viewport і центрований індикатор.
+ * ЗАЛЕЖНОСТІ: tokens.css, shared Material loading keyframes in button.css.
+ * ПУБЛІЧНИЙ API: .pg-busy-overlay, .pg-busy-overlay__indicator.
+ * ПРИНЦИП: Native top layer; без власних keyframes морфінгу та live blur.
+ */
+.pg-busy-overlay {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  inline-size: calc(1.5 * var(--pg-compact-control-size));
+  block-size: calc(1.5 * var(--pg-compact-control-size));
+  background: transparent;
+  overflow: visible;
+  color: var(--pg-color-accent);
+  cursor: progress;
+}
+.pg-busy-overlay::backdrop {
+  background: color-mix(in srgb, var(--pg-color-surface) 72%, transparent);
+  cursor: progress;
+}
+.pg-busy-overlay__indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  inline-size: 100%;
+  block-size: 100%;
+  background: currentColor;
+  border-radius: 40%;
+  transform: translate(-50%, -50%);
+  animation: pg-button-loading-turn 2600ms linear infinite,
+    pg-button-loading-morph 4200ms ease-in-out infinite;
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-busy-overlay__indicator { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pg-busy-overlay::backdrop { background: var(--pg-color-surface); }
+}
+@media (forced-colors: active) {
+  .pg-busy-overlay__indicator { forced-color-adjust: none; background: Highlight; }
+}

@@ -22,6 +22,7 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createMenu } from '../../ui/menu/menu.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
+import { runWithBusyOverlay } from '../../ui/busy-overlay/busy-overlay.js';
 import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { mountTextReel } from '../../ui/vertical-reel/vertical-reel.js';
 import { mountDragReorder } from '../../ui/drag-reorder/drag-reorder.js';
@@ -334,9 +335,9 @@ export function createTableGenerator() {
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
     rows.set(entry.id, { row, menu, remove, controller: rowController,
-      syncLanguage(next) {
-        if (current.name !== next.name) name.textReel.replace(next.name);
-        if (current.value !== next.value) amount.textReel.replace(next.value);
+      syncLanguage(next, animate = true) {
+        if (current.name !== next.name) name.textReel.replace(next.name, { animate });
+        if (current.value !== next.value) amount.textReel.replace(next.value, { animate });
         current = next;
         name.validateLanguage(next);
         amount.validateLanguage(next);
@@ -525,12 +526,42 @@ export function createTableGenerator() {
       }
     },
   });
+  let translating = false;
   const languageSwitch = createSegmentSwitch({
     label: 'Мова складу', compact: true, fit: true, value: model.getLanguage(),
     options: [{ label: 'UA', value: 'ua' }, { label: 'RU', value: 'ru' }],
-    onChange(value) {
-      model.setLanguage(value);
-      for (const entry of model.getSnapshot().entries) rows.get(entry.id)?.syncLanguage(entry);
+    async onChange(value) {
+      if (translating || signal.aborted) return;
+      translating = true;
+      try {
+        await runWithBusyOverlay(async ({ yieldToPaint }) => {
+          if (signal.aborted) return;
+          reorder.cancel();
+          const changed = model.setLanguage(value);
+          const entries = model.getSnapshot().entries;
+          // Keep the approved reel for small edits. Bulk translation avoids
+          // a forced layout/animation for every individual changed cell.
+          const animate = changed.length <= 24;
+          let started = performance.now();
+          for (let i = 0; i < entries.length; i++) {
+            if (signal.aborted) return;
+            rows.get(entries[i].id)?.syncLanguage(entries[i], animate);
+            if (i + 1 < entries.length && performance.now() - started >= 8) {
+              await yieldToPaint();
+              started = performance.now();
+            }
+          }
+        }, { label: 'Зміна мови складу', signal });
+      } catch (error) {
+        if (!signal.aborted) {
+          languageSwitch.setValue(model.getLanguage());
+          for (const entry of model.getSnapshot().entries) rows.get(entry.id)?.syncLanguage(entry, false);
+          console.error('Table language:', error);
+          showToast('Не вдалося змінити мову складу.', { type: 'error' });
+        }
+      } finally {
+        translating = false;
+      }
     },
   });
   const headerActions = document.createElement('div');

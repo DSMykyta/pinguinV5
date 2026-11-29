@@ -48,10 +48,11 @@ export function mountTextReel(target) {
   }
   element.addEventListener('pointerdown', cancel, { capture: true, signal: controller.signal });
   target.addEventListener('focus', cancel, { signal: controller.signal });
-  function replace(value) {
+  function replace(value, { animate = true } = {}) {
     const previous = target.textContent;
     cancel();
     if (previous === value) return;
+    if (!animate) { target.textContent = value; return; }
     const view = target.ownerDocument.defaultView;
     const height = target.getBoundingClientRect().height;
     const style = view.getComputedStyle(target);

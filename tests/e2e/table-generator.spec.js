@@ -1281,3 +1281,35 @@ test('external table rails stay transparent on hover, focus, typing and open men
     await page.keyboard.press('Escape');
   }
 });
+
+
+test('language change paints a full-screen busy state before updating and restores interaction', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/instruments');
+  const name = page.locator('#pg-instruments-panel-tables .pg-table tbody tr').first().getByRole('textbox', { name: 'Назва' });
+  await page.evaluate(() => {
+    window.__pgBusyObserved = null;
+    const observer = new MutationObserver(() => {
+      const overlay = document.querySelector('.pg-busy-overlay[open]');
+      if (!overlay) return;
+      const row = document.querySelector('#pg-instruments-panel-tables [role="textbox"]');
+      const box = overlay.getBoundingClientRect();
+      const backdrop = getComputedStyle(overlay, '::backdrop');
+      window.__pgBusyObserved = {
+        oldText: row.textContent, modal: overlay.matches(':modal'),
+        centered: Math.abs(box.x + box.width / 2 - innerWidth / 2) < 2 &&
+          Math.abs(box.y + box.height / 2 - innerHeight / 2) < 2,
+        backdrop: backdrop.backgroundColor,
+      };
+      observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
+  await page.getByRole('radiogroup', { name: 'Мова складу' }).getByText('UA', { exact: true }).click();
+  await expect(name).toHaveText('Харчова цінність');
+  await expect(page.locator('.pg-busy-overlay')).toHaveCount(0);
+  const observed = await page.evaluate(() => window.__pgBusyObserved);
+  expect(observed).toMatchObject({ oldText: 'Пищевая ценность', modal: true, centered: true });
+  expect(observed.backdrop).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.getByRole('radiogroup', { name: 'Мова складу' })).toBeVisible();
+});
