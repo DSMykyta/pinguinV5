@@ -2026,9 +2026,17 @@ test('correction reuses danger-soft Badge and opens a replacement only on hover,
   const word=await backing.boundingBox();
   await page.mouse.move(word.x+word.width/2,word.y+word.height/2);
   await expect(suggestion).toBeVisible();
-  await expect(suggestion).toHaveClass(/pg-button--pill/);
-  await expect(suggestion).toHaveAttribute('data-pg-tone','danger');
-  await expect(suggestion).toHaveAttribute('data-pg-appearance','soft');
+  await expect(suggestion).toHaveClass(/pg-tooltip/);
+  await expect(suggestion).not.toHaveClass(/pg-button--pill/);
+  expect(await suggestion.evaluate(node=>{
+    const standard=document.createElement('div');
+    standard.className='pg-tooltip pg-tooltip--visible';
+    standard.textContent=node.textContent;
+    document.body.append(standard);
+    const a=getComputedStyle(node),b=getComputedStyle(standard);
+    const same=['backgroundColor','color','borderRadius','padding','fontSize','fontFamily','lineHeight','boxShadow'].every(key=>a[key]===b[key]);
+    standard.remove();return same;
+  })).toBe(true);
   await expect(page.locator('[data-pg-action="copy-html"]')).toBeHidden();
   await expect(page.locator('[data-pg-action="copy-br"]')).toBeHidden();
   await expect.poll(async()=>suggestion.evaluate(button=>{

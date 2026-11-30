@@ -15,6 +15,16 @@
  * gentle scale/opacity entrance, and works with dynamically created controls.
  * Keyboard focus gets the same tooltip beside its element.
  */
+// Both passive hints and explicitly actionable anchored hints use one skin.
+export function createTooltipSurface({ doc = document, text, action = false } = {}) {
+  const element = doc.createElement(action ? 'button' : 'div');
+  element.className = 'pg-tooltip';
+  if (action) element.type = 'button';
+  else element.setAttribute('role', 'tooltip');
+  element.textContent = text;
+  return element;
+}
+
 export function initTooltips({ doc = document, view = window, implicitHint = null } = {}) {
   const controller = new view.AbortController();
   const { signal } = controller;
@@ -151,11 +161,8 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
       return;
     }
 
-    tooltip = doc.createElement('div');
+    tooltip = createTooltipSurface({ doc, text: label });
     tooltip.id = 'pg-global-tooltip';
-    tooltip.className = 'pg-tooltip';
-    tooltip.setAttribute('role', 'tooltip');
-    tooltip.textContent = label;
     const modal = doc.querySelector('dialog:modal');
     // Listbox/Combobox/Menu panels also use native popovers. A normal
     // body-level tooltip (even at z-index:10000) renders BEHIND their top

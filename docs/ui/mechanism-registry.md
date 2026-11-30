@@ -468,6 +468,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/tooltip/tooltip.css`
 - `src/ui/tooltip/tooltip.js`
+- [Єдина поверхня Tooltip](tooltip.md): `createTooltipSurface` для пасивної підказки і native action Corrections; один skin, без pill або feature-specific стилів.
 
 ### src/ui/view-switch — Перемикання вигляду колекції
 

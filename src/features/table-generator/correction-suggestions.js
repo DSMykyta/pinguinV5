@@ -3,13 +3,13 @@
  * ║ PINGUIN NEXT — CORRECTION SUGGESTIONS
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Локальні дії біля точного текстового діапазону.
- * ║ ЗАЛЕЖНОСТІ: Shared Badge, Button, positionPopup, Range API.
+ * ║ ЗАЛЕЖНОСТІ: Shared Badge, Tooltip surface, positionPopup, Range API.
  * ║ ПУБЛІЧНИЙ API: createCorrectionSuggestions().
  * ║ ПРИНЦИП: Не змінює contenteditable, не читає Sheets і не містить словника.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 import { createBadge } from '../../ui/badge/badge.js';
-import { setButtonColor } from '../../ui/button/button.js';
+import { createTooltipSurface } from '../../ui/tooltip/tooltip.js';
 import { positionPopup } from '../../ui/position/position-popup.js';
 
 // A single active action per document, even when moving between cells.
@@ -28,6 +28,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     const r=records.get(active);
     if(r){
       if(r.button.matches(':popover-open'))r.button.hidePopover();
+      r.button.classList.remove('pg-tooltip--visible');
       r.button.hidden=true;
     }
     active=null;
@@ -91,6 +92,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     openActions.get(doc)?.();
     active=id;r.line=line;openActions.set(doc,close);
     r.button.hidden=false;
+    r.button.classList.add('pg-tooltip--visible');
     if(typeof r.button.showPopover==='function')r.button.showPopover();
     doc.addEventListener('pointermove',trackPointer,{capture:true,signal});
     doc.addEventListener('keydown',dismissKey,{capture:true,signal});
@@ -145,13 +147,8 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       const id=part.correctionId+':'+start+':'+part.source+':'+part.suggestion;
       next.add(id);
       if(records.has(id))continue;
-      const button=doc.createElement('button');
-      button.type='button';button.dataset.pgCorrection='';
-      button.className='pg-button pg-button--pill';button.hidden=true;
-      setButtonColor(button,{tone:'danger',appearance:'soft'});
-      // Native popover placement only; the shared Button owns the skin.
-      Object.assign(button.style,{position:'fixed',inset:'auto',margin:'0'});
-      button.textContent=part.suggestion;
+      const button=createTooltipSurface({doc,text:part.suggestion,action:true});
+      button.dataset.pgCorrection='';button.hidden=true;
       button.setAttribute('aria-label','Замінити '+part.source+' на '+part.suggestion);
       if(typeof button.showPopover==='function')button.setAttribute('popover','manual');
       host.append(button);

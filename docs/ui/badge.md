@@ -37,4 +37,4 @@ Node test: формат чисел, межі. Playwright: zero, 99+, коло/к
 
 ## Підкладка словникової помилки (2026-11-30)
 
-Corrections повторно використовує справжній декоративний Text Badge `danger/soft` як підкладку за Range, без тексту всередині декоративного DOM. Розмір розраховується з реального текстового діапазону та штатних padding/min-block-size Badge; колір самого editable-тексту — `--pg-tone-danger-on-soft`. Жодного нового skin, варіанта Badge або нейтральної рамки. Дія виправлення — окремий чинний Button, не інтерактивний Badge. [Контракт](table-generator.md).
+Corrections повторно використовує справжній декоративний Text Badge `danger/soft` як підкладку за Range, без тексту всередині декоративного DOM. Розмір розраховується з реального текстового діапазону та штатних padding/min-block-size Badge; колір самого editable-тексту — `--pg-tone-danger-on-soft`. Жодного нового skin, варіанта Badge або нейтральної рамки. Дія виправлення — native button зі спільною поверхнею Tooltip, не інтерактивний Badge. [Контракт](table-generator.md).
