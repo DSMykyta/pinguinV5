@@ -71,3 +71,25 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
   await expect(page.getByRole('button',{name:'Редагувати: кава',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Редагувати: какао',exact:true})).toHaveCount(0);
 });
+
+test('trade names expose all three language fields and retain the shared dirty guard',async({page})=>{
+  const snapshot={terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee']],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]};
+  await page.route('**/api/glossary',route=>route.fulfill({json:snapshot}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  const fab=page.locator('[data-pg-action="aside-fab-toggle"]');
+  await expect(fab).toHaveAccessibleName('Додати запис');
+  await fab.click();
+  const add=page.getByRole('dialog',{name:'Додати запис',exact:true});
+  await add.locator('.pg-select .pg-listbox__trigger').click();
+  await add.getByRole('option',{name:'Торгова назва',exact:true}).click();
+  for(const name of ['Українська / позначення','Російська','Англійська'])
+    await expect(add.getByRole('textbox',{name,exact:true})).toBeEditable();
+  await add.locator('[data-pg-action="dialog-dismiss"]').click();
+  const decision=page.getByRole('alertdialog',{name:'Відкинути зміни'});
+  await expect(decision).toBeVisible();
+  await expect(add).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+  await decision.getByRole('button',{name:'Скасувати'}).click();
+  await expect(decision).toHaveCount(0);
+  await expect(add).not.toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+});

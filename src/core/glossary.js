@@ -17,6 +17,7 @@ export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_
 export const CORRECTION_COLUMNS = Object.freeze(['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url']);
 export const INVARIANT_COLUMNS = Object.freeze(['local_id','kind','notation','aliases','source_url']);
 const languages = ['ua','ru','en'];
+export const NOTATION_CATEGORIES=Object.freeze(['brand','botanical','microorganism','formula','strain','identifier']);
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
 const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase();
@@ -146,7 +147,7 @@ function combineRegistries(terms,units,invariants){
       if(!Array.isArray(raw)||raw.slice(5).some(Boolean))throw new Error('Invalid invariant row');
       const [id,kind,name,aliases,url]=INVARIANT_COLUMNS.map((_,i)=>String(raw[i]??'').trim());
       if(!id&&!kind&&!name&&!aliases&&!url)continue;
-      if(!['brand','botanical','microorganism','formula','strain','identifier'].includes(kind)||kinds.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
+      if(!NOTATION_CATEGORIES.includes(kind)||kinds.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
       const [r]=records([TERM_COLUMNS,[id,'ingredient',name,name,name,aliases,aliases,aliases]],TERM_COLUMNS);
       kinds.set(id,kind);sources.set(id,url);add(r);
     }
@@ -159,13 +160,15 @@ function combineRegistries(terms,units,invariants){
 export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null}={}){
   const {all,kinds,sources}=combineRegistries(terms,units,invariants);
   const entries=all.map(r=>{
-    if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
+    const localizedKind=NOTATION_CATEGORIES.includes(r.param_type)?r.param_type:'';
+    if(!types.has(r.param_type)&&!localizedKind)throw new Error('Invalid term category: '+r.local_id);
+    if(localizedKind&&(r.system_key||r.template_group||r.template_order))throw new Error('Invalid localized notation metadata: '+r.local_id);
     if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
       !(r.param_type==='phrase'&&r.system_key.startsWith('text.'))&&
       !(r.param_type==='amino_acid'&&r.system_key.startsWith('amino.')))throw new Error('Invalid system key: '+r.system_key);
     if(r.template_group ? !groups.has(r.template_group)||!/^[1-9]\d{0,3}$/.test(r.template_order) : Boolean(r.template_order))
       throw new Error('Invalid template order: '+r.local_id);
-    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:r.param_type,registry:kinds.has(r.local_id)?'Invariants':r.param_type==='unit'?'Units':'Terms',invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
+    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:localizedKind?'ingredient':r.param_type,...(localizedKind?{localizedKind}:{}),registry:kinds.has(r.local_id)?'Invariants':r.param_type==='unit'?'Units':'Terms',invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
       aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
       group:r.template_group,order:Number(r.template_order)||0,...(kinds.has(r.local_id)?{sourceUrl:sources.get(r.local_id)}:{})});
   });

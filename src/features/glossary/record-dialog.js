@@ -10,17 +10,16 @@
  */
 
 import { createInput } from '../../ui/input/input.js';
-import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { getGlossary,getGlossarySource,getGlossaryStatus,loadGlossary,setGlossary } from '../../core/glossary.js';
+import { getGlossary,getGlossarySource,getGlossaryStatus,loadGlossary,setGlossary,NOTATION_CATEGORIES } from '../../core/glossary.js';
 
 const categories=[['ingredient','Інгредієнт'],['nutrient','Нутрієнт'],['vitamin','Вітамін'],['amino_acid','Амінокислота'],
   ['section','Розділ'],['phrase','Фраза'],['unit','Одиниця'],['brand','Торгова назва'],['botanical','Ботанічна назва'],
   ['microorganism','Мікроорганізм'],['formula','Формула'],['strain','Штам'],['identifier','Ідентифікатор']];
-const invariant=value=>categories.slice(7).some(([id])=>id===value);
+const notation=value=>NOTATION_CATEGORIES.includes(value);
 const languages=[['ua','Українська'],['ru','Російська'],['en','Англійська']];
 
 export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
@@ -35,41 +34,33 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   const aliases=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:'Синоніми — '+label,value:entry?.aliases[lang].join('; ')??'',description:'Через крапку з комою'})]));
   const source=input({label:'Джерело (URL)',value:entry?.sourceUrl??''});
   const category=createSelect({label:'Категорія',options:categories.map(([value,label])=>({value,label})),placeholder:null,
-    value:entry?(entry.invariantKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
-    description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'Незмінні позначення мають одну назву та одні синоніми для всіх мов.',onChange:sync});
+    value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
+    description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'',onChange:sync});
   fields.push(category);
-  const convert=createCheckbox({label:'Підтверджую заміну перекладів і синонімів одним незмінним позначенням'});
-  fields.push(convert);
-  const convertWrapper=document.createElement('div');convertWrapper.append(convert.element);
-  const converting=()=>Boolean(current&&!current.invariantKind&&invariant(category.getValue()));
-  const translatedNames=document.createElement('div'),translatedAliases=document.createElement('div'),sourceWrapper=document.createElement('div');
-  translatedNames.append(names.ru.element,names.en.element);
-  translatedAliases.append(aliases.ru.element,aliases.en.element);
+  const sourceWrapper=document.createElement('div');
   sourceWrapper.append(source.element);
   function sync(){
-    const fixed=invariant(category.getValue());
-    translatedNames.hidden=fixed;
-    translatedAliases.hidden=fixed;
-    sourceWrapper.hidden=!fixed;
-    convertWrapper.hidden=!converting();
-    convert.setChecked(false);convert.setError('');
+    sourceWrapper.hidden=!notation(category.getValue())&&!source.getValue().trim();
+    source.setError('');
   }
-  general.append(category.element,names.ua.element,translatedNames,sourceWrapper,convertWrapper);
-  aliasesSection.append(aliases.ua.element,translatedAliases);
+  general.append(category.element,...Object.values(names).map(f=>f.element),sourceWrapper);
+  aliasesSection.append(...Object.values(aliases).map(f=>f.element));
   content.append(general,aliasesSection);sync();
   names.ua.input.setAttribute('autofocus','');
   const draft=()=>({category:category.getValue(),names:Object.fromEntries(languages.map(([lang])=>[lang,names[lang].getValue().trim()])),
-    aliases:Object.fromEntries(languages.map(([lang])=>[lang,aliases[lang].getValue().trim()])),sourceUrl:source.getValue().trim(),confirmInvariant:converting()&&convert.getState().checked});
+    aliases:Object.fromEntries(languages.map(([lang])=>[lang,aliases[lang].getValue().trim()])),sourceUrl:source.getValue().trim()});
   let baseline=JSON.stringify(draft());
   const isDirty=()=>JSON.stringify(draft())!==baseline;
   function validate(){
     let valid=true;
     for(const [lang] of languages){
-      const required=lang==='ua'||!invariant(category.getValue());
-      const missing=required&&!names[lang].getValue().trim();
+      const missing=!names[lang].getValue().trim();
       names[lang].setError(missing?'Вкажіть назву':'');if(missing)valid=false;
     }
-    if(converting()&&!convert.getState().checked){convert.setError('Підтвердьте перетворення.');valid=false;}
+    const value=draft();
+    const identical=notation(value.category)&&languages.every(([lang])=>value.names[lang]===value.names.ua&&value.aliases[lang]===value.aliases.ua);
+    const sourceError=value.sourceUrl&&!identical?'URL підтримується лише для однакового написання та синонімів у всіх мовах.':'';
+    source.setError(sourceError);if(sourceError)valid=false;
     return valid;
   }
   async function persist(action){
@@ -106,8 +97,8 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
       aliases[lang].setValue(latest.aliases[lang].join('; '));
     }
     current=latest;
-    category.setValue(latest.invariantKind||latest.type);sync();
-    source.setValue(latest.sourceUrl??'');
+    category.setValue(latest.invariantKind||latest.localizedKind||latest.type);
+    source.setValue(latest.sourceUrl??'');sync();
     baseline=JSON.stringify(draft());
     if(!signal?.aborted)onChange?.();
     return true;

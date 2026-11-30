@@ -9,12 +9,18 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createGlossary, TERM_COLUMNS, INVARIANT_COLUMNS } from '../../src/core/glossary.js';
+import { createGlossary, TERM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
 const registries = Object.freeze({Terms:'terms',Units:'units',Invariants:'invariants',ServingForms:'servingForms',Corrections:'corrections'});
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','ingredient','unit']);
-const kinds = new Set(['brand','botanical','microorganism','formula','strain','identifier']);
+const kinds = new Set(NOTATION_CATEGORIES);
+const langs=['ua','ru','en'];
+function destinationFor(d){
+  if(d?.category==='unit')return 'Units';
+  if(kinds.has(d?.category)&&langs.every(lang=>norm(d.names?.[lang])===norm(d.names?.ua)&&norm(d.aliases?.[lang])===norm(d.aliases?.ua)))return 'Invariants';
+  return 'Terms';
+}
 const metaKey = 'pinguin_glossary_high_water_id';
 const norm = value => String(value ?? '').trim();
 const fingerprint = entry => JSON.stringify(entry);
@@ -45,22 +51,22 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   }else{
     if(maxId>=Number.MAX_SAFE_INTEGER)throw fail('Вичерпано ID.',409);
     id=String(maxId+1);
-    const category=request.draft?.category;
-    registry=kinds.has(category)?'Invariants':category==='unit'?'Units':'Terms';
+    registry=destinationFor(request.draft);
     index=snapshot[registries[registry]]?.length;
   }
   if(action!=='delete'){
     const category=request.draft?.category;
     if(!types.has(category)&&!kinds.has(category))throw fail('Оберіть категорію.');
-    if(entry&&category!==(entry.invariantKind||entry.type)){
-      if(entry.systemKey||entry.group)throw fail('Категорія системного або шаблонного запису захищена.',409);
-      if(!entry.invariantKind&&kinds.has(category)&&request.draft.confirmInvariant!==true)throw fail('Потрібне підтвердження перетворення на незмінне позначення.',409);
-      const destination=kinds.has(category)?'Invariants':category==='unit'?'Units':'Terms';
-      if(registry==='Invariants'&&destination!=='Invariants'&&entry.sourceUrl)throw fail('Спочатку очистіть джерело інваріанта: новий реєстр не має такого поля.',409);
-      // Corrections reference the Terms registry explicitly. Do not orphan them.
-      if(destination!=='Terms'&&(snapshot.corrections??[]).slice(1).some(r=>norm(r[3])==='Terms'&&norm(r[4])===id))
+    if(entry){
+      const oldCategory=entry.invariantKind||entry.localizedKind||entry.type;
+      const destination=destinationFor(request.draft);
+      if(category!==oldCategory&&(entry.systemKey||entry.group))throw fail('Категорія системного або шаблонного запису захищена.',409);
+      if(registry==='Invariants'&&destination!=='Invariants'&&entry.sourceUrl&&norm(request.draft.sourceUrl))throw fail('Очистіть джерело: локалізований реєстр не має поля URL.',409);
+      if(destination!=='Terms'&&(snapshot.corrections??[]).slice(1).some(r=>norm(r[3])==='Terms'&&norm(r[4])===id)&&destination!==registry)
         throw fail('Запис має залежні виправлення в Corrections.',409);
-      if(destination!==registry){registry=destination;index=snapshot[registries[registry]]?.length;}
+      if(destination!==registry&&(category!==oldCategory||kinds.has(category))){
+        registry=destination;index=snapshot[registries[registry]]?.length;
+      }
     }
   }
   const moved=Boolean(previousLocation&&previousLocation.registry!==registry);
@@ -71,18 +77,18 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   else{
     const d=request.draft;
     if(!d || (!types.has(d.category)&&!kinds.has(d.category)))throw fail('Оберіть категорію.');
+    const names=langs.map(lang=>clean(d.names?.[lang]));
+    const aliases=langs.map(lang=>clean(d.aliases?.[lang]));
+    if(names.some(name=>!name))throw fail('Заповніть усі три назви.');
     if(registry==='Invariants'){
       if(!kinds.has(d.category))throw fail('Некоректний тип позначення.');
-      const name=clean(d.names?.ua),aliases=clean(d.aliases?.ua);
-      if(!name)throw fail('Вкажіть позначення.');
+      if(!names.every(name=>name===names[0])||!aliases.every(alias=>alias===aliases[0]))throw fail('Незмінне позначення потребує однакових назв і синонімів.');
       const url=clean(d.sourceUrl??'');
       if(url&&!/^https?:\/\/\S+$/i.test(url))throw fail('Некоректне посилання на джерело.');
-      row=[id,d.category,name,aliases,url];
+      row=[id,d.category,names[0],aliases[0],url];
     }else{
-      if(!types.has(d.category))throw fail('Некоректна категорія.');
-      const names=['ua','ru','en'].map(lang=>clean(d.names?.[lang]));
-      const aliases=['ua','ru','en'].map(lang=>clean(d.aliases?.[lang]));
-      if(names.some(name=>!name))throw fail('Заповніть усі три назви.');
+      if(!types.has(d.category)&&!kinds.has(d.category))throw fail('Некоректна категорія.');
+      if(norm(d.sourceUrl))throw fail('Очистіть джерело: локалізований реєстр не має поля URL.');
       const old=entry&&!moved?original[index]:[];
       row=[id,d.category,...names,...aliases,norm(old[8]),norm(old[9]),norm(old[10])];
     }
@@ -97,7 +103,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   let validated;
   try{validated=createGlossary(next);}catch{throw fail('Зміна порушує схему або залежності глосарію.',409);}
   const saved=validated.entries.find(t=>t.id===id)??null;
-  if(saved&&validated.entries.some(t=>t.id!==id&&t.type===saved.type&&t.invariantKind===saved.invariantKind&&
+  if(saved&&validated.entries.some(t=>t.id!==id&&(t.invariantKind||t.localizedKind||t.type)===(saved.invariantKind||saved.localizedKind||saved.type)&&
     ['ua','ru','en'].every(lang=>t.names[lang].toLocaleLowerCase()===saved.names[lang].toLocaleLowerCase())))
     throw fail('Такий запис уже існує.',409);
   return {snapshot:next,entry:saved,id,registry,index,row,movedFrom:moved?previousLocation:null,highWater:action==='add'?maxId+1:maxId};

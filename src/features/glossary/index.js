@@ -65,7 +65,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
     const data=getGlossary(),origin=getGlossarySource();
     if(force||data!==rendered){
       rendered=data;
-      collection.setRows(data?.entries.map(t=>({id:t.id,name:t.names.ua,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.invariantKind||t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
+      collection.setRows(data?.entries.map(t=>({id:t.id,name:t.names.ua,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.invariantKind||t.localizedKind||t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
       if(!data)collection.setDataState('error','Словник не підключено');
 
     }

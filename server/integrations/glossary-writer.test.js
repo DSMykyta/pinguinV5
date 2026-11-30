@@ -17,6 +17,7 @@ import { planGlossaryMutation,createGlossaryWriter } from './glossary-writer.js'
 const fixture=()=>({terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee'],['2','vitamin','Вітамін C','Витамин C','Vitamin C','','','','vitamins','1','vitamin.c']],
   units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS],corrections:[CORRECTION_COLUMNS],
   servingForms:[FORM_COLUMNS,['1','капсула','капсула','capsule','капсули','капсул','капсули','капсулы','капсул','капсулы','capsules','serving.capsule']]});
+const same={ua:'PepForm®',ru:'PepForm®',en:'PepForm®'};
 const draft={category:'ingredient',names:{ua:'какао',ru:'какао',en:'cocoa'},aliases:{ua:'',ru:'',en:''}};
 test('add, edit, delete preserve ID, metadata and other registries',()=>{
   const initial=fixture();
@@ -41,8 +42,8 @@ test('invalid, stale, protected and duplicated records cannot be mutated',()=>{
 test('unit and invariant target the correct registry',()=>{
   const unit=planGlossaryMutation(fixture(),{action:'add',draft:{...draft,category:'unit'}});
   assert.equal(unit.registry,'Units');
-  const fixed=planGlossaryMutation(unit.snapshot,{action:'add',draft:{...draft,category:'brand',sourceUrl:'https://example.com'}},unit.highWater);
-  assert.equal(fixed.registry,'Invariants');assert.equal(fixed.entry.names.en,draft.names.ua);
+  const fixed=planGlossaryMutation(unit.snapshot,{action:'add',draft:{...draft,category:'brand',names:same,sourceUrl:'https://example.com'}},unit.highWater);
+  assert.equal(fixed.registry,'Invariants');assert.equal(fixed.entry.names.en,same.ua);
   assert.equal(fixed.row[4],'https://example.com');
 });
 test('writer is disabled without explicit local enablement',async()=>{
@@ -57,12 +58,25 @@ test('category changes move records atomically in snapshot while preserving the 
   const unit=planGlossaryMutation(changed.snapshot,{action:'edit',id:'1',expected:changed.entry,draft:{...draft,category:'unit'}});
   assert.equal(unit.registry,'Units');assert.deepEqual(unit.movedFrom,{registry:'Terms',index:1});
   assert.equal(unit.entry.id,'1');assert.equal(unit.snapshot.terms[1].every(v=>v===''),true);
-  assert.throws(()=>planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand'}}),/підтвердження/);
-  const invariant=planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand',sourceUrl:'https://example.com',confirmInvariant:true}});
+  const localized=planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand'}});
+  assert.equal(localized.registry,'Terms');assert.equal(localized.entry.localizedKind,'brand');assert.equal(localized.entry.names.en,'cocoa');
+  const invariant=planGlossaryMutation(localized.snapshot,{action:'edit',id:'1',expected:localized.entry,draft:{...draft,category:'brand',names:same,sourceUrl:'https://example.com'}});
   assert.equal(invariant.entry.id,'1');assert.equal(invariant.entry.sourceUrl,'https://example.com');
-  assert.throws(()=>planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft}),/джерело/);
-  const cleared=planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft:{...draft,category:'brand',sourceUrl:''}});
+  assert.throws(()=>planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft:{...draft,sourceUrl:'https://example.com'}}),/джерело/);
+  const cleared=planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft:{...draft,category:'brand',names:same,sourceUrl:''}});
   const back=planGlossaryMutation(cleared.snapshot,{action:'edit',id:'1',expected:cleared.entry,draft});
   assert.equal(back.registry,'Terms');assert.equal(back.entry.id,'1');
   assert.throws(()=>planGlossaryMutation(initial,{action:'edit',id:'2',expected:createGlossary(initial).get('2'),draft}),/захищена/);
+});
+
+test('localized trade names retain every language and alias without changing existing invariant columns',()=>{
+  const local=planGlossaryMutation(fixture(),{action:'add',draft:{...draft,category:'brand',names:{ua:'Назва',ru:'Название',en:'Brand name'},aliases:{ua:'Торгова назва',ru:'Торговое название',en:'Trade name'}}});
+  assert.equal(local.registry,'Terms');assert.equal(local.entry.localizedKind,'brand');
+  assert.equal(local.entry.names.ru,'Название');assert.deepEqual(local.entry.aliases.en,['Trade name']);
+  const g=createGlossary(local.snapshot);
+  assert.equal(g.translate('Торгова назва','en'),'Brand name');
+  assert.equal(g.find('Название',new Set(['ingredient'])).id,local.id);
+  const fixed=planGlossaryMutation(local.snapshot,{action:'edit',id:local.id,expected:local.entry,draft:{...draft,category:'brand',names:same}});
+  assert.equal(fixed.registry,'Invariants');assert.equal(fixed.entry.id,local.id);
+  assert.equal(fixed.entry.names.en,same.en);
 });

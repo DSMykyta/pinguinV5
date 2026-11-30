@@ -296,6 +296,13 @@ body:has(> .pg-dialog[open]) #app *::after {
   align-items: center;
   padding: 16px;
 }
+/* The nested decision covers the workspace content, not its outer border.
+ * Keep the border's geometry but suppress the inactive surface outline. */
+.pg-dialog--workspace:has(.pg-dialog__decision) {
+  border-color: transparent;
+  background-clip: padding-box;
+  box-shadow: none;
+}
 .pg-dialog__decision[hidden] { display: none; }
 .pg-dialog__decision-panel {
   display: flex;

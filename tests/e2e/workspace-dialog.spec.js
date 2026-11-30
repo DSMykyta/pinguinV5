@@ -234,6 +234,10 @@ test('workspace delete confirmation contains message and actions in one surface'
   await remove.click();
   const decision = page.getByRole('alertdialog', { name: 'Видалити', exact: true });
   await expect(decision).toBeVisible();
+  await expect(modal).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+  await expect(modal).toHaveCSS('box-shadow','none');
+  await expect(modal).toHaveCSS('background-clip','padding-box');
+  await expect(decision).not.toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   const cancel = decision.getByRole('button', { name: 'Скасувати' });
   await expect(cancel).toBeFocused();
@@ -248,6 +252,7 @@ test('workspace delete confirmation contains message and actions in one surface'
   }
   await cancel.click();
   await expect(decision).toHaveCount(0);
+  await expect(modal).not.toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
   await expect(modal).toBeVisible();
   await expect(remove).toBeFocused();
   await remove.click();
