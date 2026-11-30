@@ -149,13 +149,19 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
       clear();
       if(!next.querySelector('[data-pg-photo-variant="slot"]'))return;
       tile=next;refresh(600);
-    }
+    }else refresh();
   }
   function leave(event){
     if(tile&&(!(event.relatedTarget instanceof win.Node)||!tile.contains(event.relatedTarget)))clear();
   }
   const options={signal};
   root.addEventListener('pointermove',move,options);
+  doc.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='touch'&&!root.contains(event.target)){
+      lastX=event.clientX;lastY=event.clientY;
+      if(tile)clear();
+    }
+  },{capture:true,signal});
   root.addEventListener('pointerout',leave,options);
   root.addEventListener('pointerleave',clear,options);
   root.addEventListener('pointerdown',clear,options);
