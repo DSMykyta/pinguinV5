@@ -23,7 +23,7 @@ import './e-additives.css';
 function renderType(row,{onPhoto=false}={}){
   const types=document.createElement('span');types.className='pg-e-additives__types';
   const values=row.types.length?row.types:['Не вказано'];
-  const badge=value=>createBadge({variant:'text',tone:onPhoto?'neutral':'secondary',appearance:'soft',value}).element;
+  const badge=value=>createBadge({variant:'text',tone:onPhoto?'neutral':'secondary',appearance:'soft',wrap:true,value}).element;
   types.append(badge(values[0]));
   if(values.length>1){
     const more=badge('+'+(values.length-1));

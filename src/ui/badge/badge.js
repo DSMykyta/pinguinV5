@@ -21,7 +21,7 @@ export function createBadge({
   variant = 'numeric', value, max = 99, showZero = false,
   tone = variant === 'text' ? 'neutral' : 'danger',
   appearance = variant === 'text' ? 'soft' : 'solid',
-  anchor = null, label = '', decorative = false,
+  anchor = null, label = '', decorative = false, wrap = false,
 } = {}) {
   if (!['dot', 'numeric', 'text'].includes(variant)) throw new TypeError('Unknown badge variant');
   if (!TONES.has(tone)) throw new TypeError('Unknown badge tone');
@@ -32,6 +32,7 @@ export function createBadge({
   badge.className = 'pg-badge pg-badge--' + variant;
   badge.dataset.pgTone = tone;
   badge.dataset.pgAppearance = appearance;
+  if(wrap&&variant==='text')badge.dataset.pgWrap='true';
   if (decorative) badge.setAttribute('aria-hidden', 'true');
   if (!decorative && variant === 'dot') badge.setAttribute('role', 'img');
   if (!decorative && variant === 'numeric') badge.setAttribute('role', 'status');

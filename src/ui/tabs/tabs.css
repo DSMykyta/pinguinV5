@@ -36,3 +36,7 @@
   padding-block-start: var(--pg-page-scroll-overlap, 0px);
   scroll-padding-block-start: var(--pg-page-scroll-overlap, 0px);
 }
+
+/* The existing setNavigationHost API marks vertical navigation explicitly. */
+.pg-tabs__nav[aria-orientation='vertical'] {display:flex;flex-direction:column;gap:2px;min-width:0;}
+.pg-tabs__nav[aria-orientation='vertical'] .pg-tabs__label {min-width:0;overflow:hidden;text-overflow:ellipsis;}

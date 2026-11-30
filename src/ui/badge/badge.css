@@ -148,3 +148,6 @@
   border-start-start-radius: var(--pg-space-1);
   border-end-start-radius: var(--pg-space-1);
 }
+
+/* Opt-in for long labels in narrow, wrapping groups. */
+.pg-badge--text[data-pg-wrap='true'] {max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;}

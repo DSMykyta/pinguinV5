@@ -35,7 +35,7 @@
 
 ## 2. Папки і файли
 
-- **Тільки lowercase kebab-case**, ASCII: table-generator, html-exporter.js, data-row.css, start-here.md. Вузький виняток: надані власником растрові еталони в `docs/references/cards/images/` можуть зберігати вихідні lowercase назви з `_` / `__` та сегментами метаданих; це не поширюється на код, інші файли чи папки.
+- **Тільки lowercase kebab-case**, ASCII: table-generator, html-exporter.js, data-row.css, start-here.md. Вузький виняток: надані власником растрові еталони в `docs/references/cards/images/` можуть зберігати вихідні lowercase назви з `_` / `__` та сегментами метаданих; також зберігаються три вихідні файли каталогу власника `docs/references/cards/README_uk.md`, `image_catalog.csv`, `image_catalog.json` (їхні посилання та формат уже є частиною бібліотеки). Це не поширюється на код, інші файли чи папки.
 - Папка має назву поняття, а не технології чи автора. Не створювати feature-1, test-new, code-final, updated-table або gt-v2.
 - Основні каталоги: src/app, src/shell, src/ui, src/core, src/services, src/features, src/styles, docs, scripts, tests.
 - У межах feature — короткі файли за відповідальністю: manifest.js, index.js, model.js, editor.js, parser.js, html-exporter.js, br-exporter.js, table-generator.css.

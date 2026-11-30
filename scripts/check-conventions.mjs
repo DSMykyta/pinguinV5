@@ -100,7 +100,8 @@ async function walk(folder) {
     filesChecked += 1;
 
     const ownerImage = /^docs\/references\/cards\/images\/[a-z0-9][a-z0-9_-]*\.(?:webp|png|jpe?g)$/.test(label);
-    if (!ownerImage && !exceptions.has(entry.name) && !filenamePattern.test(entry.name)) {
+    const ownerCatalog = /^docs\/references\/cards\/(?:README_uk\.md|image_catalog\.(?:csv|json))$/.test(label);
+    if (!ownerImage && !ownerCatalog && !exceptions.has(entry.name) && !filenamePattern.test(entry.name)) {
       errors.push(label + ': file must use lowercase kebab-case and an allowed extension');
     }
 

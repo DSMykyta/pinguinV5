@@ -32,3 +32,5 @@ Node test: формат чисел, межі. Playwright: zero, 99+, коло/к
 `createSplitBadge({start:{value,tone,appearance},end:{value,tone,appearance},label,decorative})` повертає `{element,getValue,setValue}`. Значення — непорожній рядок або скінченне число; setValue({start,end}) перевіряє обидва значення до оновлення. Початок за замовчуванням neutral-soft, кінець secondary-solid. Кольори та appearance незалежні; label необов'язковий, decorative приховує від AT. Не інтерактивний, без tab stop, hover-ефектів чи меню. Для дій використовувати Button.
 
 Демо: Інструменти → Елементи → Badge → Split Badge: ID/20954, UA/RU, Залишок/24. Окремі звичайні Badge залишаються незмінними.
+
+`createBadge({variant:'text',wrap:true,...})` — опційне перенесення довгих підписів у вузькій групі. Правило належить Badge; викликач визначає тільки геометрію групи. E-добавки використовують цю опцію без локального стилю Badge.
