@@ -134,5 +134,4 @@
     position: relative; inset: auto; flex: 0 0 var(--pg-control-size);
   }
   .pg-shell__mobile-actions .pg-shell__context-button { flex-shrink: 0; }
-  .pg-shell__mobile-actions:has(.pg-search:not([hidden])) .pg-shell__page-actions { order: 1; }
 }

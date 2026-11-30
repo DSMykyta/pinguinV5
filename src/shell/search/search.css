@@ -73,7 +73,7 @@
 }
 
 @media (max-width: 640px) {
-  .pg-search { flex: 1 1 132px; width: auto; min-inline-size: min(132px,100%); }
+  .pg-search { order: -1; flex: 1 1 132px; width: auto; min-inline-size: min(132px,100%); }
   .pg-search__field { width: 100%; height: 44px; }
   .pg-search__input { font-size: 16px; }
   .pg-search__clear { inset-block-start: 6px; }
