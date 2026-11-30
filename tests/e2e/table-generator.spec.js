@@ -1249,7 +1249,7 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   for (const button of [html, br]) {
     await expect(button).toHaveClass(/\bpg-button--group\b/);
     await expect(button).toHaveAttribute('data-pg-tone', 'tertiary');
-    await expect(button).toHaveAttribute('data-pg-appearance', button === html ? 'solid' : 'soft');
+    await expect(button).toHaveAttribute('data-pg-appearance', 'solid');
     await expect(button).toHaveCSS('height', '32px');
     const expectedBackground = await button.evaluate((el, appearance) => {
       const probe = document.createElement('span');
@@ -1258,10 +1258,10 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
       const color = getComputedStyle(probe).backgroundColor;
       probe.remove();
       return color;
-    }, button === html ? 'solid' : 'soft');
+    }, 'solid');
     expect(expectedBackground).not.toBe('rgba(0, 0, 0, 0)');
     await expect(button).toHaveCSS('background-color', expectedBackground);
-    await expect(button).toHaveCSS('color', button === html ? 'rgb(0, 0, 0)' : 'rgb(170, 51, 0)');
+    await expect(button).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(button).not.toHaveAttribute('aria-pressed', /.+/);
   }
   const a = await html.boundingBox(), b = await br.boundingBox();

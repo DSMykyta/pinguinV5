@@ -531,7 +531,7 @@ export function createTableGenerator(overrides) {
   });
   const copyButtons = new Map([...copyGroup.element.children].map(button => {
     const format = button.dataset.pgGroupItem;
-    setButtonColor(button, { tone: 'tertiary', appearance: format === 'html' ? 'solid' : 'soft' });
+    setButtonColor(button, { tone: 'tertiary', appearance: 'solid' });
     button.dataset.pgAction = 'copy-' + format;
     button.dataset.pgTooltip = format === 'html' ? 'Копіювати HTML складу' : 'Копіювати склад на 1 порцію';
     return [format, button];
