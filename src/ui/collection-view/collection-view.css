@@ -394,8 +394,12 @@
 }
 .pg-collection-view__tile:is(:hover,
   :has(.pg-collection-view__tile-menu[data-pg-open='true'])) > .pg-collection-view__tile-surface {
-  /* Existing subtle tilt, now stable when hovering edge controls or an open menu. */
-  transform:translateY(-1px) rotate(-.75deg);
+  /* Preserve the stable hit area: only the inner surface grows. */
+  transform:translateY(-1px) rotate(-.75deg) scale(1.025);
+}
+.pg-collection-view__tile:is(:hover, :has(.pg-collection-view__tile-menu[data-pg-open='true'])) {z-index:1;}
+@media (hover:none), (pointer:coarse) {
+  .pg-collection-view__tile:hover:not(:has(.pg-collection-view__tile-menu[data-pg-open='true'])) > .pg-collection-view__tile-surface {transform:none;}
 }
 .pg-collection-view__tile[data-pg-selected='true'] > .pg-collection-view__tile-surface::after {
   /* One uninterrupted selection stroke overlays the card's regular 1px border. */

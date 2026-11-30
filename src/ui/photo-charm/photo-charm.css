@@ -60,3 +60,26 @@
 @media (max-width:520px) {
   .pg-photo-charm {--pg-photo-charm-gutter:var(--pg-space-6);}
 }
+
+
+/* Compact media slot: reserve the existing frame ratio and let the two layers
+ * share it without affecting a collection's row or card dimensions. */
+.pg-photo-charm[data-pg-photo-variant='slot'] {
+  --pg-photo-charm-gutter:var(--pg-space-3);
+  --pg-photo-charm-blur:16px;
+  aspect-ratio:var(--pg-photo-charm-ratio, 3 / 2);
+  overflow:hidden;
+}
+.pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__image {
+  position:absolute;
+  inset:var(--pg-photo-charm-gutter);
+  inline-size:calc(100% - 2 * var(--pg-photo-charm-gutter));
+  block-size:calc(100% - 2 * var(--pg-photo-charm-gutter));
+  aspect-ratio:auto;
+  border-radius:var(--pg-radius-sm);
+  background:transparent;
+  box-shadow:none;
+}
+.pg-photo-charm[data-pg-photo-fit='contain'] .pg-photo-charm__image {object-fit:contain;}
+.pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__image[data-pg-image-fallback='true'] {object-fit:cover;}
+.pg-photo-charm__aura:not([src]) {visibility:hidden;}

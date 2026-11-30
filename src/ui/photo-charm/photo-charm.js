@@ -9,16 +9,21 @@
  * ╚═══════════════════════════════════════════════════════════════════════════╝
  */
 
-export function createPhotoCharm({src,alt='',enabled=true}={}) {
+export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=null,variant='default',fit='cover'}={}) {
+  if(!['default','slot'].includes(variant)||!['cover','contain'].includes(fit))throw new TypeError('Unsupported Photo Charm geometry');
+  if(providedImage!==null&&!(providedImage instanceof HTMLImageElement))throw new TypeError('Photo Charm requires an image element');
   const element=document.createElement('div');
   element.className='pg-photo-charm';
+  element.dataset.pgPhotoVariant=variant;
+  element.dataset.pgPhotoFit=fit;
   const aura=document.createElement('img');
   aura.className='pg-photo-charm__aura';
   aura.alt='';
   aura.setAttribute('aria-hidden','true');
   aura.decoding='async';
-  const image=document.createElement('img');
-  image.className='pg-photo-charm__image';
+  const image=providedImage??document.createElement('img');
+  image.classList.add('pg-photo-charm__image');
+  if(providedImage){aura.loading=image.loading;aura.referrerPolicy=image.referrerPolicy;}
   image.decoding='async';
   element.append(aura,image);
   let currentSrc='';
@@ -42,7 +47,19 @@ export function createPhotoCharm({src,alt='',enabled=true}={}) {
     isEnabled=Boolean(next);
     element.dataset.pgEnabled=String(isEnabled);
   }
-  setSrc(src,alt);
+  // A managed display image owns its source/fallback. Mirror only a successfully
+  // loaded foreground; never request the failed primary again for the aura.
+  function syncLoadedImage(){
+    if(destroyed||!image.complete||!image.naturalWidth)return;
+    currentSrc=image.getAttribute('src')??'';
+    if(currentSrc&&aura.getAttribute('src')!==currentSrc)aura.src=currentSrc;
+  }
+  function clearAura(){aura.removeAttribute('src');currentSrc='';}
+  if(providedImage){
+    image.addEventListener('load',syncLoadedImage);
+    image.addEventListener('error',clearAura);
+    syncLoadedImage();
+  }else setSrc(src,alt);
   setEnabled(enabled);
   return Object.freeze({
     element,image,
@@ -52,6 +69,8 @@ export function createPhotoCharm({src,alt='',enabled=true}={}) {
     destroy() {
       if(destroyed)return;
       destroyed=true;
+      image.removeEventListener('load',syncLoadedImage);
+      image.removeEventListener('error',clearAura);
       image.removeAttribute('src');
       aura.removeAttribute('src');
       element.remove();

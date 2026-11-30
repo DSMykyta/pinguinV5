@@ -16,10 +16,9 @@
   background: var(--pg-color-selected);
   border-bottom: 1px solid var(--pg-color-border);
 }
-.pg-tools-data-views__tile-preview > img {
-  position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;object-fit:contain;
+.pg-tools-data-views__tile-preview > [data-pg-photo-variant='slot'] {
+  position:absolute;inset:0;block-size:100%;
 }
-.pg-tools-data-views__tile-preview > img[data-pg-image-fallback='true'] {object-fit:cover;}
 .pg-tools-data-views__monogram {
   display: grid; place-items: center;
   inline-size: 62px; block-size: 62px;

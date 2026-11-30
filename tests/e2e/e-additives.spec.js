@@ -199,15 +199,21 @@ test('portrait, landscape and missing photos share stable tile geometry and fixe
   await expect(photos).toHaveCount(4);
   const fallback=photos.locator('img[data-pg-image-fallback="true"]');
   await expect(fallback).toHaveCount(2);
-  await expect.poll(()=>photos.locator('img').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(4);
-  const chosen=await photos.nth(2).locator('img').getAttribute('src');
-  await expect(photos.nth(2).locator('img')).toHaveAttribute('alt','');
-  await expect(photos.first().locator('img')).toHaveAttribute('src','https://example.org/portrait.svg');
+  await expect.poll(()=>photos.locator('img:not([aria-hidden="true"])').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(4);
+  const chosen=await photos.nth(2).locator('img:not([aria-hidden="true"])').getAttribute('src');
+  await expect(photos.nth(2).locator('img:not([aria-hidden="true"])')).toHaveAttribute('alt','');
+  await expect(photos.first().locator('img:not([aria-hidden="true"])')).toHaveAttribute('src','https://example.org/portrait.svg');
+  await expect(photos.locator('.pg-photo-charm__aura')).toHaveCount(4);
+  for(const photo of await photos.all()){
+    const source=await photo.locator('.pg-photo-charm__image').getAttribute('src');
+    await expect(photo.locator('.pg-photo-charm__aura')).toHaveAttribute('src',source);
+  }
   const dimensions=await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight,card:n.closest('article').getBoundingClientRect().height})));
   for(const d of dimensions){expect(Math.abs(d.width/d.height-1.5)).toBeLessThan(.03);expect(Math.abs(d.card-dimensions[0].card)).toBeLessThan(2);}
   await mode(page,'Таблиця');
   await expect(photos).toHaveCount(4);
-  await expect(photos.nth(2).locator('img')).toHaveAttribute('src',chosen);
+  await expect(photos.locator('.pg-photo-charm__aura')).toHaveCount(0);
+  await expect(photos.nth(2).locator('img:not([aria-hidden="true"])')).toHaveAttribute('src',chosen);
   await expect(photos.locator('img[data-pg-image-fallback="true"]')).toHaveCount(2);
   for(const d of await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight}))))expect(d).toEqual({width:56,height:42});
 });

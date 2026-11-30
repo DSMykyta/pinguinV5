@@ -26,6 +26,7 @@ test('same media artwork is visible in tiles AND in the table preview column', a
   await expect(tilePictures).toHaveCount(10);
   const expectedSource = await tilePictures.first().getAttribute('src');
   expect(expectedSource).toMatch(/^data:image\/svg\+xml/);
+  await expect(media(page).locator('.pg-photo-charm__aura').first()).toHaveAttribute('src',expectedSource);
 
   await page.locator('.pg-view-switch .pg-segment-switch__label[title="Таблиця"]').click();
   await expect(media(page)).toHaveAttribute('data-pg-view', 'table');
@@ -106,7 +107,7 @@ test('tile checkbox, action menu, caption and image opening stay independent', a
 
   const caption=tile.locator('.pg-media-library__caption');
   const hitArea=tile.locator('.pg-collection-view__tile-open');
-  const photo=tile.locator('.pg-media-library__image');
+  const photo=tile.locator('.pg-media-library__preview');
   // Layout dimensions remain exact even when the entire card is rotated.
   // getBoundingClientRect() reports axis-aligned transformed boxes, whose
   // corners can overlap visually by a few pixels despite correct hit areas.
@@ -178,8 +179,15 @@ test('tiles share the restrained tilt and disable it in reduced-motion', async (
   await page.getByRole('tab',{name:'Медіатека'}).click();
   const tile=page.locator('#pg-tools-panel-media-library .pg-collection-view__tile').first();
   const surface=tile.locator('.pg-collection-view__tile-surface');
+  const before=await tile.boundingBox();
   await tile.hover();
-  await expect(surface).not.toHaveCSS('transform','none');
+  await expect.poll(()=>surface.evaluate(node=>{
+    const matrix=new DOMMatrix(getComputedStyle(node).transform);
+    return Math.round(Math.hypot(matrix.a,matrix.b)*1000);
+  })).toBe(1025);
+  const after=await tile.boundingBox();
+  expect(after.width).toBeCloseTo(before.width,0);
+  expect(after.height).toBeCloseTo(before.height,0);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(surface).toHaveCSS('transition-duration','0s');
   await expect(surface).toHaveCSS('transform','none');

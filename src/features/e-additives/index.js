@@ -17,7 +17,7 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
-import { createDisplayImage } from '../../ui/image-fallback/image-fallback.js';
+import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import './e-additives.css';
 
 function renderType(row){
@@ -36,15 +36,16 @@ function renderType(row){
   return types;
 }
 
-function renderPhoto(row){
+function renderPhoto(row,{charm=false}={}){
   const frame=document.createElement('div');frame.className='pg-e-additives__photo';
-  frame.append(createDisplayImage({src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code}));
+  const options={src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code};
+  frame.append(charm?createDisplayPhoto(options).element:createDisplayImage(options));
   return frame;
 }
 
 function renderTile(row){
   const card=document.createElement('article');card.className='pg-collection-view__card';
-  const photo=renderPhoto(row);
+  const photo=renderPhoto(row,{charm:true});
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
   const types=renderType(row);
   types.classList.add('pg-collection-view__tile-menu');
@@ -97,7 +98,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     if(detailsOpen||signal.aborted)return;
     detailsOpen=true;
     const content=document.createElement('div');
-    content.append(renderPhoto(row));
+    content.append(renderPhoto(row,{charm:true}));
     for(const [label,value] of [['Українська',row.ua],['Російська',row.ru],['Англійська',row.en],['Тип',row.type],['Коротке пояснення',row.shortDescription],['Розлоге пояснення',row.longDescription],['Синоніми',row.aliases],['Джерело',row.sourceUrl]]){
       const p=document.createElement('p'),strong=document.createElement('strong');
       strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'—'));content.append(p);

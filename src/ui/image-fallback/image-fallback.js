@@ -3,11 +3,13 @@
  * ║ PINGUIN NEXT — IMAGE FALLBACK                                             ║
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Спільний декоративний fallback для відсутніх/битих фото.     ║
- * ║ ЗАЛЕЖНОСТІ: DOM, Vite asset URLs, власницька добірка WebP.                 ║
- * ║ ПУБЛІЧНИЙ API: createDisplayImage({src,alt,key,loading}).                  ║
+ * ║ ЗАЛЕЖНОСТІ: DOM, Vite asset URLs, Photo Charm.                 ║
+ * ║ ПУБЛІЧНИЙ API: createDisplayImage(), createDisplayPhoto().                  ║
  * ║ ПРИНЦИП: Не змінює модель запису, не видає декор за справжнє фото.          ║
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
+
+import { createPhotoCharm } from '../photo-charm/photo-charm.js';
 
 // Vite emits local hashed URLs, not image bytes in JavaScript; future uploads
 // in this exact folder are included automatically at the next build.
@@ -50,4 +52,9 @@ export function createDisplayImage({src='',alt='',key,loading='lazy'}={}){
     image.src=src;
   }else useFallback();
   return image;
+}
+
+/** The same resolved source, decorated by the existing Photo Charm owner. */
+export function createDisplayPhoto({fit='contain',...options}={}){
+  return createPhotoCharm({image:createDisplayImage(options),variant:'slot',fit});
 }

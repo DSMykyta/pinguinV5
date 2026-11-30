@@ -11,7 +11,7 @@
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createDisplayImage } from '../../ui/image-fallback/image-fallback.js';
+import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createInput } from '../../ui/input/input.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
@@ -86,14 +86,14 @@ function renderTableThumbnail(row) {
 function renderTile(row) {
   const card=node('article','card');
   card.classList.add('pg-collection-view__card');
-  const image=createDisplayImage({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id});
-  image.className='pg-media-library__image';
+  const charm=createDisplayPhoto({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id,fit:'cover'});
+  charm.image.classList.add('pg-media-library__image');
   const caption=node('div','caption');
   caption.append(node('strong','name',row.name),
     node('span','meta',row.format+' · '+row.dimensions));
   const preview=node('div','preview');
   preview.dataset.pgTileOpenTarget='';
-  preview.append(image);
+  preview.append(charm.element);
   card.append(preview,caption);
   return card;
 }
