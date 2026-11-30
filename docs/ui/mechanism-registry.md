@@ -229,6 +229,7 @@
 - `src/ui/collection-view/collection-filters.js`
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
+- Document table compact: 40px зовнішні рейки, єдиний Delete переноситься в наявний Menu/Toolbar на ≤640px. [Контракт](table-generator.md).
 - `src/ui/collection-view/collection-view.js`
 - Компактні записи ≤640px: primary + `mobileSummary`, решта полів через чинний mini IconButton/disclosure; збіги пошуку видимі, desktop і модель незмінні. Глосарій використовує той самий columns toggle. [Контракт](collection-view.md).
 - [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.

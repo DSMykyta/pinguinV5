@@ -1274,8 +1274,9 @@ test('copy actions reuse header reveal, react to validity and fit narrow navigat
   await amount.fill('100 грамм');
   await expect(group).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(nav.getByRole('button', { name: 'Склад', exact: true })).toBeVisible();
+  await expect(page.locator('.pg-shell__footer').getByRole('button', { name: 'Склад', exact: true })).toBeVisible();
   await expect(header.locator('[data-pg-action="copy-html"]')).toHaveCount(0);
+  await expect(nav.locator('[data-pg-action="copy-html"]')).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(group).toBeVisible();
   await amount.fill('');
@@ -2136,3 +2137,29 @@ test('unavailable glossary hides language control and diagnostics; retry restore
   await expect(row.locator('[data-pg-correction]')).toHaveCount(0);
   await expect(name).toHaveText('Гістідін');
 });
+
+ test('compact document keeps a single row menu rail and the same delete action', async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await page.locator('#pg-aside-panel').getByRole('button',{name:'Новий рядок',exact:true}).click();
+  const row=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr').last();
+  const remove=row.locator('[data-pg-action="delete-row"]');
+  await remove.evaluate(node=>{window.__documentDelete=node;});
+  await page.setViewportSize({width:320,height:760});
+  await expect(remove).toBeHidden();
+  await expect(row.locator('.pg-collection-view__actions-cell')).toHaveCSS('width','40px');
+  await expect(row.locator('[data-pg-drag-handle]')).toHaveCSS('width','40px');
+  const menu=row.getByRole('button',{name:'Дії рядка',exact:true});
+  await menu.click();
+  await expect(remove).toBeVisible();
+  expect(await remove.evaluate(node=>node===window.__documentDelete)).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1440,height:900});
+  expect(await remove.evaluate(node=>node===window.__documentDelete&&node.parentElement.classList.contains('pg-collection-view__row-controls'))).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  await menu.click();
+  await remove.click();
+  await expect(page.locator('#pg-instruments-panel-tables table.pg-table tbody tr')).toHaveCount(1);
+ });

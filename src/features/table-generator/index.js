@@ -74,6 +74,7 @@ export function createTableGenerator(overrides) {
   table.append(columns, body);
   element.append(table);
   const rows = new Map();
+  const compact = window.matchMedia('(max-width: 640px)');
   const hasRowHints = capabilities.nutrientMassShare || capabilities.essentialAminoAcidHints || capabilities.nutritionQualityHints;
   function syncRowHints() {
     if (!hasRowHints) return;
@@ -86,12 +87,17 @@ export function createTableGenerator(overrides) {
     if (!element.isConnected || element.closest('[hidden]') || element.clientWidth <= 0) return;
     const available = Math.max(0, element.clientWidth - leading.getBoundingClientRect().width - trailing.getBoundingClientRect().width);
     if (!available) return;
-    const share = window.matchMedia('(max-width: 640px)').matches ? .64 : .7;
+    const share = compact.matches ? .64 : .7;
     nameColumn.style.width = available * share + 'px';
     amountColumn.style.width = available * (1-share) + 'px';
   }
   const resize = new ResizeObserver(refreshLayout);
   resize.observe(element);
+  function syncCompactRows() {
+    for (const record of rows.values()) record.syncCompactActions();
+    refreshLayout();
+  }
+  compact.addEventListener('change', syncCompactRows);
   const reorder = mountDragReorder({
     container: body, itemSelector: 'tr',
     onMove: ({ item, to }) => {
@@ -414,7 +420,20 @@ export function createTableGenerator(overrides) {
     rowControls.className = 'pg-collection-view__row-controls';
     rowControls.append(menu.element, remove);
     actions.append(rowControls);
-    rows.set(entry.id, { row, menu, remove, controller: rowController,
+    // One delete button, one handler. On phones it belongs to the existing
+    // insertion/action toolbar inside the row menu instead of a second rail.
+    function syncCompactActions() {
+      const target = compact.matches ? insertion : rowControls;
+      if (remove.parentElement === target) return;
+      const focused = document.activeElement === remove;
+      target.append(remove);
+      if (focused) {
+        if (!compact.matches || !remove.closest('[hidden],[inert]')) remove.focus({preventScroll:true});
+        else menu.trigger.focus({preventScroll:true});
+      }
+    }
+    syncCompactActions();
+    rows.set(entry.id, { row, menu, remove, controller: rowController, syncCompactActions,
       syncHints(hints) {
         const wide = current.layout !== 'two' || current.kind === 'heading';
         name.syncHints(wide ? hints : undefined);
@@ -709,6 +728,7 @@ export function createTableGenerator(overrides) {
       draft.destroy();
       reorder.destroy();
       resize.disconnect();
+      compact.removeEventListener('change', syncCompactRows);
       unsubscribeGlossary();
       controller.abort();
       glossaryNotice.remove();
