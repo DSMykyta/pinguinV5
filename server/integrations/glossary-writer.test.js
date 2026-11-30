@@ -57,7 +57,8 @@ test('category changes move records atomically in snapshot while preserving the 
   const unit=planGlossaryMutation(changed.snapshot,{action:'edit',id:'1',expected:changed.entry,draft:{...draft,category:'unit'}});
   assert.equal(unit.registry,'Units');assert.deepEqual(unit.movedFrom,{registry:'Terms',index:1});
   assert.equal(unit.entry.id,'1');assert.equal(unit.snapshot.terms[1].every(v=>v===''),true);
-  const invariant=planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand',sourceUrl:'https://example.com'}});
+  assert.throws(()=>planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand'}}),/підтвердження/);
+  const invariant=planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand',sourceUrl:'https://example.com',confirmInvariant:true}});
   assert.equal(invariant.entry.id,'1');assert.equal(invariant.entry.sourceUrl,'https://example.com');
   assert.throws(()=>planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft}),/джерело/);
   const cleared=planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft:{...draft,category:'brand',sourceUrl:''}});

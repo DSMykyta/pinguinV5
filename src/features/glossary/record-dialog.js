@@ -10,6 +10,7 @@
  */
 
 import { createInput } from '../../ui/input/input.js';
+import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
@@ -37,6 +38,10 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     value:entry?(entry.invariantKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
     description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'Незмінні позначення мають одну назву та одні синоніми для всіх мов.',onChange:sync});
   fields.push(category);
+  const convert=createCheckbox({label:'Підтверджую заміну перекладів і синонімів одним незмінним позначенням'});
+  fields.push(convert);
+  const convertWrapper=document.createElement('div');convertWrapper.append(convert.element);
+  const converting=()=>Boolean(current&&!current.invariantKind&&invariant(category.getValue()));
   const translatedNames=document.createElement('div'),translatedAliases=document.createElement('div'),sourceWrapper=document.createElement('div');
   translatedNames.append(names.ru.element,names.en.element);
   translatedAliases.append(aliases.ru.element,aliases.en.element);
@@ -46,13 +51,15 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     translatedNames.hidden=fixed;
     translatedAliases.hidden=fixed;
     sourceWrapper.hidden=!fixed;
+    convertWrapper.hidden=!converting();
+    convert.setChecked(false);convert.setError('');
   }
-  general.append(category.element,names.ua.element,translatedNames,sourceWrapper);
+  general.append(category.element,names.ua.element,translatedNames,sourceWrapper,convertWrapper);
   aliasesSection.append(aliases.ua.element,translatedAliases);
   content.append(general,aliasesSection);sync();
   names.ua.input.setAttribute('autofocus','');
   const draft=()=>({category:category.getValue(),names:Object.fromEntries(languages.map(([lang])=>[lang,names[lang].getValue().trim()])),
-    aliases:Object.fromEntries(languages.map(([lang])=>[lang,aliases[lang].getValue().trim()])),sourceUrl:source.getValue().trim()});
+    aliases:Object.fromEntries(languages.map(([lang])=>[lang,aliases[lang].getValue().trim()])),sourceUrl:source.getValue().trim(),confirmInvariant:converting()&&convert.getState().checked});
   let baseline=JSON.stringify(draft());
   const isDirty=()=>JSON.stringify(draft())!==baseline;
   function validate(){
@@ -62,6 +69,7 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
       const missing=required&&!names[lang].getValue().trim();
       names[lang].setError(missing?'Вкажіть назву':'');if(missing)valid=false;
     }
+    if(converting()&&!convert.getState().checked){convert.setError('Підтвердьте перетворення.');valid=false;}
     return valid;
   }
   async function persist(action){
@@ -76,7 +84,7 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
       if(current){
         article.setValue('Артикул: '+current.id);
         for(const [lang] of languages){names[lang].setValue(current.names[lang]);aliases[lang].setValue(current.aliases[lang].join('; '));}
-        source.setValue(current.sourceUrl??'');
+        source.setValue(current.sourceUrl??'');sync();
       }
       baseline=JSON.stringify(draft());
       if(!signal?.aborted)onChange?.();
@@ -97,9 +105,10 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
       names[lang].setValue(latest.names[lang]);names[lang].setError('');
       aliases[lang].setValue(latest.aliases[lang].join('; '));
     }
+    current=latest;
     category.setValue(latest.invariantKind||latest.type);sync();
     source.setValue(latest.sourceUrl??'');
-    current=latest;baseline=JSON.stringify(draft());
+    baseline=JSON.stringify(draft());
     if(!signal?.aborted)onChange?.();
     return true;
   }

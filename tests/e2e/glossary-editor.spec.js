@@ -47,10 +47,15 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
   await expect(edit).toBeVisible();
   await expect(edit).toHaveClass(/pg-dialog--workspace/);
   await expect(edit.getByText('Артикул: 2',{exact:true})).toBeVisible();
+  const category=edit.locator('.pg-select .pg-listbox__trigger');
+  await expect(category).toBeEnabled();
+  await category.click();
+  await edit.getByRole('option',{name:'Нутрієнт',exact:true}).click();
   await edit.getByRole('textbox',{name:'Англійська',exact:true}).fill('cocoa powder');
   await edit.locator('[data-pg-action="dialog-confirm"]').click();
   await expect(edit).toBeHidden();
   await expect(page.getByRole('cell',{name:'cocoa powder',exact:true})).toBeVisible();
+  expect(snapshot.terms.find(r=>r[0]==='2')[1]).toBe('nutrient');
   await page.getByRole('button',{name:'Редагувати: какао',exact:true}).click();
   await edit.locator('[data-pg-action="dialog-delete"]').click();
   const decision=page.getByRole('alertdialog',{name:'Видалити',exact:true});

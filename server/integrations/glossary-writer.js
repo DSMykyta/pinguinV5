@@ -54,6 +54,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     if(!types.has(category)&&!kinds.has(category))throw fail('Оберіть категорію.');
     if(entry&&category!==(entry.invariantKind||entry.type)){
       if(entry.systemKey||entry.group)throw fail('Категорія системного або шаблонного запису захищена.',409);
+      if(!entry.invariantKind&&kinds.has(category)&&request.draft.confirmInvariant!==true)throw fail('Потрібне підтвердження перетворення на незмінне позначення.',409);
       const destination=kinds.has(category)?'Invariants':category==='unit'?'Units':'Terms';
       if(registry==='Invariants'&&destination!=='Invariants'&&entry.sourceUrl)throw fail('Спочатку очистіть джерело інваріанта: новий реєстр не має такого поля.',409);
       // Corrections reference the Terms registry explicitly. Do not orphan them.
