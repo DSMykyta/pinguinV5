@@ -30,7 +30,11 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveText('Барвник');
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-appearance','soft');
-  await expect(root(page).locator('.pg-e-additives__photo')).toHaveCount(0);
+  await expect(root(page).locator('.pg-e-additives__photo')).toHaveCount(25);
+  await expect(root(page).locator('.pg-e-additives__photo img')).toHaveCount(0);
+  await expect(root(page).locator('.pg-e-additives__photo').first()).toBeEmpty();
+  await expect(root(page).getByRole('listitem').first().locator('h3')).toHaveText('Добавка 0');
+  await expect(root(page).getByRole('listitem').first().locator('[lang="ru"], [lang="en"]')).toHaveCount(0);
   await mode(page,'Таблиця');
   await expect(root(page).getByRole('columnheader')).toHaveCount(6);
   await expect(root(page).locator('thead .pg-collection-view__column-name')).toHaveText(['E-код','Тип','Фото','Назва','название','name']);
@@ -83,7 +87,22 @@ test('shared type filter lists functions separately and matches a member of a mu
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).getByRole('listitem')).toHaveCount(3);
+  const first=root(page).getByRole('listitem').first();
+  const badges=first.locator('.pg-collection-view__tile-controls .pg-badge');
+  await expect(badges).toHaveText(['Антизлежувач','+2']);
+  await expect(root(page).getByRole('listitem').nth(1).locator('.pg-badge')).toHaveText(['Емульгатор']);
+  await badges.last().hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Антизлежувач Емульгатор Стабілізатор');
+  await expect(page.getByRole('tooltip')).toHaveCSS('white-space','pre-line');
+  const bounds=await first.evaluate(node=>{
+    const photo=node.querySelector('.pg-e-additives__photo').getBoundingClientRect();
+    const badge=node.querySelector('.pg-badge').getBoundingClientRect();
+    return {photoTop:photo.top,photoBottom:photo.bottom,badgeTop:badge.top,badgeBottom:badge.bottom};
+  });
+  expect(bounds.badgeTop).toBeGreaterThanOrEqual(bounds.photoTop);
+  expect(bounds.badgeBottom).toBeLessThan(bounds.photoBottom);
   await mode(page,'Таблиця');
+  await expect(root(page).locator('tbody tr').first().locator('.pg-badge')).toHaveText(['Антизлежувач','Емульгатор','Стабілізатор']);
   await root(page).getByRole('button',{name:'Фільтр: Тип',exact:true}).click();
   const panel=page.getByRole('dialog',{name:'Фільтр: Тип',exact:true});
   await expect(panel.locator('.pg-collection-view__filter-option')).toHaveCount(4);

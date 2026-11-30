@@ -19,19 +19,31 @@ import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import './e-additives.css';
 
-function renderType(row){
+function renderType(row,{compact=false}={}){
   const types=document.createElement('span');types.className='pg-e-additives__types';
-  for(const value of (row.types.length?row.types:['Не вказано']))types.append(createBadge({variant:'text',tone:'secondary',appearance:'soft',value}).element);
+  const values=row.types.length?row.types:['Не вказано'];
+  const badge=value=>createBadge({variant:'text',tone:'secondary',appearance:'soft',value}).element;
+  for(const value of (compact?values.slice(0,1):values))types.append(badge(value));
+  if(compact&&values.length>1){
+    const more=badge('+'+(values.length-1));
+    more.tabIndex=0;
+    more.setAttribute('aria-label','Типи: '+values.join(', '));
+    more.dataset.pgTooltip=values.join('\n');
+    more.dataset.pgTooltipAlways='';
+    types.append(more);
+  }
   return types;
 }
 
-function renderPhoto(row){
-  if(!row.photoUrl)return document.createDocumentFragment();
+function renderPhoto(row,{reserveSpace=false}={}){
+  if(!row.photoUrl&&!reserveSpace)return document.createDocumentFragment();
   const frame=document.createElement('div');frame.className='pg-e-additives__photo';
-  const image=document.createElement('img');image.alt=row.ua;
-  image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-  image.addEventListener('error',()=>frame.remove(),{once:true});frame.append(image);
-  image.src=row.photoUrl;
+  if(row.photoUrl){
+    const image=document.createElement('img');image.alt=row.ua;
+    image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+    image.addEventListener('error',()=>reserveSpace?image.remove():frame.remove(),{once:true});
+    frame.append(image);image.src=row.photoUrl;
+  }
   return frame;
 }
 
@@ -40,12 +52,14 @@ function renderTile(row){
   const content=document.createElement('div');content.className='pg-e-additives__content';
   const head=document.createElement('div');head.className='pg-e-additives__head';
   const code=document.createElement('strong');code.textContent=row.code;
-  head.append(code,renderType(row));content.append(head);
-  for(const [lang,value] of [['uk',row.ua],['ru',row.ru],['en',row.en]]){
-    const name=document.createElement(lang==='uk'?'h3':'p');name.lang=lang;name.textContent=value;
-    content.append(name);
-  }
-  card.append(renderPhoto(row),content);return card;
+  head.append(code);
+  const name=document.createElement('h3');name.lang='uk';name.textContent=row.ua;
+  content.append(head,name);
+  const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
+  const types=renderType(row,{compact:true});
+  types.classList.add('pg-collection-view__tile-menu');
+  overlay.append(types);
+  card.append(renderPhoto(row,{reserveSpace:true}),content,overlay);return card;
 }
 
 export function createEAdditivesView({onAvailabilityChange}={}){
