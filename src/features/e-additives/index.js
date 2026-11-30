@@ -19,12 +19,12 @@ import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import './e-additives.css';
 
-function renderType(row,{compact=false}={}){
+function renderType(row){
   const types=document.createElement('span');types.className='pg-e-additives__types';
   const values=row.types.length?row.types:['Не вказано'];
   const badge=value=>createBadge({variant:'text',tone:'secondary',appearance:'soft',value}).element;
-  for(const value of (compact?values.slice(0,1):values))types.append(badge(value));
-  if(compact&&values.length>1){
+  types.append(badge(values[0]));
+  if(values.length>1){
     const more=badge('+'+(values.length-1));
     more.tabIndex=0;
     more.setAttribute('aria-label','Типи: '+values.join(', '));
@@ -56,7 +56,7 @@ function renderTile(row){
   const name=document.createElement('h3');name.lang='uk';name.textContent=row.ua;
   content.append(head,name);
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
-  const types=renderType(row,{compact:true});
+  const types=renderType(row);
   types.classList.add('pg-collection-view__tile-menu');
   overlay.append(types);
   card.append(renderPhoto(row,{reserveSpace:true}),content,overlay);return card;

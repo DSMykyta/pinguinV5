@@ -102,7 +102,11 @@ test('shared type filter lists functions separately and matches a member of a mu
   expect(bounds.badgeTop).toBeGreaterThanOrEqual(bounds.photoTop);
   expect(bounds.badgeBottom).toBeLessThan(bounds.photoBottom);
   await mode(page,'Таблиця');
-  await expect(root(page).locator('tbody tr').first().locator('.pg-badge')).toHaveText(['Антизлежувач','Емульгатор','Стабілізатор']);
+  const tableBadges=root(page).locator('tbody tr').first().locator('.pg-badge');
+  await expect(tableBadges).toHaveText(['Антизлежувач','+2']);
+  await tableBadges.last().hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Антизлежувач Емульгатор Стабілізатор');
+  await expect(root(page).locator('tbody tr').nth(1).locator('.pg-badge')).toHaveText(['Емульгатор']);
   await root(page).getByRole('button',{name:'Фільтр: Тип',exact:true}).click();
   const panel=page.getByRole('dialog',{name:'Фільтр: Тип',exact:true});
   await expect(panel.locator('.pg-collection-view__filter-option')).toHaveCount(4);
