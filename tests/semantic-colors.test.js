@@ -54,7 +54,7 @@ function blend(foreground, background, opacity) {
   return '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
-test('7 legacy hues are present and soft/solid/hover maintain readable contrast', () => {
+test('7 semantic hues are present and soft/solid/hover maintain readable contrast', () => {
   assert.notEqual(darkIndex, -1);
   for (const theme of ['light', 'dark']) {
     const surface = theme === 'dark' ? '#282828' : '#ffffff';
@@ -70,6 +70,14 @@ test('7 legacy hues are present and soft/solid/hover maintain readable contrast'
       assert.ok(contrast(solidInk, solid) >= 4.5, theme + '/' + role + ' solid contrast');
       assert.match(blocks[theme], new RegExp('--pg-tone-' + role + '-soft: color-mix'));
     }
+  }
+});
+
+test('tertiary uses the same brand orange and existing soft opacity in both themes', () => {
+  for (const [theme, opacity] of [['light', 10], ['dark', 11]]) {
+    assert.equal(token(theme, 'tertiary-base'), '#ff4d00');
+    assert.equal(token(theme, 'tertiary-soft'),
+      'color-mix(in srgb, var(--pg-tone-tertiary-base) ' + opacity + '%, transparent)');
   }
 });
 

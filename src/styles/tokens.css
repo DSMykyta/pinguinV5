@@ -103,10 +103,10 @@
   --pg-tone-secondary-on-soft: #0053a6;
   --pg-tone-secondary-solid: #0056b6;
   --pg-tone-secondary-on-solid: #ffffff;
-  --pg-tone-tertiary-base: #ff5223;
+  --pg-tone-tertiary-base: #ff4d00;
   --pg-tone-tertiary-soft: color-mix(in srgb, var(--pg-tone-tertiary-base) 10%, transparent);
-  --pg-tone-tertiary-on-soft: #aa3210;
-  --pg-tone-tertiary-solid: #b03917;
+  --pg-tone-tertiary-on-soft: #aa3300;
+  --pg-tone-tertiary-solid: #b03500;
   --pg-tone-tertiary-on-solid: #ffffff;
   --pg-tone-danger-base: #ef4444;
   --pg-tone-danger-soft: color-mix(in srgb, var(--pg-tone-danger-base) 10%, transparent);
@@ -323,9 +323,9 @@
   --pg-tone-secondary-on-soft: #9ecaff;
   --pg-tone-secondary-solid: var(--pg-tone-secondary-base);
   --pg-tone-secondary-on-solid: #000000;
-  --pg-tone-tertiary-base: #ff7a5c;
+  --pg-tone-tertiary-base: #ff4d00;
   --pg-tone-tertiary-soft: color-mix(in srgb, var(--pg-tone-tertiary-base) 11%, transparent);
-  --pg-tone-tertiary-on-soft: #ffad95;
+  --pg-tone-tertiary-on-soft: #ff9161;
   --pg-tone-tertiary-solid: var(--pg-tone-tertiary-base);
   --pg-tone-tertiary-on-solid: #000000;
   --pg-tone-danger-base: #f87171;
