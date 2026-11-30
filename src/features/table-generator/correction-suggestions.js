@@ -3,86 +3,131 @@
  * ║ PINGUIN NEXT — CORRECTION SUGGESTIONS
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Локальні дії біля точного текстового діапазону.
- * ║ ЗАЛЕЖНОСТІ: Shared Badge, RevealPanel, Range API.
+ * ║ ЗАЛЕЖНОСТІ: Shared Tooltip skin, positionPopup, Range API.
  * ║ ПУБЛІЧНИЙ API: createCorrectionSuggestions().
  * ║ ПРИНЦИП: Не змінює contenteditable, не читає Sheets і не містить словника.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
-import { createBadge } from '../../ui/badge/badge.js';
-import { createRevealPanel } from '../../ui/reveal-panel/reveal-panel.js';
+import { positionPopup } from '../../ui/position/position-popup.js';
+
+// A single active action per document, even when moving between cells.
+const openActions=new WeakMap();
 
 export function createCorrectionSuggestions({target,reel,onApply}){
-  const host=reel.element,view=target.ownerDocument.defaultView;
+  const host=reel.element,doc=target.ownerDocument,view=doc.defaultView;
   const controller=new AbortController(),{signal}=controller;
   const records=new Map();
-  let frame=0,active=null,hideTimer=0;
-  const contains=(rect,x,y)=>rect&&x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom;
+  let frame=0,active=null,hideTimer=0,dismissed=null;
+  const contains=(r,x,y)=>r&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
+  const rectsFor=r=>Array.from(reel.range(r.start,r.end)?.getClientRects()??[]).filter(q=>q.width&&q.height);
   function cancelHide(){view.clearTimeout(hideTimer);hideTimer=0;}
-  function trackPointer(e){
-    const current=records.get(active);
-    if(current&&inBridge(current,e.clientX,e.clientY))cancelHide();
-    else if(!host.contains(e.target))deferHide();
-  }
-  function deactivate(){
-    active=null;
-    target.ownerDocument.removeEventListener('pointermove',trackPointer,true);
-    schedule();
-  }
-  function activate(id){
+  function close(){
     cancelHide();
-    if(active===null)target.ownerDocument.addEventListener('pointermove',trackPointer,{capture:true,signal});
-    if(active!==id){active=id;schedule();}
+    const r=records.get(active);
+    if(r){
+      if(r.button.matches(':popover-open'))r.button.hidePopover();
+      r.button.hidden=true;
+      r.button.classList.remove('pg-tooltip--visible');
+    }
+    active=null;
+    if(openActions.get(doc)===close)openActions.delete(doc);
+    doc.removeEventListener('pointermove',trackPointer,true);
+    doc.removeEventListener('keydown',dismissKey,true);
+    doc.removeEventListener('pointerdown',outsidePress,true);
+    doc.removeEventListener('pg:modal-change',close);
+    doc.removeEventListener('pg:drag-start',close);
+    view.removeEventListener('scroll',close,true);
   }
   function deferHide(){
     if(hideTimer||active===null)return;
     hideTimer=view.setTimeout(()=>{
       hideTimer=0;
-      if(records.get(active)?.button===target.ownerDocument.activeElement)return;
-      deactivate();
+      if(records.get(active)?.button===doc.activeElement)return;
+      close();
     },350);
   }
-  // Treat the word, button and the connecting gap as one hover region.
-  // The bridge is a geometric hit area only, not a DOM overlay on the editor.
-  function inBridge(record,x,y){
-    const box=record.hitBox;
-    if(!box||record.anchor.hidden)return false;
-    const rects=reel.range(record.start,record.end)?.getClientRects()??[];
-    if(contains(record.button.getBoundingClientRect(),x,y)||contains(box,x,y))return true;
-    const rect=Array.from(rects).filter(r=>r.width&&r.height).at(-1);
-    return rect&&contains({left:Math.min(rect.left,box.left),right:Math.max(rect.right,box.right),
-      top:Math.min(rect.top,box.top),bottom:Math.max(rect.bottom,box.bottom)},x,y);
+  function hit(x,y){
+    for(const [id,r] of records){
+      const index=rectsFor(r).findIndex(q=>contains(q,x,y));
+      if(index!==-1)return {id,index};
+    }
+    return null;
+  }
+  function inBridge(r,x,y){
+    const anchor=r.outlines[r.line]?.getBoundingClientRect();
+    if(!anchor||r.button.hidden)return false;
+    const popup=r.button.getBoundingClientRect();
+    return contains({left:Math.min(anchor.left,popup.left),right:Math.max(anchor.right,popup.right),
+      top:Math.min(anchor.top,popup.top),bottom:Math.max(anchor.bottom,popup.bottom)},x,y);
+  }
+  function trackPointer(e){
+    const r=records.get(active);
+    if(!r)return;
+    if(r.button.contains(e.target)){cancelHide();return;}
+    const match=host.contains(e.target)?hit(e.clientX,e.clientY):null;
+    if(match&&match.id!==active){activate(match.id,match.index);return;}
+    if(inBridge(r,e.clientX,e.clientY))cancelHide();
+    else deferHide();
+  }
+  function dismissKey(e){
+    if(e.key!=='Escape'||active===null)return;
+    const r=records.get(active),focused=r?.button===doc.activeElement;
+    dismissed=active;close();
+    if(focused)target.focus({preventScroll:true});
+    e.preventDefault();e.stopPropagation();
+  }
+  function outsidePress(e){
+    const r=records.get(active);
+    if(r?.button.contains(e.target))return;
+    if(!host.contains(e.target)||!hit(e.clientX,e.clientY))close();
+  }
+  function activate(id,line=0){
+    if(id===dismissed)return;
+    const r=records.get(id);
+    if(!r||!target.isConnected||target.closest('[hidden],[inert]'))return;
+    cancelHide();
+    if(active===id){if(r.line!==line){r.line=line;position();}return;}
+    openActions.get(doc)?.();
+    active=id;r.line=line;openActions.set(doc,close);
+    r.button.hidden=false;
+    if(typeof r.button.showPopover==='function')r.button.showPopover();
+    r.button.classList.add('pg-tooltip--visible');
+    doc.addEventListener('pointermove',trackPointer,{capture:true,signal});
+    doc.addEventListener('keydown',dismissKey,{capture:true,signal});
+    doc.addEventListener('pointerdown',outsidePress,{capture:true,signal});
+    doc.addEventListener('pg:modal-change',close,{signal});
+    doc.addEventListener('pg:drag-start',close,{signal});
+    view.addEventListener('scroll',close,{capture:true,signal});
+    position();
   }
   function schedule(){if(!frame)frame=view.requestAnimationFrame(()=>{frame=0;position();});}
-  function remove(record){record.reveal.destroy();record.anchor.remove();}
   function position(){
     const box=host.getBoundingClientRect();
-    if(!box.width||!target.isConnected)return;
-    const occupied=[];
+    if(!box.width||!target.isConnected){close();return;}
     for(const [id,r] of records){
-      const range=reel.range(r.start,r.end),rect=range&&Array.from(range.getClientRects()).filter(x=>x.width&&x.height).at(-1);
-      if(!rect){r.hitBox=null;r.anchor.hidden=true;continue;}
-      r.anchor.hidden=false;
-      r.reveal.setVisible(true);
-      const width=r.button.getBoundingClientRect().width||r.button.scrollWidth;
-      const height=r.button.getBoundingClientRect().height||23;
-      const left=rect.right+6,top=rect.top+(rect.height-height)/2;
-      const suffix=reel.range(r.end,target.textContent.length);
-      const following=suffix?Array.from(suffix.getClientRects()):[];
-      const collides=(x,y)=>[...following,...occupied].some(q=>x<q.right&&x+width>q.left&&y<q.bottom&&y+height>q.top);
-      const fits=left+width<=box.right&&!collides(left,top);
-      if(!fits&&active!==id&&target.ownerDocument.activeElement!==r.button){
-        r.hitBox=null;r.anchor.hidden=true;continue;
+      const rects=rectsFor(r);
+      while(r.outlines.length>rects.length)r.outlines.pop().remove();
+      while(r.outlines.length<rects.length){
+        const outline=doc.createElement('span');
+        outline.className='pg-vertical-reel__range-outline';
+        outline.dataset.pgCorrectionOutline='';
+        outline.setAttribute('aria-hidden','true');
+        host.append(outline);r.outlines.push(outline);
       }
-      // A crowded multiline range gets its local action above the word on hover.
-      // Never cover the source text with an inline button.
-      const x=fits?left:Math.max(box.left,Math.min(rect.left,box.right-width));
-      const y=fits?top:rect.top-height-4;
-      r.anchor.style.left=x-box.left+'px';r.anchor.style.top=y-box.top+'px';
-      r.hitBox={left:x,top:y,right:x+width,bottom:y+height};
-      occupied.push(r.hitBox);
-      r.reveal.setVisible(true);
+      rects.forEach((rect,i)=>Object.assign(r.outlines[i].style,{
+        left:rect.left-box.left+host.scrollLeft+'px',top:rect.top-box.top+host.scrollTop+'px',
+        width:rect.width+'px',height:rect.height+'px',
+      }));
+      if(active!==id)continue;
+      const anchor=r.outlines[Math.min(r.line,rects.length-1)];
+      if(!anchor){close();continue;}
+      r.button.style.width='max-content';
+      const width=r.button.offsetWidth;
+      positionPopup({anchor,popup:r.button,matchWidth:false,minWidth:0,maxWidth:500,
+        preferredWidth:width,align:'center',gap:6,preferAbove:true});
     }
   }
+  function remove(r){r.button.remove();for(const outline of r.outlines)outline.remove();}
   function sync(parts){
     const next=new Set();let offset=0;
     for(const part of parts){
@@ -91,54 +136,57 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       const id=part.correctionId+':'+start+':'+part.source+':'+part.suggestion;
       next.add(id);
       if(records.has(id))continue;
-      const button=target.ownerDocument.createElement('button');
-      button.type='button';button.dataset.pgCorrection='';button.className='pg-button';
+      const button=doc.createElement('button');
+      button.type='button';button.dataset.pgCorrection='';button.dataset.pgTooltipAction='';
+      button.className='pg-tooltip';button.hidden=true;
+      button.textContent=part.suggestion;
       button.setAttribute('aria-label','Замінити '+part.source+' на '+part.suggestion);
-      Object.assign(button.style,{minBlockSize:'0',height:'auto',padding:'0',border:'0',background:'transparent',whiteSpace:'nowrap'});
-      const badge=createBadge({variant:'text',tone:'danger',appearance:'soft',value:part.suggestion,decorative:true});
-      button.append(badge.element);
-      const anchor=target.ownerDocument.createElement('span');
-      Object.assign(anchor.style,{position:'absolute',zIndex:'2',whiteSpace:'nowrap'});
-      const reveal=createRevealPanel({element:button,direction:'right',initialVisible:false});
-      anchor.append(reveal.mountElement);host.append(anchor);
-      const record={anchor,button,reveal,start,end,source:part.source,suggestion:part.suggestion};
-      records.set(id,record);
-      anchor.addEventListener('pointerenter',()=>activate(id),{signal});
-      anchor.addEventListener('pointerleave',e=>{
-        if(inBridge(record,e.clientX,e.clientY))cancelHide();else deferHide();
-      },{signal});
-      button.addEventListener('focus',()=>activate(id),{signal});
+      if(typeof button.showPopover==='function')button.setAttribute('popover','manual');
+      host.append(button);
+      const r={button,outlines:[],line:0,start,end,source:part.source,suggestion:part.suggestion};
+      records.set(id,r);
+      button.addEventListener('pointerenter',cancelHide,{signal});
+      button.addEventListener('pointerleave',deferHide,{signal});
+      button.addEventListener('focus',cancelHide,{signal});
       button.addEventListener('blur',deferHide,{signal});
-      button.addEventListener('pointerdown',e=>{activate(id);e.preventDefault();},{signal});
+      button.addEventListener('pointerdown',e=>e.preventDefault(),{signal});
       button.addEventListener('click',()=>{
-        if(target.textContent.slice(start,end)!==record.source){schedule();return;}
-        onApply({start,end,source:record.source,suggestion:record.suggestion});
+        if(target.textContent.slice(start,end)!==r.source){close();return;}
+        close();
+        onApply({start,end,source:r.source,suggestion:r.suggestion});
       },{signal});
     }
-    for(const [id,r] of records)if(!next.has(id)){if(active===id){cancelHide();deactivate();}remove(r);records.delete(id);}
+    for(const [id,r] of records)if(!next.has(id)){
+      if(active===id)close();
+      if(dismissed===id)dismissed=null;
+      remove(r);records.delete(id);
+    }
     schedule();
   }
   host.addEventListener('pointermove',e=>{
-    const current=records.get(active);
-    if(current&&inBridge(current,e.clientX,e.clientY)){cancelHide();return;}
-    for(const [id,r] of records){
-      if(r.anchor.contains(e.target)){activate(id);return;}
-      const range=reel.range(r.start,r.end);
-      if(range&&Array.from(range.getClientRects()).some(q=>contains(q,e.clientX,e.clientY))){activate(id);return;}
-    }
-    deferHide();
+    if(e.pointerType==='touch'||e.target.closest('[data-pg-correction]'))return;
+    const match=hit(e.clientX,e.clientY);
+    if(dismissed!==null&&match?.id!==dismissed)dismissed=null;
+    if(match)activate(match.id,match.index);
+    else if(active!==null&&!inBridge(records.get(active),e.clientX,e.clientY))deferHide();
   },{signal});
   host.addEventListener('pointerleave',e=>{
-    const current=records.get(active);
-    if(current&&inBridge(current,e.clientX,e.clientY))cancelHide();
-    else deferHide();
+    dismissed=null;
+    if(active!==null&&!inBridge(records.get(active),e.clientX,e.clientY))deferHide();
+  },{signal});
+  target.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch')return;
+    const match=hit(e.clientX,e.clientY);
+    if(match){dismissed=null;activate(match.id,match.index);}
   },{signal});
   target.addEventListener('keydown',e=>{
     if(e.altKey&&e.key==='ArrowDown'&&records.size){
-      e.preventDefault();const ids=[...records.keys()];activate(ids[(ids.indexOf(active)+1)%ids.length]);position();records.get(active)?.button.focus();
+      e.preventDefault();dismissed=null;
+      const ids=[...records.keys()];activate(ids[(ids.indexOf(active)+1)%ids.length]);
+      records.get(active)?.button.focus({preventScroll:true});
     }
   },{signal});
-  const resize=new view.ResizeObserver(schedule);resize.observe(host);
+  const resize=new view.ResizeObserver(schedule);resize.observe(host);resize.observe(target);
   view.addEventListener('resize',schedule,{signal});
-  return {sync,destroy(){controller.abort();cancelHide();resize.disconnect();if(frame)view.cancelAnimationFrame(frame);for(const r of records.values())remove(r);records.clear();}};
+  return {sync,destroy(){close();controller.abort();resize.disconnect();if(frame)view.cancelAnimationFrame(frame);for(const r of records.values())remove(r);records.clear();}};
 }

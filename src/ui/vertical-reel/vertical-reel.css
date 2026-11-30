@@ -44,8 +44,14 @@
   color: var(--pg-color-text-primary);
 }
 .pg-vertical-reel__text-host ::highlight(pg-text-error) {
-  background-color: color-mix(in srgb, var(--pg-tone-danger-base) 28%, transparent);
   color: var(--pg-color-text-primary);
+}
+.pg-vertical-reel__range-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--pg-color-text-secondary);
+  border-radius: var(--pg-radius-sm);
+  pointer-events: none;
 }
 .pg-vertical-reel__text-host ::highlight(pg-reel-hidden) { color: transparent; text-shadow: none; }
 .pg-vertical-reel__text-host > .pg-vertical-reel[data-pg-reel-part] {

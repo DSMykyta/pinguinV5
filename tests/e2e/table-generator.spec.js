@@ -1989,7 +1989,7 @@ test('untranslated amino acid names receive the same yellow range diagnostic as 
 });
 
 
-test('correction badge is next to the erroneous name, applies only that span and refreshes EAA',async({page})=>{
+test('correction outline opens a replacement only on hover, applies only that span and refreshes EAA',async({page})=>{
   const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
   const correctionColumns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
   await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[columns,[45,'amino_acid','Гістидин','Гистидин','Histidine'],[55,'amino_acid','Тирозин','Тирозин','Tyrosine','тирозін']],corrections:[correctionColumns,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved'],[2,'ua','Тирозін','Terms',55,'label_or_ingredient','approved']]}}));
@@ -2005,19 +2005,31 @@ test('correction badge is next to the erroneous name, applies only that span and
   const header=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr').first();
   await header.getByRole('textbox',{name:'Кількість'}).fill('100 грам');
   const suggestion=row.getByRole('button',{name:'Замінити Гістідін на Гістидин'});
-  await expect(suggestion).toBeVisible();
+  const outline=row.locator('[data-pg-correction-outline]');
+  await expect(outline).toHaveCount(1);
+  await expect(outline).toHaveCSS('pointer-events','none');
+  await expect(suggestion).toBeHidden();
   await expect(name).toHaveAttribute('data-pg-text-errors','1');
-  await expect(suggestion.locator('.pg-badge')).toHaveAttribute('data-pg-tone','danger');
+  const word=await outline.boundingBox();
+  await page.mouse.move(word.x+word.width/2,word.y+word.height/2);
+  await expect(suggestion).toBeVisible();
+  await expect(suggestion).toHaveClass(/pg-tooltip/);
   await expect(page.locator('[data-pg-action="copy-html"]')).toBeHidden();
   await expect(page.locator('[data-pg-action="copy-br"]')).toBeHidden();
   await expect.poll(async()=>suggestion.evaluate(button=>{
     const field=button.closest('td,th').querySelector('[contenteditable]');
     const range=document.createRange();range.selectNodeContents(field);
     const text=range.getBoundingClientRect(),badge=button.getBoundingClientRect();
-    return badge.left>=text.right-1&&badge.left-text.right<24;
+    return badge.bottom<=text.top+1||badge.top>=text.bottom-1;
   })).toBe(true);
-  await suggestion.click();
+  await page.keyboard.press('Escape');
+  await expect(suggestion).toBeHidden();
+  await name.focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(name).toHaveText('Гістидин');
+  await expect(outline).toHaveCount(0);
   await expect(amount).toHaveText('1000 мг');
   await expect(suggestion).toHaveCount(0);
   await expect(name).not.toHaveAttribute('data-pg-text-errors',/./);
@@ -2028,7 +2040,7 @@ test('correction badge is next to the erroneous name, applies only that span and
 });
 
 
-test('crowded correction remains clickable across the gap between text and badge',async({page})=>{
+test('crowded correction remains clickable across the gap between text and tooltip',async({page})=>{
   await page.goto('/tools');
   await page.evaluate(async()=>{
     const {mountTextReel}=await import('/src/ui/vertical-reel/vertical-reel.js');
@@ -2053,6 +2065,7 @@ test('crowded correction remains clickable across the gap between text and badge
     const r=document.createRange();r.setStart(node.firstChild,0);r.setEnd(node.firstChild,'антистежуючий агент'.length);
     const b=r.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};
   });
+  await expect(button).toBeHidden();
   await page.mouse.move(word.x+word.width/2,word.y+word.height/2);
   await expect(button).toBeVisible();
   await expect.poll(async()=>{const b=await button.boundingBox();return b!==null&&b.y+b.height<word.y;}).toBeTruthy();
