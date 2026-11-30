@@ -21,9 +21,10 @@
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
 
-### src/features/glossary — Реєстр термінів, локальний імпорт та перегляд
+### src/features/glossary — Реєстр термінів, локальний імпорт, перегляд та редактор
 
 - `src/features/glossary/index.js`
+- `src/features/glossary/record-dialog.js`
 
 ### src/features/instruments — Робоча сторінка інструментів
 
