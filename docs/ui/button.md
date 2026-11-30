@@ -86,3 +86,9 @@ Playwright: однакова геометрія 32×32px mini і спільно�
 `data-pg-align='start'` — спільне вирівнювання тексту та іконки у базовій `.pg-button`. Копіювальні дії використовують secondary + `setButtonColor({tone:'main', appearance:'soft'})`; Disclosure використовує quiet Button, без локального skin.
 
 **Disclosure summary:** за авторським рішенням відтворено `main/css/components/navigation/panel-title.css` (`panel-group-summary`, `panel-group-chevron`). `pg-button--disclosure` є спільним варіантом, без заливки навіть при hover/open, з label-l 13px/500, 32px min-height, padding 0 8px і gap 4px. Інші quiet кнопки не змінюються.
+
+## Ручне оновлення даних — 2026-11-30
+
+Ручне асинхронне оновлення даних: `createIconButton({variant:'mini', icon:'refresh'})` + `setButtonLoading(button,true)` перед запитом і `setButtonLoading(button,false)` у `finally`. Спільний Material 3 Expressive морфінг 18px у центрі; не обертати іконку refresh, не створювати окремий spinner і не обмежуватися native disabled. Повторна активація блокується, фокус і геометрія зберігаються, іконка відновлюється після успіху або помилки.
+
+Чинні споживачі: `refresh-glossary`, `refresh-e-additives` (коміт `984648ec`); Workspace Refresh уже використовує той самий механізм через Dialog. Recovery у порожній колекції та модальний BusyOverlay — інші сценарії. Перевірки success/error, aria, click guard, 18px морфінгу і геометрії додані до `tests/e2e/material-loading.spec.js`; браузерний прогін цих сценаріїв не підтверджено.

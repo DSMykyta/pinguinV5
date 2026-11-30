@@ -2,7 +2,7 @@
 
 Єдина карта власників активного коду `work` (без runtime-реєстрації: модулі не залежать від цього документа). Перед будь-якою новою реалізацією знайти за призначенням і синонімами, відкрити чинний API, CSS, тести та відповідний legacy/архів. Розширити наявного власника, якщо семантика збігається. Якщо відрізняється — зафіксувати причину в контракті, зареєструвати новий механізм і перевірити, що він не повторює поведінку або стилі. Реєстр змінюється в тому самому коміті. Власники, а не дублікати фабрик; діючі механізми не імпортують реєстр.
 
-Автоматична перевірка `tests/mechanism-registry.test.js` контролює наявність кожного активного нетестового файла src у реєстрі та відсутність застарілих записів. Семантичний збіг потребує огляду людиною/агентом — тест не вміє визначати його автоматично.
+Автоматична перевірка `tests/mechanism-registry.test.js` контролює наявність кожного активного нетестового файла src у реєстрі та відсутність застарілих записів. Семантичний збіг потребує огляду людиною/агентом — тест не вміє визначати його автоматично. Зміни поведінки та нові production-споживачі вже зареєстрованого механізму також фіксуються в його розділі або пов'язаному канонічному контракті в тому самому коміті. Не дублювати записи шляхів файлів; індекс файлів і опис поведінки — різні рівні перевірки. Під час аудиту історії звіряти актуальний код, не відновлювати скасовані рішення.
 
 ## Активні власники
 
@@ -25,11 +25,13 @@
 ### src/features/e-additives — Незалежний перегляд E-добавок
 
 - `src/features/e-additives/index.js`
+- [Контракт E-добавок](e-additives.md): незалежний snapshot, CollectionView, ручне оновлення з Button Loading.
 
 ### src/features/glossary — Реєстр термінів, локальний імпорт, перегляд та редактор
 
 - `src/features/glossary/index.js`
 - `src/features/glossary/record-dialog.js`
+- [Контракт Глосарію](glossary.md): CollectionView, ручне оновлення з Button Loading, Workspace/FormDialog для записів.
 
 ### src/features/instruments — Робоча сторінка інструментів
 
@@ -67,6 +69,7 @@
 - `src/features/table-generator/magic-dialog.css`
 - [Контракт «Магії»](table-magic.md)
 - [Масова частка, EAA та похідні Badge](table-row-hints.md)
+- [Контракт генератора](table-generator.md): UA/RU/EN, словникова діагностика та Corrections за ready snapshot, VerticalReel для окремих збігів, Reveal Panel для Badge та доступності копіювання, connected XS ButtonGroup дії `tertiary/soft`.
 - [Запланована інтеграція словників Sheets (не runtime)](../research/sheets-rule-integration.md)
 
 ### src/features/login-demo — Демонстрація входу, споживач CloudGradient
@@ -183,6 +186,7 @@
 
 - `src/ui/button/button.css`
 - `src/ui/button/button.js`
+- [Контракт Button](button.md) та [інвентар](button-inventory.md). `setButtonLoading` / `withButtonLoading`: сім центрованих морф-фігур Material 3, 22px або 18px mini; reduced motion — статична фігура. Production: активна кнопка Dialog (включно з Workspace Refresh), `refresh-glossary` і `refresh-e-additives` у Header; демо: `button-demo.js`. Регресії refresh: `tests/e2e/material-loading.spec.js` ([984648ec](https://github.com/DSMykyta/pinguinV5/commit/984648ec4d486dff77fba418d58365c6ec0edec7)).
 
 ### src/ui/cell-editor — Floating Cell Editor, редагування без reflow
 
@@ -224,6 +228,7 @@
 - `src/ui/collection-view/collection-view.js`
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
+- [Контракт CollectionView](collection-view.md): A/B/C, спільний CloudGradient / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією
 
@@ -243,7 +248,7 @@
 
 ### src/ui/busy-overlay — Блокувальний стан тривалої операції
 
-Native top layer, світлий за темою veil і спільні Material loading keyframes. `createMaterialLoader({label})` перевикористовує той самий індикатор без top layer/veil для стану B порожніх колекцій. Візуальний стан з'являється лише після 200ms незавершеної операції, блокування взаємодії діє від початку; не підмінює Dialog чи прогрес кнопки.
+Native top layer, світлий за темою veil і спільні Material loading keyframes. `createMaterialLoader({label})` перевикористовує той самий індикатор без top layer/veil для стану B порожніх колекцій. За замовчуванням візуальний стан з'являється після 200ms незавершеної операції, блокування взаємодії діє від початку. Переклад складу використовує `runWithBusyOverlay(task,{variant:'thinking',delay:0})` із чинним ThinkingProgress біля верхнього краю viewport; решта операцій за замовчуванням `material`. Не підмінює Dialog чи прогрес кнопки.
 
 - `src/ui/busy-overlay/busy-overlay.css`
 - `src/ui/busy-overlay/busy-overlay.js`
@@ -294,6 +299,7 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/input/password-input.js`
 - `src/ui/input/placeholder-history.js`
 - `src/ui/input/rotating-placeholder.js`
+- [Контракт Input](input.md): opt-in `inlineStatus`, `setStatus`, нейтралізація native autofill через shared Field.
 
 ### src/ui/link — Крапкові текстові посилання, зовнішня стрілка, контекстний рядок і URL-провайдер Tooltip
 
@@ -435,6 +441,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/thinking-progress/thinking-progress.css`
 - `src/ui/thinking-progress/thinking-progress.js`
+- [Контракт](thinking-progress.md): демо та production-переклад складу через BusyOverlay, не стан B порожньої колекції.
 
 ### src/ui/toast — Сповіщення, стек, зникання
 

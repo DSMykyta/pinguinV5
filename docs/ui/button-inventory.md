@@ -7,7 +7,8 @@
 | `pg-button--group` + `pg-button-group` | Tabs у Shell; довільні групи дій | Спільний `pg-button--group` skin у `button.css`, геометрія в `button-group.css` | M3 connected/standard, ghost/tonal/filled, round/square; стан належить власнику |
 | `pg-icon-button` | Shell, Dialog, collection actions | `createIconButton`, базовий 40px | Іконка, aria-label, tooltip |
 | `pg-icon-button--corner` | Sidebar, Header, основний та footer FAB | Модифікатор спільного icon button | Особлива анімація кута; стан у Shell |
-| `pg-mini-button` | Edit, `⋯`, **pin Aside** | `createIconButton({variant:'mini'})` або модифікатор trigger Menu, 32px круглий | Візуал legacy `btn-icon`, pressed/open |
+| `pg-mini-button` | Edit, `⋯`, **pin Aside**, refresh Глосарію та E-добавок | `createIconButton({variant:'mini'})` або модифікатор trigger Menu, 32px круглий | Візуал legacy `btn-icon`, pressed/open |
+| `refresh-glossary`, `refresh-e-additives` (data-pg-action) | Header Глосарію та E-добавок | `createIconButton({variant:'mini'})` + `setButtonLoading` | Material-морфінг 18px на час реального запиту; відновлення у finally |
 | `pg-aside__pin` (колишній) | Aside | **Скасований окремий CSS**; застосувати mini | Тільки дія `aside-pin`, aria-pressed |
 | `pg-fab__trigger`, `pg-fab__face` | Два FAB з `createAsideFab` | Icon/corner + існуюча **одна** FAB композиція | Зберегти pop-out, значення 10/25/... і анімацію |
 | `pg-fab__item` | FAB choices/links | Частина **спільного FAB** | Складений label + symbol, не звичайна кнопка |
@@ -53,7 +54,7 @@
 
 | Потреба | Уже покрито | Рішення та пріоритет |
 | --- | --- | --- |
-| **Loading / Busy** при асинхронній дії | Немає загального стану у `pg-button`/`createIconButton`; споживачі можуть блокувати свої кнопки | **P1:** єдиний стан `aria-busy`, блокування повторного натискання, spinner без зміни геометрії, керування фокусом. **Не нова кнопка** |
+| **Loading / Busy** при асинхронній дії | Історично був відсутній; тепер `setButtonLoading` / `withButtonLoading` | **P1:** єдиний стан `aria-busy`, блокування повторного натискання, spinner без зміни геометрії, керування фокусом. **Не нова кнопка** |
 | **Toggle / pressed** | `pg-mini-button` та `--tool` підтримують `aria-pressed`, загальної схеми для текстових варіантів немає | **P1:** спільний контракт стану без нової фабрики. W3C радить стабільне доступне ім'я toggle |
 | **Text + leading/trailing icon** | `pg-button` має gap 8px, але немає задокументованого API та розміру іконок | **P1:** контракт композиції icon+label; не створювати новий CSS-тип |
 | **Ghost** (неакцентна текстова дія з тонованим hover) | `--plain` для сортування та `--quiet` для Toast/Tag покривають частину сценаріїв, але це не повний `legacy .btn-ghost` | **P2, умовно:** спочатку застосувати наявний варіант; новий стиль тільки за повторюваної потреби |
@@ -78,7 +79,7 @@
 
 ### Рішення 2026-11-10: Loading та Icon + Text реалізовані без нових видів
 
-- **Loading:** `setButtonLoading()`, `withButtonLoading()` у чинному `button.js`; анімований контур у чинному `button.css`, без нового `pg-button--loading`. Активація заблокована під час очікування, фокус не зникає, після будь-якого завершення попередні aria-атрибути відновлюються.
+- **Loading:** `setButtonLoading()`, `withButtonLoading()` у чинному `button.js`; центрований Material 3 Expressive морфінг у чинному `button.css` (з 2026-11-12 замість історичного контуру), без нового `pg-button--loading`. Активація заблокована під час очікування, фокус не зникає, після будь-якого завершення попередні aria-атрибути відновлюються.
 - **Icon + Text:** 8px gap та flex-центрування в базовому `pg-button`, 18px іконка; порядок іконки визначає DOM, а не додатковий клас.
 - **Toggle:** окремого типу **не потрібно**, `aria-pressed` уже доступний, а анімації corner/FAB лишаються їхньою власністю.
 

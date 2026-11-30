@@ -75,3 +75,7 @@ src/core/glossary.js — точна схема, сталі ID, типи, лек�
 Перетворення звичайного запису на інваріант вимагає явного підтвердження заміни тримовних назв і синонімів одним написанням; це перевіряється також на сервері.
 
 Уточнення: усі категорії показують три редаговані назви й три набори синонімів. Однакові позначення та aliases у трьох мовах зберігаються в Invariants; відмінні — в Terms з param_type відповідної категорії (brand, botanical, microorganism, formula, strain, identifier). Ядро зберігає localizedKind та використовує ingredient для сумісності matcher. Колонки не змінюються. URL підтримується лише в Invariants і не може бути втрачений мовчки. Це замінює попереднє правило примусового згортання перекладів.
+
+## Loading кнопки оновлення — 2026-11-30
+
+`refresh-glossary` у Header використовує спільний mini IconButton і `setButtonLoading` до завершення `loadGlossary({force:true})`, включно з помилкою. Старий snapshot зберігається. Див. [Button](button.md) та [CollectionView](collection-view.md).
