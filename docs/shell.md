@@ -91,3 +91,7 @@ Shell ізолює workspace у власному stacking context на ≤1080px
 Той самий DOM HeaderActions (Search, contextual actions, Aside trigger) та глобальний FAB переноситься в наявний Footer. Заголовок і Sidebar opener лишаються вгорі; Tabs — у Sidebar за чинним breakpoint 1080px. Footer має ряд Pagination (за потреби) та один ряд/групу контекстних дій, бере участь у flex-layout, не перекриває останній запис. Search використовує наявне поле, live query і clear; у compact воно видиме знизу, з 44px висотою. Aside відкривається над реальною висотою Footer, а не з верхнього кута. Після зміни ширини ті самі вузли повертаються в desktop. Safe-area та interactive-widget=resizes-content підтримують клавіатуру там, де браузер реалізує ці API.
 
 Джерела: [Apple Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields), [Android App bars](https://developer.android.com/develop/ui/compose/components/app-bars), [Apple layout](https://developer.apple.com/design/human-interface-guidelines/layout). Не нова навігація, не окремий мобільний додаток, не новий skin.
+
+### Compact search disclosure
+
+На телефоні Search показує чинну компактну Button-дію «Знайти» (або поточний запит). Відкриття фокусує той самий search input та тимчасово звільняє місце від другорядних page actions. Enter/натискання поза полем згортає пошук без очищення запиту; повторне відкриття зберігає фільтр, Escape очищає. Дії контексту й FAB лишаються доступними. Desktop input постійний; ширина змінює лише presentation, не модель пошуку.

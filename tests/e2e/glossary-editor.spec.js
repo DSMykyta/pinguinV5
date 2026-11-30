@@ -113,6 +113,7 @@ test('trade names expose all three language fields and retain the shared dirty g
   await expect(panel.locator('thead')).toBeVisible();
   await columns.click();
   await expect(panel.locator('thead')).toBeHidden();
+  await page.locator('.pg-shell__footer [data-pg-action="site-search-open"]').click();
   await page.locator('.pg-shell__footer').getByRole('searchbox').fill('coffee');
   await expect(row.locator('[data-pg-column="en"]')).toBeVisible();
   expect(await panel.locator('.pg-collection-view__table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);

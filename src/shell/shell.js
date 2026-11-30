@@ -118,6 +118,9 @@ export function mountShell(host) {
   contextButton.setAttribute('aria-controls', 'pg-aside-panel');
   contextButton.setAttribute('aria-haspopup', 'true');
   const search = createSearch({
+    onExpandedChange(expanded) {
+      contextTools.dataset.pgSearchExpanded = String(expanded);
+    },
     onOpen() {
       mobileNavOpen = false;
       mobileAsideOpen = false;

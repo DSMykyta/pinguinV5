@@ -12,7 +12,9 @@
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
 
-export function createSearch({ onOpen } = {}) {
+export function createSearch({ onOpen, onExpandedChange } = {}) {
+  const compact = window.matchMedia('(max-width: 640px)');
+  let expanded = false;
   const root = document.createElement('div');
   root.className = 'pg-search';
 
@@ -28,6 +30,7 @@ export function createSearch({ onOpen } = {}) {
   input.setAttribute('aria-label', 'Пошук розділів');
   input.autocomplete = 'off';
   input.spellcheck = false;
+  input.enterKeyHint = 'search';
   field.append(input);
 
   // The browser's own search-cancel glyph is platform-colored and inconsistent
@@ -48,7 +51,16 @@ export function createSearch({ onOpen } = {}) {
   status.className = 'pg-search__status';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  root.append(field, clearButton, status);
+  // The same input stays mounted: the compact launcher is only disclosure.
+  const launcher = document.createElement('button');
+  launcher.type = 'button';
+  launcher.className = 'pg-button pg-button--compact pg-search__launcher';
+  launcher.dataset.pgAction = 'site-search-open';
+  const launcherText = document.createElement('span');
+  launcherText.className = 'pg-search__launcher-label';
+  launcher.append(createIcon('search'), launcherText);
+  launcher.hidden = true;
+  root.append(launcher, field, clearButton, status);
 
   let entries = [];
   // null = global page navigation search, false = no searchable content,
@@ -57,20 +69,43 @@ export function createSearch({ onOpen } = {}) {
   const defaultPlaceholder = input.placeholder;
   const defaultLabel = input.getAttribute('aria-label');
   function syncClear() {
-    clearButton.hidden = input.value.length === 0 || root.hidden;
+    const collapsed = compact.matches && !expanded;
+    field.hidden = collapsed;
+    launcher.hidden = !collapsed;
+    launcher.setAttribute('aria-expanded', String(!collapsed));
+    launcherText.textContent = input.value.trim() || 'Знайти';
+    launcher.setAttribute('aria-label', input.value.trim()
+      ? 'Знайти. Поточний запит: ' + input.value.trim() : 'Знайти');
+    clearButton.hidden = collapsed || input.value.length === 0 || root.hidden;
+    root.dataset.pgSearchExpanded = String(compact.matches && expanded && !root.hidden);
+  }
+
+  function setExpanded(next) {
+    const previous = root.dataset.pgSearchExpanded === 'true';
+    expanded = Boolean(next);
+    syncClear();
+    const current = root.dataset.pgSearchExpanded === 'true';
+    if (previous !== current) onExpandedChange?.(current);
+  }
+
+  function collapse({ restoreFocus = false } = {}) {
+    if (!compact.matches || !expanded) return;
+    setExpanded(false);
+    if (restoreFocus && !root.hidden) launcher.focus({ preventScroll: true });
   }
   function setContext(next) {
     if (next !== null && next !== false &&
         (typeof next !== 'object' || typeof next.onQuery !== 'function')) {
       throw new TypeError('Search context must be null, false or onQuery handler');
     }
-    close();
+    const preserveFocus = input === document.activeElement && next && currentContext && next.label === currentContext.label;
+    if (!preserveFocus) close();
     currentContext = next;
     root.hidden = next === false;
     input.placeholder = next && next.placeholder ? String(next.placeholder) : defaultPlaceholder;
     input.setAttribute('aria-label',next && next.label ? String(next.label) : defaultLabel);
-    if (next && next.value) input.value = String(next.value);
-    syncClear();
+    input.value = next && next.value != null ? String(next.value) : '';
+    setExpanded(preserveFocus && compact.matches);
   }
 
   function setEntries(next) {
@@ -80,15 +115,17 @@ export function createSearch({ onOpen } = {}) {
   }
 
   function open() {
-    if (root.hidden) return;
-    input.focus();
+    if (root.hidden || root.closest('[inert]')) return;
+    if (compact.matches) setExpanded(true);
+    input.focus({ preventScroll: true });
   }
 
   function close() {
     input.value = '';
     status.textContent = '';
     syncClear();
-    if (root.contains(document.activeElement)) input.blur();
+    if (root.contains(document.activeElement)) document.activeElement.blur();
+    setExpanded(false);
   }
 
   function activateBestMatch() {
@@ -120,11 +157,15 @@ export function createSearch({ onOpen } = {}) {
     if (event.key === 'Enter' && !currentContext) {
       event.preventDefault();
       activateBestMatch();
+    } else if (event.key === 'Enter' && compact.matches && !event.isComposing) {
+      event.preventDefault();
+      collapse({restoreFocus:true});
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
       close();
       if (currentContext) currentContext.onQuery('');
+      if (compact.matches && !root.hidden) launcher.focus({preventScroll:true});
     }
   }
 
@@ -135,6 +176,19 @@ export function createSearch({ onOpen } = {}) {
     }
   }
 
+  function onDocumentClick(event) {
+    if (!root.contains(event.target)) collapse();
+  }
+  function onMediaChange() {
+    const focused = document.activeElement;
+    const wasLauncher = focused === launcher;
+    setExpanded(compact.matches && focused === input);
+    if (!compact.matches && wasLauncher && !root.hidden) input.focus({preventScroll:true});
+  }
+  launcher.addEventListener('click', open);
+  document.addEventListener('click', onDocumentClick);
+  compact.addEventListener('change', onMediaChange);
+  syncClear();
   input.addEventListener('focus', onOpen);
   input.addEventListener('input', onInput);
   input.addEventListener('keydown', onInputKey);
@@ -148,6 +202,9 @@ export function createSearch({ onOpen } = {}) {
     close,
     destroy() {
       close();
+      launcher.removeEventListener('click', open);
+      document.removeEventListener('click', onDocumentClick);
+      compact.removeEventListener('change', onMediaChange);
       input.removeEventListener('focus', onOpen);
       input.removeEventListener('input', onInput);
       input.removeEventListener('keydown', onInputKey);

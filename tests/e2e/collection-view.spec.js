@@ -770,9 +770,11 @@ test('compact bottom search and pagination preserve desktop DOM and query on res
   await page.setViewportSize({width:390,height:844});
   const footer=page.locator('.pg-shell__footer');
   const pages=footer.locator('.pg-pagination__pages');
-  await expect(footer.getByRole('searchbox')).toBeVisible();
+  const launcher=footer.locator('[data-pg-action="site-search-open"]');
+  await expect(launcher).toBeVisible();
+  await expect(footer.locator('input[type="search"]')).toBeHidden();
   await expect(page.locator('.pg-shell__header .pg-search')).toHaveCount(0);
-  expect(await search.evaluate(node=>node===window.__compactSearch)).toBe(true);
+  expect(await footer.locator('input[type="search"]').evaluate(node=>node===window.__compactSearch)).toBe(true);
   await expect(pages.getByRole('button')).toHaveCount(3);
   await expect(pages.getByRole('button',{name:'Наступна сторінка'})).toHaveCSS('height','44px');
   await pages.getByRole('button',{name:'Наступна сторінка'}).click();
@@ -783,8 +785,16 @@ test('compact bottom search and pagination preserve desktop DOM and query on res
   await jump.getByRole('spinbutton').fill('1');
   await jump.getByRole('button',{name:'Перейти',exact:true}).click();
   await expect(pages.locator('[aria-current="page"]')).toHaveText('1 / 2');
+  await launcher.click();
+  await expect(search).toBeFocused();
   await search.fill('Pinguin');
   await expect(table(page).locator('tbody tr')).toHaveCount(1);
+  await search.press('Enter');
+  await expect(launcher).toContainText('Pinguin');
+  await expect(footer.locator('input[type="search"]')).toBeHidden();
+  await launcher.click();
+  await expect(search).toHaveValue('Pinguin');
+  await search.press('Enter');
   for(const width of [320,640]){
     await page.setViewportSize({width,height:760});
     expect(await footer.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);

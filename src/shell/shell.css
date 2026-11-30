@@ -127,7 +127,8 @@
   .pg-shell__mobile-actions .pg-shell__page-actions {
     flex: 0 1 auto; min-inline-size: 0; flex-wrap: wrap;
   }
-  .pg-shell__mobile-actions .pg-shell__page-actions:empty { display: none; }
+  .pg-shell__mobile-actions .pg-shell__page-actions:empty,
+  .pg-shell__mobile-actions .pg-shell__context-tools[data-pg-search-expanded='true'] > .pg-shell__page-actions { display: none; }
   .pg-shell__mobile-actions .pg-toolbar,
   .pg-shell__mobile-actions .pg-collection-view__header-actions { flex-wrap: wrap; max-inline-size: 100%; }
   .pg-shell__mobile-actions > .pg-fab {

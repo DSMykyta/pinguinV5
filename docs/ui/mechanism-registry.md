@@ -153,6 +153,7 @@
 
 - `src/shell/search/search.css`
 - `src/shell/search/search.js`
+- Compact Search ≤640px: один input, спільна Button-дія для розкриття, активний запит у згорнутому стані, Enter/outside click не очищають фільтр. [Контракт Shell](../shell.md).
 
 ### src/shell/shell.css — Композиція Shell / feature
 
