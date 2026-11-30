@@ -13,6 +13,9 @@
   color-scheme: light;
   --pg-font-family-base: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --pg-font-family-code: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  /* Shared row/body text for data collections. */
+  --pg-font-size-row: 13px;
+  --pg-line-height-row: 1.4;
   /* Shared dark code editing surface in both page themes. */
   --pg-color-code-surface: #1e2025;
   --pg-color-code-text: #e8eaf0;

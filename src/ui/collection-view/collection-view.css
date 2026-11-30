@@ -66,7 +66,7 @@
   /* Stable column widths across pages and sort directions; no content-driven jumps. */
   table-layout: fixed;
   color: var(--pg-color-text-primary);
-  font-size: 13px; line-height: 1.4;
+  font-size: var(--pg-font-size-row); line-height: var(--pg-line-height-row);
 }
 .pg-collection-view__table { min-width: 1050px; }
 .pg-table__caption, .pg-table__column-labels--sr-only {

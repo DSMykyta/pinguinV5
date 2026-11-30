@@ -41,6 +41,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(firstTile.locator('.pg-e-additives__content p')).toHaveText('Коротке пояснення 0');
   await expect(firstTile.locator('h3')).toHaveCSS('text-overflow','ellipsis');
   await expect(firstTile.locator('.pg-e-additives__content p')).toHaveCSS('-webkit-line-clamp','3');
+  const rowTypography=await firstTile.locator('.pg-e-additives__content p').evaluate(node=>{const s=getComputedStyle(node);return {size:s.fontSize,line:s.lineHeight};});
   const geometry=await photo.evaluate(node=>{
     const p=node.getBoundingClientRect();
     const id=node.querySelector('.pg-e-additives__head .pg-badge').getBoundingClientRect();
@@ -63,6 +64,8 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).locator('tbody tr')).toHaveCount(25);
   await expect(root(page).locator('tbody td[data-pg-column="type"] .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
   await expect(root(page).locator('tbody td[data-pg-column="photoUrl"] img')).toHaveCount(0);
+  const tableTypography=await root(page).locator('tbody td[data-pg-column="ua"]').first().evaluate(node=>{const s=getComputedStyle(node);return {size:s.fontSize,line:s.lineHeight};});
+  expect(rowTypography).toEqual(tableTypography);
   const widths=await root(page).getByRole('columnheader').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));
   expect(widths[0]).toBeLessThanOrEqual(105);
   expect(widths[1]).toBeLessThanOrEqual(185);
