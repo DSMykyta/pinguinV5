@@ -51,3 +51,37 @@ test('filter values support blanks, numeric zero and explicit accessors', () => 
   assert.equal(getFilterValue({ nested: { name: 'Київ' } },
     { key: 'nested', filterValue: row => row.nested.name }), 'Київ');
 });
+
+test('list facets expose individual values and count each row once per value',()=>{
+  const column={key:'types'},columns=[column,{key:'status'}];
+  const rows=[
+    {id:1,types:['Антизлежувач','Емульгатор','Стабілізатор','Емульгатор'],status:'active'},
+    {id:2,types:['Емульгатор'],status:'archived'},
+    {id:3,types:['Барвник'],status:'active'},
+    {id:4,types:[],status:'active'},
+  ];
+  assert.deepEqual(getColumnOptions(rows,column,rows),[
+    {value:'Антизлежувач',label:'Антизлежувач',count:1},
+    {value:'Барвник',label:'Барвник',count:1},
+    {value:'Емульгатор',label:'Емульгатор',count:2},
+    {value:'Стабілізатор',label:'Стабілізатор',count:1},
+    {value:'',label:'Порожньо',count:1},
+  ]);
+  const filter=new Map([['types',new Set(['Емульгатор'])],['status',new Set(['active'])]]);
+  assert.deepEqual(rows.filter(row=>matchesColumnFilters(row,columns,filter)).map(row=>row.id),[1]);
+  filter.set('types',new Set(['Антизлежувач','Барвник']));
+  assert.deepEqual(rows.filter(row=>matchesColumnFilters(row,columns,filter)).map(row=>row.id),[1,3]);
+  const matching=rows.filter(row=>matchesColumnFilters(row,columns,filter,'types'));
+  assert.equal(getColumnOptions(rows,column,matching).find(option=>option.value==='Емульгатор').count,1);
+  filter.set('types',new Set());
+  assert.equal(rows.filter(row=>matchesColumnFilters(row,columns,filter)).length,0);
+  filter.set('types',new Set(['']));
+  assert.deepEqual(rows.filter(row=>matchesColumnFilters(row,columns,filter)).map(row=>row.id),[4]);
+});
+
+test('list accessors retain scalar behavior and never split ordinary text',()=>{
+  const column={key:'raw',filterValue:row=>row.raw.types};
+  const rows=[{raw:{types:['A','B']}},{raw:{types:['B']}}];
+  assert.equal(getColumnOptions(rows,column,rows).length,2);
+  assert.equal(getColumnOptions([{name:'A; B'}],{key:'name'},[{name:'A; B'}])[0].value,'A; B');
+});

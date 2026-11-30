@@ -64,3 +64,24 @@ test('failed refresh retains every loaded record',async({page})=>{
   await expect(page.getByText('Google Sheets недоступний. Наявні дані збережено.',{exact:true})).toBeVisible();
   await expect(root(page).getByRole('listitem')).toHaveCount(25);
 });
+
+test('shared type filter lists functions separately and matches a member of a multi-value row',async({page})=>{
+  const data=[E_ADDITIVE_COLUMNS,
+    ['E100','Один','Один','One','','','','https://example.org','Антизлежувач; Емульгатор; Стабілізатор','Коротко','Розлого'],
+    ['E101','Два','Два','Two','','','','https://example.org','Емульгатор','Коротко','Розлого'],
+    ['E102','Три','Три','Three','','','','https://example.org','Барвник','Коротко','Розлого']];
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await expect(root(page).getByRole('listitem')).toHaveCount(3);
+  await mode(page,'Таблиця');
+  await root(page).getByRole('button',{name:'Фільтр: Тип',exact:true}).click();
+  const panel=page.getByRole('dialog',{name:'Фільтр: Тип',exact:true});
+  await expect(panel.locator('.pg-collection-view__filter-option')).toHaveCount(4);
+  expect((await panel.locator('.pg-collection-view__filter-option').allTextContents()).some(value=>value.includes(';'))).toBe(false);
+  const all=panel.getByRole('checkbox',{name:'Всі',exact:true});
+  await all.uncheck();
+  await panel.getByRole('checkbox',{name:'Емульгатор',exact:true}).check();
+  await expect(root(page).locator('tbody tr')).toHaveCount(2);
+  await expect(root(page).locator('tbody tr')).toContainText(['E100','E101']);
+});

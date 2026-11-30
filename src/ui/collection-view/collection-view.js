@@ -16,7 +16,7 @@ import { createCheckbox } from '../checkbox/checkbox.js';
 import { createMenu } from '../menu/menu.js';
 import { createIcon } from '../icon/icon.js';
 import { createCollectionHeader } from './collection-header.js';
-import { getFilterValue, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
+import { getFilterValues, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
@@ -328,7 +328,7 @@ export function createCollectionView({
     if(values!==null&&(!Array.isArray(values)||values.some(value=>
       !['string','number'].includes(typeof value))))throw new TypeError('Filter values must be an array or null');
     const selectedValues=values===null?null:new Set(values.map(String));
-    const available=new Set(dataset.map(row=>getFilterValue(row,column)));
+    const available=new Set(dataset.flatMap(row=>getFilterValues(row,column)));
     if(selectedValues===null||(available.size>0&&selectedValues.size===available.size&&
       [...available].every(value=>selectedValues.has(value))))filters.delete(key);
     else filters.set(key,selectedValues);

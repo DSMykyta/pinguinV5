@@ -39,3 +39,9 @@ test('photos are optional HTTPS URLs and retain legacy eleven-column compatibili
   for(const url of ['javascript:alert(1)','data:image/png;base64,AA','http://example.org/photo.jpg','https://user:password@example.org/p.jpg'])
     assert.throws(()=>parseEAdditives([E_ADDITIVE_COLUMNS,[...full.slice(0,-1),url]]),/фото/);
 });
+
+test('source types become individual unique values for shared collection facets',()=>{
+  const [record]=parseEAdditives([E_ADDITIVE_COLUMNS,[...row,'Антизлежувач; Емульгатор; Стабілізатор; Емульгатор','Коротко','Розлого']]);
+  assert.deepEqual(record.types,['Антизлежувач','Емульгатор','Стабілізатор']);
+  assert.ok(Object.isFrozen(record.types));
+});

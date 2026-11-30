@@ -21,7 +21,7 @@ import './e-additives.css';
 
 function renderType(row){
   const types=document.createElement('span');types.className='pg-e-additives__types';
-  for(const value of (row.type||'Не вказано').split(/;\s*/))types.append(createBadge({variant:'text',tone:'neutral',value}).element);
+  for(const value of (row.types.length?row.types:['Не вказано']))types.append(createBadge({variant:'text',tone:'neutral',value}).element);
   return types;
 }
 
@@ -54,7 +54,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
     {key:'code',label:'E-код',primary:true},
-    {key:'type',label:'Тип',filterable:true,render:renderType},
+    {key:'type',label:'Тип',filterable:true,filterValue:row=>row.types,render:renderType},
     {key:'photoUrl',label:'Фото',sortable:false,render:renderPhoto},
     {key:'ua',label:'Назва'},{key:'ru',label:'название'},{key:'en',label:'name'}
   ];
