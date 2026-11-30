@@ -31,16 +31,12 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
     setFooterContent(available?collection.footerContent:null);
     setPageFabContext(available?collection.getPageFabContext():null);
   }
-  // At narrow widths keep the same live group in the existing tab row,
-  // avoiding overlap with the fixed header controls and mobile title.
-  const narrow = window.matchMedia('(max-width: 640px)');
+  // Shell owns adaptive action placement. Only the recovery notice stays
+  // in the local content row; the same result group lives in headerActions.
   function placeResultActions() {
-    if (active !== 'tables') { generator.glossaryNotice.remove(); generator.headerActions.prepend(generator.resultActions); return; }
-    if (narrow.matches) localNavigation.append(generator.resultActions);
-    else generator.headerActions.prepend(generator.resultActions);
+    if (active !== 'tables') { generator.glossaryNotice.remove(); return; }
     localNavigation.append(generator.glossaryNotice);
   }
-  narrow.addEventListener('change', placeResultActions);
   const tabs = createTabs({
     idPrefix: 'pg-instruments',
     label: 'Інструменти',
@@ -73,7 +69,6 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
   setSearchEntries([]);
   host.replaceChildren(tabs.element);
   return () => {
-    narrow.removeEventListener('change', placeResultActions);
     setHeaderActions(null);
     setFooterContent(null);
     setPageFabContext(null);

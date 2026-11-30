@@ -142,6 +142,7 @@
 - `src/shell/route-message.js`
 - `src/shell/shell-view.js`
 - `src/shell/shell.js`
+- [Compact toolbar](../shell.md): ≤640px HeaderActions/Search/Aside trigger і FAB переміщуються у чинний Footer, без дублювання; Aside відкривається над ним.
 - [Мобільний drawer](../shell.md): Shell реєструє Tabs через PageOutlet, керує backdrop/stacking/inert/focus, Sidebar приймає tablist активного маршруту. Без feature-specific breakpoint для вкладок.
 
 ### src/shell/route-message.css — Композиція Shell / feature
@@ -228,6 +229,7 @@
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
 - `src/ui/collection-view/collection-view.js`
+- [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
 - [Контракт CollectionView](collection-view.md): A/B/C, спільний CloudGradient / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
@@ -339,6 +341,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/pagination/pagination.css`
 - `src/ui/pagination/pagination.js`
+- [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB.
 
 ### src/ui/photo-charm — Розмитий відбиток зображення
 

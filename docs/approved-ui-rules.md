@@ -137,3 +137,7 @@
 
 ## Порожні таблиці — уточнення 2026-11-29
 Єдиний стандарт: [CollectionView A/B/C](ui/collection-view.md). A — джерело відсутнє: центрований текст поверх існуючої анімованої хмари зі входу, без керування колекцією. B — таблиця існує, але порожня: спільний Material Loading Indicator із BusyOverlay; не ThinkingProgress. C — пошук не знайшов записи в непорожній таблиці: шапка й інтерфейс залишаються, повідомлення та хмара у тілі. Shell/Main/Tabs і геометрія не змінюються; жодного окремого стилю feature.
+
+## Compact mobile presentation (≤640px)
+
+Shell переносить реальні контекстні дії, Search, Aside trigger і FAB до Footer; пагінація — компактна з прямим переходом. Звичайні CollectionView таблиці читаються вертикально без горизонтального прокручування даних; двоколонкові document tables залишаються редагованими. Використовувати спільні компоненти та токени, не створювати feature-specific мобільні skins або окремі стани. Desktop незмінний. [Shell](shell.md), [CollectionView](ui/collection-view.md), [Pagination](ui/pagination.md).

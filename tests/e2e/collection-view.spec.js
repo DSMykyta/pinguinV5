@@ -81,7 +81,7 @@ test('table rounds only its header and last row; the shared workspace stays squa
 
   // Both directions still scroll locally; right and left pinned columns
   // retain their native sticky positions rather than a rounded clipping card.
-  await page.setViewportSize({width:600,height:720});
+  await page.setViewportSize({width:1100,height:720});
   const scrolled=await scroller.evaluate(el=>{
     el.scrollTo({top:el.scrollHeight,left:el.scrollWidth,behavior:'instant'});
     return {top:el.scrollTop,left:el.scrollLeft};
@@ -150,7 +150,7 @@ test('shared scrollbars hide native arrows and footer has no decorative divider'
 });
 
 test('scrolling a narrow table in both directions leaves no scrollbar button chrome',async({page})=>{
-  await page.setViewportSize({width:600,height:720});
+  await page.setViewportSize({width:1100,height:720});
   const scroller=root(page).locator('.pg-collection-view__table-scroll');
   const state=await scroller.evaluate(node=>{
     node.scrollTop=160;
@@ -471,7 +471,7 @@ test('unified tab animation and static Shell geometry, with no flush/fill except
   await expect(main).not.toHaveAttribute('data-pg-workspace-layout',/.+/);
 });
 
-test('narrow table scrolls locally while tile cards fit and view switch works',async({page})=>{
+test('compact records show all fields vertically while tile switch still works',async({page})=>{
   await page.setViewportSize({width:390,height:800});
   const area=root(page).locator('.pg-collection-view__table-scroll');
   const metrics=await area.evaluate(node=>{
@@ -480,8 +480,16 @@ test('narrow table scrolls locally while tile cards fit and view switch works',a
       scrollLeft:node.scrollLeft,columns:node.querySelectorAll('thead th').length};
   });
   expect(metrics.columns).toBe(11);
-  expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth);
-  expect(metrics.scrollLeft).toBeGreaterThan(0);
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth+1);
+  expect(metrics.scrollLeft).toBe(0);
+  await expect(table(page).locator('tbody tr').first()).toHaveCSS('display','grid');
+  await expect(table(page).locator('thead')).toBeHidden();
+  const columns=page.getByRole('button',{name:'Стовпці: сортування та фільтри'});
+  await columns.click();
+  await expect(table(page).locator('thead')).toBeVisible();
+  await expect(columns).toHaveAttribute('aria-expanded','true');
+  await columns.click();
+  await expect(table(page).locator('thead')).toBeHidden();
   await switchTo(page,'tiles');
   await expect(root(page).locator('.pg-collection-view__tiles')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)).toBe(false);
@@ -655,7 +663,7 @@ test('mini action and compact checkbox honor focus, dark theme and reduced motio
   await expect(edit).toHaveCSS('width','32px');
 });
 
-test('footer FAB remains fully clickable on mobile beside the global FAB',async({page})=>{
+test('footer FAB remains fully clickable in its compact pagination row',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   const primary=page.locator('[data-pg-action="aside-fab-toggle"]');
   const secondary=page.locator('[data-pg-action="page-fab-toggle"]');
@@ -664,8 +672,8 @@ test('footer FAB remains fully clickable on mobile beside the global FAB',async(
   const [a,b]=await Promise.all([primary.boundingBox(),secondary.boundingBox()]);
   // Mobile fixed and flow positions may differ by fractional rounded pixels.
   // Keep the horizontal 8px gap and the full hit area independently verified.
-  expect(Math.abs(a.y-b.y)).toBeLessThan(4);
-  expect(Math.abs(b.x+b.width+8-a.x)).toBeLessThan(2);
+  expect(a.y).toBeGreaterThan(b.y);
+  expect(b.y+b.height).toBeLessThanOrEqual(a.y+1);
   expect(await secondary.evaluate(button=>{
     const r=button.getBoundingClientRect();
     return [r.left+2,r.right-2].every(x=>{
@@ -737,4 +745,39 @@ test('empty-result crossfade affects only body, is interruptible and respects re
   view.destroy();return result;
  });
  expect(reduced).toBe(0);
+});
+
+
+test('compact bottom search and pagination preserve desktop DOM and query on resize',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const search=page.getByRole('searchbox',{name:'Шукати у таблиці брендів'});
+  await search.evaluate(node=>{window.__compactSearch=node;});
+  await page.setViewportSize({width:390,height:844});
+  const footer=page.locator('.pg-shell__footer');
+  const pages=footer.locator('.pg-pagination__pages');
+  await expect(footer.getByRole('searchbox')).toBeVisible();
+  await expect(page.locator('.pg-shell__header .pg-search')).toHaveCount(0);
+  expect(await search.evaluate(node=>node===window.__compactSearch)).toBe(true);
+  await expect(pages.getByRole('button')).toHaveCount(3);
+  await expect(pages.getByRole('button',{name:'Наступна сторінка'})).toHaveCSS('height','44px');
+  await pages.getByRole('button',{name:'Наступна сторінка'}).click();
+  await expect(pages.locator('[aria-current="page"]')).toHaveText('2 / 2');
+  await pages.locator('[aria-current="page"]').click();
+  const jump=page.getByRole('dialog',{name:'Перейти до сторінки'});
+  await expect(jump).toBeVisible();
+  await jump.getByRole('spinbutton').fill('1');
+  await jump.getByRole('button',{name:'Перейти',exact:true}).click();
+  await expect(pages.locator('[aria-current="page"]')).toHaveText('1 / 2');
+  await search.fill('Pinguin');
+  await expect(table(page).locator('tbody tr')).toHaveCount(1);
+  for(const width of [320,640]){
+    await page.setViewportSize({width,height:760});
+    expect(await footer.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+    expect(await page.locator('.pg-shell__content').evaluate(node=>node.getBoundingClientRect().bottom<=document.querySelector('.pg-shell__footer').getBoundingClientRect().top+1)).toBe(true);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await expect(page.locator('.pg-shell__header').getByRole('searchbox')).toBeVisible();
+  await expect(search).toHaveValue('Pinguin');
+  await expect(table(page).locator('tbody tr')).toHaveCount(1);
+  await expect(table(page)).toHaveCSS('display','table');
 });

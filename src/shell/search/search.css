@@ -73,15 +73,10 @@
 }
 
 @media (max-width: 640px) {
-  .pg-search { flex-basis: 40px; width: 40px; }
-  .pg-search__field { width: 40px; padding: 0 10px; cursor: text; }
-  .pg-search__input { width: 0; opacity: 0; }
-  .pg-search:focus-within {
-    width: min(230px, calc(100vw - 92px));
-    flex-basis: min(230px, calc(100vw - 92px));
-  }
-  .pg-search:focus-within .pg-search__field { width: 100%; }
-  .pg-search:focus-within .pg-search__input { width: 100%; opacity: 1; }
+  .pg-search { flex: 1 1 132px; width: auto; min-inline-size: min(132px,100%); }
+  .pg-search__field { width: 100%; height: 44px; }
+  .pg-search__input { font-size: 16px; }
+  .pg-search__clear { inset-block-start: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

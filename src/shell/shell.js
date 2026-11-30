@@ -37,6 +37,7 @@ export function mountShell(host) {
 
   const preferences = loadPreferences(storage);
   const viewport = window.matchMedia(NARROW_QUERY);
+  const compact = window.matchMedia('(max-width: 640px)');
   const systemColor = window.matchMedia('(prefers-color-scheme: dark)');
   let mobileNavOpen = false;
   let mobileAsideOpen = false;
@@ -97,7 +98,8 @@ export function mountShell(host) {
     icon: 'sliders',
     action: 'aside-toggle', tooltip: true,
     onClick: () => {
-      search.close();
+      if (compact.matches) search.input.blur();
+      else search.close();
       if (viewport.matches) {
         mobileAsideOpen = !mobileAsideOpen;
       } else if (preferences.asidePinned) {
@@ -252,7 +254,7 @@ export function mountShell(host) {
     }
     const show = element !== null;
     footer.dataset.pgHasContent = String(show);
-    footer.setAttribute('aria-hidden', String(!show));
+    footer.setAttribute('aria-hidden', String(!show && !compact.matches));
     if (show) {
       // Reuse the existing Pagination and the already shared FAB instance.
       if (element !== currentFooterContent || !footerPanel.contains(element)) {
@@ -273,10 +275,34 @@ export function mountShell(host) {
     }
   }
 
+  // Move the real controls, not clones. Footer remains the sole mobile action host.
+  const mobileActions = document.createElement('div');
+  mobileActions.className = 'pg-shell__mobile-actions';
+  function syncCompactChrome() {
+    const focused = document.activeElement;
+    const moving = headerActions.contains(focused) || asideFab.element.contains(focused);
+    if (compact.matches) {
+      if (headerActions.parentElement !== mobileActions) {
+        mobileActions.append(headerActions, asideFab.element);
+        footer.append(mobileActions);
+      }
+    } else if (headerActions.parentElement !== header) {
+      header.append(headerActions);
+      shell.insertBefore(asideFab.element, backdrop);
+      mobileActions.remove();
+    }
+    contextTools.dataset.pgRevealDirection = compact.matches ? 'bottom' : 'top';
+    footer.setAttribute('aria-hidden', String(!compact.matches && footer.dataset.pgHasContent !== 'true'));
+    if (moving && focused !== document.activeElement && focused.isConnected) focused.focus({preventScroll:true});
+  }
   workspace.append(header, localNavigationFrame, content, footer);
   shell.append(sidebar.element, workspace, aside.element,
     asideFab.element, backdrop);
   host.replaceChildren(shell);
+  syncCompactChrome();
+  const footerResize = new ResizeObserver(() => shell.style.setProperty('--pg-mobile-footer-height', footer.offsetHeight + 'px'));
+  footerResize.observe(footer);
+  compact.addEventListener('change', syncCompactChrome);
   const disposeEdgeScrollbar = mountEdgeScrollbar({ host: shell, container: content, media: viewport });
 
   // Observe only the page's active primary scrollport, not nested editors,
@@ -456,7 +482,7 @@ export function mountShell(host) {
   }
 
   function handleMediaChange() {
-    search.close();
+    search.input.blur();
     asideFab.close();
     pageFab.close();
     const focused = document.activeElement;
@@ -498,6 +524,8 @@ export function mountShell(host) {
   return function unmountShell() {
     isDisposed = true;
     disposeEdgeScrollbar();
+    footerResize.disconnect();
+    compact.removeEventListener('change', syncCompactChrome);
     localNavigationEvents.abort();
     localNavigationObserver.disconnect();
     contextReveal.destroy();

@@ -86,8 +86,9 @@ export function createTableGenerator(overrides) {
     if (!element.isConnected || element.closest('[hidden]') || element.clientWidth <= 0) return;
     const available = Math.max(0, element.clientWidth - leading.getBoundingClientRect().width - trailing.getBoundingClientRect().width);
     if (!available) return;
-    nameColumn.style.width = available * .7 + 'px';
-    amountColumn.style.width = available * .3 + 'px';
+    const share = window.matchMedia('(max-width: 640px)').matches ? .64 : .7;
+    nameColumn.style.width = available * share + 'px';
+    amountColumn.style.width = available * (1-share) + 'px';
   }
   const resize = new ResizeObserver(refreshLayout);
   resize.observe(element);

@@ -85,3 +85,9 @@ Aside змінює висоту при перемиканні контексту
 ## Шари мобільного меню (2026-11-30)
 
 Shell ізолює workspace у власному stacking context на ≤1080px. Backdrop і Sidebar мають спільні рівні 100/101, вище fixed Header, FAB, Aside. Workspace і FAB отримують `inert` при відкритті, focus переходить у Sidebar і повертається після закриття. Мобільний drawer використовує чинну кнопку Sidebar як закривач; не залишати кнопку шапки над затемненням. Див. [мобільну піднавігацію](page-navigation.md#мобільна-піднавігація--рішення-2026-11-30).
+
+## Compact mobile toolbar (≤640px, 2026-11-30)
+
+Той самий DOM HeaderActions (Search, contextual actions, Aside trigger) та глобальний FAB переноситься в наявний Footer. Заголовок і Sidebar opener лишаються вгорі; Tabs — у Sidebar за чинним breakpoint 1080px. Footer має ряд Pagination (за потреби) та один ряд/групу контекстних дій, бере участь у flex-layout, не перекриває останній запис. Search використовує наявне поле, live query і clear; у compact воно видиме знизу, з 44px висотою. Aside відкривається над реальною висотою Footer, а не з верхнього кута. Після зміни ширини ті самі вузли повертаються в desktop. Safe-area та interactive-widget=resizes-content підтримують клавіатуру там, де браузер реалізує ці API.
+
+Джерела: [Apple Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields), [Android App bars](https://developer.android.com/develop/ui/compose/components/app-bars), [Apple layout](https://developer.apple.com/design/human-interface-guidelines/layout). Не нова навігація, не окремий мобільний додаток, не новий skin.

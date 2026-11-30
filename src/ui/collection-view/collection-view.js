@@ -24,6 +24,7 @@ import { createFallbackPlan } from '../image-fallback/image-fallback.js';
 import { createMaterialLoader } from '../busy-overlay/busy-overlay.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
+let collectionSequence=0;
 const DENSITIES = new Set(['compact', 'comfortable']);
 function compareValues(a,b) {
   if(a==null&&b==null)return 0;
@@ -89,15 +90,22 @@ export function createCollectionView({
   tableScroller.className='pg-collection-view__table-scroll pg-scrollbar';
   tableScroller.tabIndex=0;
   tableScroller.setAttribute('role','region');
-  tableScroller.setAttribute('aria-label','Таблиця: '+label+'. Прокручуйте для перегляду стовпців.');
+  tableScroller.setAttribute('aria-label','Таблиця: '+label+'. Перегляд записів.');
   const table=document.createElement('table');
   table.className='pg-collection-view__table pg-table';
+  table.dataset.pgMobileRecords='';
+  table.setAttribute('role','table');
+  const tableId='pg-collection-table-'+(++collectionSequence);
   const caption=document.createElement('caption');
   caption.className='pg-collection-view__caption pg-table__caption';
   caption.textContent=label;
   const thead=document.createElement('thead');
   const heading=document.createElement('tr');
   const tbody=document.createElement('tbody');
+  thead.id=tableId+'-columns';
+  thead.setAttribute('role','rowgroup');
+  heading.setAttribute('role','row');
+  tbody.setAttribute('role','rowgroup');
   const tiles=document.createElement('div');
   tiles.className='pg-collection-view__tiles pg-scrollbar';
   tiles.setAttribute('role','list');
@@ -243,6 +251,30 @@ export function createCollectionView({
     onChange(next) {setMode(next);onModeChange?.(next);},
   }):null;
 
+  // One compact disclosure for the real header controls, not duplicated filters.
+  const headerActions=document.createElement('div');
+  headerActions.className='pg-collection-view__header-actions';
+  if(switcher)headerActions.append(switcher.element);
+  const columnsButton=document.createElement('button');
+  columnsButton.type='button';
+  columnsButton.className='pg-button pg-button--compact pg-collection-view__columns-toggle';
+  columnsButton.textContent='Стовпці';
+  columnsButton.setAttribute('aria-label','Стовпці: сортування та фільтри');
+  columnsButton.setAttribute('aria-controls',thead.id);
+  columnsButton.setAttribute('aria-expanded','false');
+  headerActions.append(columnsButton);
+  function setColumnsOpen(open){
+    table.toggleAttribute('data-pg-mobile-columns-open',open);
+    columnsButton.setAttribute('aria-expanded',String(open));
+    if(!open)closeHeaders();
+  }
+  columnsButton.addEventListener('click',()=>{
+    const open=columnsButton.getAttribute('aria-expanded')!=='true';
+    setColumnsOpen(open);
+    if(open)tableScroller.scrollTop=0;
+  },{signal:controller.signal});
+  const compact=win.matchMedia('(max-width: 640px)');
+  compact.addEventListener('change',()=>setColumnsOpen(false),{signal:controller.signal});
   const pageControl=createPagination({
     total:0,pageSize,
     onChange:()=>renderData(),
@@ -281,6 +313,8 @@ export function createCollectionView({
     const th=document.createElement('th');
     th.scope='col';
     th.dataset.pgColumn=column.key;
+    th.id=tableId+'-'+columns.indexOf(column);
+    th.setAttribute('role','columnheader');
     if(column.width!==undefined)Object.assign(th.style,{width:column.width+'px',minWidth:'0',maxWidth:'none',boxSizing:'border-box'});
     if(column.align==='end')th.dataset.pgAlign='end';
     if(column.primary)th.dataset.pgPrimary='true';
@@ -490,6 +524,7 @@ export function createCollectionView({
       let checkbox=null,menu=null,tileCheckbox=null,tileMenu=null;
       if(currentMode==='table') {
       const tr=document.createElement('tr');
+      tr.setAttribute('role','row');
       tr.dataset.pgRowId=id;
       if(selectable) {
         checkbox=createCheckbox({
@@ -508,6 +543,10 @@ export function createCollectionView({
       for(const column of columns) {
         const td=document.createElement('td');
         td.dataset.pgColumn=column.key;
+        td.dataset.pgColumnLabel=column.label;
+        td.toggleAttribute('data-pg-mobile-primary',column.key===editColumnKey);
+        td.setAttribute('role','cell');
+        td.setAttribute('headers',tableId+'-'+columns.indexOf(column));
         if(column.width!==undefined)Object.assign(td.style,{minWidth:'0',maxWidth:'none'});
         if(column.align==='end')td.dataset.pgAlign='end';
         if(column.primary)td.dataset.pgPrimary='true';
@@ -738,6 +777,8 @@ export function createCollectionView({
     currentMode=next;
     switcher?.setValue(next);
     element.dataset.pgView=next;
+    columnsButton.hidden=next!=='table';
+    if(changed)setColumnsOpen(false);
     if(changed)renderData();
   }
   function setDensity(next) {
@@ -764,7 +805,7 @@ export function createCollectionView({
   setRows(rows);
   setMode(currentMode);
   return Object.freeze({
-    element,headerActions:switcher?.element??null,footerContent:pageControl.element,
+    element,headerActions,footerContent:pageControl.element,
     getMode:()=>currentMode,setMode,
     getDensity:()=>currentDensity,setDensity,
     getRows:()=>[...sortedRows()],getVisibleRows,getSort:()=>sort?{...sort}:null,
@@ -778,7 +819,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      cancelBodyMotion();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();element.remove();
+      cancelBodyMotion();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
     },
   });
 }

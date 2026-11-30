@@ -142,7 +142,8 @@ test('fourth corner FAB is always visible and aligned with the other shell contr
   await expect(fab).toBeVisible();
   const [mobileFab, mobileContext] = await Promise.all(
     [fab, context].map(el => el.boundingBox()));
-  expect(Math.abs((mobileFab.x + mobileFab.width / 2) -
-    (mobileContext.x + mobileContext.width / 2))).toBeLessThan(1);
-  expect(Math.abs(mobileFab.y + mobileFab.height - (844 - 12))).toBeLessThan(1);
+  expect(Math.abs((mobileFab.y + mobileFab.height / 2) -
+    (mobileContext.y + mobileContext.height / 2))).toBeLessThan(1);
+  expect(mobileFab.x).toBeGreaterThanOrEqual(mobileContext.x+mobileContext.width);
+  await expect(page.locator('.pg-shell__footer .pg-shell__context-button')).toHaveCount(1);
 });

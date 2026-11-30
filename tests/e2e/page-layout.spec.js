@@ -274,8 +274,8 @@ test('structural side rails and footer share compact sidebar width', async ({ pa
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await measure();
-  expect(mobile.footer).toBe(56);
-  expect(mobile.bottom).toBe(56);
+  expect(mobile.footer).toBeGreaterThanOrEqual(56);
+  expect(mobile.bottom).toBeCloseTo(mobile.footer,0);
   expect(mobile.marginLeft).toBe('0px');
 });
 

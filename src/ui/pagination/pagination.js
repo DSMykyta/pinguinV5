@@ -48,6 +48,7 @@ export function createPagination({
   element.append(status,nav);
 
   const controller=new AbortController();
+  const compact=window.matchMedia('(max-width: 640px)');
   let count=total,current=page,limit=pageSize;
   const pages=()=>limit===0?1:Math.max(1,Math.ceil(count/limit));
 
@@ -169,7 +170,17 @@ export function createPagination({
     status.textContent='Показано '+(state.end-state.start)+' з '+count;
     nav.replaceChildren();
     addButton('‹','Попередня сторінка',current-1,current===1);
-    for(const n of getPageNumbers(state.totalPages,current)){
+    if(compact.matches) {
+      const jump=document.createElement('button');
+      jump.type='button';jump.className='pg-pagination__button pg-button pg-button--page pg-pagination__dots';
+      jump.textContent=current+' / '+state.totalPages;
+      jump.setAttribute('aria-label','Сторінка '+current+' з '+state.totalPages+'. Перейти до сторінки');
+      jump.setAttribute('aria-current','page');
+      jump.setAttribute('aria-haspopup','dialog');
+      jump.setAttribute('aria-expanded','false');
+      jump.setAttribute('aria-controls',jumpPanel.id);
+      nav.append(jump);
+    } else for(const n of getPageNumbers(state.totalPages,current)){
       if(n==='…') {
         const dots=createIconButton({
           label:'Перейти до сторінки',icon:'ellipsis',variant:'mini',
@@ -217,6 +228,7 @@ export function createPagination({
     if(!button||button.disabled||!nav.contains(button))return;
     setPage(Number(button.dataset.pgPageTarget));
   },{signal:controller.signal});
+  compact.addEventListener('change',render,{signal:controller.signal});
   render();
   return Object.freeze({
     element,getState,setPage,setPageSize,setTotal,

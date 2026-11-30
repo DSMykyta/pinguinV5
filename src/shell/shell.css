@@ -102,4 +102,37 @@
   .pg-shell, .pg-shell__backdrop { animation: none; transition: none; }
 }
 
-
+/* Compact chrome reuses HeaderActions, RevealPanel and the footer FAB.
+ * The footer participates in flex layout: no overlay over the last record. */
+@media (max-width: 640px) {
+  .pg-shell { min-height: 0; }
+  .pg-shell__header { padding-inline-end: var(--pg-workspace-chrome-inset); }
+  .pg-shell__footer {
+    flex: 0 0 auto; flex-direction: column; align-items: stretch;
+    min-block-size: 56px; padding-block-end: env(safe-area-inset-bottom, 0px);
+    background: var(--pg-color-page); position: relative; z-index: 8;
+  }
+  .pg-shell__footer-panel { flex: 0 0 auto; block-size: auto; order: 0; }
+  .pg-shell__mobile-actions {
+    order: 1; display: flex; align-items: center; justify-content: space-between;
+    gap: var(--pg-space-1); min-block-size: 56px;
+    padding-inline: var(--pg-workspace-chrome-inset);
+  }
+  .pg-shell__mobile-actions > .pg-shell__header-actions {
+    position: static; flex: 1 1 auto; min-inline-size: 0; justify-content: space-between;
+  }
+  .pg-shell__mobile-actions .pg-shell__context-tools {
+    flex: 1 1 auto; flex-wrap: wrap; gap: var(--pg-space-1);
+  }
+  .pg-shell__mobile-actions .pg-shell__page-actions {
+    flex: 1 1 auto; min-inline-size: 0; flex-wrap: wrap;
+  }
+  .pg-shell__mobile-actions .pg-shell__page-actions:empty { display: none; }
+  .pg-shell__mobile-actions .pg-toolbar,
+  .pg-shell__mobile-actions .pg-collection-view__header-actions { flex-wrap: wrap; max-inline-size: 100%; }
+  .pg-shell__mobile-actions > .pg-fab {
+    position: relative; inset: auto; flex: 0 0 var(--pg-control-size);
+  }
+  .pg-shell__mobile-actions .pg-shell__context-button { flex-shrink: 0; }
+  .pg-shell__mobile-actions:has(.pg-search:not([hidden])) .pg-shell__page-actions { order: 1; }
+}
