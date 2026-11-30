@@ -44,15 +44,10 @@
   color: var(--pg-color-text-primary);
 }
 .pg-vertical-reel__text-host ::highlight(pg-text-error) {
-  color: var(--pg-color-text-primary);
+  color: var(--pg-tone-danger-on-soft);
 }
-.pg-vertical-reel__range-outline {
-  position: absolute;
-  box-sizing: border-box;
-  border: 1px solid var(--pg-color-text-secondary);
-  border-radius: var(--pg-radius-sm);
-  pointer-events: none;
-}
+/* Keep the shared decorative Badge behind the real editable text. */
+.pg-vertical-reel__text-host:has(> [data-pg-correction-badge]) { isolation: isolate; }
 .pg-vertical-reel__text-host ::highlight(pg-reel-hidden) { color: transparent; text-shadow: none; }
 .pg-vertical-reel__text-host > .pg-vertical-reel[data-pg-reel-part] {
   pointer-events: none;

@@ -3,11 +3,13 @@
  * ║ PINGUIN NEXT — CORRECTION SUGGESTIONS
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Локальні дії біля точного текстового діапазону.
- * ║ ЗАЛЕЖНОСТІ: Shared Tooltip skin, positionPopup, Range API.
+ * ║ ЗАЛЕЖНОСТІ: Shared Badge, Button, positionPopup, Range API.
  * ║ ПУБЛІЧНИЙ API: createCorrectionSuggestions().
  * ║ ПРИНЦИП: Не змінює contenteditable, не читає Sheets і не містить словника.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
+import { createBadge } from '../../ui/badge/badge.js';
+import { setButtonColor } from '../../ui/button/button.js';
 import { positionPopup } from '../../ui/position/position-popup.js';
 
 // A single active action per document, even when moving between cells.
@@ -27,7 +29,6 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     if(r){
       if(r.button.matches(':popover-open'))r.button.hidePopover();
       r.button.hidden=true;
-      r.button.classList.remove('pg-tooltip--visible');
     }
     active=null;
     if(openActions.get(doc)===close)openActions.delete(doc);
@@ -48,13 +49,13 @@ export function createCorrectionSuggestions({target,reel,onApply}){
   }
   function hit(x,y){
     for(const [id,r] of records){
-      const index=rectsFor(r).findIndex(q=>contains(q,x,y));
+      const index=rectsFor(r).findIndex((q,i)=>contains(q,x,y)||contains(r.badges[i]?.getBoundingClientRect(),x,y));
       if(index!==-1)return {id,index};
     }
     return null;
   }
   function inBridge(r,x,y){
-    const anchor=r.outlines[r.line]?.getBoundingClientRect();
+    const anchor=r.badges[r.line]?.getBoundingClientRect();
     if(!anchor||r.button.hidden)return false;
     const popup=r.button.getBoundingClientRect();
     return contains({left:Math.min(anchor.left,popup.left),right:Math.max(anchor.right,popup.right),
@@ -91,7 +92,6 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     active=id;r.line=line;openActions.set(doc,close);
     r.button.hidden=false;
     if(typeof r.button.showPopover==='function')r.button.showPopover();
-    r.button.classList.add('pg-tooltip--visible');
     doc.addEventListener('pointermove',trackPointer,{capture:true,signal});
     doc.addEventListener('keydown',dismissKey,{capture:true,signal});
     doc.addEventListener('pointerdown',outsidePress,{capture:true,signal});
@@ -106,20 +106,29 @@ export function createCorrectionSuggestions({target,reel,onApply}){
     if(!box.width||!target.isConnected){close();return;}
     for(const [id,r] of records){
       const rects=rectsFor(r);
-      while(r.outlines.length>rects.length)r.outlines.pop().remove();
-      while(r.outlines.length<rects.length){
-        const outline=doc.createElement('span');
-        outline.className='pg-vertical-reel__range-outline';
-        outline.dataset.pgCorrectionOutline='';
-        outline.setAttribute('aria-hidden','true');
-        host.append(outline);r.outlines.push(outline);
+      while(r.badges.length>rects.length)r.badges.pop().remove();
+      while(r.badges.length<rects.length){
+        // The existing Text Badge supplies the surface and its spacing.
+        // Keep the real editable word as the only text; this is paint only.
+        const badge=createBadge({variant:'text',value:r.source,tone:'danger',appearance:'soft',decorative:true}).element;
+        badge.replaceChildren();
+        badge.dataset.pgCorrectionBadge='';
+        Object.assign(badge.style,{position:'absolute',zIndex:'-1',pointerEvents:'none'});
+        host.append(badge);r.badges.push(badge);
       }
-      rects.forEach((rect,i)=>Object.assign(r.outlines[i].style,{
-        left:rect.left-box.left+host.scrollLeft+'px',top:rect.top-box.top+host.scrollTop+'px',
-        width:rect.width+'px',height:rect.height+'px',
-      }));
+      rects.forEach((rect,i)=>{
+        const badge=r.badges[i],style=view.getComputedStyle(badge);
+        const left=parseFloat(style.paddingLeft),right=parseFloat(style.paddingRight);
+        const height=Math.max(rect.height+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom),
+          parseFloat(style.minBlockSize)||0);
+        Object.assign(badge.style,{
+          left:rect.left-box.left+host.scrollLeft-left+'px',
+          top:rect.top-box.top+host.scrollTop+(rect.height-height)/2+'px',
+          width:rect.width+left+right+'px',height:height+'px',
+        });
+      });
       if(active!==id)continue;
-      const anchor=r.outlines[Math.min(r.line,rects.length-1)];
+      const anchor=r.badges[Math.min(r.line,rects.length-1)];
       if(!anchor){close();continue;}
       r.button.style.width='max-content';
       const width=r.button.offsetWidth;
@@ -127,7 +136,7 @@ export function createCorrectionSuggestions({target,reel,onApply}){
         preferredWidth:width,align:'center',gap:6,preferAbove:true});
     }
   }
-  function remove(r){r.button.remove();for(const outline of r.outlines)outline.remove();}
+  function remove(r){r.button.remove();for(const badge of r.badges)badge.remove();}
   function sync(parts){
     const next=new Set();let offset=0;
     for(const part of parts){
@@ -137,13 +146,16 @@ export function createCorrectionSuggestions({target,reel,onApply}){
       next.add(id);
       if(records.has(id))continue;
       const button=doc.createElement('button');
-      button.type='button';button.dataset.pgCorrection='';button.dataset.pgTooltipAction='';
-      button.className='pg-tooltip';button.hidden=true;
+      button.type='button';button.dataset.pgCorrection='';
+      button.className='pg-button pg-button--pill';button.hidden=true;
+      setButtonColor(button,{tone:'danger',appearance:'soft'});
+      // Native popover placement only; the shared Button owns the skin.
+      Object.assign(button.style,{position:'fixed',inset:'auto',margin:'0'});
       button.textContent=part.suggestion;
       button.setAttribute('aria-label','Замінити '+part.source+' на '+part.suggestion);
       if(typeof button.showPopover==='function')button.setAttribute('popover','manual');
       host.append(button);
-      const r={button,outlines:[],line:0,start,end,source:part.source,suggestion:part.suggestion};
+      const r={button,badges:[],line:0,start,end,source:part.source,suggestion:part.suggestion};
       records.set(id,r);
       button.addEventListener('pointerenter',cancelHide,{signal});
       button.addEventListener('pointerleave',deferHide,{signal});

@@ -177,7 +177,7 @@
 
 - `src/ui/badge/badge.css`
 - `src/ui/badge/badge.js`
-- [Контракт і дослідження](badge.md)
+- [Контракт і дослідження](badge.md): Corrections використовує декоративну підкладку чинного Text Badge `danger/soft` за Range; без нового skin, текст лишається editable.
 
 ### src/ui/button-group — Групи кнопок і навігаційні групи
 

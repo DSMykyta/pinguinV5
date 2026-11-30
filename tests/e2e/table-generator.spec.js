@@ -1989,7 +1989,7 @@ test('untranslated amino acid names receive the same yellow range diagnostic as 
 });
 
 
-test('correction outline opens a replacement only on hover, applies only that span and refreshes EAA',async({page})=>{
+test('correction reuses danger-soft Badge and opens a replacement only on hover, applies only that span and refreshes EAA',async({page})=>{
   const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
   const correctionColumns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
   await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[columns,[45,'amino_acid','Гістидин','Гистидин','Histidine'],[55,'amino_acid','Тирозин','Тирозин','Tyrosine','тирозін']],corrections:[correctionColumns,[1,'ua','Гістідін','Terms',45,'label_or_ingredient','approved'],[2,'ua','Тирозін','Terms',55,'label_or_ingredient','approved']]}}));
@@ -2005,15 +2005,30 @@ test('correction outline opens a replacement only on hover, applies only that sp
   const header=page.locator('#pg-instruments-panel-tables table.pg-table tbody tr').first();
   await header.getByRole('textbox',{name:'Кількість'}).fill('100 грам');
   const suggestion=row.getByRole('button',{name:'Замінити Гістідін на Гістидин'});
-  const outline=row.locator('[data-pg-correction-outline]');
-  await expect(outline).toHaveCount(1);
-  await expect(outline).toHaveCSS('pointer-events','none');
+  const backing=row.locator('[data-pg-correction-badge]');
+  await expect(backing).toHaveCount(1);
+  await expect(backing).toHaveCSS('pointer-events','none');
+  await expect(backing).toHaveClass(/pg-badge--text/);
+  await expect(backing).toHaveAttribute('data-pg-tone','danger');
+  await expect(backing).toHaveAttribute('data-pg-appearance','soft');
+  await expect(backing).toBeEmpty();
+  expect(await backing.evaluate(node=>{
+    const field=node.parentElement.querySelector('[contenteditable]');
+    const range=document.createRange();range.selectNodeContents(field);
+    const word=range.getBoundingClientRect(),surface=node.getBoundingClientRect();
+    const style=getComputedStyle(node);
+    return surface.left<word.left&&surface.right>word.right&&surface.height>word.height&&
+      style.borderTopWidth==='0px'&&
+      getComputedStyle(field,'::highlight(pg-text-error)').color===style.color;
+  })).toBe(true);
   await expect(suggestion).toBeHidden();
   await expect(name).toHaveAttribute('data-pg-text-errors','1');
-  const word=await outline.boundingBox();
+  const word=await backing.boundingBox();
   await page.mouse.move(word.x+word.width/2,word.y+word.height/2);
   await expect(suggestion).toBeVisible();
-  await expect(suggestion).toHaveClass(/pg-tooltip/);
+  await expect(suggestion).toHaveClass(/pg-button--pill/);
+  await expect(suggestion).toHaveAttribute('data-pg-tone','danger');
+  await expect(suggestion).toHaveAttribute('data-pg-appearance','soft');
   await expect(page.locator('[data-pg-action="copy-html"]')).toBeHidden();
   await expect(page.locator('[data-pg-action="copy-br"]')).toBeHidden();
   await expect.poll(async()=>suggestion.evaluate(button=>{
@@ -2029,7 +2044,7 @@ test('correction outline opens a replacement only on hover, applies only that sp
   await expect(suggestion).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(name).toHaveText('Гістидин');
-  await expect(outline).toHaveCount(0);
+  await expect(backing).toHaveCount(0);
   await expect(amount).toHaveText('1000 мг');
   await expect(suggestion).toHaveCount(0);
   await expect(name).not.toHaveAttribute('data-pg-text-errors',/./);
@@ -2040,7 +2055,7 @@ test('correction outline opens a replacement only on hover, applies only that sp
 });
 
 
-test('crowded correction remains clickable across the gap between text and tooltip',async({page})=>{
+test('crowded correction remains clickable across the gap between text and shared replacement button',async({page})=>{
   await page.goto('/tools');
   await page.evaluate(async()=>{
     const {mountTextReel}=await import('/src/ui/vertical-reel/vertical-reel.js');
