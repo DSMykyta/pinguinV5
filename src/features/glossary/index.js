@@ -13,7 +13,7 @@
 import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { openGlossaryRecordDialog } from './record-dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -51,7 +51,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
   async function refresh(){
     if(refreshing)return;
     refreshing=true;
-    refreshButton.disabled=true;retryButton.disabled=true;
+    setButtonLoading(refreshButton,true);retryButton.disabled=true;
     if(!getGlossary()?.entries.length)collection.setDataState('loading');
     const before=getGlossary();
     try{
@@ -59,7 +59,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
       if(signal.aborted)return;
       render(true);
       if(!result||result===before)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
-    }finally{refreshing=false;refreshButton.disabled=false;retryButton.disabled=false;}
+    }finally{refreshing=false;setButtonLoading(refreshButton,false);retryButton.disabled=false;}
   }
   function render(force=false){
     const data=getGlossary(),origin=getGlossarySource();

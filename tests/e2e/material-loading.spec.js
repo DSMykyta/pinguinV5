@@ -10,6 +10,8 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { TERM_COLUMNS, INVARIANT_COLUMNS } from '../../src/core/glossary.js';
+import { E_ADDITIVE_COLUMNS } from '../../src/core/e-additives.js';
 
 test('loading replaces label with animated Material-inspired shape without moving existing button', async ({ page }) => {
   await page.goto('/tools');
@@ -176,3 +178,61 @@ test('navigator keeps the existing determinate gesture ring, not loading shapes'
   await expect(page.locator('.pg-section-navigator__ring-fill').first()).toHaveAttribute('pathLength', '100');
   await expect(page.locator('.pg-section-navigator__handle[data-pg-loading]')).toHaveCount(0);
 });
+
+for (const config of [
+  { tab: 'Глосарій', action: 'refresh-glossary', url: '**/api/glossary',
+    payload: { terms: [TERM_COLUMNS, ['1','ingredient','кава','кофе','coffee']], units: [TERM_COLUMNS], invariants: [INVARIANT_COLUMNS] } },
+  { tab: 'E-добавки', action: 'refresh-e-additives', url: '**/api/sheets-read?source=translationEAdditives',
+    payload: { rows: [E_ADDITIVE_COLUMNS, ['E100','Куркумін','Куркумин','Curcumin']] } },
+]) {
+  test(config.tab + ' refresh uses shared loading until success or failure', async ({ page }) => {
+    let gate = null, requests = 0;
+    await page.route('**/api/glossary', route => route.fulfill({
+      json: { terms: [TERM_COLUMNS, ['1','ingredient','кава','кофе','coffee']], units: [TERM_COLUMNS], invariants: [INVARIANT_COLUMNS] },
+    }));
+    await page.route(config.url, async route => {
+      requests++;
+      const current = gate;
+      if (current) await current.promise;
+      if (current?.fail) return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+      return route.fulfill({ json: config.payload });
+    });
+    await page.goto('/instruments');
+    await page.getByRole('tab', { name: config.tab, exact: true }).click();
+    const button = page.locator('[data-pg-action="' + config.action + '"]');
+    await expect(button).toBeVisible();
+    await expect(button).toHaveClass(/pg-mini-button/);
+    for (const fail of [false, true]) {
+      let release;
+      gate = { fail, promise: new Promise(resolve => { release = resolve; }) };
+      try {
+        const before = await button.boundingBox();
+        const count = requests;
+        await button.click();
+        await expect(button).toHaveAttribute('data-pg-loading', 'true');
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+        await expect(button).toHaveAttribute('aria-disabled', 'true');
+        const shape = await button.evaluate(node => {
+          const style = getComputedStyle(node, '::after');
+          return { width: style.width, animation: style.animationName, icon: getComputedStyle(node.firstElementChild).visibility };
+        });
+        expect(shape.width).toBe('18px');
+        expect(shape.animation).toContain('pg-button-loading-morph');
+        expect(shape.icon).toBe('hidden');
+        const during = await button.boundingBox();
+        expect(during.width).toBe(before.width);
+        expect(during.height).toBe(before.height);
+        await expect.poll(() => requests).toBe(count + 1);
+        await button.evaluate(node => node.click());
+        expect(requests).toBe(count + 1);
+      } finally {
+        release();
+        gate = null;
+      }
+      await expect(button).not.toHaveAttribute('data-pg-loading', 'true');
+      await expect(button).not.toHaveAttribute('aria-busy', 'true');
+      await expect(button).toBeEnabled();
+      expect(await button.evaluate(node => getComputedStyle(node.firstElementChild).visibility)).toBe('visible');
+    }
+  });
+}

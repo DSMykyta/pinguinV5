@@ -12,7 +12,7 @@
 import { loadEAdditives } from '../../core/e-additives.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -65,7 +65,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     if(signal.aborted)return Promise.resolve();
     if(pending)return pending;
     if(snapshot&&!force)return Promise.resolve();
-    refresh.disabled=true;retry.disabled=true;
+    setButtonLoading(refresh,true);retry.disabled=true;
     if(!snapshot)collection.setDataState('loading');
     pending=(async()=>{
       try{
@@ -77,7 +77,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
         if(signal.aborted)return;
         if(snapshot)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
         else collection.setDataState('error','Довідник E-добавок не підключено');
-      }finally{pending=null;refresh.disabled=false;retry.disabled=false;}
+      }finally{pending=null;setButtonLoading(refresh,false);retry.disabled=false;}
     })();
     return pending;
   }
