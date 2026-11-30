@@ -49,17 +49,20 @@ function renderPhoto(row,{reserveSpace=false}={}){
 
 function renderTile(row){
   const card=document.createElement('article');card.className='pg-collection-view__card';
-  const content=document.createElement('div');content.className='pg-e-additives__content';
-  const head=document.createElement('div');head.className='pg-e-additives__head';
-  const code=document.createElement('strong');code.textContent=row.code;
-  head.append(code);
-  const name=document.createElement('h3');name.lang='uk';name.textContent=row.ua;
-  content.append(head,name);
+  const photo=renderPhoto(row,{reserveSpace:true});
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
   const types=renderType(row);
   types.classList.add('pg-collection-view__tile-menu');
   overlay.append(types);
-  card.append(renderPhoto(row,{reserveSpace:true}),content,overlay);return card;
+  const idOverlay=document.createElement('div');
+  idOverlay.className='pg-collection-view__tile-controls pg-e-additives__head';
+  idOverlay.append(createBadge({variant:'text',tone:'neutral',appearance:'soft',value:row.code}).element);
+  photo.append(overlay,idOverlay);
+  const content=document.createElement('div');content.className='pg-e-additives__content';
+  const name=document.createElement('h3');name.lang='uk';name.textContent=row.ua;
+  const description=document.createElement('p');description.lang='uk';description.textContent=row.shortDescription;
+  content.append(name,description);
+  card.append(photo,content);return card;
 }
 
 export function createEAdditivesView({onAvailabilityChange}={}){

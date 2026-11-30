@@ -32,7 +32,29 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-appearance','soft');
   await expect(root(page).locator('.pg-e-additives__photo')).toHaveCount(25);
   await expect(root(page).locator('.pg-e-additives__photo img')).toHaveCount(0);
-  await expect(root(page).locator('.pg-e-additives__photo').first()).toBeEmpty();
+  const firstTile=root(page).getByRole('listitem').first();
+  const photo=firstTile.locator('.pg-e-additives__photo');
+  const id=photo.locator('.pg-e-additives__head .pg-badge');
+  await expect(id).toHaveText('E1000');
+  await expect(id).toHaveAttribute('data-pg-tone','neutral');
+  await expect(firstTile.locator('.pg-e-additives__content')).not.toContainText('E1000');
+  await expect(firstTile.locator('.pg-e-additives__content p')).toHaveText('Коротке пояснення 0');
+  await expect(firstTile.locator('h3')).toHaveCSS('text-overflow','ellipsis');
+  await expect(firstTile.locator('.pg-e-additives__content p')).toHaveCSS('-webkit-line-clamp','3');
+  const geometry=await photo.evaluate(node=>{
+    const p=node.getBoundingClientRect();
+    const id=node.querySelector('.pg-e-additives__head .pg-badge').getBoundingClientRect();
+    const type=node.querySelector('.pg-e-additives__types .pg-badge').getBoundingClientRect();
+    return {idLeft:id.left-p.left,idBottom:p.bottom-id.bottom,typeTop:type.top-p.top,typeRight:p.right-type.right};
+  });
+  expect(geometry.idLeft).toBeGreaterThanOrEqual(0);
+  expect(geometry.idLeft).toBeLessThan(16);
+  expect(geometry.idBottom).toBeGreaterThanOrEqual(0);
+  expect(geometry.idBottom).toBeLessThan(16);
+  expect(geometry.typeTop).toBeGreaterThanOrEqual(0);
+  expect(geometry.typeTop).toBeLessThan(16);
+  expect(geometry.typeRight).toBeGreaterThanOrEqual(0);
+  expect(geometry.typeRight).toBeLessThan(16);
   await expect(root(page).getByRole('listitem').first().locator('h3')).toHaveText('Добавка 0');
   await expect(root(page).getByRole('listitem').first().locator('[lang="ru"], [lang="en"]')).toHaveCount(0);
   await mode(page,'Таблиця');
@@ -88,9 +110,9 @@ test('shared type filter lists functions separately and matches a member of a mu
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).getByRole('listitem')).toHaveCount(3);
   const first=root(page).getByRole('listitem').first();
-  const badges=first.locator('.pg-collection-view__tile-controls .pg-badge');
+  const badges=first.locator('.pg-e-additives__types .pg-badge');
   await expect(badges).toHaveText(['Антизлежувач','+2']);
-  await expect(root(page).getByRole('listitem').nth(1).locator('.pg-badge')).toHaveText(['Емульгатор']);
+  await expect(root(page).getByRole('listitem').nth(1).locator('.pg-e-additives__types .pg-badge')).toHaveText(['Емульгатор']);
   await badges.last().hover();
   await expect(page.getByRole('tooltip')).toHaveText('Антизлежувач Емульгатор Стабілізатор');
   await expect(page.getByRole('tooltip')).toHaveCSS('white-space','pre-line');
@@ -116,4 +138,24 @@ test('shared type filter lists functions separately and matches a member of a mu
   await panel.getByRole('checkbox',{name:'Емульгатор',exact:true}).check();
   await expect(root(page).locator('tbody tr')).toHaveCount(2);
   await expect(root(page).locator('tbody tr')).toContainText(['E100','E101']);
+});
+
+
+test('long Ukrainian title and short description are visually clamped without truncating source text',async({page})=>{
+  const name='Дуже довга українська назва технологічної харчової добавки з багатьма уточненнями';
+  const description='Коротке пояснення харчової добавки та її технологічного призначення. '.repeat(8).trim();
+  const data=[E_ADDITIVE_COLUMNS,['E341(ii)',name,'Название','Name','','','','https://example.org','Розпушувач; Стабілізатор',description,'Повне пояснення','']];
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  const tile=root(page).getByRole('listitem').first();
+  await expect(tile.locator('h3')).toHaveText(name);
+  await expect(tile.locator('.pg-e-additives__content p')).toHaveText(description);
+  expect(await tile.locator('h3').evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(true);
+  expect(await tile.locator('.pg-e-additives__content p').evaluate(node=>{
+    const line=parseFloat(getComputedStyle(node).lineHeight);
+    return node.scrollHeight>node.clientHeight&&Math.abs(node.clientHeight-line*3)<2;
+  })).toBe(true);
+  await tile.getByRole('button',{name:'Редагувати: '+name,exact:true}).click();
+  await expect(page.getByRole('dialog')).toContainText(description);
 });
