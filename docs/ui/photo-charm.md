@@ -52,3 +52,7 @@ Slot заповнює всю область одним чітким фото ч�
 `mountPhotoCharmHover(root,{tileSelector,cardSelector,signal})` монтує один активний ореол у manual popover, закріпленому у viewport. CSS mask-composite:exclude вирізає геометрію картки. Резерв 64px для blur 16px забезпечує згасання. Шар використовує URL завантаженого фото, не приймає події та не змінює scrollport. Після виходу, scroll, resize, pointerdown, зміни даних або destroy шар прибирається. На touch/без Popover API зовнішній ефект не створюється. Default Photo Charm та cover незмінні.
 
 [MDN Popover](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover), [MDN mask-composite](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/mask-composite).
+
+### Захист від ореолу під час прокрутки
+
+Верхній шар дозволяється тільки для повністю видимої фото-області в межах scrollport. Ореол може виходити за ці межі; приховане фото — ні. Активація тільки при зміні координат pointermove, не pointerover (браузер може генерувати boundary events при зміні layout під нерухомою мишею). Перед кожним оновленням перевіряється реальна ціль через elementFromPoint та видимість фото. Wheel, scroll, resize контейнера/вікна, pointercancel, зміна видимості документа, зміна даних і destroy негайно знімають шар. Після прокрутки потрібен реальний рух миші. [W3C Pointer Events: boundary events caused by layout changes](https://www.w3.org/TR/pointerevents/#boundary-events-caused-by-layout-changes).

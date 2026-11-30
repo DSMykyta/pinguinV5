@@ -265,6 +265,23 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   await expect(glow).toHaveCount(0);
   await tile.hover();
   await expect(glow).toHaveCount(1);
-  await root(page).locator('.pg-collection-view__tiles').evaluate(node=>node.scrollTop+=100);
+  const scrollport=root(page).locator('.pg-collection-view__tiles');
+  await scrollport.evaluate(node=>node.scrollTop+=100);
+  await expect(glow).toHaveCount(0);
+  // A boundary event at an unchanged pointer position must not reopen the glow.
+  await tile.dispatchEvent('pointerover',{pointerType:'mouse',clientX:200,clientY:200});
+  await expect(glow).toHaveCount(0);
+  // Hover the remaining visible portion of a photo clipped behind the header.
+  const box=await scrollport.boundingBox();
+  const photoBox=await photo.boundingBox();
+  const x=photoBox.x+photoBox.width/2,y=box.y+5;
+  await page.mouse.move(x,y);
+  await expect(glow).toHaveCount(0);
+  // Restore the scrollport, then deliberately move into a fully visible card.
+  await scrollport.evaluate(node=>node.scrollTop=0);
+  await page.mouse.move(1,1);
+  await tile.hover();
+  await expect(glow).toHaveCount(1);
+  await page.mouse.wheel(0,140);
   await expect(glow).toHaveCount(0);
 });

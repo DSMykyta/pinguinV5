@@ -92,6 +92,9 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
   glow.append(image);
   const fine=win.matchMedia('(hover:hover) and (pointer:fine)');
   let tile=null,frame=0,until=0,geometry='';
+  let lastX=null,lastY=null;
+  // Layout changes and scrolling can dispatch pointerover without real movement.
+  // Only an actual change of pointer coordinates may activate another glow.
   function clear(){
     tile=null;until=0;geometry='';
     if(frame)win.cancelAnimationFrame(frame);
@@ -102,12 +105,19 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
   }
   function update(){
     frame=0;
-    if(!tile||!tile.isConnected||!root.contains(tile)||!tile.matches(':hover')){clear();return;}
+    if(!tile||!tile.isConnected||!root.contains(tile)||
+      !tile.contains(doc.elementFromPoint(lastX,lastY))){clear();return;}
     const slot=tile.querySelector('[data-pg-photo-variant="slot"][data-pg-enabled="true"]');
     const source=slot?.querySelector('.pg-photo-charm__image');
     const card=tile.querySelector(cardSelector);
     if(source?.complete&&source.naturalWidth&&card){
       const p=slot.getBoundingClientRect(),b=card.getBoundingClientRect();
+      const r=root.getBoundingClientRect();
+      const left=r.left+root.clientLeft,top=r.top+root.clientTop;
+      // Do not paint the image of a scrolled-out tile above opaque navigation.
+      // The photo itself must be visible; only its soft halo may cross the edge.
+      if(p.width<=0||p.height<=0||p.top<top-1||p.left<left-1||
+        p.right>left+root.clientWidth+1||p.bottom>top+root.clientHeight+1){clear();return;}
       if(p.width>0&&p.height>0){
         const gutter=64,x=p.left-gutter,y=p.top-gutter;
         const values=[x,y,p.width+2*gutter,p.height+2*gutter,b.left-x,b.top-y,b.width,b.height];
@@ -131,6 +141,8 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
   }
   function move(event){
     if(!fine.matches||event.pointerType==='touch')return;
+    if(event.clientX===lastX&&event.clientY===lastY)return;
+    lastX=event.clientX;lastY=event.clientY;
     const next=event.target instanceof win.Element?event.target.closest(tileSelector):null;
     if(!next||!root.contains(next)){clear();return;}
     if(tile!==next){
@@ -143,14 +155,20 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
     if(tile&&(!(event.relatedTarget instanceof win.Node)||!tile.contains(event.relatedTarget)))clear();
   }
   const options={signal};
-  root.addEventListener('pointerover',move,options);
   root.addEventListener('pointermove',move,options);
   root.addEventListener('pointerout',leave,options);
   root.addEventListener('pointerleave',clear,options);
   root.addEventListener('pointerdown',clear,options);
+  root.addEventListener('pointercancel',clear,options);
+  root.addEventListener('wheel',clear,{passive:true,signal});
   root.addEventListener('load',event=>{if(tile?.contains(event.target))refresh();},{capture:true,signal});
   doc.addEventListener('scroll',clear,{capture:true,passive:true,signal});
   win.addEventListener('resize',clear,options);
+  doc.addEventListener('visibilitychange',clear,options);
+  // A sidebar/aside resize can move the collection independently of window resize.
+  const resizeObserver=new win.ResizeObserver(clear);
+  resizeObserver.observe(root);
+  signal?.addEventListener('abort',()=>resizeObserver.disconnect(),{once:true});
   win.addEventListener('blur',clear,options);
   fine.addEventListener('change',clear,options);
   signal?.addEventListener('abort',clear,{once:true});
