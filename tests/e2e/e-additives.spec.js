@@ -182,3 +182,24 @@ test('E-additives keep five tile columns and hide density settings at every view
   expect(await tracks()).toBe(5);
   expect(await tiles.evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(true);
 });
+
+
+test('portrait, landscape and missing photos share stable tile geometry and fixed table thumbnails',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const data=[E_ADDITIVE_COLUMNS,...[['E100','https://example.org/portrait.svg'],['E101','https://example.org/landscape.svg'],['E102','']].map(([code,url])=>[code,'Назва '+code,'Название '+code,'Name '+code,'','','','https://example.org','Барвник','Коротке пояснення','Повне пояснення',url])];
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
+  await page.route('https://example.org/*.svg',route=>{
+    const portrait=route.request().url().includes('portrait');
+    return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+(portrait?100:1200)+'" height="'+(portrait?1200:100)+'"><rect width="100%" height="100%" fill="gray"/></svg>'});
+  });
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  const collection=root(page),photos=collection.locator('.pg-e-additives__photo');
+  await expect(photos).toHaveCount(3);
+  await expect.poll(()=>photos.locator('img').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(2);
+  const dimensions=await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight,card:n.closest('article').getBoundingClientRect().height})));
+  for(const d of dimensions){expect(Math.abs(d.width/d.height-1.5)).toBeLessThan(.03);expect(Math.abs(d.card-dimensions[0].card)).toBeLessThan(2);}
+  await mode(page,'Таблиця');
+  await expect(photos).toHaveCount(2);
+  for(const d of await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight}))))expect(d).toEqual({width:56,height:42});
+});
