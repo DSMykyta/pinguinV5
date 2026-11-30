@@ -20,7 +20,7 @@
 
 Всі значення зосереджені в `src/styles/tokens.css`. Кожна роль має `--pg-tone-{name}-base`, `-soft`, `-on-soft`, `-solid`, `-on-solid`. `base` — базовий відтінок ролі, `soft` — прозора суміш, `on-soft` — читабельний текст/іконка, `solid` — за потреби темніший за `base` у світлій темі, `on-solid` — контрастний текст. Це навмисно відрізняється від механічного копіювання legacy `on-*`: оригінальний жовтий з білим текстом не досягає WCAG AA для нормального тексту. У темній темі власні контрастні токени, не змішувати світлі й темні значення.
 
-**Tertiary (2026-11-30):** єдиний базовий `#ff4d00` у двох темах, зокрема для CloudGradient, ThinkingProgress та HolographicFoil. `soft` зберігає шаблон 10% / 11% (light / dark) через `color-mix` із transparent; state layer hover — 16%. Контрастні похідні light: `on-soft #aa3300`, `solid #b03500`, білий `on-solid`; dark: `on-soft #ff9161`, `solid #ff4d00`, чорний `on-solid`. Семантичний warning не змінюється.
+**Tertiary (2026-11-30):** єдиний базовий `#ff4d00` у двох темах, зокрема для CloudGradient, ThinkingProgress та HolographicFoil. `soft` зберігає шаблон 10% / 11% (light / dark) через `color-mix` із transparent; state layer hover — 16%. Контрастні похідні light: `on-soft #aa3300`; dark: `on-soft #ff9161`. В обох темах `solid` дорівнює `base #ff4d00`, `on-solid #000000` (контраст 6,31:1). Кнопка «Склад» у генераторі таблиць використовує tertiary/solid, «1 порція» — tertiary/soft. Семантичний warning не змінюється.
 
 ## Публічний контракт
 - `tone?: 'main' | 'secondary' | 'tertiary' | 'danger' | 'warning' | 'success' | 'info'` — колірний зміст, `undefined` означає чинний нейтральний/акцентний вигляд.

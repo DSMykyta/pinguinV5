@@ -76,6 +76,8 @@ test('7 semantic hues are present and soft/solid/hover maintain readable contras
 test('tertiary uses the same brand orange and existing soft opacity in both themes', () => {
   for (const [theme, opacity] of [['light', 10], ['dark', 11]]) {
     assert.equal(token(theme, 'tertiary-base'), '#ff4d00');
+    assert.equal(token(theme, 'tertiary-solid'), '#ff4d00');
+    assert.equal(token(theme, 'tertiary-on-solid'), '#000000');
     assert.equal(token(theme, 'tertiary-soft'),
       'color-mix(in srgb, var(--pg-tone-tertiary-base) ' + opacity + '%, transparent)');
   }

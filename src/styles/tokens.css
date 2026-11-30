@@ -106,8 +106,8 @@
   --pg-tone-tertiary-base: #ff4d00;
   --pg-tone-tertiary-soft: color-mix(in srgb, var(--pg-tone-tertiary-base) 10%, transparent);
   --pg-tone-tertiary-on-soft: #aa3300;
-  --pg-tone-tertiary-solid: #b03500;
-  --pg-tone-tertiary-on-solid: #ffffff;
+  --pg-tone-tertiary-solid: var(--pg-tone-tertiary-base);
+  --pg-tone-tertiary-on-solid: #000000;
   --pg-tone-danger-base: #ef4444;
   --pg-tone-danger-soft: color-mix(in srgb, var(--pg-tone-danger-base) 10%, transparent);
   --pg-tone-danger-on-soft: #a32730;
