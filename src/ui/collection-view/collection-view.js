@@ -42,6 +42,7 @@ function validateColumns(columns) {
     if(!column||typeof column.key!=='string'||!column.key||
       typeof column.label!=='string'||!column.label.trim()||keys.has(column.key)||
       (column.align!==undefined&&!['start','end'].includes(column.align))||
+      (column.width!==undefined&&(!Number.isFinite(column.width)||column.width<=0))||
       (column.render!==undefined&&typeof column.render!=='function')||
       (column.sortValue!==undefined&&typeof column.sortValue!=='function')||
       (column.filterValue!==undefined&&typeof column.filterValue!=='function')||
@@ -274,6 +275,7 @@ export function createCollectionView({
     const th=document.createElement('th');
     th.scope='col';
     th.dataset.pgColumn=column.key;
+    if(column.width!==undefined)Object.assign(th.style,{width:column.width+'px',minWidth:'0',maxWidth:'none',boxSizing:'border-box'});
     if(column.align==='end')th.dataset.pgAlign='end';
     if(column.primary)th.dataset.pgPrimary='true';
     const control=createCollectionHeader({
@@ -499,6 +501,7 @@ export function createCollectionView({
       for(const column of columns) {
         const td=document.createElement('td');
         td.dataset.pgColumn=column.key;
+        if(column.width!==undefined)Object.assign(td.style,{minWidth:'0',maxWidth:'none'});
         if(column.align==='end')td.dataset.pgAlign='end';
         if(column.primary)td.dataset.pgPrimary='true';
         if(column.muted)td.dataset.pgMuted='true';

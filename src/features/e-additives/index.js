@@ -21,18 +21,17 @@ import './e-additives.css';
 
 function renderType(row){
   const types=document.createElement('span');types.className='pg-e-additives__types';
-  for(const value of (row.types.length?row.types:['Не вказано']))types.append(createBadge({variant:'text',tone:'neutral',value}).element);
+  for(const value of (row.types.length?row.types:['Не вказано']))types.append(createBadge({variant:'text',tone:'secondary',appearance:'soft',value}).element);
   return types;
 }
 
 function renderPhoto(row){
+  if(!row.photoUrl)return document.createDocumentFragment();
   const frame=document.createElement('div');frame.className='pg-e-additives__photo';
-  const empty=()=>{frame.textContent='Немає фото';};
-  if(row.photoUrl){
-    const image=document.createElement('img');image.src=row.photoUrl;image.alt=row.ua;
-    image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-    image.addEventListener('error',empty,{once:true});frame.append(image);
-  }else empty();
+  const image=document.createElement('img');image.alt=row.ua;
+  image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+  image.addEventListener('error',()=>frame.remove(),{once:true});frame.append(image);
+  image.src=row.photoUrl;
   return frame;
 }
 
@@ -53,9 +52,9 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const controller=new AbortController(),{signal}=controller;
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
-    {key:'code',label:'E-код',primary:true},
-    {key:'type',label:'Тип',filterable:true,filterValue:row=>row.types,render:renderType},
-    {key:'photoUrl',label:'Фото',sortable:false,render:renderPhoto},
+    {key:'code',label:'E-код',primary:true,width:104},
+    {key:'type',label:'Тип',width:184,filterable:true,filterValue:row=>row.types,render:renderType},
+    {key:'photoUrl',label:'Фото',width:88,sortable:false,render:renderPhoto},
     {key:'ua',label:'Назва'},{key:'ru',label:'название'},{key:'en',label:'name'}
   ];
   const pageControls=createCollectionPageControls({
