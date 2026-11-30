@@ -26,7 +26,7 @@ export function parseEAdditives(rows){
     const values=E_ADDITIVE_COLUMNS.map((_,index)=>String(row[index]??'').trim());
     if(!values.some(Boolean))continue;
     const [code,ua,ru,en,aliasesUa,aliasesRu,aliasesEn,sourceUrl,type,shortDescription,longDescription]=values;
-    if(!/^E\\d{3,4}(?:[a-z])?(?:\\([a-z0-9]+\\))?$/i.test(code)||codes.has(code.toLowerCase())||!ua||!ru||!en)
+    if(!/^E\d{3,4}(?:[a-z])?(?:\([a-z0-9]+\))?$/i.test(code)||codes.has(code.toLowerCase())||!ua||!ru||!en)
       throw new Error('Некоректний або повторний E-код: '+code);
     codes.add(code.toLowerCase());
     result.push(Object.freeze({id:code,code,name:ua,ua,ru,en,aliases:[aliasesUa,aliasesRu,aliasesEn].filter(Boolean).join('; '),sourceUrl,type,shortDescription,longDescription}));
