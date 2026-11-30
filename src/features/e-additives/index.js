@@ -16,19 +16,50 @@ import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
+import { createBadge } from '../../ui/badge/badge.js';
+import './e-additives.css';
+
+function renderType(row){
+  const types=document.createElement('span');types.className='pg-e-additives__types';
+  for(const value of (row.type||'Не вказано').split(/;\s*/))types.append(createBadge({variant:'text',tone:'neutral',value}).element);
+  return types;
+}
+
+function renderPhoto(row){
+  const frame=document.createElement('div');frame.className='pg-e-additives__photo';
+  const empty=()=>{frame.textContent='Немає фото';};
+  if(row.photoUrl){
+    const image=document.createElement('img');image.src=row.photoUrl;image.alt=row.ua;
+    image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+    image.addEventListener('error',empty,{once:true});frame.append(image);
+  }else empty();
+  return frame;
+}
+
+function renderTile(row){
+  const card=document.createElement('article');card.className='pg-collection-view__card';
+  const content=document.createElement('div');content.className='pg-e-additives__content';
+  const head=document.createElement('div');head.className='pg-e-additives__head';
+  const code=document.createElement('strong');code.textContent=row.code;
+  head.append(code,renderType(row));content.append(head);
+  for(const [lang,value] of [['uk',row.ua],['ru',row.ru],['en',row.en]]){
+    const name=document.createElement(lang==='uk'?'h3':'p');name.lang=lang;name.textContent=value;
+    content.append(name);
+  }
+  card.append(renderPhoto(row),content);return card;
+}
 
 export function createEAdditivesView({onAvailabilityChange}={}){
   const controller=new AbortController(),{signal}=controller;
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
-    {key:'code',label:'E-код',primary:true},{key:'ua',label:'Українська'},{key:'ru',label:'Російська'},
-    {key:'en',label:'Англійська'},{key:'type',label:'Тип',filterable:true},
-    {key:'shortDescription',label:'Коротке пояснення',sortable:false},
-    {key:'longDescription',label:'Розлоге пояснення',sortable:false},
-    {key:'aliases',label:'Синоніми',sortable:false}
+    {key:'code',label:'E-код',primary:true},
+    {key:'type',label:'Тип',filterable:true,render:renderType},
+    {key:'photoUrl',label:'Фото',sortable:false,render:renderPhoto},
+    {key:'ua',label:'Назва'},{key:'ru',label:'название'},{key:'en',label:'name'}
   ];
   const pageControls=createCollectionPageControls({
-    storageKey:'pg:v1:e-additives:view',defaultMode:'table',modes:['table'],columns,details:status,
+    storageKey:'pg:v1:e-additives:view',defaultMode:'tiles',modes:['tiles','table'],columns,details:status,
     initialSort:{key:'code',direction:'asc'},searchPlaceholder:'Пошук E-добавок',
     searchLabel:'Шукати E-добавки',allPageLabel:'Усі добавки',pageUnit:'добавок'
   });
@@ -37,9 +68,10 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const retry=document.createElement('button');retry.type='button';retry.className='pg-button pg-button--secondary pg-button--compact';retry.textContent='Повторити підключення';
   recovery.append(retry);
   const collection=createCollectionView({label:'E-добавки',columns,pageSize:25,
+    renderTile,modes:['tiles','table'],initialMode:pageControls.initialMode,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery},
-    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onModeChange:pageControls.onModeChange,onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
     onEditRow:row=>void openDetails(row),
     onPresentationChange:(_next,_previous,changed)=>{if(changed)onAvailabilityChange?.();}
   });
@@ -47,13 +79,14 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
   const refresh=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-e-additives',variant:'mini',tooltip:true,onClick:()=>void load(true)});
-  headerActions.append(refresh);
+  headerActions.append(pageControls.headerActions,refresh);
   retry.addEventListener('click',()=>void load(true),{signal});
   let snapshot=null,pending=null,detailsOpen=false;
   async function openDetails(row){
     if(detailsOpen||signal.aborted)return;
     detailsOpen=true;
     const content=document.createElement('div');
+    content.append(renderPhoto(row));
     for(const [label,value] of [['Українська',row.ua],['Російська',row.ru],['Англійська',row.en],['Тип',row.type],['Коротке пояснення',row.shortDescription],['Розлоге пояснення',row.longDescription],['Синоніми',row.aliases],['Джерело',row.sourceUrl]]){
       const p=document.createElement('p'),strong=document.createElement('strong');
       strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'—'));content.append(p);

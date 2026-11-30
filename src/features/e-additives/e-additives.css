@@ -1,0 +1,27 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — E-ADDITIVES CONTENT
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Композиція фото, назв і типів добавки.
+ * ║ ЗАЛЕЖНОСТІ: Спільні CollectionView, Badge і токени.
+ * ║ ПУБЛІЧНИЙ API: .pg-e-additives__content, __head, __types, __photo.
+ * ║ ПРИНЦИП: Лише контент; без власних кнопок, карток і пагінації.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-e-additives__content {
+  display:grid;gap:var(--pg-space-2);min-inline-size:0;
+  padding:var(--pg-collection-tile-content-padding, 12px);
+  overflow-wrap:anywhere;
+}
+.pg-e-additives__head {display:flex;align-items:start;flex-wrap:wrap;gap:var(--pg-space-2);}
+.pg-e-additives__types {display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--pg-space-1);}
+.pg-e-additives__content :is(h3,p) {margin:0;font-size:14px;line-height:1.5;}
+.pg-e-additives__content h3 {font-size:16px;}
+.pg-e-additives__content p {color:var(--pg-color-text-secondary);}
+.pg-e-additives__photo {
+  display:grid;place-items:center;min-inline-size:0;aspect-ratio:3 / 2;
+  background:var(--pg-color-surface-soft);color:var(--pg-color-text-muted);font-size:14px;
+}
+.pg-e-additives__photo img {display:block;inline-size:100%;block-size:100%;object-fit:contain;}
+.pg-collection-view__table .pg-e-additives__photo {inline-size:56px;block-size:42px;aspect-ratio:auto;font-size:12px;white-space:normal;text-align:center;}

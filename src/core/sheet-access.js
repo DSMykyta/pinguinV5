@@ -35,7 +35,7 @@ const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,ma
 export const sheetReadOperations=Object.freeze({
   ...Object.fromEntries(Object.entries(publicSheetBooks).flatMap(([name,entry])=>
     Object.keys(entry.sheets).map(sheet=>[name+'.'+sheet,operation(name,sheet,
-      name==='translations'?(sheet==='ServingForms'?'A:L':sheet==='Invariants'?'A:E':'A:K'):'A:Z')]))),
+      name==='translations'?(['ServingForms','EAdditives'].includes(sheet)?'A:L':sheet==='Invariants'?'A:E':'A:K'):'A:Z')]))),
   banned:operation('main','Banned'),
   glossary:operation('main','Glossary'),
   translationTerms:operation('translations','Terms','A:K'),
@@ -43,7 +43,7 @@ export const sheetReadOperations=Object.freeze({
   translationCorrections:operation('translations','Corrections','A:K'),
   translationUnits:operation('translations','Units','A:K'),
   translationInvariants:operation('translations','Invariants','A:E'),
-  translationEAdditives:operation('translations','EAdditives','A:K'),
+  translationEAdditives:operation('translations','EAdditives','A:L'),
 });
 export function resolveSheetOperation(key){
   if(typeof key!=='string'||!Object.hasOwn(sheetReadOperations,key))throw new Error('Unsupported sheet read operation');

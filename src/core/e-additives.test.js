@@ -30,3 +30,12 @@ test('loads only the additive registry using existing sheet endpoint',async()=>{
   }});
   assert.equal(rows.length,1);
 });
+
+
+test('photos are optional HTTPS URLs and retain legacy eleven-column compatibility',()=>{
+  assert.equal(parseEAdditives([E_ADDITIVE_COLUMNS.slice(0,11),[...row,'Барвник','Коротко','Розлого']])[0].photoUrl,'');
+  const full=[...row,'Барвник','Коротко','Розлого','https://example.org/photo.jpg'];
+  assert.equal(parseEAdditives([E_ADDITIVE_COLUMNS,full])[0].photoUrl,full.at(-1));
+  for(const url of ['javascript:alert(1)','data:image/png;base64,AA','http://example.org/photo.jpg','https://user:password@example.org/p.jpg'])
+    assert.throws(()=>parseEAdditives([E_ADDITIVE_COLUMNS,[...full.slice(0,-1),url]]),/фото/);
+});

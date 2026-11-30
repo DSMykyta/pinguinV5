@@ -26,6 +26,7 @@
 
 - `src/features/e-additives/index.js`
 - [Контракт E-добавок](e-additives.md): незалежний snapshot, CollectionView, ручне оновлення з Button Loading.
+- `src/features/e-additives/e-additives.css`
 
 ### src/features/glossary — Реєстр термінів, локальний імпорт, перегляд та редактор
 
