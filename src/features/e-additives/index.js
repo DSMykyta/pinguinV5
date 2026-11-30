@@ -17,6 +17,7 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
+import { createDisplayImage } from '../../ui/image-fallback/image-fallback.js';
 import './e-additives.css';
 
 function renderType(row){
@@ -35,21 +36,15 @@ function renderType(row){
   return types;
 }
 
-function renderPhoto(row,{reserveSpace=false}={}){
-  if(!row.photoUrl&&!reserveSpace)return document.createDocumentFragment();
+function renderPhoto(row){
   const frame=document.createElement('div');frame.className='pg-e-additives__photo';
-  if(row.photoUrl){
-    const image=document.createElement('img');image.alt=row.ua;
-    image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-    image.addEventListener('error',()=>reserveSpace?image.remove():frame.remove(),{once:true});
-    frame.append(image);image.src=row.photoUrl;
-  }
+  frame.append(createDisplayImage({src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code}));
   return frame;
 }
 
 function renderTile(row){
   const card=document.createElement('article');card.className='pg-collection-view__card';
-  const photo=renderPhoto(row,{reserveSpace:true});
+  const photo=renderPhoto(row);
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
   const types=renderType(row);
   types.classList.add('pg-collection-view__tile-menu');

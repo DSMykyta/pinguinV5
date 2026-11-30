@@ -31,7 +31,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-appearance','soft');
   await expect(root(page).locator('.pg-e-additives__photo')).toHaveCount(25);
-  await expect(root(page).locator('.pg-e-additives__photo img')).toHaveCount(0);
+  await expect(root(page).locator('.pg-e-additives__photo img[data-pg-image-fallback="true"]')).toHaveCount(25);
   const firstTile=root(page).getByRole('listitem').first();
   const photo=firstTile.locator('.pg-e-additives__photo');
   const id=photo.locator('.pg-e-additives__head .pg-badge');
@@ -61,7 +61,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).getByRole('columnheader')).toHaveCount(6);
   await expect(root(page).locator('thead .pg-collection-view__column-name')).toHaveText(['E-код','Тип','Фото','Назва','название','name']);
   await expect(root(page).locator('tbody tr')).toHaveCount(25);
-  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"]').first()).toHaveText('');
+  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"] img[data-pg-image-fallback="true"]')).toHaveCount(25);
   const widths=await root(page).getByRole('columnheader').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));
   expect(widths[0]).toBeLessThanOrEqual(105);
   expect(widths[1]).toBeLessThanOrEqual(185);
@@ -186,20 +186,28 @@ test('E-additives keep five tile columns and hide density settings at every view
 
 test('portrait, landscape and missing photos share stable tile geometry and fixed table thumbnails',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  const data=[E_ADDITIVE_COLUMNS,...[['E100','https://example.org/portrait.svg'],['E101','https://example.org/landscape.svg'],['E102','']].map(([code,url])=>[code,'Назва '+code,'Название '+code,'Name '+code,'','','','https://example.org','Барвник','Коротке пояснення','Повне пояснення',url])];
+  const data=[E_ADDITIVE_COLUMNS,...[['E100','https://example.org/portrait.svg'],['E101','https://example.org/landscape.svg'],['E102',''],['E103','https://example.org/broken.svg']].map(([code,url])=>[code,'Назва '+code,'Название '+code,'Name '+code,'','','','https://example.org','Барвник','Коротке пояснення','Повне пояснення',url])];
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
   await page.route('https://example.org/*.svg',route=>{
+    if(route.request().url().includes('broken'))return route.fulfill({status:404,body:''});
     const portrait=route.request().url().includes('portrait');
     return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+(portrait?100:1200)+'" height="'+(portrait?1200:100)+'"><rect width="100%" height="100%" fill="gray"/></svg>'});
   });
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   const collection=root(page),photos=collection.locator('.pg-e-additives__photo');
-  await expect(photos).toHaveCount(3);
-  await expect.poll(()=>photos.locator('img').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(2);
+  await expect(photos).toHaveCount(4);
+  const fallback=photos.locator('img[data-pg-image-fallback="true"]');
+  await expect(fallback).toHaveCount(2);
+  await expect.poll(()=>photos.locator('img').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(4);
+  const chosen=await photos.nth(2).locator('img').getAttribute('src');
+  await expect(photos.nth(2).locator('img')).toHaveAttribute('alt','');
+  await expect(photos.first().locator('img')).toHaveAttribute('src','https://example.org/portrait.svg');
   const dimensions=await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight,card:n.closest('article').getBoundingClientRect().height})));
   for(const d of dimensions){expect(Math.abs(d.width/d.height-1.5)).toBeLessThan(.03);expect(Math.abs(d.card-dimensions[0].card)).toBeLessThan(2);}
   await mode(page,'Таблиця');
-  await expect(photos).toHaveCount(2);
+  await expect(photos).toHaveCount(4);
+  await expect(photos.nth(2).locator('img')).toHaveAttribute('src',chosen);
+  await expect(photos.locator('img[data-pg-image-fallback="true"]')).toHaveCount(2);
   for(const d of await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight}))))expect(d).toEqual({width:56,height:42});
 });

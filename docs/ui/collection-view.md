@@ -22,7 +22,7 @@ Status: interactive design review preview in Tools → «Макети даних
 
 ## Optional tile style
 
-- Same dataset and sort order. Responsive `repeat(auto-fill, minmax(...))` grid with neutral image placeholders / monograms, useful primary label, secondary category, count and status; no actual brand imagery is claimed.
+- Same dataset and sort order. Responsive `repeat(auto-fill, minmax(...))` grid with shared decorative image fallbacks (monogram only behind the fallback), useful primary label, secondary category, count and status; no actual brand imagery is claimed.
 - The tile renderer is a callback supplied by a feature, not a hardcoded Brands view in shared UI.
 - The view switch sits in the **existing** header; native radio checked state identifies the selected mode. `table` is the default until the user chooses `tiles`. Each feature remembers its own choice; switching from another feature never changes it.
 - Data set updates do not discard the mode. Preference persistence failure degrades to in-session selection with no errors.
@@ -323,3 +323,6 @@ Inline document cells підтримують той самий `data-pg-state='e
 ## Фіксована кількість плиток (опційно)
 
 `createCollectionView({tileColumns:5})` задає кількість колонок спільної CSS Grid. Без параметра зберігається auto-fill. Фіксована сітка не зменшує число колонок на вузьких екранах: існуючий scrollport забезпечує горизонтальну прокрутку, мінімальні ширини й відступи залишаються з чинних токенів щільності. `createCollectionPageControls({fixedDensity:'compact'})` вимикає перемикач і читання/запис локальної переваги щільності для конкретної колекції.
+
+
+Для всіх фото-слотів колекцій використовувати [Image Fallback](image-fallback.md). Справжнє фото/локальне прев’ю має пріоритет. Декоративний fallback не змінює дані, не є логотипом бренду чи фотографією товару.

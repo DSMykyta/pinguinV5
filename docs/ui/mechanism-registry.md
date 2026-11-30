@@ -289,6 +289,11 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/icon/icon.js`
 - `src/ui/icon/material-symbols.js`
 
+### src/ui/image-fallback — Спільний декоративний fallback для фото
+
+- `src/ui/image-fallback/image-fallback.js`
+- [Контракт Image Fallback](image-fallback.md): один пул файлів власника, стабільний випадковий вибір за ключем запису в поточній сесії; E-добавки, Макети даних і Медіатека. Не підмінює ImageField або PhotoCharm.
+
 ### src/ui/image-field — Вибір фото, preview, object URL
 
 - `src/ui/image-field/image-field.css`

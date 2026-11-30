@@ -34,4 +34,5 @@
 .pg-e-additives__photo img {
   position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;object-fit:contain;
 }
+.pg-e-additives__photo img[data-pg-image-fallback='true'] {object-fit:cover;}
 .pg-collection-view__table .pg-e-additives__photo {inline-size:56px;block-size:42px;aspect-ratio:auto;font-size:12px;white-space:normal;text-align:center;}

@@ -10,6 +10,7 @@
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createDisplayImage } from '../../ui/image-fallback/image-fallback.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createSelect } from '../../ui/select/select.js';
@@ -77,7 +78,7 @@ function renderTile(brand) {
   picture.setAttribute('role', 'img');
   picture.setAttribute('aria-label', 'Умовна заглушка зображення для ' + brand.name);
   const monogram = brand.name.split(' ').map(word => word[0]).slice(0, 2).join('');
-  picture.append(node('span', 'monogram', monogram));
+  picture.append(node('span', 'monogram', monogram),createDisplayImage({src:brand.photoUrl,alt:brand.name,key:'brands:'+brand.id}));
   const content = node('div', 'tile-content');
   const firstLine = node('div', 'tile-head');
   firstLine.append(node('strong', 'tile-name', brand.name), renderStatus(brand));

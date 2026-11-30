@@ -11,6 +11,7 @@
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createDisplayImage } from '../../ui/image-fallback/image-fallback.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createInput } from '../../ui/input/input.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
@@ -74,9 +75,8 @@ function thumb(row) {
 
 function renderTableThumbnail(row) {
   // The table and tile view reuse the same generated image source.
-  const image=node('img','table-thumb');
-  image.src=thumb(row);
-  image.alt='Мініатюра: '+row.name;
+  const image=createDisplayImage({src:thumb(row),alt:'Мініатюра: '+row.name,key:'media:'+row.id});
+  image.className='pg-media-library__table-thumb';
   image.width=72;
   image.height=45;
   image.decoding='async';
@@ -86,10 +86,8 @@ function renderTableThumbnail(row) {
 function renderTile(row) {
   const card=node('article','card');
   card.classList.add('pg-collection-view__card');
-  const image=node('img','image');
-  image.src=thumb(row);
-  image.alt='Ілюстрація: '+row.name;
-  image.loading='lazy';
+  const image=createDisplayImage({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id});
+  image.className='pg-media-library__image';
   const caption=node('div','caption');
   caption.append(node('strong','name',row.name),
     node('span','meta',row.format+' · '+row.dimensions));
