@@ -1,0 +1,62 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — GLOSSARY EDITOR E2E
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевірка CRUD через спільний інтерфейс.
+ * ║ ЗАЛЕЖНОСТІ: Playwright, glossary writer fixture.
+ * ║ ПУБЛІЧНИЙ API: npm run test:e2e.
+ * ║ ПРИНЦИП: Жодного запису в живу книгу.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import {test,expect} from '@playwright/test';
+import {TERM_COLUMNS,INVARIANT_COLUMNS} from '../../src/core/glossary.js';
+import {planGlossaryMutation} from '../../server/integrations/glossary-writer.js';
+
+test('glossary FAB adds, name opens editor, save and confirmed delete update the collection',async({page})=>{
+  let snapshot={terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee']],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]};
+  let highWater=1,mutations=0;
+  await page.route('**/api/glossary',async route=>{
+    if(route.request().method()==='GET')return route.fulfill({json:snapshot});
+    try{
+      const plan=planGlossaryMutation(snapshot,route.request().postDataJSON(),highWater);
+      snapshot=plan.snapshot;highWater=plan.highWater;mutations++;
+      return route.fulfill({json:{snapshot,entry:plan.entry}});
+    }catch(error){return route.fulfill({status:409,json:{error:error.message}});}
+  });
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Редагувати: кава',exact:true})).toBeVisible();
+  await page.locator('[data-pg-action="aside-fab-toggle"]').click();
+  await page.getByRole('button',{name:'Додати запис',exact:true}).click();
+  const add=page.getByRole('dialog',{name:'Додати запис',exact:true});
+  await expect(add).toBeVisible();
+  await add.locator('[data-pg-action="dialog-confirm"]').click();
+  await expect(add).toBeVisible();expect(mutations).toBe(0);
+  await add.getByRole('textbox',{name:'Українська / позначення',exact:true}).fill('какао');
+  await add.getByRole('textbox',{name:'Російська',exact:true}).fill('какао');
+  await add.getByRole('textbox',{name:'Англійська',exact:true}).fill('cocoa');
+  await add.locator('[data-pg-action="dialog-confirm"]').click();
+  await expect(add).toBeHidden();
+  await page.getByRole('button',{name:'Редагувати: какао',exact:true}).click();
+  const edit=page.getByRole('dialog',{name:'Редагувати «какао»',exact:true});
+  await expect(edit).toBeVisible();
+  await edit.getByRole('textbox',{name:'Англійська',exact:true}).fill('cocoa powder');
+  await edit.locator('[data-pg-action="dialog-confirm"]').click();
+  await expect(edit).toBeHidden();
+  await expect(page.getByRole('cell',{name:'cocoa powder',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Редагувати: какао',exact:true}).click();
+  await edit.locator('[data-pg-action="dialog-delete"]').click();
+  const decision=page.getByRole('alertdialog',{name:'Видалити',exact:true});
+  await decision.getByRole('button',{name:'Скасувати',exact:true}).click();
+  expect(mutations).toBe(2);
+  await edit.locator('[data-pg-action="dialog-delete"]').click();
+  await decision.getByRole('button',{name:'Видалити',exact:true}).click();
+  await expect(edit).toBeHidden();
+  await expect(page.getByRole('button',{name:'Редагувати: какао',exact:true})).toHaveCount(0);
+  expect(mutations).toBe(3);
+  await page.reload();
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Редагувати: кава',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Редагувати: какао',exact:true})).toHaveCount(0);
+});

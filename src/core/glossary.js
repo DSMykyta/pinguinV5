@@ -275,7 +275,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     }
   });
 }
-let active=null,source='none',pending=null,status='idle';
+let active=null,source='none',pending=null,status='idle',revision=0;
 const statusListeners=new Set();
 export function getGlossaryStatus(){return status;}
 export function subscribeGlossaryStatus(listener){statusListeners.add(listener);return ()=>statusListeners.delete(listener);}
@@ -287,7 +287,7 @@ function setStatus(next){
 export function getGlossary(){return active;}
 export function getGlossarySource(){return source;}
 export function setGlossary(snapshot,origin='local'){
-  const next=createGlossary(snapshot);active=next;source=origin;setStatus(next.entries.length?'ready':'unavailable');return next;
+  const next=createGlossary(snapshot);revision++;active=next;source=origin;setStatus(next.entries.length?'ready':'unavailable');return next;
 }
 export function termName(id,lang,fallback){return active?.get(id)?.names[lang]??fallback;}
 export function findTerm(name,types){return active?.find(name,new Set(types))??null;}
@@ -304,7 +304,9 @@ export function isIngredientTitle(name){
 export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
   if(!force&&status==='ready')return Promise.resolve(active);
   if(pending)return pending;
+  const started=revision;
   pending=Promise.resolve().then(async()=>{
+    if(started!==revision)return active;
     setStatus('loading');
     try{
       // Same-origin local transport avoids cross-origin CSV redirects. Static
@@ -313,12 +315,12 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
       if(res.ok&&res.headers.get('content-type')?.includes('application/json')){
         const payload=await res.json();
         if(payload?.available===false)return active;
-        return setGlossary(payload,'sheets');
+        return started===revision?setGlossary(payload,'sheets'):active;
       }
       if(SHEETS_ACCESS_MODE!=='public'||res.status!==404)return active;
       const [terms,forms,corrections,units,invariants]=await Promise.all(['translationTerms','translationForms','translationCorrections','translationUnits','translationInvariants'].map(op=>readPublicSheet(op,{fetcher})));
       if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))return active;
-      return setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets');
+      return started===revision?setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets'):active;
     }catch{return active;}
     finally{pending=null;if(status==='loading')setStatus('unavailable');}
   });

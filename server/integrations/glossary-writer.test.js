@@ -1,0 +1,51 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — GLOSSARY WRITER TEST
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевірка контракту запису без живих даних.
+ * ║ ЗАЛЕЖНОСТІ: Node test, glossary writer/core.
+ * ║ ПУБЛІЧНИЙ API: node --test.
+ * ║ ПРИНЦИП: Без зовнішніх запитів.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGlossary,TERM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,FORM_COLUMNS } from '../../src/core/glossary.js';
+import { planGlossaryMutation,createGlossaryWriter } from './glossary-writer.js';
+
+const fixture=()=>({terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee'],['2','vitamin','Вітамін C','Витамин C','Vitamin C','','','','vitamins','1','vitamin.c']],
+  units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS],corrections:[CORRECTION_COLUMNS],
+  servingForms:[FORM_COLUMNS,['1','капсула','капсула','capsule','капсули','капсул','капсули','капсулы','капсул','капсулы','capsules','serving.capsule']]});
+const draft={category:'ingredient',names:{ua:'какао',ru:'какао',en:'cocoa'},aliases:{ua:'',ru:'',en:''}};
+test('add, edit, delete preserve ID, metadata and other registries',()=>{
+  const initial=fixture();
+  const add=planGlossaryMutation(initial,{action:'add',draft},7);
+  assert.equal(add.id,'8');assert.equal(add.entry.names.en,'cocoa');
+  assert.equal(add.snapshot.units,initial.units);
+  const edited=planGlossaryMutation(add.snapshot,{action:'edit',id:add.id,expected:add.entry,draft:{...draft,names:{...draft.names,en:'cocoa powder'}}},8);
+  assert.equal(edited.id,'8');assert.equal(edited.entry.names.en,'cocoa powder');
+  const removed=planGlossaryMutation(edited.snapshot,{action:'delete',id:'8',expected:edited.entry},8);
+  assert.equal(removed.entry,null);assert.equal(removed.highWater,8);
+  assert.equal(planGlossaryMutation(removed.snapshot,{action:'add',draft},removed.highWater).id,'9');
+});
+test('invalid, stale, protected and duplicated records cannot be mutated',()=>{
+  const initial=fixture(),g=createGlossary(initial);
+  assert.throws(()=>planGlossaryMutation(initial,{action:'edit',id:'1',expected:{},draft}),/змінився/);
+  assert.throws(()=>planGlossaryMutation(initial,{action:'delete',id:'2',expected:g.get('2')}),/Системний/);
+  assert.throws(()=>planGlossaryMutation(initial,{action:'add',draft:{...draft,names:{...draft.names,en:''}}}),/три назви/);
+  assert.throws(()=>planGlossaryMutation(initial,{action:'add',draft:{...draft,names:g.get('1').names}}),/уже існує/);
+  const migrated={...initial,terms:[...initial.terms,['3','unit','г','г','g']],units:[TERM_COLUMNS,['3','unit','г','г','g']]};
+  assert.throws(()=>planGlossaryMutation(migrated,{action:'delete',id:'3',expected:createGlossary(migrated).get('3')}),/Перехідна/);
+});
+test('unit and invariant target the correct registry',()=>{
+  const unit=planGlossaryMutation(fixture(),{action:'add',draft:{...draft,category:'unit'}});
+  assert.equal(unit.registry,'Units');
+  const fixed=planGlossaryMutation(unit.snapshot,{action:'add',draft:{...draft,category:'brand',sourceUrl:'https://example.com'}},unit.highWater);
+  assert.equal(fixed.registry,'Invariants');assert.equal(fixed.entry.names.en,draft.names.ua);
+  assert.equal(fixed.row[4],'https://example.com');
+});
+test('writer is disabled without explicit local enablement',async()=>{
+  const writer=createGlossaryWriter({environment:{},authorize:()=>true,getAccessToken:()=>{throw Error('must not authenticate')}});
+  await assert.rejects(writer({local:true},{action:'add',draft}),/заборонено/);
+});

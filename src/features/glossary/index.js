@@ -2,7 +2,7 @@
  * ╔════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — GLOSSARY PAGE
  * ╠════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Перегляд словника і локальний імпорт CSV для тестування.
+ * ║ ПРИЗНАЧЕННЯ: Перегляд, редактор записів і локальний імпорт CSV.
  * ║ ЗАЛЕЖНОСТІ: Спільні UI механізми і Glossary.
  * ║ ПУБЛІЧНИЙ API: createGlossaryView().
  * ║ ПРИНЦИП: Без дублювання стилів, даних та фабрик.
@@ -15,6 +15,7 @@ import { createCollectionView } from '../../ui/collection-view/collection-view.j
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { openGlossaryRecordDialog } from './record-dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
 
 export function createGlossaryView({onAvailabilityChange}={}){
@@ -36,6 +37,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery},
     onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onEditRow:row=>openRecord(row.id),
     onPresentationChange:(_next,_previous,controlsChanged)=>{if(controlsChanged)onAvailabilityChange?.();}});
   pageControls.bind(collection);
   const file=document.createElement('input');file.type='file';file.accept='.csv,text/csv';file.multiple=true;file.hidden=true;
@@ -63,16 +65,27 @@ export function createGlossaryView({onAvailabilityChange}={}){
     const data=getGlossary(),origin=getGlossarySource();
     if(force||data!==rendered){
       rendered=data;
-      collection.setRows(data?.entries.map(t=>({id:t.id,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.invariantKind||t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
+      collection.setRows(data?.entries.map(t=>({id:t.id,name:t.names.ua,ua:t.names.ua,ru:t.names.ru,en:t.names.en,category:t.invariantKind||t.type,aliases:Object.values(t.aliases).flat().join('; ')}))??[]);
       if(!data)collection.setDataState('error','Словник не підключено');
 
     }
     status.textContent=data?data.entries.length+' термінів · '+(origin==='sheets'?'Google Sheets':'Локальний CSV (до перезавантаження)'):
       'Джерело не підключено.';
   }
+  let editorOpen=false;
+  async function openRecord(id=null){
+    if(editorOpen)return;
+    const entry=id===null?null:getGlossary()?.entries.find(t=>t.id===id);
+    if(id!==null&&!entry)return;
+    editorOpen=true;
+    try{await openGlossaryRecordDialog({entry,onChange:()=>render(true),signal});}
+    catch(error){if(!signal.aborted)showToast('Не вдалося відкрити редактор: '+error.message,{type:'error'});}
+    finally{editorOpen=false;}
+  }
   const fabActions={items:[
+    {value:'add',label:'Додати запис',icon:'plus'},
     {value:'import',label:'Імпорт CSV реєстрів',icon:'arrow-up'},
-  ],onSelect(value){if(value==='import')file.click();}};
+  ],onSelect(value){if(value==='import')file.click();else if(value==='add')void openRecord();}};
   file.addEventListener('change',async()=>{
     try{
       let terms=null,servingForms=null,units=null,invariants=null,corrections=null;
