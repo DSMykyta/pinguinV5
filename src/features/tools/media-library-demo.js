@@ -75,7 +75,7 @@ function thumb(row) {
 
 function renderTableThumbnail(row) {
   // The table and tile view reuse the same generated image source.
-  const image=createDisplayImage({src:thumb(row),alt:'Мініатюра: '+row.name,key:'media:'+row.id});
+  const image=createDisplayImage({src:thumb(row),alt:'Мініатюра: '+row.name,key:'media:'+row.id,allowFallback:false,size:'thumbnail'});
   image.className='pg-media-library__table-thumb';
   image.width=72;
   image.height=45;
@@ -83,10 +83,10 @@ function renderTableThumbnail(row) {
   return image;
 }
 
-function renderTile(row) {
+function renderTile(row,{fallbackSrc}={}) {
   const card=node('article','card');
   card.classList.add('pg-collection-view__card');
-  const charm=createDisplayPhoto({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id,fit:'cover'});
+  const charm=createDisplayPhoto({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id,fallbackSrc,fit:'contain'});
   charm.image.classList.add('pg-media-library__image');
   const caption=node('div','caption');
   caption.append(node('strong','name',row.name),

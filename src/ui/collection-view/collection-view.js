@@ -20,6 +20,7 @@ import { getFilterValues, matchesColumnFilters, getColumnOptions } from './colle
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
+import { createFallbackPlan } from '../image-fallback/image-fallback.js';
 import { createMaterialLoader } from '../busy-overlay/busy-overlay.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
@@ -482,6 +483,7 @@ export function createCollectionView({
     cleanupRows();
     tbody.replaceChildren();
     tiles.replaceChildren();
+    const fallbackPlan=currentMode==='tiles'?createFallbackPlan(all.map(row=>String(getRowId(row)))):null;
     for(const row of shown) {
       const id=String(getRowId(row));
       const rowController=new AbortController();
@@ -583,14 +585,14 @@ export function createCollectionView({
       tbody.append(tr);
       }
       if(currentMode==='tiles') {
-        const tile=renderTile(row);
+        const tile=renderTile(row,{fallbackSrc:fallbackPlan.get(id)});
         if(!(tile instanceof HTMLElement))throw new TypeError('renderTile must return HTMLElement');
         const wrapper=document.createElement('div');
         wrapper.className='pg-collection-view__tile';
         wrapper.dataset.pgRowId=id;
         wrapper.dataset.pgSelected=String(selected.has(id));
         wrapper.setAttribute('role','listitem');
-        // Keep the hover hit area stationary while its inner surface tilts.
+        // Keep the hover hit area stationary while its inner surface scales.
         const surface=document.createElement('div');
         surface.className='pg-collection-view__tile-surface';
         surface.append(tile);

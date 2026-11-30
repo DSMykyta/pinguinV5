@@ -292,6 +292,7 @@ Native top layer, світлий за темою veil і спільні Material
 ### src/ui/image-fallback — Спільний декоративний fallback для фото
 
 - `src/ui/image-fallback/image-fallback.js`
+- `src/ui/image-fallback/image-policy.js`
 - [Контракт Image Fallback](image-fallback.md): один пул файлів власника, стабільний випадковий вибір за ключем запису в поточній сесії; E-добавки, Макети даних і Медіатека. Композиція createDisplayPhoto використовує чинний PhotoCharm для плиток та Dialog; компактні мініатюри залишаються img. Не підмінює ImageField.
 
 ### src/ui/image-field — Вибір фото, preview, object URL

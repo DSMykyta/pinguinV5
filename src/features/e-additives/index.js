@@ -36,16 +36,22 @@ function renderType(row,{onPhoto=false}={}){
   return types;
 }
 
-function renderPhoto(row,{charm=false}={}){
+function renderPhoto(row,{charm=false,fallbackSrc,size=charm?'tile':'thumbnail'}={}){
+  if(!charm&&!row.photoUrl)return document.createDocumentFragment();
   const frame=document.createElement('div');frame.className='pg-e-additives__photo';
-  const options={src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code};
-  frame.append(charm?createDisplayPhoto(options).element:createDisplayImage(options));
+  const options={src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code,allowFallback:charm,fallbackSrc,size};
+  if(charm)frame.append(createDisplayPhoto(options).element);
+  else{
+    const image=createDisplayImage(options);
+    image.addEventListener('error',()=>{if(!image.hasAttribute('src'))frame.remove();});
+    frame.append(image);
+  }
   return frame;
 }
 
-function renderTile(row){
+function renderTile(row,{fallbackSrc}={}){
   const card=document.createElement('article');card.className='pg-collection-view__card';
-  const photo=renderPhoto(row,{charm:true});
+  const photo=renderPhoto(row,{charm:true,fallbackSrc});
   photo.dataset.pgTileOpenTarget='';
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
   const types=renderType(row,{onPhoto:true});
@@ -99,7 +105,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     if(detailsOpen||signal.aborted)return;
     detailsOpen=true;
     const content=document.createElement('div');
-    content.append(renderPhoto(row,{charm:true}));
+    content.append(renderPhoto(row,{charm:true,size:'original'}));
     for(const [label,value] of [['Українська',row.ua],['Російська',row.ru],['Англійська',row.en],['Тип',row.type],['Коротке пояснення',row.shortDescription],['Розлоге пояснення',row.longDescription],['Синоніми',row.aliases],['Джерело',row.sourceUrl]]){
       const p=document.createElement('p'),strong=document.createElement('strong');
       strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'—'));content.append(p);

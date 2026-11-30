@@ -62,7 +62,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).locator('thead .pg-collection-view__column-name')).toHaveText(['E-код','Тип','Фото','Назва','название','name']);
   await expect(root(page).locator('tbody tr')).toHaveCount(25);
   await expect(root(page).locator('tbody td[data-pg-column="type"] .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
-  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"] img[data-pg-image-fallback="true"]')).toHaveCount(25);
+  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"] img')).toHaveCount(0);
   const widths=await root(page).getByRole('columnheader').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));
   expect(widths[0]).toBeLessThanOrEqual(105);
   expect(widths[1]).toBeLessThanOrEqual(185);
@@ -207,21 +207,48 @@ test('portrait, landscape and missing photos share stable tile geometry and fixe
   await expect(photos).toHaveCount(4);
   const fallback=photos.locator('img[data-pg-image-fallback="true"]');
   await expect(fallback).toHaveCount(2);
-  await expect.poll(()=>photos.locator('img:not([aria-hidden="true"])').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(4);
-  const chosen=await photos.nth(2).locator('img:not([aria-hidden="true"])').getAttribute('src');
-  await expect(photos.nth(2).locator('img:not([aria-hidden="true"])')).toHaveAttribute('alt','');
-  await expect(photos.first().locator('img:not([aria-hidden="true"])')).toHaveAttribute('src','https://example.org/portrait.svg');
+  await expect.poll(()=>photos.locator('img.pg-photo-charm__image').evaluateAll(nodes=>nodes.filter(img=>img.complete&&img.naturalWidth>0).length)).toBe(4);
+  await expect(photos.nth(2).locator('img.pg-photo-charm__image')).toHaveAttribute('alt','');
+  await expect(photos.first().locator('img.pg-photo-charm__image')).toHaveAttribute('src','https://example.org/portrait.svg');
   await expect(photos.locator('.pg-photo-charm__aura')).toHaveCount(4);
   for(const photo of await photos.all()){
     const source=await photo.locator('.pg-photo-charm__image').getAttribute('src');
     await expect(photo.locator('.pg-photo-charm__aura')).toHaveAttribute('src',source);
+    await expect(photo.locator('.pg-photo-charm__fill img')).toHaveAttribute('src',source);
   }
   const dimensions=await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight,card:n.closest('article').getBoundingClientRect().height})));
   for(const d of dimensions){expect(Math.abs(d.width/d.height-1.5)).toBeLessThan(.03);expect(Math.abs(d.card-dimensions[0].card)).toBeLessThan(2);}
   await mode(page,'Таблиця');
-  await expect(photos).toHaveCount(4);
+  await expect(photos).toHaveCount(2);
   await expect(photos.locator('.pg-photo-charm__aura')).toHaveCount(0);
-  await expect(photos.nth(2).locator('img:not([aria-hidden="true"])')).toHaveAttribute('src',chosen);
-  await expect(photos.locator('img[data-pg-image-fallback="true"]')).toHaveCount(2);
+  await expect(photos.locator('img[data-pg-image-fallback="true"]')).toHaveCount(0);
+  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"]').nth(2)).toBeEmpty();
+  await expect(root(page).locator('tbody td[data-pg-column="photoUrl"]').nth(3)).toBeEmpty();
   for(const d of await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight}))))expect(d).toEqual({width:56,height:42});
+});
+
+
+test('full photo, no duplicate fallback in five columns, no rotation and external hover glow',async({page})=>{
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows}}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  const tiles=root(page).getByRole('listitem');
+  await expect(tiles).toHaveCount(25);
+  const sources=await root(page).locator('.pg-photo-charm__image').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')));
+  expect(new Set(sources).size).toBe(25);
+  const tile=tiles.first(),photo=tile.locator('.pg-e-additives__photo');
+  const image=photo.locator('.pg-photo-charm__image'),aura=photo.locator('.pg-photo-charm__aura');
+  await expect.poll(()=>image.evaluate(n=>n.complete&&n.naturalWidth>0)).toBe(true);
+  await expect(image).toHaveCSS('object-fit','contain');
+  await expect(photo.locator('.pg-photo-charm__fill img')).toHaveCSS('object-fit','cover');
+  await expect(photo.locator('.pg-photo-charm__fill img')).toHaveAttribute('src',sources[0]);
+  const geometry=await photo.evaluate(n=>{const p=n.getBoundingClientRect(),i=n.querySelector('.pg-photo-charm__image').getBoundingClientRect();return [Math.abs(p.width-i.width),Math.abs(p.height-i.height),Math.abs(p.top-i.top),Math.abs(p.left-i.left)];});
+  geometry.forEach(n=>expect(n).toBeLessThan(1));
+  await expect(aura).toHaveCSS('display','none');
+  await tile.hover();
+  await expect(aura).toHaveCSS('opacity','0.55');
+  await expect(aura).toHaveCSS('z-index','-1');
+  await expect(tile.locator('.pg-collection-view__card')).toHaveCSS('overflow','visible');
+  const matrix=await tile.locator('.pg-collection-view__tile-surface').evaluate(n=>{const m=new DOMMatrix(getComputedStyle(n).transform);return [m.b,m.c];});
+  expect(matrix).toEqual([0,0]);
 });

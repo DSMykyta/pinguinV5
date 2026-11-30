@@ -10,6 +10,7 @@
  */
 
 import { createPhotoCharm } from '../photo-charm/photo-charm.js';
+import { planFallbacks, imagePreviewUrl } from './image-policy.js';
 
 // Vite emits local hashed URLs, not image bytes in JavaScript; future uploads
 // in this exact folder are included automatically at the next build.
@@ -18,43 +19,52 @@ const assets = Object.values(import.meta.glob(
   { eager:true, query:'?url&no-inline', import:'default' },
 )).sort();
 const sessionSeed=Math.floor(Math.random()*0x100000000)>>>0;
+const assigned=new Map();
 
-function pickImage(key){
-  if(!assets.length)return '';
-  let hash=2166136261;
-  for(const char of String(key))hash=Math.imul(hash^char.codePointAt(0),16777619);
-  return assets[((hash^sessionSeed)>>>0)%assets.length];
+export function createFallbackPlan(keys){
+  return planFallbacks(keys,assets,sessionSeed);
+}
+function pickImage(key,preferred){
+  if(preferred&&assets.includes(preferred)){assigned.set(key,preferred);return preferred;}
+  return assigned.get(key)||createFallbackPlan([key]).get(key)||'';
 }
 
-export function createDisplayImage({src='',alt='',key,loading='lazy'}={}){
+export function createDisplayImage({src='',alt='',key,loading='lazy',allowFallback=true,fallbackSrc,size='tile'}={}){
   if(typeof key!=='string'||!key.trim())throw new TypeError('Display image requires a stable record key');
   const image=document.createElement('img');
   image.loading=loading;
   image.decoding='async';
   image.referrerPolicy='no-referrer';
-  const fallback=pickImage(key);
+  const original=typeof src==='string'?src.trim():'';
+  const preview=original?imagePreviewUrl(original,size):'';
+  const fallback=allowFallback?pickImage(key,fallbackSrc):'';
+  let retried=false;
+  function unavailable(){
+    image.removeAttribute('src');
+    image.remove();
+  }
   function useFallback(){
+    if(!fallback){unavailable();return;}
     image.dataset.pgImageFallback='true';
     image.alt='';
-    if(fallback)image.src=fallback;
-    else image.removeAttribute('src');
+    image.fetchPriority='low';
+    image.src=fallback;
   }
   image.addEventListener('error',()=>{
-    if(image.dataset.pgImageFallback==='true'||!fallback){
-      image.removeAttribute('src');
-      image.remove();
-      return;
+    if(image.dataset.pgImageFallback==='true'){unavailable();return;}
+    if(!retried&&preview!==original&&original){
+      retried=true;image.src=original;return;
     }
     useFallback();
   });
-  if(typeof src==='string'&&src.trim()){
+  if(original){
     image.alt=alt;
-    image.src=src;
-  }else useFallback();
+    if(size==='thumbnail')image.fetchPriority='low';
+    image.src=preview;
+  }else if(allowFallback)useFallback();
   return image;
 }
 
-/** The same resolved source, decorated by the existing Photo Charm owner. */
 export function createDisplayPhoto({fit='contain',...options}={}){
   return createPhotoCharm({image:createDisplayImage(options),variant:'slot',fit});
 }

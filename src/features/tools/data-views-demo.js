@@ -71,14 +71,14 @@ function renderStatus(brand) {
   return badge;
 }
 
-function renderTile(brand) {
+function renderTile(brand,{fallbackSrc}={}) {
   const card = node('article', 'card');
   card.classList.add('pg-collection-view__card');
   const picture = node('div', 'tile-preview');
   picture.setAttribute('role', 'img');
   picture.setAttribute('aria-label', 'Умовна заглушка зображення для ' + brand.name);
   const monogram = brand.name.split(' ').map(word => word[0]).slice(0, 2).join('');
-  picture.append(node('span', 'monogram', monogram),createDisplayPhoto({src:brand.photoUrl,alt:brand.name,key:'brands:'+brand.id}).element);
+  picture.append(node('span', 'monogram', monogram),createDisplayPhoto({src:brand.photoUrl,alt:brand.name,key:'brands:'+brand.id,fallbackSrc}).element);
   const content = node('div', 'tile-content');
   const firstLine = node('div', 'tile-head');
   firstLine.append(node('strong', 'tile-name', brand.name), renderStatus(brand));

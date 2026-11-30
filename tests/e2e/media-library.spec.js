@@ -108,7 +108,7 @@ test('tile checkbox, action menu, caption and image opening stay independent', a
   const caption=tile.locator('.pg-media-library__caption');
   const hitArea=tile.locator('.pg-collection-view__tile-open');
   const photo=tile.locator('.pg-media-library__preview');
-  // Layout dimensions remain exact even when the entire card is rotated.
+  // Layout dimensions remain exact even when the entire card is scaled.
   // getBoundingClientRect() reports axis-aligned transformed boxes, whose
   // corners can overlap visually by a few pixels despite correct hit areas.
   const [hitHeight,photoHeight,hitTop]=await Promise.all([
@@ -156,7 +156,7 @@ test('table columns remain pixel-stable when sorting or paging the media library
   await expect.poll(edges).toEqual(initial);
 });
 
-test('tile tilt clears on pointer exit after checkbox is checked and unchecked', async ({ page }) => {
+test('tile hover scale clears on pointer exit after checkbox is checked and unchecked', async ({ page }) => {
   await page.goto('/tools');
   await tab(page, 'Медіатека').click();
   const tile=media(page).locator('.pg-collection-view__tile').first();
@@ -174,7 +174,7 @@ test('tile tilt clears on pointer exit after checkbox is checked and unchecked',
   await expect(surface).toHaveCSS('transform','none');
 });
 
-test('tiles share the restrained tilt and disable it in reduced-motion', async ({ page }) => {
+test('tiles share the restrained scale without rotation and disable it in reduced-motion', async ({ page }) => {
   await page.goto('/tools');
   await page.getByRole('tab',{name:'Медіатека'}).click();
   const tile=page.locator('#pg-tools-panel-media-library .pg-collection-view__tile').first();
@@ -185,6 +185,8 @@ test('tiles share the restrained tilt and disable it in reduced-motion', async (
     const matrix=new DOMMatrix(getComputedStyle(node).transform);
     return Math.round(Math.hypot(matrix.a,matrix.b)*1000);
   })).toBe(1025);
+  const matrix=await surface.evaluate(node=>{const m=new DOMMatrix(getComputedStyle(node).transform);return [m.b,m.c];});
+  expect(matrix).toEqual([0,0]);
   const after=await tile.boundingBox();
   expect(after.width).toBeCloseTo(before.width,0);
   expect(after.height).toBeCloseTo(before.height,0);
@@ -219,7 +221,7 @@ test('selected tiles draw one consistent border without changing layout', async 
   await expect.poll(()=>surface.evaluate(element=>getComputedStyle(element,'::after').content)).toBe('none');
 });
 
-test('tile stays tilted when pointer crosses onto ellipsis and open menu items', async ({ page }) => {
+test('tile stays scaled when pointer crosses onto ellipsis and open menu items', async ({ page }) => {
   await page.goto('/tools');
   await tab(page,'Медіатека').click();
   const tile=media(page).locator('.pg-collection-view__tile').first();
@@ -334,7 +336,7 @@ test('collection differentiates empty search, loading and error without new cont
   expect(result.noRows).toEqual({text:'Немає записів',hidden:false});
 });
 
-test('tile keeps accessible focus independently of pointer tilt and adapts to width', async ({ page }) => {
+test('tile keeps accessible focus independently of pointer scale and adapts to width', async ({ page }) => {
   await page.goto('/tools');
   await tab(page,'Медіатека').click();
   const view=media(page);
