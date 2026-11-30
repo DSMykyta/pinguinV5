@@ -15,11 +15,16 @@
 ### src/core — Тема та збереження налаштувань
 
 - `src/core/clipboard.js`
+- `src/core/e-additives.js`
 - `src/core/glossary.js`
 - `src/core/sheet-access.js`
 - `src/core/preferences.js`
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
+
+### src/features/e-additives — Незалежний перегляд E-добавок
+
+- `src/features/e-additives/index.js`
 
 ### src/features/glossary — Реєстр термінів, локальний імпорт, перегляд та редактор
 
