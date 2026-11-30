@@ -20,10 +20,10 @@ import { createBadge } from '../../ui/badge/badge.js';
 import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import './e-additives.css';
 
-function renderType(row){
+function renderType(row,{onPhoto=false}={}){
   const types=document.createElement('span');types.className='pg-e-additives__types';
   const values=row.types.length?row.types:['Не вказано'];
-  const badge=value=>createBadge({variant:'text',tone:'secondary',appearance:'soft',value}).element;
+  const badge=value=>createBadge({variant:'text',tone:onPhoto?'neutral':'secondary',appearance:'soft',value}).element;
   types.append(badge(values[0]));
   if(values.length>1){
     const more=badge('+'+(values.length-1));
@@ -46,8 +46,9 @@ function renderPhoto(row,{charm=false}={}){
 function renderTile(row){
   const card=document.createElement('article');card.className='pg-collection-view__card';
   const photo=renderPhoto(row,{charm:true});
+  photo.dataset.pgTileOpenTarget='';
   const overlay=document.createElement('div');overlay.className='pg-collection-view__tile-controls';
-  const types=renderType(row);
+  const types=renderType(row,{onPhoto:true});
   types.classList.add('pg-collection-view__tile-menu');
   overlay.append(types);
   const idOverlay=document.createElement('div');

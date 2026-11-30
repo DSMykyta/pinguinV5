@@ -28,7 +28,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).getByRole('listitem')).toHaveCount(25);
   await expect(page.getByRole('radio',{name:'Плитки',exact:true})).toBeChecked();
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveText('Барвник');
-  await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
+  await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-tone','neutral');
   await expect(root(page).locator('.pg-e-additives__types .pg-badge').first()).toHaveAttribute('data-pg-appearance','soft');
   await expect(root(page).locator('.pg-e-additives__photo')).toHaveCount(25);
   await expect(root(page).locator('.pg-e-additives__photo img[data-pg-image-fallback="true"]')).toHaveCount(25);
@@ -61,6 +61,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).getByRole('columnheader')).toHaveCount(6);
   await expect(root(page).locator('thead .pg-collection-view__column-name')).toHaveText(['E-код','Тип','Фото','Назва','название','name']);
   await expect(root(page).locator('tbody tr')).toHaveCount(25);
+  await expect(root(page).locator('tbody td[data-pg-column="type"] .pg-badge').first()).toHaveAttribute('data-pg-tone','secondary');
   await expect(root(page).locator('tbody td[data-pg-column="photoUrl"] img[data-pg-image-fallback="true"]')).toHaveCount(25);
   const widths=await root(page).getByRole('columnheader').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));
   expect(widths[0]).toBeLessThanOrEqual(105);
@@ -113,6 +114,7 @@ test('shared type filter lists functions separately and matches a member of a mu
   const badges=first.locator('.pg-e-additives__types .pg-badge');
   await expect(badges).toHaveText(['Антизлежувач','+2']);
   await expect(root(page).getByRole('listitem').nth(1).locator('.pg-e-additives__types .pg-badge')).toHaveText(['Емульгатор']);
+  for(const badge of await badges.all())await expect(badge).toHaveAttribute('data-pg-tone','neutral');
   await badges.last().hover();
   await expect(page.getByRole('tooltip')).toHaveText('Антизлежувач Емульгатор Стабілізатор');
   await expect(page.getByRole('tooltip')).toHaveCSS('white-space','pre-line');
@@ -156,7 +158,13 @@ test('long Ukrainian title and short description are visually clamped without tr
     const line=parseFloat(getComputedStyle(node).lineHeight);
     return node.scrollHeight>node.clientHeight&&Math.abs(node.clientHeight-line*3)<2;
   })).toBe(true);
-  await tile.getByRole('button',{name:'Редагувати: '+name,exact:true}).click();
+  await tile.locator('h3').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tile.locator('.pg-e-additives__content p').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const open=tile.getByRole('button',{name:'Редагувати: '+name,exact:true});
+  await expect(tile.locator('.pg-e-additives__photo > .pg-collection-view__tile-open')).toHaveCount(1);
+  await open.click({position:{x:40,y:40}});
   await expect(page.getByRole('dialog')).toContainText(description);
 });
 
