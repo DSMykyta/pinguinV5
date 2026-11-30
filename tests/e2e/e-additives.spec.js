@@ -159,3 +159,26 @@ test('long Ukrainian title and short description are visually clamped without tr
   await tile.getByRole('button',{name:'Редагувати: '+name,exact:true}).click();
   await expect(page.getByRole('dialog')).toContainText(description);
 });
+
+
+test('E-additives keep five tile columns and hide density settings at every viewport',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('pg:v1:e-additives:view:density',JSON.stringify('comfortable')));
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows}}));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  const collection=root(page),tiles=collection.getByRole('list',{name:'Плитки: E-добавки'});
+  await expect(collection.getByRole('listitem')).toHaveCount(25);
+  await expect(collection).toHaveAttribute('data-pg-density','compact');
+  const tracks=()=>tiles.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(/\\s+/).length);
+  expect(await tracks()).toBe(5);
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  await expect(page.locator('#pg-aside-panel').getByRole('radiogroup',{name:'Щільність відображення'})).toHaveCount(0);
+  await mode(page,'Таблиця');
+  await expect(collection).toHaveAttribute('data-pg-density','compact');
+  await mode(page,'Плитки');
+  expect(await tracks()).toBe(5);
+  await page.setViewportSize({width:600,height:900});
+  expect(await tracks()).toBe(5);
+  expect(await tiles.evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(true);
+});

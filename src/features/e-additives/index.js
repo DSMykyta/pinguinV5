@@ -75,7 +75,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     {key:'ua',label:'Назва'},{key:'ru',label:'название'},{key:'en',label:'name'}
   ];
   const pageControls=createCollectionPageControls({
-    storageKey:'pg:v1:e-additives:view',defaultMode:'tiles',modes:['tiles','table'],columns,details:status,
+    storageKey:'pg:v1:e-additives:view',defaultMode:'tiles',modes:['tiles','table'],columns,details:status,fixedDensity:'compact',
     initialSort:{key:'code',direction:'asc'},searchPlaceholder:'Пошук E-добавок',
     searchLabel:'Шукати E-добавки',allPageLabel:'Усі добавки',pageUnit:'добавок'
   });
@@ -84,7 +84,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const retry=document.createElement('button');retry.type='button';retry.className='pg-button pg-button--secondary pg-button--compact';retry.textContent='Повторити підключення';
   recovery.append(retry);
   const collection=createCollectionView({label:'E-добавки',columns,pageSize:25,
-    renderTile,modes:['tiles','table'],initialMode:pageControls.initialMode,
+    renderTile,tileColumns:5,modes:['tiles','table'],initialMode:pageControls.initialMode,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery},
     onModeChange:pageControls.onModeChange,onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,

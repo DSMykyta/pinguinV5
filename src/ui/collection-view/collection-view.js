@@ -53,7 +53,7 @@ function validateColumns(columns) {
   }
 }
 export function createCollectionView({
-  label,rows=[],columns,getRowId=row=>row.id,renderTile,
+  label,rows=[],columns,getRowId=row=>row.id,renderTile,tileColumns=null,
   modes=['table'],initialMode='table',initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
@@ -71,6 +71,7 @@ export function createCollectionView({
   if(!Array.isArray(rowActions)||rowActions.some(item=>!item||
     typeof item.label!=='string'||typeof item.value!=='string'))throw new TypeError('Invalid row actions');
   if(!DENSITIES.has(density))throw new RangeError('Unsupported collection density');
+  if(tileColumns!==null&&(!Number.isSafeInteger(tileColumns)||tileColumns<1))throw new RangeError('Invalid tile column count');
 
   const element=document.createElement('section');
   element.className='pg-collection-view pg-table-surface';
@@ -79,6 +80,10 @@ export function createCollectionView({
   element.dataset.pgRowActions=String(rowActions.length>0);
   element.dataset.pgRowEdit=String(typeof onEditRow==='function');
   element.dataset.pgDensity=density;
+  if(tileColumns!==null){
+    element.dataset.pgFixedTileColumns='true';
+    element.style.setProperty('--pg-collection-tile-columns',String(tileColumns));
+  }
   const tableScroller=document.createElement('div');
   tableScroller.className='pg-collection-view__table-scroll pg-scrollbar';
   tableScroller.tabIndex=0;

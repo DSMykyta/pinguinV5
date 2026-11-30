@@ -17,10 +17,11 @@ import { DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
 export function createCollectionPageControls({
   storageKey, defaultMode, columns, selectedActions = null, details = null, modes = ['table', 'tiles'],
   searchPlaceholder, searchLabel, allPageLabel, pageUnit,
-  initialSort = { key: 'name', direction: 'asc' },
+  initialSort = { key: 'name', direction: 'asc' }, fixedDensity = null,
 } = {}) {
   if (typeof storageKey !== 'string' || !Array.isArray(modes) || !modes.length || modes.some(mode => !['table', 'tiles'].includes(mode)) || !modes.includes(defaultMode) ||
     !Array.isArray(columns) || !columns.length ||
+    (fixedDensity !== null && !['compact', 'comfortable'].includes(fixedDensity)) ||
     (selectedActions !== null && (!selectedActions.element || typeof selectedActions.setSelection !== 'function')) ||
     (details !== null && !(details instanceof HTMLElement)) ||
     [searchPlaceholder, searchLabel, allPageLabel, pageUnit].some(value =>
@@ -37,10 +38,10 @@ export function createCollectionPageControls({
   const preference = createStoredChoice({
     storage, key: storageKey, choices: modes, defaultValue: defaultMode,
   });
-  const densityPreference = createStoredChoice({
+  const densityPreference = fixedDensity === null ? createStoredChoice({
     storage, key: storageKey + ':density',
     choices: ['compact', 'comfortable'], defaultValue: 'compact',
-  });
+  }) : null;
 
   let collection = null;
   const sortBy = createSelect({
@@ -57,7 +58,7 @@ export function createCollectionPageControls({
 
   // This is an instance of the existing SegmentSwitch, never another mode
   // in Shell or a second copy of collection selection/pagination state.
-  const densitySwitch = createSegmentSwitch({
+  const densitySwitch = densityPreference ? createSegmentSwitch({
     label: 'Щільність відображення', variant: 'outline', compact: true,
     options: [
       { value: 'compact', label: 'Компактно' },
@@ -65,19 +66,22 @@ export function createCollectionPageControls({
     ],
     value: densityPreference.getValue(),
     onChange: next => collection?.setDensity(next),
-  });
-  const densityControl = document.createElement('div');
+  }) : null;
+  const densityControl = densitySwitch ? document.createElement('div') : null;
+  if (densityControl) {
   densityControl.className = 'pg-collection-view__density-control';
   const densityLabel = document.createElement('span');
   densityLabel.className = 'pg-collection-view__density-label';
   densityLabel.textContent = 'Щільність';
   densityControl.append(densityLabel, densitySwitch.element);
+  }
 
   const headerActions = document.createElement('div');
   headerActions.className = 'pg-collection-view__header-actions';
   const asideControls = document.createElement('div');
   asideControls.className = 'pg-collection-view__aside-controls';
-  asideControls.append(sortBy.element, direction.element, densityControl);
+  asideControls.append(sortBy.element, direction.element);
+  if (densityControl) asideControls.append(densityControl);
   if (details) {
     details.classList.add('pg-collection-view__aside-detail');
     asideControls.append(details);
@@ -90,7 +94,7 @@ export function createCollectionPageControls({
 
   return Object.freeze({
     initialMode: preference.getValue(),
-    initialDensity: densityPreference.getValue(),
+    initialDensity: fixedDensity ?? densityPreference.getValue(),
     initialSort: { ...initialSort },
     headerActions, asideControls,
     bind(instance) {
@@ -104,8 +108,8 @@ export function createCollectionPageControls({
     },
     onModeChange: next => preference.setValue(next),
     onDensityChange: next => {
-      densitySwitch.setValue(next);
-      densityPreference.setValue(next);
+      densitySwitch?.setValue(next);
+      densityPreference?.setValue(next);
     },
     onSortChange: state => {
       sortBy.setValue(state.key);
@@ -128,7 +132,7 @@ export function createCollectionPageControls({
     destroy() {
       sortBy.destroy();
       direction.destroy();
-      densitySwitch.destroy();
+      densitySwitch?.destroy();
       headerActions.remove();
       asideControls.remove();
       collection = null;
