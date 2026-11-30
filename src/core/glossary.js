@@ -129,7 +129,7 @@ function detailSegments(text,pattern,map,protectedPattern){
 // an exact duplicate is accepted only across registries, never within one.
 function combineRegistries(terms,units,invariants){
   const all=records(terms,TERM_COLUMNS,true),byId=new Map(all.map(r=>[r.local_id,r]));
-  const kinds=new Map();
+  const kinds=new Map(),sources=new Map();
   function add(row){
     const old=byId.get(row.local_id);
     if(old){
@@ -148,16 +148,16 @@ function combineRegistries(terms,units,invariants){
       if(!id&&!kind&&!name&&!aliases&&!url)continue;
       if(!['brand','botanical','microorganism','formula','strain','identifier'].includes(kind)||kinds.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
       const [r]=records([TERM_COLUMNS,[id,'ingredient',name,name,name,aliases,aliases,aliases]],TERM_COLUMNS);
-      kinds.set(id,kind);add(r);
+      kinds.set(id,kind);sources.set(id,url);add(r);
     }
   }
   // Cross-registry semantic keys must also remain globally unique.
   const semantic=all.map(r=>r.system_key).filter(Boolean);
   if(new Set(semantic).size!==semantic.length)throw new Error('Duplicate registry system key');
-  return {all,kinds};
+  return {all,kinds,sources};
 }
 export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null}={}){
-  const {all,kinds}=combineRegistries(terms,units,invariants);
+  const {all,kinds,sources}=combineRegistries(terms,units,invariants);
   const entries=all.map(r=>{
     if(!types.has(r.param_type))throw new Error('Invalid term category: '+r.local_id);
     if(r.system_key&&!r.system_key.startsWith(r.param_type+'.')&&
@@ -167,7 +167,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       throw new Error('Invalid template order: '+r.local_id);
     return Object.freeze({id:r.local_id,systemKey:r.system_key,type:r.param_type,registry:kinds.has(r.local_id)?'Invariants':r.param_type==='unit'?'Units':'Terms',invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
       aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
-      group:r.template_group,order:Number(r.template_order)||0});
+      group:r.template_group,order:Number(r.template_order)||0,...(kinds.has(r.local_id)?{sourceUrl:sources.get(r.local_id)}:{})});
   });
   const byId=new Map(entries.map(t=>[t.id,t])), byKey=new Map(entries.filter(t=>t.systemKey).map(t=>[t.systemKey,t])), labels=new Map(), byGroup=new Map();
   for(const term of entries){

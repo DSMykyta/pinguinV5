@@ -15,7 +15,7 @@ import { createSectionNavigator } from '../section-navigator/section-navigator.j
 
 let sequence = 0;
 
-export function createWorkspaceLayout({ title, body, status, sections = [] }) {
+export function createWorkspaceLayout({ title, body, status, headerEnd = null, sections = [] }) {
   if (!(title instanceof HTMLElement) || !(body instanceof HTMLElement)) {
     throw new TypeError('Workspace layout requires title and body elements');
   }
@@ -41,6 +41,10 @@ export function createWorkspaceLayout({ title, body, status, sections = [] }) {
   topLeft.className = 'pg-workspace-layout__top-left';
   title.classList.add('pg-workspace-layout__title');
   header.append(topLeft, title);
+  if(headerEnd!==null){
+    if(!(headerEnd instanceof HTMLElement))throw new TypeError('Workspace headerEnd must be an element');
+    header.append(headerEnd);
+  }
 
   const nav = document.createElement('aside');
   nav.className = 'pg-workspace-layout__nav';

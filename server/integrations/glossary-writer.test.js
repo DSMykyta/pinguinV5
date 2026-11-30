@@ -49,3 +49,19 @@ test('writer is disabled without explicit local enablement',async()=>{
   const writer=createGlossaryWriter({environment:{},authorize:()=>true,getAccessToken:()=>{throw Error('must not authenticate')}});
   await assert.rejects(writer({local:true},{action:'add',draft}),/заборонено/);
 });
+
+test('category changes move records atomically in snapshot while preserving the article',()=>{
+  const initial=fixture(),entry=createGlossary(initial).get('1');
+  const changed=planGlossaryMutation(initial,{action:'edit',id:'1',expected:entry,draft:{...draft,category:'nutrient'}});
+  assert.equal(changed.entry.type,'nutrient');assert.equal(changed.entry.id,'1');assert.equal(changed.movedFrom,null);
+  const unit=planGlossaryMutation(changed.snapshot,{action:'edit',id:'1',expected:changed.entry,draft:{...draft,category:'unit'}});
+  assert.equal(unit.registry,'Units');assert.deepEqual(unit.movedFrom,{registry:'Terms',index:1});
+  assert.equal(unit.entry.id,'1');assert.equal(unit.snapshot.terms[1].every(v=>v===''),true);
+  const invariant=planGlossaryMutation(unit.snapshot,{action:'edit',id:'1',expected:unit.entry,draft:{...draft,category:'brand',sourceUrl:'https://example.com'}});
+  assert.equal(invariant.entry.id,'1');assert.equal(invariant.entry.sourceUrl,'https://example.com');
+  assert.throws(()=>planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft}),/джерело/);
+  const cleared=planGlossaryMutation(invariant.snapshot,{action:'edit',id:'1',expected:invariant.entry,draft:{...draft,category:'brand',sourceUrl:''}});
+  const back=planGlossaryMutation(cleared.snapshot,{action:'edit',id:'1',expected:cleared.entry,draft});
+  assert.equal(back.registry,'Terms');assert.equal(back.entry.id,'1');
+  assert.throws(()=>planGlossaryMutation(initial,{action:'edit',id:'2',expected:createGlossary(initial).get('2'),draft}),/захищена/);
+});

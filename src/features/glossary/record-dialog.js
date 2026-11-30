@@ -10,6 +10,7 @@
  */
 
 import { createInput } from '../../ui/input/input.js';
+import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -28,11 +29,13 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   const fields=[],content=document.createElement('div'),general=document.createElement('section'),aliasesSection=document.createElement('section');
   const input=options=>{const field=createInput(options);fields.push(field);return field;};
   let current=entry;
+  const article=createBadge({variant:'text',value:entry?'Артикул: '+entry.id:'Артикул: після збереження'});
   const names=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:lang==='ua'?'Українська / позначення':label,value:entry?.names[lang]??'',required:true})]));
   const aliases=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:'Синоніми — '+label,value:entry?.aliases[lang].join('; ')??'',description:'Через крапку з комою'})]));
-  const source=input({label:'Джерело (URL)',value:''});
+  const source=input({label:'Джерело (URL)',value:entry?.sourceUrl??''});
   const category=createSelect({label:'Категорія',options:categories.map(([value,label])=>({value,label})),placeholder:null,
-    value:entry?(entry.invariantKind||entry.type):'ingredient',disabled:Boolean(entry),onChange:sync});
+    value:entry?(entry.invariantKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
+    description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'Незмінні позначення мають одну назву та одні синоніми для всіх мов.',onChange:sync});
   fields.push(category);
   const translatedNames=document.createElement('div'),translatedAliases=document.createElement('div'),sourceWrapper=document.createElement('div');
   translatedNames.append(names.ru.element,names.en.element);
@@ -42,7 +45,7 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     const fixed=invariant(category.getValue());
     translatedNames.hidden=fixed;
     translatedAliases.hidden=fixed;
-    sourceWrapper.hidden=!fixed||Boolean(entry);
+    sourceWrapper.hidden=!fixed;
   }
   general.append(category.element,names.ua.element,translatedNames,sourceWrapper);
   aliasesSection.append(aliases.ua.element,translatedAliases);
@@ -69,7 +72,13 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
       const result=await res.json();
       if(!res.ok)throw new Error(result.error||'Запис недоступний');
       setGlossary(result.snapshot,'sheets');
-      current=result.entry;baseline=JSON.stringify(draft());
+      current=result.entry;
+      if(current){
+        article.setValue('Артикул: '+current.id);
+        for(const [lang] of languages){names[lang].setValue(current.names[lang]);aliases[lang].setValue(current.aliases[lang].join('; '));}
+        source.setValue(current.sourceUrl??'');
+      }
+      baseline=JSON.stringify(draft());
       if(!signal?.aborted)onChange?.();
       showToast(action==='delete'?'Запис видалено.':'Запис збережено.',{type:'success'});
       return true;
@@ -81,23 +90,25 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     const before=getGlossary();
     const next=await loadGlossary({force:true});
     const latest=next?.entries.find(item=>item.id===current?.id);
-    if(!latest||next===before||getGlossaryStatus()!=='ready'||(latest.invariantKind||latest.type)!==category.getValue()){
+    if(!latest||next===before||getGlossaryStatus()!=='ready'){
       showToast('Не вдалося оновити цей запис. Відкрийте його повторно.',{type:'warning'});return false;
     }
     for(const [lang] of languages){
       names[lang].setValue(latest.names[lang]);names[lang].setError('');
       aliases[lang].setValue(latest.aliases[lang].join('; '));
     }
+    category.setValue(latest.invariantKind||latest.type);sync();
+    source.setValue(latest.sourceUrl??'');
     current=latest;baseline=JSON.stringify(draft());
     if(!signal?.aborted)onChange?.();
     return true;
   }
   try{
     await showFormDialog({title:entry?'Редагувати':'Додати запис',...(entry?{entityName:entry.names.ua}:{}),
-      content,layout:entry?'workspace':'editor',sections:[
+      content,layout:'workspace',headerEnd:article.element,sections:[
         {id:'general',label:'Основне',icon:'pencil',element:general},
         {id:'aliases',label:'Синоніми',icon:'layers',element:aliasesSection}],
-      isDirty,validate,save:()=>persist(current?'edit':'add'),...(entry?{onRefresh:refresh}:{}),
-      ...(entry&&!entry.systemKey&&!entry.group?{onDelete:()=>persist('delete')}:{})});
+      isDirty,validate,save:()=>persist(current?'edit':'add'),onRefresh:refresh,canRefresh:()=>Boolean(current),
+      onDelete:()=>persist('delete'),canDelete:()=>Boolean(current&&!current.systemKey&&!current.group)});
   }finally{for(const field of fields)field.destroy();}
 }

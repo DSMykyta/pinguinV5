@@ -14,7 +14,7 @@ import { showDialog } from '../dialog/dialog.js';
 export function showFormDialog({
   title, entityName, content, validate, save, isDirty = () => false, closeGuard,
   leftAction, confirmText = 'Зберегти', cancelText = 'Скасувати',
-  confirmTone, confirmAppearance, layout = 'editor', sections = [], onRefresh, onDelete,
+  confirmTone, confirmAppearance, layout = 'editor', sections = [], onRefresh, onDelete, headerEnd, canRefresh, canDelete,
 } = {}) {
   if (!(content instanceof HTMLElement)) throw new TypeError('Form dialog needs DOM content');
   if (!['editor', 'workspace'].includes(layout)) throw new TypeError('Unknown form dialog layout');
@@ -34,7 +34,7 @@ export function showFormDialog({
   }
   const dialogTitle = entityName === undefined ? title : title.trim() + ' «' + entityName.trim() + '»';
   return showDialog({
-    title: dialogTitle, content, size: layout, sections, onRefresh, onDelete, isDirty,
+    title: dialogTitle, content, size: layout, sections, onRefresh, onDelete, headerEnd, canRefresh, canDelete, isDirty,
     confirmText, cancelText, leftAction, confirmTone, confirmAppearance,
     validate, onConfirm: save,
     closeGuard: async context => {

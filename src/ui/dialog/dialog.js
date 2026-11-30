@@ -38,7 +38,7 @@ function validate(options) {
       (cancelText !== null && (typeof cancelText !== 'string' || !cancelText.trim()))) {
     throw new TypeError('Dialog actions need labels');
   }
-  for (const name of ['validate', 'onConfirm', 'closeGuard', 'onRefresh', 'onDelete', 'isDirty']) {
+  for (const name of ['validate', 'onConfirm', 'closeGuard', 'onRefresh', 'onDelete', 'isDirty', 'canRefresh', 'canDelete']) {
     if (options[name] !== undefined && typeof options[name] !== 'function')
       throw new TypeError('Dialog ' + name + ' must be a function');
   }
@@ -62,6 +62,7 @@ function validate(options) {
       (presentation !== 'edge-to-edge' || options.closeOnBackdrop === false))) {
     throw new TypeError('Buttonless Dialog requires edge-to-edge with backdrop dismissal');
   }
+  if(options.headerEnd!=null&&(!(options.headerEnd instanceof HTMLElement)||size!=='workspace'))throw new TypeError('Header end requires workspace element');
   const sections = options.sections ?? [];
   if (size === 'workspace' && !Array.isArray(sections)) throw new TypeError('Workspace sections must be an array');
   const leftAction = options.leftAction ?? null;
@@ -84,6 +85,7 @@ function validate(options) {
     confirmTone, confirmAppearance,
     validate: options.validate, onConfirm: options.onConfirm, closeGuard: options.closeGuard,
     onRefresh: options.onRefresh, onDelete: options.onDelete, isDirty: options.isDirty,
+    headerEnd: options.headerEnd??null, canRefresh: options.canRefresh, canDelete: options.canDelete,
     sections, destructive,
     closeOnBackdrop: options.closeOnBackdrop ?? (size !== 'workspace'),
   };
@@ -126,6 +128,11 @@ export function mountDialogs() {
     );
   }
 
+  function syncWorkspaceActions(item){
+    if(item.refreshButton)item.refreshButton.disabled=!item.options.onRefresh||item.options.canRefresh?.()===false;
+    if(item.deleteButton)item.deleteButton.disabled=!item.options.onDelete||item.options.canDelete?.()===false;
+  }
+
   function setBusy(item, busy, source = item.busySource) {
     // The dialog owns orchestration, while the shared Button owns the visual
     // loading state. Keep the initiating action focused and block repeats.
@@ -142,6 +149,7 @@ export function mountDialogs() {
     if (!busy) {
       item.busySource = null;
       item.disabledBeforeBusy = null;
+      syncWorkspaceActions(item);
     }
   }
 
@@ -396,7 +404,7 @@ export function mountDialogs() {
       let cancelButton = null;
       if (item.options.size === 'workspace') {
         const workspace = createWorkspaceLayout({
-          title, body, status, sections: item.options.sections,
+          title, body, status, headerEnd:item.options.headerEnd, sections: item.options.sections,
         });
         const refreshButton = createIconButton({
           label: 'Оновити', icon: 'refresh', variant: 'mini',
@@ -411,6 +419,7 @@ export function mountDialogs() {
         });
         deleteButton.disabled = !item.options.onDelete;
         item.deleteButton = deleteButton;
+        syncWorkspaceActions(item);
         const saveButton = createIconButton({
           label: 'Зберегти', icon: 'save', variant: 'mini',
           action: 'dialog-save', tooltip: true,

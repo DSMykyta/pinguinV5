@@ -82,10 +82,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
     catch(error){if(!signal.aborted)showToast('Не вдалося відкрити редактор: '+error.message,{type:'error'});}
     finally{editorOpen=false;}
   }
-  const fabActions={items:[
-    {value:'add',label:'Додати запис',icon:'plus'},
-    {value:'import',label:'Імпорт CSV реєстрів',icon:'arrow-up'},
-  ],onSelect(value){if(value==='import')file.click();else if(value==='add')void openRecord();}};
+  const fabAction={label:'Додати запис',icon:'plus',popup:'dialog',onActivate:()=>void openRecord()};
   file.addEventListener('change',async()=>{
     try{
       let terms=null,servingForms=null,units=null,invariants=null,corrections=null;
@@ -110,7 +107,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
   collection.element.append(file);render();
   return Object.freeze({element:collection.element,headerActions,footerContent:collection.footerContent,
     isAvailable:collection.hasCollectionControls,
-    getAsideContext:()=>({title:'Глосарій',controls:pageControls.asideControls,fabActions}),
+    getAsideContext:()=>({title:'Глосарій',controls:pageControls.asideControls,fabAction}),
     getSearchContext:pageControls.getSearchContext,getPageFabContext:pageControls.getPageFabContext,
     render,destroy(){controller.abort();headerActions.remove();collection.destroy();pageControls.destroy();}});
 }

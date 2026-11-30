@@ -27,10 +27,14 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
   await expect(page.getByRole('button',{name:'Редагувати: кава',exact:true})).toBeVisible();
-  await page.locator('[data-pg-action="aside-fab-toggle"]').click();
-  await page.getByRole('button',{name:'Додати запис',exact:true}).click();
+  const fab=page.locator('[data-pg-action="aside-fab-toggle"]');
+  await expect(fab).toHaveAccessibleName('Додати запис');
+  await expect(fab).not.toHaveAttribute('aria-expanded','false');
+  await fab.click();
   const add=page.getByRole('dialog',{name:'Додати запис',exact:true});
   await expect(add).toBeVisible();
+  await expect(add).toHaveClass(/pg-dialog--workspace/);
+  await expect(add.getByText('Артикул: після збереження')).toBeVisible();
   await add.locator('[data-pg-action="dialog-confirm"]').click();
   await expect(add).toBeVisible();expect(mutations).toBe(0);
   await add.getByRole('textbox',{name:'Українська / позначення',exact:true}).fill('какао');
@@ -41,6 +45,8 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
   await page.getByRole('button',{name:'Редагувати: какао',exact:true}).click();
   const edit=page.getByRole('dialog',{name:'Редагувати «какао»',exact:true});
   await expect(edit).toBeVisible();
+  await expect(edit).toHaveClass(/pg-dialog--workspace/);
+  await expect(edit.getByText('Артикул: 2',{exact:true})).toBeVisible();
   await edit.getByRole('textbox',{name:'Англійська',exact:true}).fill('cocoa powder');
   await edit.locator('[data-pg-action="dialog-confirm"]').click();
   await expect(edit).toBeHidden();
