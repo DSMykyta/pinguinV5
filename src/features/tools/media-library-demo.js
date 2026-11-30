@@ -86,7 +86,7 @@ function renderTableThumbnail(row) {
 function renderTile(row,{fallbackSrc}={}) {
   const card=node('article','card');
   card.classList.add('pg-collection-view__card');
-  const charm=createDisplayPhoto({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id,fallbackSrc,fit:'contain'});
+  const charm=createDisplayPhoto({src:thumb(row),alt:'Ілюстрація: '+row.name,key:'media:'+row.id,fallbackSrc});
   charm.image.classList.add('pg-media-library__image');
   const caption=node('div','caption');
   caption.append(node('strong','name',row.name),

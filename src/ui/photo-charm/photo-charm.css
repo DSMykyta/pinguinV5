@@ -62,9 +62,7 @@
 }
 
 
-/* Collection slot: no inset. Contain the complete photograph on a clipped
- * blurred cover-fill; the isolated card surface hides the outer aura inside
- * its opaque background. Only a hovered card paints the external glow. */
+/* Collection slot: full-bleed photograph and independent external aura. */
 .pg-photo-charm[data-pg-photo-variant='slot'] {
   --pg-photo-charm-gutter:0px;
   --pg-photo-charm-blur:16px;
@@ -79,16 +77,6 @@
   background:transparent;box-shadow:none;
 }
 .pg-photo-charm[data-pg-photo-fit='contain'] .pg-photo-charm__image {object-fit:contain;}
-.pg-photo-charm__fill {
-  position:absolute;inset:0;overflow:hidden;
-  border-radius:var(--pg-radius-md) var(--pg-radius-md) 0 0;
-  pointer-events:none;
-}
-.pg-photo-charm__fill img {
-  display:block;inline-size:100%;block-size:100%;object-fit:cover;
-  filter:blur(12px);transform:scale(1.25);
-}
-.pg-photo-charm__fill img:not([src]) {visibility:hidden;}
 .pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__aura {
   display:var(--pg-photo-charm-glow-display,none);
   z-index:-1;padding:0;mask-image:none;

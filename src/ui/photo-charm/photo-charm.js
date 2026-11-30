@@ -25,19 +25,7 @@ export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=nu
   image.classList.add('pg-photo-charm__image');
   if(providedImage){aura.loading=image.loading;aura.referrerPolicy=image.referrerPolicy;}
   image.decoding='async';
-  // A separate clipped fill preserves the complete foreground when aspect
-  // ratios differ. The existing aura is reserved for the outside glow.
-  const fill=variant==='slot'?document.createElement('div'):null;
-  const fillImage=fill?document.createElement('img'):null;
-  if(fill){
-    fill.className='pg-photo-charm__fill';
-    fill.setAttribute('aria-hidden','true');
-    fillImage.alt='';fillImage.decoding='async';
-    fillImage.loading=image.loading;
-    fillImage.referrerPolicy=image.referrerPolicy;
-    fill.append(fillImage);
-    element.append(aura,fill,image);
-  }else element.append(aura,image);
+  element.append(aura,image);
   let currentSrc='';
   let isEnabled=false;
   let destroyed=false;
@@ -53,7 +41,6 @@ export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=nu
     // Both layers share one source; the browser can reuse its image cache.
     image.src=currentSrc;
     aura.src=currentSrc;
-    if(fillImage)fillImage.src=currentSrc;
   }
   function setEnabled(next) {
     if(destroyed)throw new Error('Photo Charm was destroyed');
@@ -66,9 +53,8 @@ export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=nu
     if(destroyed||!image.complete||!image.naturalWidth)return;
     currentSrc=image.getAttribute('src')??'';
     if(currentSrc&&aura.getAttribute('src')!==currentSrc)aura.src=currentSrc;
-    if(fillImage&&currentSrc&&fillImage.getAttribute('src')!==currentSrc)fillImage.src=currentSrc;
   }
-  function clearAura(){aura.removeAttribute('src');fillImage?.removeAttribute('src');currentSrc='';}
+  function clearAura(){aura.removeAttribute('src');currentSrc='';}
   if(providedImage){
     image.addEventListener('load',syncLoadedImage);
     image.addEventListener('error',clearAura);
@@ -87,7 +73,6 @@ export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=nu
       image.removeEventListener('error',clearAura);
       image.removeAttribute('src');
       aura.removeAttribute('src');
-      fillImage?.removeAttribute('src');
       element.remove();
     },
   });

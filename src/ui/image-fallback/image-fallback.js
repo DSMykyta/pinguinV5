@@ -65,6 +65,6 @@ export function createDisplayImage({src='',alt='',key,loading='lazy',allowFallba
   return image;
 }
 
-export function createDisplayPhoto({fit='contain',...options}={}){
+export function createDisplayPhoto({fit='cover',...options}={}){
   return createPhotoCharm({image:createDisplayImage(options),variant:'slot',fit});
 }

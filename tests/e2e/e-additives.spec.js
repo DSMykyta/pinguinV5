@@ -214,7 +214,8 @@ test('portrait, landscape and missing photos share stable tile geometry and fixe
   for(const photo of await photos.all()){
     const source=await photo.locator('.pg-photo-charm__image').getAttribute('src');
     await expect(photo.locator('.pg-photo-charm__aura')).toHaveAttribute('src',source);
-    await expect(photo.locator('.pg-photo-charm__fill img')).toHaveAttribute('src',source);
+    await expect(photo.locator('.pg-photo-charm__image')).toHaveCSS('object-fit','cover');
+    await expect(photo.locator('.pg-photo-charm__fill')).toHaveCount(0);
   }
   const dimensions=await photos.evaluateAll(nodes=>nodes.map(n=>({width:n.clientWidth,height:n.clientHeight,card:n.closest('article').getBoundingClientRect().height})));
   for(const d of dimensions){expect(Math.abs(d.width/d.height-1.5)).toBeLessThan(.03);expect(Math.abs(d.card-dimensions[0].card)).toBeLessThan(2);}
@@ -239,9 +240,8 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   const tile=tiles.first(),photo=tile.locator('.pg-e-additives__photo');
   const image=photo.locator('.pg-photo-charm__image'),aura=photo.locator('.pg-photo-charm__aura');
   await expect.poll(()=>image.evaluate(n=>n.complete&&n.naturalWidth>0)).toBe(true);
-  await expect(image).toHaveCSS('object-fit','contain');
-  await expect(photo.locator('.pg-photo-charm__fill img')).toHaveCSS('object-fit','cover');
-  await expect(photo.locator('.pg-photo-charm__fill img')).toHaveAttribute('src',sources[0]);
+  await expect(image).toHaveCSS('object-fit','cover');
+  await expect(photo.locator('.pg-photo-charm__fill')).toHaveCount(0);
   const geometry=await photo.evaluate(n=>{const p=n.getBoundingClientRect(),i=n.querySelector('.pg-photo-charm__image').getBoundingClientRect();return [Math.abs(p.width-i.width),Math.abs(p.height-i.height),Math.abs(p.top-i.top),Math.abs(p.left-i.left)];});
   geometry.forEach(n=>expect(n).toBeLessThan(1));
   await expect(aura).toHaveCSS('display','none');
