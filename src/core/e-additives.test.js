@@ -1,0 +1,32 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — E-ADDITIVES TESTS
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевірка схеми, незалежного джерела та помилок.
+ * ║ ЗАЛЕЖНОСТІ: Node.js test.
+ * ║ ПУБЛІЧНИЙ API: node --test.
+ * ║ ПРИНЦИП: Незалежний реєстр; без дублювання UI і даних.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { E_ADDITIVE_COLUMNS,parseEAdditives,loadEAdditives } from './e-additives.js';
+const row=['E101(i)','Рибофлавін','Рибофлавин','Riboflavin','Вітамін B2','','','https://example.org'];
+test('existing eight-column and extended eleven-column additive records',()=>{
+  const old=parseEAdditives([E_ADDITIVE_COLUMNS.slice(0,8),row]);
+  assert.equal(old[0].code,'E101(i)');
+  assert.equal(old[0].type,'');
+  const next=parseEAdditives([E_ADDITIVE_COLUMNS,[...row,'Барвник','Коротко','Розлого']]);
+  assert.equal(next[0].type,'Барвник');
+  assert.equal(next[0].longDescription,'Розлого');
+  assert.throws(()=>parseEAdditives([E_ADDITIVE_COLUMNS,row,row]),/повторний/);
+  assert.throws(()=>parseEAdditives([['bad'],row]),/структура/);
+});
+test('loads only the additive registry using existing sheet endpoint',async()=>{
+  const rows=await loadEAdditives({fetcher:async url=>{
+    assert.equal(url,'/api/sheets-read?source=translationEAdditives');
+    return {ok:true,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({rows:[E_ADDITIVE_COLUMNS.slice(0,8),row],potentiallyTruncated:false})};
+  }});
+  assert.equal(rows.length,1);
+});

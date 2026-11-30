@@ -29,7 +29,7 @@ export const publicSheetBooks=Object.freeze({
     'text-SM':327986443,'text-FS':559228099,'etalon-nameFormed':916076151,Glossary:2139266613}),
   products:book('1m4OfDUhdbqFKSVJJeWVYjGGTdCycshQeGRiYEulx8bE',{
     Products:0,ProductVariants:649136452,ProductGroups:1873654597,RedirectTarget:1641646787,Banners:1208466784,Blog:908847151}),
-  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,Invariants:1005}),
+  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,Invariants:1005,EAdditives:1007}),
 });
 const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,maxRows:10000});
 export const sheetReadOperations=Object.freeze({
@@ -43,6 +43,7 @@ export const sheetReadOperations=Object.freeze({
   translationCorrections:operation('translations','Corrections','A:K'),
   translationUnits:operation('translations','Units','A:K'),
   translationInvariants:operation('translations','Invariants','A:E'),
+  translationEAdditives:operation('translations','EAdditives','A:K'),
 });
 export function resolveSheetOperation(key){
   if(typeof key!=='string'||!Object.hasOwn(sheetReadOperations,key))throw new Error('Unsupported sheet read operation');
