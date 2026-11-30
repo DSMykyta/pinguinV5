@@ -73,9 +73,9 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
     {key:'code',label:'E-код',primary:true,width:104},
-    {key:'type',label:'Тип',width:184,filterable:true,filterValue:row=>row.types,render:renderType},
+    {key:'type',label:'Тип',mobileSummary:true,width:184,filterable:true,filterValue:row=>row.types,render:renderType},
     {key:'photoUrl',label:'Фото',width:88,sortable:false,render:renderPhoto},
-    {key:'ua',label:'Назва'},{key:'ru',label:'название'},{key:'en',label:'name'}
+    {key:'ua',label:'Назва',mobileSummary:true},{key:'ru',label:'название'},{key:'en',label:'name'}
   ];
   const pageControls=createCollectionPageControls({
     storageKey:'pg:v1:e-additives:view',defaultMode:'tiles',modes:['tiles','table'],columns,details:status,fixedDensity:'compact',

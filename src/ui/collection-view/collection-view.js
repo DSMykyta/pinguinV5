@@ -15,6 +15,7 @@ import { createViewSwitch } from '../view-switch/view-switch.js';
 import { createCheckbox } from '../checkbox/checkbox.js';
 import { createMenu } from '../menu/menu.js';
 import { createIcon } from '../icon/icon.js';
+import { createIconButton } from '../button/button.js';
 import { createCollectionHeader } from './collection-header.js';
 import { getFilterValues, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
 import { createPagination } from '../pagination/pagination.js';
@@ -122,6 +123,13 @@ export function createCollectionView({
   const filters=new Map();
   const selected=new Set();
   const editColumnKey=columns.find(column=>column.primary)?.key??columns[0].key;
+  // A compact record can nominate its two most useful secondary fields.
+  // The same cells remain available on desktop and in the expanded record.
+  const secondary=columns.filter(column=>column.key!==editColumnKey);
+  const nominated=secondary.filter(column=>column.mobileSummary===true);
+  const summaryKeys=new Set([editColumnKey,...(nominated.length?nominated:secondary.slice(0,2)).map(column=>column.key)]);
+  const expandedRows=new Set();
+  let cellSequence=0;
   let editClickTimer=null;
   const rowControls=[];
   const cellEditor = typeof onEditCell === 'function' && columns.some(column=>column.editable)
@@ -429,6 +437,7 @@ export function createCollectionView({
     else if(active.matches('.pg-menu__trigger,.pg-menu__item'))selector='.pg-menu__trigger';
     else if(active.matches('[data-pg-action="cell-edit"]'))selector='[data-pg-column="'+CSS.escape(active.dataset.pgColumn)+'"]';
     else if(active.matches('[data-pg-action="row-edit"]'))selector='[data-pg-action="row-edit"]';
+    else if(active.matches('[data-pg-action="mobile-record-details"]'))selector='[data-pg-action="mobile-record-details"]';
     else if(active.matches('.pg-collection-view__tile-open'))selector='.pg-collection-view__tile-open';
     if(!selector)return null;
     const peers=[...host.parentElement.children];
@@ -529,6 +538,8 @@ export function createCollectionView({
       const tr=document.createElement('tr');
       tr.setAttribute('role','row');
       tr.dataset.pgRowId=id;
+      let primaryCell=null;
+      const detailCells=[];
       if(selectable) {
         checkbox=createCheckbox({
           label:'Вибрати: '+String(row.name??id),showLabel:false,
@@ -548,6 +559,14 @@ export function createCollectionView({
         td.dataset.pgColumn=column.key;
         td.dataset.pgColumnLabel=column.label;
         td.toggleAttribute('data-pg-mobile-primary',column.key===editColumnKey);
+        if(column.key===editColumnKey)primaryCell=td;
+        // Keep matching search fields visible even if normally secondary.
+        const match=query.trim().toLocaleLowerCase('uk');
+        if(!summaryKeys.has(column.key)&&!(match&&String(row[column.key]??'').toLocaleLowerCase('uk').includes(match))){
+          td.dataset.pgMobileDetail='';
+          td.id=tableId+'-detail-'+(++cellSequence);
+          detailCells.push(td);
+        }
         td.setAttribute('role','cell');
         td.setAttribute('headers',tableId+'-'+columns.indexOf(column));
         if(column.width!==undefined)Object.assign(td.style,{minWidth:'0',maxWidth:'none'});
@@ -607,6 +626,21 @@ export function createCollectionView({
         }
         td.append(span);
         tr.append(td);
+      }
+      if(primaryCell&&detailCells.length){
+        const toggle=createIconButton({label:'Деталі: '+String(row[editColumnKey]??id),icon:'chevron-right',variant:'mini',action:'mobile-record-details'});
+        toggle.dataset.pgDisclosure='true';
+        toggle.setAttribute('aria-controls',detailCells.map(cell=>cell.id).join(' '));
+        const sync=()=>{
+          const expanded=expandedRows.has(id);
+          tr.toggleAttribute('data-pg-mobile-expanded',expanded);
+          toggle.setAttribute('aria-expanded',String(expanded));
+        };
+        toggle.addEventListener('click',()=>{
+          if(expandedRows.has(id))expandedRows.delete(id);else expandedRows.add(id);
+          sync();
+        },{signal:rowController.signal});
+        primaryCell.append(toggle);sync();
       }
       // Action menus are always the final column, after every data field.
       if(rowActions.length) {
@@ -748,6 +782,7 @@ export function createCollectionView({
     const available=new Set(ids);
     const previousSelectionSize=selected.size;
     for(const id of selected)if(!available.has(id))selected.delete(id);
+    for(const id of expandedRows)if(!available.has(id))expandedRows.delete(id);
     renderData();
     // Selected IDs can stay the same while their search/result scope changes.
     if(selected.size||previousSelectionSize)notifySelection();

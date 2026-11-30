@@ -229,6 +229,7 @@
 - `src/ui/collection-view/collection-header.js`
 - `src/ui/collection-view/collection-view.css`
 - `src/ui/collection-view/collection-view.js`
+- Компактні записи ≤640px: primary + `mobileSummary`, решта полів через чинний mini IconButton/disclosure; збіги пошуку видимі, desktop і модель незмінні. Глосарій використовує той самий columns toggle. [Контракт](collection-view.md).
 - [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`

@@ -93,12 +93,12 @@ function renderTile(brand,{fallbackSrc}={}) {
 
 const COLUMNS = Object.freeze([
   { key: 'name', label: 'Бренд', primary: true },
-  { key: 'category', label: 'Категорія', muted: true },
+  { key: 'category', label: 'Категорія', mobileSummary: true, muted: true },
   { key: 'products', label: 'Товари', align: 'end', editable: { type: 'number', min: 0 } },
   { key: 'skus', label: 'SKU', align: 'end', editable: { type: 'number', min: 0 } },
   { key: 'marketplace', label: 'Канали продажу' },
   { key: 'country', filterable: true, label: 'Країна' },
-  { key: 'status', filterable: true, label: 'Статус', render: renderStatus },
+  { key: 'status', filterable: true, mobileSummary: true, label: 'Статус', render: renderStatus },
   { key: 'updated', label: 'Змінено', muted: true,
     render: brand => brand.updatedLabel, sortValue: brand => brand.updated },
   { key: 'manager', label: 'Відповідальний', muted: true },

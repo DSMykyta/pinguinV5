@@ -45,7 +45,7 @@ export function createGlossaryView({onAvailabilityChange}={}){
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
   const refreshButton=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-glossary',variant:'mini',tooltip:true,onClick:refresh});
-  headerActions.append(refreshButton);
+  headerActions.append(pageControls.headerActions,refreshButton);
   importButton.addEventListener('click',()=>file.click(),{signal});
   retryButton.addEventListener('click',refresh,{signal});
   async function refresh(){

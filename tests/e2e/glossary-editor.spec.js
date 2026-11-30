@@ -93,3 +93,27 @@ test('trade names expose all three language fields and retain the shared dirty g
   await expect(decision).toHaveCount(0);
   await expect(add).not.toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
 });
+
+ test('mobile glossary retains columns, search and details with existing controls',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee','кава зернова']],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]}}));
+  await page.goto('/instruments');
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
+  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  const panel=page.locator('#pg-instruments-panel-glossary');
+  const row=panel.locator('tbody tr').first();
+  await expect(row.locator('[data-pg-column="en"]')).toBeVisible();
+  const category=row.locator('[data-pg-column="category"]');
+  await expect(category).toBeHidden();
+  await row.locator('[data-pg-action="mobile-record-details"]').click();
+  await expect(category).toBeVisible();
+  const columns=page.locator('.pg-shell__footer').getByRole('button',{name:'Стовпці: сортування та фільтри'});
+  await expect(columns).toBeVisible();
+  await columns.click();
+  await expect(panel.locator('thead')).toBeVisible();
+  await columns.click();
+  await expect(panel.locator('thead')).toBeHidden();
+  await page.locator('.pg-shell__footer').getByRole('searchbox').fill('coffee');
+  await expect(row.locator('[data-pg-column="en"]')).toBeVisible();
+  expect(await panel.locator('.pg-collection-view__table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

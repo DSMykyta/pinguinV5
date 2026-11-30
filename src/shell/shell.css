@@ -122,10 +122,10 @@
     position: static; flex: 1 1 auto; min-inline-size: 0; justify-content: space-between;
   }
   .pg-shell__mobile-actions .pg-shell__context-tools {
-    flex: 1 1 auto; flex-wrap: wrap; gap: var(--pg-space-1);
+    flex: 1 1 0; min-inline-size: 0; flex-wrap: wrap; gap: var(--pg-space-1);
   }
   .pg-shell__mobile-actions .pg-shell__page-actions {
-    flex: 1 1 auto; min-inline-size: 0; flex-wrap: wrap;
+    flex: 0 1 auto; min-inline-size: 0; flex-wrap: wrap;
   }
   .pg-shell__mobile-actions .pg-shell__page-actions:empty { display: none; }
   .pg-shell__mobile-actions .pg-toolbar,

@@ -603,7 +603,7 @@
 
 /* Compact records retain the native data cells, controls and source order.
  * Desktop comparison stays a table; only presentation changes on phones. */
-.pg-collection-view__columns-toggle { display: none; }
+.pg-collection-view__columns-toggle, .pg-table [data-pg-action='mobile-record-details'] { display: none; }
 @media (max-width: 640px) {
   .pg-collection-view__columns-toggle:not([hidden]) { display: inline-flex; min-block-size: 44px; }
   .pg-collection-view__table-scroll { overflow-x: hidden; scrollbar-gutter: auto; }
@@ -651,14 +651,17 @@
     color: var(--pg-color-text-secondary); font-size: 12px; font-weight: 400;
   }
   .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary] {
-    grid-column: 2; grid-row: 1; display: block; min-block-size: 44px;
-    padding-block: var(--pg-space-3); font-size: 14px; font-weight: 600;
+    grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: var(--pg-space-1); min-block-size: 44px;
+    padding-block: var(--pg-space-1); font-size: 14px; font-weight: 600;
   }
   .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary]::before { content: none; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary] > .pg-collection-view__cell-content { flex: 1 1 auto; min-inline-size: 0; }
+  .pg-table[data-pg-mobile-records] [data-pg-action='mobile-record-details'] { display: inline-grid; }
+  .pg-table[data-pg-mobile-records] > tbody > tr:not([data-pg-mobile-expanded]) > td[data-pg-mobile-detail] { display: none; }
   .pg-table[data-pg-mobile-records] > tbody > tr > .pg-collection-view__selection-cell { grid-column: 1; grid-row: 1; }
   .pg-table[data-pg-mobile-records] > tbody > tr > .pg-collection-view__actions-cell { grid-column: 3; grid-row: 1; }
   .pg-table[data-pg-mobile-records] > tbody > tr > :is(.pg-collection-view__selection-cell,.pg-collection-view__actions-cell) {
-    min-block-size: 44px; display: grid; place-items: center;
+    min-block-size: 44px; display: grid; place-items: center; padding-inline: 0;
   }
   .pg-table[data-pg-mobile-records] .pg-collection-view__cell-content { max-inline-size: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
   .pg-collection-view[data-pg-selectable='true'] .pg-table[data-pg-mobile-records] .pg-checkbox,
@@ -683,4 +686,9 @@
     white-space:pre-wrap; overflow-wrap:anywhere;
   }
   .pg-table[data-pg-control-rails='outside'] .pg-table__cell-trailing { justify-content:flex-start; }
+  /* A resized desktop window must not require hover for document commands. */
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls,
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls,.pg-collection-view__row-menu) {
+    opacity:1; pointer-events:auto;
+  }
 }

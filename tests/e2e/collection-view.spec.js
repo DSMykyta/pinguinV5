@@ -471,7 +471,7 @@ test('unified tab animation and static Shell geometry, with no flush/fill except
   await expect(main).not.toHaveAttribute('data-pg-workspace-layout',/.+/);
 });
 
-test('compact records show all fields vertically while tile switch still works',async({page})=>{
+test('compact records disclose secondary fields while tile switch still works',async({page})=>{
   await page.setViewportSize({width:390,height:800});
   const area=root(page).locator('.pg-collection-view__table-scroll');
   const metrics=await area.evaluate(node=>{
@@ -482,7 +482,22 @@ test('compact records show all fields vertically while tile switch still works',
   expect(metrics.columns).toBe(11);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth+1);
   expect(metrics.scrollLeft).toBe(0);
-  await expect(table(page).locator('tbody tr').first()).toHaveCSS('display','grid');
+  const record=table(page).locator('tbody tr').first();
+  await expect(record).toHaveCSS('display','grid');
+  const details=record.locator('[data-pg-action="mobile-record-details"]');
+  const field=record.locator('td[data-pg-column="products"]');
+  await expect(details).toBeVisible();
+  await expect(field).toBeHidden();
+  await details.click();
+  await expect(details).toHaveAttribute('aria-expanded','true');
+  await expect(field).toBeVisible();
+  await details.click();
+  await expect(field).toBeHidden();
+  await page.setViewportSize({width:1440,height:900});
+  await expect(field).toBeVisible();
+  await expect(details).toBeHidden();
+  await page.setViewportSize({width:390,height:800});
+  await expect(field).toBeHidden();
   await expect(table(page).locator('thead')).toBeHidden();
   const columns=page.getByRole('button',{name:'Стовпці: сортування та фільтри'});
   await columns.click();
