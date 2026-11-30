@@ -142,6 +142,7 @@
 - `src/shell/route-message.js`
 - `src/shell/shell-view.js`
 - `src/shell/shell.js`
+- [Мобільний drawer](../shell.md): Shell реєструє Tabs через PageOutlet, керує backdrop/stacking/inert/focus, Sidebar приймає tablist активного маршруту. Без feature-specific breakpoint для вкладок.
 
 ### src/shell/route-message.css — Композиція Shell / feature
 
@@ -427,6 +428,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/tabs/tabs.css`
 - `src/ui/tabs/tabs.js`
+- [Глобальна адаптивна піднавігація](../page-navigation.md): `setNavigationHost` переміщує один tablist зі збереженням state/DOM; на ≤1080px вертикальні підпункти використовують спільний nav-item, на desktop ButtonGroup.
 
 ### src/ui/tag-field — Редагування тегів
 

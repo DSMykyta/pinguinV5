@@ -282,6 +282,7 @@ test('coarse pointer keeps row checkboxes and actions visible without hover',asy
   try {
     const page=await context.newPage();
     await page.goto('/tools');
+    await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
     await page.getByRole('tab',{name:'Макети даних'}).click();
     const row=table(page).locator('tbody tr').first();
     await expect(row.locator('.pg-checkbox')).toHaveCSS('opacity','1');

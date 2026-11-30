@@ -58,11 +58,13 @@ export function mountShell(host) {
     icon: 'panel-left',
     action: 'mobile-menu-toggle', tooltip: true,
     onClick: () => {
-      mobileNavOpen = !mobileNavOpen;
+      mobileNavOpen = true;
+      asideFab.close();
+      pageFab.close();
       mobileAsideOpen = false;
       if (!preferences.asidePinned) preferences.asideOpen = false;
       updateView();
-      mobileNavButton.focus();
+      sidebar.toggleButton.focus();
     },
   });
   mobileNavButton.classList.add('pg-shell__mobile-menu', 'pg-icon-button--corner');
@@ -175,8 +177,8 @@ export function mountShell(host) {
     pages: pageRegistry.getNavigation(),
     onToggle() {
       if (viewport.matches) {
-        mobileNavOpen = false;
-        mobileNavButton.focus();
+        closeMobileNavigation();
+        return;
       } else {
         preferences.sidebarCollapsed = !preferences.sidebarCollapsed;
         persist();
@@ -184,7 +186,7 @@ export function mountShell(host) {
       updateView();
     },
     onNavigate(path) {
-      mobileNavOpen = false;
+      if (mobileNavOpen) closeMobileNavigation();
       mobileAsideOpen = false;
       if (!preferences.asidePinned) preferences.asideOpen = false;
       updateView();
@@ -226,11 +228,8 @@ export function mountShell(host) {
   backdrop.type = 'button';
   backdrop.className = 'pg-shell__backdrop';
   backdrop.setAttribute('aria-label', 'Закрити меню');
-  backdrop.addEventListener('click', () => {
-    mobileNavOpen = false;
-    updateView();
-    mobileNavButton.focus();
-  });
+  backdrop.tabIndex = -1;
+  backdrop.addEventListener('click', closeMobileNavigation);
 
   // Persistent 56px footer rail; the active page may supply contextual content.
   const footer = document.createElement('footer');
@@ -303,13 +302,28 @@ export function mountShell(host) {
   }
 
   const renderShellView = createShellView({
-    shell, sidebar, aside, backdrop, mobileNavButton, contextButton,
+    shell, workspace, sidebar, aside, asideFab, backdrop, mobileNavButton, contextButton,
     preferences, viewport, systemColor,
   });
   let asideAvailable=true,routeQuickActions=true;
   function updateView() {
     renderShellView(mobileNavOpen, mobileAsideOpen, asideAvailable);
   }
+
+  function closeMobileNavigation() {
+    mobileNavOpen = false;
+    updateView();
+    mobileNavButton.focus();
+  }
+
+  let activeTabs = null;
+  function syncLocalTabs() {
+    activeTabs?.setNavigationHost(viewport.matches ? sidebar.localNavigation : localNavigation,
+      { vertical: viewport.matches });
+  }
+  sidebar.localNavigation.addEventListener('click', event => {
+    if (mobileNavOpen && event.target.closest('[role="tab"]')) closeMobileNavigation();
+  });
 
   let pageSearchEntries = [];
   function refreshSearch() {
@@ -324,6 +338,11 @@ export function mountShell(host) {
 
   const pageOutlet = createPageOutlet({
     content, pageName, sidebar, localNavigation,
+    onLocalTabs: tabs => {
+      activeTabs = tabs;
+      if (!tabs) sidebar.localNavigation.replaceChildren();
+      else syncLocalTabs();
+    },
     onNavigate: path => router.navigate(path),
     onSearchContext: context => {
       desiredSearchContext = context;
@@ -400,6 +419,7 @@ export function mountShell(host) {
     if (event.key !== 'Escape') return;
     // Native modal owns Escape. Background Shell must not close its aside/FAB.
     if (document.querySelector('dialog[open]')) return;
+    if (mobileNavOpen) { closeMobileNavigation(); return; }
     if (pageFab.isOpen()) {
       pageFab.close();
       pageFab.button.focus();
@@ -418,10 +438,6 @@ export function mountShell(host) {
       preferences.asideOpen = false;
       updateView();
       contextButton.focus();
-    } else if (mobileNavOpen) {
-      mobileNavOpen = false;
-      updateView();
-      mobileNavButton.focus();
     }
   }
 
@@ -443,9 +459,18 @@ export function mountShell(host) {
     search.close();
     asideFab.close();
     pageFab.close();
+    const focused = document.activeElement;
+    const focusWasInMenu = sidebar.element.contains(focused);
+    const focusWasInTabs = localNavigation.contains(focused);
     mobileNavOpen = false;
     mobileAsideOpen = false;
+    syncLocalTabs();
     updateView();
+    if (viewport.matches && (focusWasInMenu || focusWasInTabs)) mobileNavButton.focus();
+    else if (!viewport.matches && focusWasInMenu) {
+      if (localNavigation.contains(focused)) focused.focus();
+      else sidebar.toggleButton.focus();
+    }
   }
 
   function handleSystemColorChange() {

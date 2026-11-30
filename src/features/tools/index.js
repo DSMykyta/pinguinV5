@@ -112,7 +112,7 @@ const TABS = Object.freeze([
   },
 ]);
 
-export function mount(host, { setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext, localNavigation }) {
+export function mount(host, { setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext, localNavigation, registerLocalTabs }) {
   // Each tab owns a separate persistent workspace (not shared placeholder DOM).
   const tablePage = createPageView({ title: 'Таблиці' });
   const waveProgressDemo = createWaveProgressDemo();
@@ -201,6 +201,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     },
   });
 
+  registerLocalTabs(tabs);
   setSearchEntries(TABS.map(item => ({
     id: 'tab:' + item.id,
     label: item.label,

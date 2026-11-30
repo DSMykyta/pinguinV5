@@ -11,7 +11,7 @@
 
 import { createRouteMessage } from './route-message.js';
 
-export function createPageOutlet({ content, pageName, sidebar, localNavigation, onNavigate, onRouteChange, onAsideContext, onSearchEntries, onSearchContext, onHeaderActions, onFooterContent, onPageFabContext }) {
+export function createPageOutlet({ content, pageName, sidebar, localNavigation, onLocalTabs, onNavigate, onRouteChange, onAsideContext, onSearchEntries, onSearchContext, onHeaderActions, onFooterContent, onPageFabContext }) {
   let activePageCleanup = null;
   let activePageController = null;
   let pageRevision = 0;
@@ -22,6 +22,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
     activePageController = null;
     activePageCleanup?.();
     activePageCleanup = null;
+    onLocalTabs?.(null);
     localNavigation.replaceChildren();
 
     onRouteChange(page);
@@ -59,6 +60,9 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       const cleanup = pageModule.mount(content, {
         signal: controller.signal,
         localNavigation,
+        registerLocalTabs: tabs => {
+          if (revision === pageRevision && !controller.signal.aborted) onLocalTabs?.(tabs);
+        },
         setSearchEntries: entries => {
           if (revision === pageRevision && !controller.signal.aborted) onSearchEntries(entries);
         },
@@ -81,6 +85,8 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       activePageCleanup = typeof cleanup === 'function' ? cleanup : null;
     } catch (error) {
       if (revision !== pageRevision || controller.signal.aborted) return;
+      onLocalTabs?.(null);
+      localNavigation.replaceChildren();
       console.error('Page failed to load:', page.id, error);
       content.replaceChildren(createRouteMessage(
         'Не вдалося відкрити сторінку',
@@ -96,6 +102,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
     activePageCleanup?.();
     activePageController = null;
     activePageCleanup = null;
+    onLocalTabs?.(null);
     localNavigation.replaceChildren();
   }
 

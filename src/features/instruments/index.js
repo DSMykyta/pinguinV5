@@ -14,7 +14,7 @@ import { createTableGenerator } from '../table-generator/index.js';
 import { createGlossaryView } from '../glossary/index.js';
 import { createEAdditivesView } from '../e-additives/index.js';
 
-export function mount(host, { localNavigation, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext }) {
+export function mount(host, { localNavigation, registerLocalTabs, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext }) {
   const generator = createTableGenerator();
   let active = 'tables';
   const glossary = createGlossaryView({onAvailabilityChange(){
@@ -69,6 +69,7 @@ export function mount(host, { localNavigation, setAsideContext, setSearchEntries
       }
     },
   });
+  registerLocalTabs(tabs);
   setSearchEntries([]);
   host.replaceChildren(tabs.element);
   return () => {

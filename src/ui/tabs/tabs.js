@@ -45,6 +45,7 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
   const buttons = new Map();
   const panels = new Map();
   let currentId = null;
+  let vertical = false;
 
   for (const item of items) {
     const button = document.createElement('button');
@@ -101,16 +102,31 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
   }
 
   function handleKeydown(event) {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const previousKey = vertical ? 'ArrowUp' : 'ArrowLeft';
+    const nextKey = vertical ? 'ArrowDown' : 'ArrowRight';
+    if (![previousKey, nextKey, 'Home', 'End'].includes(event.key)) return;
     const tab = event.target.closest('[role="tab"]');
     if (!tab || !nav.contains(tab)) return;
     event.preventDefault();
     const currentIndex = orderedIds.indexOf(tab.dataset.pgTab);
     const nextIndex = event.key === 'Home' ? 0 : event.key === 'End'
-      ? orderedIds.length - 1 : event.key === 'ArrowRight'
+      ? orderedIds.length - 1 : event.key === nextKey
         ? (currentIndex + 1) % orderedIds.length
         : (currentIndex - 1 + orderedIds.length) % orderedIds.length;
     activate(orderedIds[nextIndex], true);
+  }
+
+  function setNavigationHost(host, { vertical: nextVertical = false } = {}) {
+    if (!(host instanceof HTMLElement)) throw new TypeError('Tabs navigation needs a DOM host');
+    vertical = Boolean(nextVertical);
+    nav.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+    nav.classList.toggle('pg-button-group', !vertical);
+    for (const button of buttons.values()) {
+      button.classList.toggle('pg-button', !vertical);
+      button.classList.toggle('pg-button--group', !vertical);
+      button.classList.toggle('pg-button--nav-item', vertical);
+    }
+    if (nav.parentElement !== host) host.prepend(nav);
   }
 
   nav.addEventListener('keydown', handleKeydown);
@@ -122,6 +138,7 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
   return {
     element: root,
     activate,
+    setNavigationHost,
     getActive: () => currentId,
     destroy: () => {
       nav.removeEventListener('keydown', handleKeydown);

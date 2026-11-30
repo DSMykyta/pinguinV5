@@ -453,7 +453,7 @@
   transition: background-color var(--pg-duration-fast) ease;
 }
 .pg-button--nav-item:hover:where(:not(:disabled)) { background: var(--pg-color-hover); }
-.pg-button--nav-item:is([aria-current='page'], [aria-current='true']) {
+.pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
   background: var(--pg-color-selected);
 }
 .pg-button--nav-item .pg-icon {

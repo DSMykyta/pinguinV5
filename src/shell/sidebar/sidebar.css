@@ -105,7 +105,7 @@
   .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    z-index: 80;
+    z-index: 101;
     width: min(266px, calc(100vw - 48px));
     height: 100dvh;
     padding: 10px 12px 12px;
@@ -123,9 +123,9 @@
     transition: transform var(--pg-duration-layout) var(--pg-ease-layout);
   }
 
-  .pg-sidebar__top { padding-left: 48px; }
+  .pg-sidebar__top { padding-left: 0; }
   .pg-sidebar__link { padding-inline: 11px; }
-  .pg-sidebar__toggle { display: none; }
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__top { gap: 9px; }
 
   .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__brand {
     flex: 1 1 auto;
@@ -152,3 +152,8 @@
   }
   .pg-sidebar__theme-button > .pg-icon { animation: none; }
 }
+
+.pg-sidebar__local-nav:empty { display: none; }
+.pg-sidebar__local-nav { flex: 0 0 auto; min-width: 0; padding-inline-start: 26px; }
+.pg-sidebar__local-nav > .pg-tabs__nav { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pg-sidebar__local-nav .pg-tabs__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

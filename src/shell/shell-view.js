@@ -11,7 +11,7 @@
 
 import { applyTheme } from '../core/theme.js';
 
-export function createShellView({ shell, sidebar, aside, backdrop, mobileNavButton,
+export function createShellView({ shell, workspace, sidebar, aside, asideFab, backdrop, mobileNavButton,
   contextButton, preferences, viewport, systemColor }) {
   return function renderShellView(mobileNavOpen, mobileAsideOpen, asideAvailable = true) {
     const isNarrow = viewport.matches;
@@ -34,6 +34,8 @@ export function createShellView({ shell, sidebar, aside, backdrop, mobileNavButt
     sidebar.element.inert = !isNavVisible;
     sidebar.brand.inert = !isNarrow && preferences.sidebarCollapsed;
 
+    workspace.inert = isOverlayOpen;
+    asideFab.element.inert = isOverlayOpen;
     backdrop.inert = !isOverlayOpen;
     backdrop.setAttribute('aria-hidden', String(!isOverlayOpen));
 

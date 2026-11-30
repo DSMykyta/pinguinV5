@@ -125,6 +125,7 @@ test('standalone CollectionView validates density and keeps references to existi
 test('compact density keeps existing menu and checkbox dimensions even on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tools');
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   await page.getByRole('tab', { name: 'Макети даних' }).click();
   const collection = brands(page);
   const selection = collection.locator('tbody td.pg-collection-view__selection-cell').first();

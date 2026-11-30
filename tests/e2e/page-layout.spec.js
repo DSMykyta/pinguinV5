@@ -16,14 +16,14 @@ async function coordinates(page) {
     .map(a => a.finished.catch(() => {}))));
   const [header, tabs, main] = await Promise.all([
     page.locator('h1.pg-shell__page-name').boundingBox(),
-    // The nav host is fixed; its inner tablist scrolls horizontally on mobile.
+    // The tab row may be absent on mobile; contextual actions are independent.
     page.locator('.pg-shell__local-nav').boundingBox(),
     page.locator('.pg-shell__content').boundingBox(),
   ]);
   const inset = await page.locator('.pg-shell__content').evaluate(node =>
     parseFloat(getComputedStyle(node).paddingLeft));
   return {
-    headerX: header.x, tabX: tabs.x,
+    headerX: header.x, tabX: tabs?.x ?? main.x,
     contentStartX: main.x + inset, chromeX: main.x, mainY: main.y,
   };
 }
@@ -100,7 +100,9 @@ test('header and content stay aligned with docked aside and on mobile', async ({
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await coordinates(page);
+  await expect(page.locator('.pg-shell__local-nav-frame')).toBeHidden();
   expect(Math.abs(mobile.tabX - mobile.chromeX)).toBeLessThan(1);
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   await page.getByRole('tab', { name: 'Елементи' }).click();
   const mobileText = await coordinates(page);
   for (const key of Object.keys(mobile))
@@ -299,6 +301,7 @@ test('every tools tab uses a shared responsive Main without extra page gutters',
     await expect(nav).toHaveCSS('padding-left', inset + 'px');
     await expect(nav).toHaveCSS('padding-right', inset + 'px');
     for (const [label,id,selector] of tabs) {
+      if (inset) await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
       await page.getByRole('tab', { name: label, exact: true }).click();
       const panel = main.locator('#pg-tools-panel-' + id);
       const surface = panel.locator(selector).first();
@@ -409,6 +412,8 @@ test('shared local navigation feathers its lower edge only while the active page
   await page.getByRole('tab', { name: 'Елементи', exact: true }).click();
   await expect(frame).toHaveAttribute('data-pg-scrolled', 'true');
   await page.setViewportSize({ width: 390, height: 700 });
+  await expect(frame).toBeHidden();
+  await expect(source).toHaveCSS('scroll-padding-top', '0px');
   await source.evaluate(el => { el.scrollTop = 0; });
   await expect(frame).toHaveAttribute('data-pg-scrolled', 'false');
   await source.evaluate(el => { el.scrollTop = 250; });
@@ -434,6 +439,16 @@ test('local navigation glass adds no strip and preserves the first row position'
     const canvas = await main.boundingBox();
     const viewport = await panel.boundingBox();
     const first = await table.boundingBox();
+    // On mobile, the existing copy/recovery row can remain if it has actions.
+    // There is never a separate visible tab strip.
+    if (width <= 1080) {
+      await expect(page.locator('.pg-shell__local-nav [role="tablist"]')).toHaveCount(0);
+      if (!nav) {
+        expect(Math.abs(viewport.y - canvas.y)).toBeLessThan(1);
+        await expect(panel).toHaveCSS('scroll-padding-top', '0px');
+        continue;
+      }
+    }
     expect(nav.height).toBe(width <= 640 ? 48 : 54);
     expect(Math.abs(nav.y + nav.height - canvas.y)).toBeLessThan(1);
     expect(Math.abs(first.y - canvas.y)).toBeLessThan(1);

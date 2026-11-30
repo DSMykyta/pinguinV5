@@ -71,7 +71,7 @@ test('Elements and Texts keep independent workspaces with a full-height editor',
   expect(geometry.frameBottom).toBeCloseTo(geometry.panelBottom, 0);
 });
 
-test('tabs remain in workspace when sidebar collapses or on mobile', async ({ page }) => {
+test('tabs remain in desktop workspace and move intact into mobile sidebar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/tools');
   const tabs = page.locator('.pg-shell__local-nav')
@@ -81,10 +81,19 @@ test('tabs remain in workspace when sidebar collapses or on mobile', async ({ pa
   await tabs.getByRole('tab', { name: 'Елементи' }).click();
   await expect(tabs.getByRole('tab', { name: 'Елементи' })).toHaveAttribute('aria-selected', 'true');
 
+  await tabs.evaluate(node => { window.__pgTablist = node; });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole('tab', { name: 'Елементи' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.pg-sidebar').getByRole('tab')).toHaveCount(0);
+  await expect(tabs).toHaveCount(0);
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
+  const mobileTabs = page.locator('.pg-sidebar').getByRole('tablist');
+  await expect(mobileTabs.getByRole('tab', { name: 'Елементи' })).toHaveAttribute('aria-selected', 'true');
+  expect(await mobileTabs.evaluate(node => node === window.__pgTablist)).toBe(true);
+  await mobileTabs.getByRole('tab', { name: 'Тексти', exact: true }).click();
+  await expect(page.locator('#pg-tools-panel-texts')).toBeVisible();
+  await expect(page.locator('.pg-shell')).toHaveAttribute('data-pg-mobile-nav', 'closed');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(tabs.getByRole('tab', { name: 'Тексти', exact: true })).toHaveAttribute('aria-selected', 'true');
+  expect(await tabs.evaluate(node => node === window.__pgTablist)).toBe(true);
 });
 
 test('pinned aside preserves content geometry and independent tabs', async ({ page }) => {
@@ -122,11 +131,13 @@ test('Shell reveal stays independent of the chosen tab and its permanent context
   const reveal = page.locator('.pg-reveal-panel.pg-shell__context-tools');
   const contextButton = page.locator('.pg-shell__context-button');
   const before = await contextButton.boundingBox();
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   await page.getByRole('tab', { name: 'Макети даних' }).click();
   await expect(reveal).toBeVisible();
   await expect(reveal.locator('.pg-view-switch')).toHaveCount(1);
   const after = await contextButton.boundingBox();
   expect(Math.abs(before.x - after.x)).toBeLessThan(2);
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   await page.getByRole('tab', { name: 'Переходи' }).click();
   await expect(reveal).toBeHidden();
   await expect(contextButton).toBeVisible();
