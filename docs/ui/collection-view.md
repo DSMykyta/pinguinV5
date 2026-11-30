@@ -342,3 +342,7 @@ E-добавки також використовують наявний `data-pg
 Звичайні CollectionView таблиці мають єдине вертикальне подання записів: primary field як заголовок, решта полів як label/value, наявні фото, Badge, Checkbox, RowMenu і редактори не дублюються. Сортування й фільтри використовують ті самі th/controls; кнопка «Стовпці» у контекстних діях розкриває їх, у desktop вони завжди видимі. Не змінюється обраний table/tiles, query, sort, selected IDs, pagination або джерело. Фіксована кількість плиток адаптується на телефоні. Двоколонкові document tables залишають native table з компактнішими control rails і переносом editable-тексту; групи, badges, drag, меню та експорт залишаються чинними.
 
 Дослідження: [Apple Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [SwiftUI Tables](https://developer.apple.com/documentation/swiftui/tables), [Android adaptive layout](https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns). У Pinguin не викидаємо другорядні колонки: показуємо всі значення в одному вертикальному записі. Браузерне приймання OPEN.
+
+### Ореол поверх контейнерів
+
+Photo Charm монтує активний зовнішній ореол у native top layer з маскою вирізу картки; він не обрізається шапкою, sidebar або scrollport. Геометрію і кліки плитки не змінено. Очищення при scroll, зміні даних і destroy.

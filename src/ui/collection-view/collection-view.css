@@ -400,10 +400,6 @@
 }
 .pg-collection-view__tile:is(:hover, :has(.pg-collection-view__tile-menu[data-pg-open='true'])) {z-index:1;}
 @media (hover:hover) and (pointer:fine) {
-  .pg-collection-view__tile:hover > .pg-collection-view__tile-surface {
-    --pg-photo-charm-glow-display:block;
-    --pg-photo-charm-active-glow:.55;
-  }
   .pg-collection-view__tile:hover .pg-collection-view__card:has([data-pg-photo-variant='slot']) {box-shadow:none;}
 }
 @media (hover:none), (pointer:coarse) {

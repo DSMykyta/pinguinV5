@@ -45,4 +45,10 @@ CSS-параметри для власника: `--pg-photo-charm-ratio` (тип
 
 ## Рішення власника: фото без рамки та зовнішній відбиток
 
-Slot заповнює всю область одним чітким фото через `object-fit:cover`: пропорційне збільшення до заповнення, без бічних підкладок, дзеркалення або розтягування. За різних пропорцій надлишок кадру поза областю не показується. Dialog E-добавок явно використовує `contain` для повного перегляду. Зовнішня aura залишається окремим шаром під карткою, лише на hover; default Photo Charm не змінено. Прибрано третій img і його синхронізацію.
+Slot заповнює всю область одним чітким фото через `object-fit:cover`: пропорційне збільшення до заповнення, без бічних підкладок, дзеркалення або розтягування. За різних пропорцій надлишок кадру поза областю не показується. Dialog E-добавок явно використовує `contain` для повного перегляду. Зовнішня aura відображається в нативному верхньому шарі через виріз картки, лише на hover; default Photo Charm не змінено. Прибрано третій img і його синхронізацію.
+
+## Верхній шар ореолу
+
+`mountPhotoCharmHover(root,{tileSelector,cardSelector,signal})` монтує один активний ореол у manual popover, закріпленому у viewport. CSS mask-composite:exclude вирізає геометрію картки. Резерв 64px для blur 16px забезпечує згасання. Шар використовує URL завантаженого фото, не приймає події та не змінює scrollport. Після виходу, scroll, resize, pointerdown, зміни даних або destroy шар прибирається. На touch/без Popover API зовнішній ефект не створюється. Default Photo Charm та cover незмінні.
+
+[MDN Popover](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover), [MDN mask-composite](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/mask-composite).

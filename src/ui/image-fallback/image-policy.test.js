@@ -30,8 +30,8 @@ test('small or empty pool is safe',()=>{
 });
 test('only recognized Wikimedia originals receive standard preview widths',()=>{
   const src='https://upload.wikimedia.org/wikipedia/commons/a/a5/Titanium%28IV%29_oxide.jpg';
-  assert.equal(imagePreviewUrl(src,'thumbnail'),'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/120px-Titanium%28IV%29_oxide.jpg');
-  assert.equal(imagePreviewUrl(src,'tile'),'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/500px-Titanium%28IV%29_oxide.jpg');
+  assert.equal(imagePreviewUrl(src,'thumbnail'),'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Titanium%28IV%29_oxide.jpg/120px-Titanium%28IV%29_oxide.jpg');
+  assert.equal(imagePreviewUrl(src,'tile'),'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Titanium%28IV%29_oxide.jpg/500px-Titanium%28IV%29_oxide.jpg');
   assert.equal(imagePreviewUrl(src,'original'),src);
   for(const url of ['https://example.org/test.jpg','https://upload.wikimedia.org/wikipedia/commons/a/a5/a.svg','https://upload.wikimedia.org/wikipedia/commons/a/a5/a.jpg?x=1','https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/a.jpg/120px-a.jpg'])assert.equal(imagePreviewUrl(url),url);
 });

@@ -77,10 +77,22 @@
   background:transparent;box-shadow:none;
 }
 .pg-photo-charm[data-pg-photo-fit='contain'] .pg-photo-charm__image {object-fit:contain;}
-.pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__aura {
-  display:var(--pg-photo-charm-glow-display,none);
-  z-index:-1;padding:0;mask-image:none;
-  opacity:var(--pg-photo-charm-active-glow,0);
-}
-.pg-photo-charm[data-pg-photo-variant='slot'][data-pg-enabled='false'] .pg-photo-charm__aura {opacity:0;}
+.pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__aura {display:none;}
 .pg-photo-charm__aura:not([src]) {visibility:hidden;}
+
+/* Top layer escapes scroll clips. Mask the card, not the surrounding UI. */
+.pg-photo-charm__glow {
+  position:fixed;inset:auto;margin:0;padding:0;border:0;
+  box-sizing:border-box;max-inline-size:none;max-block-size:none;
+  background:transparent;overflow:visible;pointer-events:none;
+  mask-image:linear-gradient(#000 0 0),linear-gradient(#000 0 0);
+  mask-size:100% 100%,var(--pg-photo-glow-card-w) var(--pg-photo-glow-card-h);
+  mask-position:0 0,var(--pg-photo-glow-card-x) var(--pg-photo-glow-card-y);
+  mask-repeat:no-repeat;mask-composite:exclude;
+}
+.pg-photo-charm__glow::backdrop {background:transparent;pointer-events:none;}
+.pg-photo-charm__glow > img {
+  position:absolute;inset:64px;inline-size:calc(100% - 128px);block-size:calc(100% - 128px);
+  object-fit:cover;filter:blur(16px) saturate(1.8);opacity:.55;
+  pointer-events:none;user-select:none;
+}

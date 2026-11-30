@@ -21,6 +21,7 @@ import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
 import { createFallbackPlan } from '../image-fallback/image-fallback.js';
+import { mountPhotoCharmHover } from '../photo-charm/photo-charm.js';
 import { createMaterialLoader } from '../busy-overlay/busy-overlay.js';
 
 const collator = new Intl.Collator('uk', { numeric:true, sensitivity:'base' });
@@ -116,6 +117,7 @@ export function createCollectionView({
   empty.setAttribute('role','status');
   empty.hidden=true;
   const controller=new AbortController();
+  const clearPhotoGlow=mountPhotoCharmHover(tiles,{tileSelector:'.pg-collection-view__tile',cardSelector:'.pg-collection-view__card',signal:controller.signal});
   const headers=new Map();
   const filters=new Map();
   const selected=new Set();
@@ -490,6 +492,7 @@ export function createCollectionView({
     },250);
   }
   function cleanupRows() {
+    clearPhotoGlow();
     cancelPendingEdit();
     cellEditor?.close({immediate:true,restore:false,notify:false});
     rowControls.forEach(({checkbox,menu,tileCheckbox,tileMenu,rowController})=>{
