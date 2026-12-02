@@ -203,7 +203,16 @@ test('source syntax paints both formats without modifying the textarea draft or 
   await format.getByRole('menuitemcheckbox', { name: 'Markdown', exact: true }).click();
   const markdown = root.getByRole('textbox', { name: 'Markdown-код тексту' });
   await markdown.fill('## Склад\n\n- **Кальцій**');
-  await expect(mirror.locator('[data-pg-syntax-token="marker"]')).toHaveText(['##', '-', '**Кальцій**']);
+  const markers = mirror.locator('[data-pg-syntax-token="marker"]');
+  await expect(markers).toHaveText(['##', '-', '**', '**']);
+  expect(await markers.first().evaluate(el => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--pg-tone-secondary-base)';
+    el.append(probe);
+    const matches = getComputedStyle(el).color === getComputedStyle(probe).color;
+    probe.remove();
+    return matches;
+  })).toBe(true);
   await expect(markdown).toHaveValue('## Склад\n\n- **Кальцій**');
   await expect(markdown).toBeFocused();
   await expect(mirror).toHaveCSS('pointer-events', 'none');
@@ -236,4 +245,20 @@ test('HTML paints unmatched tags red and normal tags secondary without editing t
   await source.fill('<p><strong>Опис</strong></p><br>');
   await expect(errors).toHaveCount(0);
   await expect(source).toBeFocused();
+});
+
+test('HTML flags a repeated opening li or p at the end of the previous line', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  await root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label').nth(1).click();
+  const source = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  const errors = root.locator('[data-pg-syntax-token="error"]');
+  const html = '<ul>\n<li>Нормалізація психоемоційного стану.<li>\n<li>Стабілізація функціонування ЦНС.</li>\n</ul>'
+    + '\n<p>Проконсультуйтеся з лікарем.<p>\n<p>Протипоказання.</p>';
+  await source.fill(html);
+  await expect(errors).toHaveText(['<li>', '<p>']);
+  await expect(source).toHaveValue(html);
+  await source.fill(html.replace('стану.<li>', 'стану.</li>').replace('лікарем.<p>', 'лікарем.</p>'));
+  await expect(errors).toHaveCount(0);
 });

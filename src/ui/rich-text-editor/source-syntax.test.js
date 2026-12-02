@@ -30,5 +30,15 @@ test('HTML syntax leaves optional ends, void elements and quoted angles alone', 
   assert.deepEqual(errors('<ul><li>А<li>Б</ul><p>Текст<p>Інший<br><img alt="a > b">'), []);
   assert.deepEqual(errors('<table><tr><td>А<td>Б</table>'), []);
   assert.deepEqual(errors('<script>const text = "<strong>";</script><!-- <b> -->'), []);
+  assert.deepEqual(errors('<dl><dt>Назва<dd>Вміст</dl>'), []);
   assert.deepEqual(errors('a < 4 &amp; &lt;strong&gt;'), []);
+});
+
+test('HTML syntax flags the opening tags entered in place of closing p and li', () => {
+  const input = '<ul>\n<li>Нормалізація психоемоційного стану.<li>\n<li>Стабілізація функціонування ЦНС.</li>\n</ul>'
+    + '\n<p>Проконсультуйтеся з лікарем.<p>\n<p>Протипоказання.</p>';
+  assert.deepEqual(errors(input), ['<li>', '<p>']);
+  assert.deepEqual(errors(input.replace('стану.<li>', 'стану.</li>').replace('лікарем.<p>', 'лікарем.</p>')), []);
+  assert.deepEqual(errors('<ul><li>Один<li>Другий</ul><p>Перший<p>Другий'), []);
+  assert.deepEqual(errors('<p>Перший</p><p></p><p>Другий</p>'), []);
 });

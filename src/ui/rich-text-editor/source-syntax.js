@@ -37,8 +37,14 @@ function canOmitEnd({ name, foreign }, parent) {
   return OPTIONAL_AT_END.has(name);
 }
 
-function htmlDiagnostics(matches) {
+function htmlDiagnostics(matches, source) {
   const invalid = new Set(), raw = new Set(), stack = [];
+  function markUnclosed(entry, end, impliedByNextTag = false) {
+    // A same-line opener at the end of text often means the slash was missed.
+    // Only flag it when it would create an empty implicit sibling.
+    if (!impliedByNextTag && !canOmitEnd(entry, stack.at(-1)?.name) ||
+        entry.possibleClosingTypo && !source.slice(entry.end, end).trim()) invalid.add(entry.index);
+  }
   for (const match of matches) {
     const [text] = match;
     const tag = /^<(\/?)([a-z][-\w:]*)(?=[\s/>]|$)/i.exec(text);
@@ -62,21 +68,29 @@ function htmlDiagnostics(matches) {
       }
       while (stack.length - 1 > opener) {
         const unclosed = stack.pop();
-        if (!canOmitEnd(unclosed, stack.at(-1)?.name)) invalid.add(unclosed.index);
+        markUnclosed(unclosed, match.index);
       }
       stack.pop();
       continue;
     }
+    let possibleClosingTypo = false;
     while (stack.length && !stack.at(-1).foreign &&
-        Object.hasOwn(OPTIONAL_BEFORE, stack.at(-1).name) && OPTIONAL_BEFORE[stack.at(-1).name].has(name)) stack.pop();
+        Object.hasOwn(OPTIONAL_BEFORE, stack.at(-1).name) && OPTIONAL_BEFORE[stack.at(-1).name].has(name)) {
+      const previous = stack.pop();
+      markUnclosed(previous, match.index, true);
+      if ((name === 'p' || name === 'li') && previous.name === name) {
+        const lineStart = source.lastIndexOf('\n', match.index - 1) + 1;
+        possibleClosingTypo = Boolean(source.slice(Math.max(previous.end, lineStart), match.index).trim());
+      }
+    }
     const foreign = name === 'svg' || name === 'math' || Boolean(stack.at(-1)?.foreign);
     if (foreign && /\/\s*>$/.test(text) || !foreign && VOID.has(name)) continue;
     if (!foreign && /\/\s*>$/.test(text)) invalid.add(match.index);
-    stack.push({ name, foreign, index: match.index });
+    stack.push({ name, foreign, index: match.index, end: match.index + text.length, possibleClosingTypo });
   }
   while (stack.length) {
     const unclosed = stack.pop();
-    if (!canOmitEnd(unclosed, stack.at(-1)?.name)) invalid.add(unclosed.index);
+    markUnclosed(unclosed, source.length);
   }
   return { invalid, raw };
 }
@@ -96,7 +110,7 @@ function appendMatches(parts, value, expression, render) {
 export function sourceTokens(value, format) {
   const parts = [];
   if (format === 'html') {
-    const { invalid, raw } = htmlDiagnostics([...value.matchAll(HTML)]);
+    const { invalid, raw } = htmlDiagnostics([...value.matchAll(HTML)], value);
     appendMatches(parts, value, HTML, (output, match) => {
       const [token] = match;
       if (raw.has(match.index)) output.push([null, token]);
@@ -108,7 +122,20 @@ export function sourceTokens(value, format) {
       });
     });
   } else {
-    appendMatches(parts, value, MARKDOWN, (output, [token]) => output.push(['marker', token]));
+    appendMatches(parts, value, MARKDOWN, (output, [token, backticks]) => {
+      const emphasis = /^(\*\*|__|~~|\*|_)(.+)\1$/.exec(token);
+      const link = /^(!?\[)([^\]\n]*)(\]\()([^\n)]*)(\))$/.exec(token);
+      const fence = /^(\s*(?:\x60{3,}|~{3,}))([^\n]*)$/.exec(token);
+      if (backticks) {
+        output.push(['marker', backticks], [null, token.slice(backticks.length, -backticks.length)], ['marker', backticks]);
+      } else if (emphasis) {
+        output.push(['marker', emphasis[1]], [null, emphasis[2]], ['marker', emphasis[1]]);
+      } else if (link) {
+        output.push(['marker', link[1]], [null, link[2]], ['marker', link[3]], [null, link[4]], ['marker', link[5]]);
+      } else if (fence) {
+        output.push(['marker', fence[1]], [null, fence[2]]);
+      } else output.push(['marker', token]);
+    });
   }
   return parts;
 }

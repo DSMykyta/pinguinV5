@@ -248,3 +248,7 @@
   color: color-mix(in srgb, var(--pg-color-code-text) 55%, var(--pg-tone-success-base));
 }
 .pg-rich-text-editor__syntax [data-pg-syntax-token='comment'] { color: var(--pg-color-code-muted); }
+
+.pg-rich-text-editor[data-pg-mode='markdown'] .pg-rich-text-editor__syntax [data-pg-syntax-token='marker'] {
+  color: var(--pg-tone-secondary-base);
+}
