@@ -20,7 +20,7 @@ export function createToastDemo() {
 
   const label = document.createElement('span');
   label.className = 'pg-tools-toast-demo__label';
-  label.textContent = 'Тест Toast';
+  label.textContent = 'Тест Toast — showToast()';
 
   const trigger = createIconButton({
     label: 'Показати Toast',

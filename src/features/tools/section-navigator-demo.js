@@ -28,6 +28,7 @@ export function createSectionNavigatorDemo() {
     ['Назва', 'Товар для прикладу'], ['Бренд', 'Pinguin'], ['Артикул', 'PG-001'],
     ['Штрихкод', '4820000000000'], ['Країна', 'Україна'], ['Лінійка', 'Основна'],
   ].map(([label, value]) => createInput({ label, value }));
+  main.append(createNode('p', 'note', 'Переходи — createSectionNavigator() · Поля — createInput()'));
   for (const field of fields) main.append(field.element);
   main.append(createNode('p', 'note', 'Змініть будь-яке поле й поверніться сюди після перегляду фото — значення збережеться в цьому прикладі.'));
 
@@ -36,10 +37,10 @@ export function createSectionNavigatorDemo() {
   photo.setAttribute('role', 'img');
   photo.setAttribute('aria-label', 'Приклад місця для фотографії товару');
   photo.append(createNode('span', 'photo-symbol', '01'), createNode('span', 'note', 'Головне фото'));
-  photos.append(photo, createNode('p', 'note', 'Короткий блок. Звідси можна одразу перейти до опису або повернутися до основних даних.'));
+  photos.append(createNode('p', 'note', 'Фото — createSectionNavigator()'), photo, createNode('p', 'note', 'Короткий блок. Звідси можна одразу перейти до опису або повернутися до основних даних.'));
 
   const description = createNode('div', 'description');
-  description.append(createNode('p', 'note', 'Це окремий блок опису. Він може містити будь-який редактор, таблицю або форму.'));
+  description.append(createNode('p', 'note', 'Опис — createSectionNavigator() · createInput(). Це окремий блок опису. Він може містити будь-який редактор, таблицю або форму.'));
   const note = createInput({ label: 'Примітка', value: '', description: 'Власне поле незалежної секції.' });
   description.append(note.element);
   const navigator = createSectionNavigator({

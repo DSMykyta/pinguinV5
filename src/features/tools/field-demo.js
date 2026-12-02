@@ -20,7 +20,7 @@ export function createFieldDemo() {
   element.className = 'pg-tools-field-demo';
   const title = document.createElement('h3');
   title.className = 'pg-tools-field-demo__title';
-  title.textContent = 'Спільні поля';
+  title.textContent = 'Спільні поля — createInput(), createSelect(), createCombobox(), createTagField()';
   const hint = document.createElement('p');
   hint.className = 'pg-tools-field-demo__hint';
   hint.textContent = 'Спільні рамки й постійні підписи над полями для введення тексту, вибору та тегів.';
@@ -35,13 +35,13 @@ export function createFieldDemo() {
   suffix.textContent = 'за шт.';
 
   const controls = [
-    createInput({ label: 'Назва запису', name: 'demo-field-name' }),
+    createInput({ label: 'Назва запису — createInput()', name: 'demo-field-name' }),
     createSelect({
-      label: 'Країна виробництва', name: 'demo-field-country',
+      label: 'Країна виробництва — createSelect()', name: 'demo-field-country',
       options: [{ value: 'ua', label: 'Україна' }, { value: 'pl', label: 'Польща' }, { value: 'de', label: 'Німеччина' }],
     }),
     createCombobox({
-      label: 'Товар у каталозі', name: 'demo-field-product',
+      label: 'Товар у каталозі — createCombobox()', name: 'demo-field-product',
       placeholder: 'Почніть вводити назву…',
       options: [
         { value: 'whey', label: 'Сироватковий протеїн' },
@@ -50,16 +50,16 @@ export function createFieldDemo() {
       ],
     }),
     createTagField({
-      label: 'Альтернативні назви', name: 'demo-field-aliases',
+      label: 'Альтернативні назви — createTagField()', name: 'demo-field-aliases',
       description: 'Enter додає значення. Backspace двічі видаляє останній тег.',
     }),
     createInput({
-      label: 'Ціна товару', name: 'demo-field-price',
+      label: 'Ціна товару — createInput()', name: 'demo-field-price',
       inputMode: 'decimal', leading: unit, trailing: suffix,
       info: 'Число та суфікс не змінюють положення підпису',
     }),
     createInput({
-      label: 'Код виробника', name: 'demo-field-code',
+      label: 'Код виробника — createInput()', name: 'demo-field-code',
       value: 'PG-123', clearable: true,
     }),
   ];

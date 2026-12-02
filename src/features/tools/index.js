@@ -121,7 +121,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   welcome.type = 'button';
   welcome.className = 'pg-button pg-button--secondary';
   welcome.dataset.pgAction = 'welcome-dialog';
-  welcome.textContent = 'Вітання Pinguin V6';
+  welcome.textContent = 'Вітання Pinguin V6 — showWelcomeDialog()';
   welcome.addEventListener('click', () => { void showWelcomeDialog(); });
   tablePage.body.append(createToastDemo(), waveProgressDemo.element,
     thinkingProgressDemo.element, welcome);

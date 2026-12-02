@@ -45,7 +45,7 @@ test('registry resolves real pages and excludes unshipped features', () => {
     { headerActions: false, quickActions: false });
   assert.equal(pageRegistry.resolve('/instruments')?.id, 'instruments');
   assert.equal(pageRegistry.resolve('/glossary'), null);
-  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments']);
+  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments', 'tools', 'login-demo']);
 });
 
 test('registry rejects invalid and duplicate manifests', () => {

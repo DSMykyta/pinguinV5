@@ -14,6 +14,6 @@ export const manifest = Object.freeze({
   title: 'Інструменти',
   route: '/tools',
   type: 'tool',
-  // Hidden from the cabinet navigation; retained for direct developer access.
+  navigation: { icon: 'layers', label: 'Демонстрації', order: 10 },
   load: () => import('./index.js'),
 });

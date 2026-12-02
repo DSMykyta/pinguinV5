@@ -126,7 +126,7 @@ test('login route hides unused Shell actions and restores them on tools', async 
   await expect(search.locator('input')).not.toBeFocused();
 
   await page.getByRole('navigation', { name: 'Інструменти' })
-    .getByRole('link', { name: 'Інструменти' }).click();
+    .getByRole('link', { name: 'Демонстрації' }).click();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(headerActions).toBeVisible();
   await expect(contextButton).toBeVisible();
@@ -136,8 +136,8 @@ test('login route hides unused Shell actions and restores them on tools', async 
   await page.getByRole('tab', { name: 'Макети даних' }).click();
   await expect(search).toBeVisible();
 
-  await expect(page.getByRole('link', { name: 'Демо входу' })).toHaveCount(0);
-  await page.goto('/login-demo');
+  await page.getByRole('navigation', { name: 'Інструменти' })
+    .getByRole('link', { name: 'Демо входу' }).click();
   await expect(page).toHaveURL(/\/login-demo$/);
   await expect(headerActions).toBeHidden();
   await expect(quickFab).toBeHidden();
@@ -147,7 +147,7 @@ test('login route hides unused Shell actions and restores them on tools', async 
 test('navigating away disposes canvas and preserves universal shell', async ({ page }) => {
   await page.goto('/login-demo');
   await page.getByRole('navigation', { name: 'Інструменти' })
-    .getByRole('link', { name: 'Інструменти' }).click();
+    .getByRole('link', { name: 'Демонстрації' }).click();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.locator('.pg-cloud-gradient')).toHaveCount(0);
 });

@@ -19,7 +19,7 @@ export function createDialogDemo() {
 
   const label = document.createElement('span');
   label.className = 'pg-tools-dialog-demo__label';
-  label.textContent = 'Тест Dialog';
+  label.textContent = 'Тест Dialog — showDialog()';
 
   const info = createIconButton({
     label: 'Показати Dialog',

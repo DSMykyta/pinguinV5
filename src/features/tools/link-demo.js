@@ -16,7 +16,7 @@ export function createLinkDemo() {
   element.id = 'pg-tools-link-demo';
   element.className = 'pg-tools-link-demo';
   const title = document.createElement('h3');
-  title.textContent = 'Посилання';
+  title.textContent = 'Посилання — createLink()';
   const paragraph = document.createElement('p');
   const native = document.createElement('a');
   native.href = '#pg-tools-link-demo';

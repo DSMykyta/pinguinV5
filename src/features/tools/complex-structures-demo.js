@@ -78,9 +78,19 @@ export function createComplexStructuresDemo() {
   const hint = document.createElement('p');
   hint.textContent = 'Демо перекладу: три фіксовані фрази, з імітацією затримки запиту, без зовнішнього сервісу.';
   const paginationTitle = document.createElement('p');
-  paginationTitle.textContent = 'Демо пагінації: 1249 сторінок';
+  paginationTitle.textContent = 'Демо пагінації: 1249 сторінок — createPagination()';
   const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });
   const triple=createBilingualField({label:'Тримовне поле',english:true});
+  // Keep the original accessible field names; annotate only the demo headings.
+  for (const [control, name] of [[bilingual, 'createBilingualField()'], [triple, 'createBilingualField({ english: true })'], [portion, 'createSelect() + showDialog()'], [split, 'createSplitInput()']]) {
+    const heading = control.element.querySelector('.pg-field__label');
+    if (heading) {
+      const code = document.createElement('span');
+      code.setAttribute('aria-hidden', 'true');
+      code.textContent = ' — ' + name;
+      heading.append(code);
+    }
+  }
   element.append(bilingual.element, triple.element, hint, portion.element, split.element, paginationTitle, pagination.element);
   return Object.freeze({
     element,

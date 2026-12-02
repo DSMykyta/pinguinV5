@@ -21,17 +21,17 @@ export function createImageFieldDemo() {
   const element=document.createElement('section');
   element.className='pg-tools-image-demo';
   const title=document.createElement('h3');
-  title.textContent='Зображення';
+  title.textContent='Зображення — createImageField(), createPhotoCharm()';
   const description=document.createElement('p');
   description.textContent='Шарм використовує те саме фото для м’якого розмитого тла. Можна вибрати власний файл і порівняти ефект.';
   const charm=createPhotoCharm({src:EXAMPLE_IMAGE,alt:'Демонстраційний пейзаж'});
   const effectSwitch=createSwitch({
-    label:'Розмите тло',checked:true,
+    label:'Розмите тло — createSwitch()',checked:true,
     description:'Атмосферне відображення фотографії позаду основного зображення',
     onChange:enabled=>charm.setEnabled(enabled),
   });
   const field=createImageField({
-    label:'Фото товару',
+    label:'Фото товару — createImageField()',
     description:'PNG, JPEG, WebP, GIF або AVIF · до 2 МБ',
     maxBytes:2*1024*1024,
     onChange:value=>{

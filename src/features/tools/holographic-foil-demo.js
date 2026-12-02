@@ -15,7 +15,7 @@ export function createHolographicFoilDemo() {
   const element = document.createElement('section');
   element.className = 'pg-tools-holographic-foil-demo';
   const title = document.createElement('h3');
-  title.textContent = 'Голографічна фольга';
+  title.textContent = 'Голографічна фольга — createHolographicFoil()';
   const description = document.createElement('p');
   description.textContent = 'Наведи курсор на картку. Нахил і відбиття реагують на його положення.';
   const stage = document.createElement('div');

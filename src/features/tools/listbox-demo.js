@@ -21,7 +21,7 @@ export function createListboxDemo() {
   const element=document.createElement('section');
   element.className='pg-tools-listbox-demo';
   const title=document.createElement('h3');
-  title.textContent='Спадні списки';
+  title.textContent='Спадні списки — createListbox()';
   const intro=document.createElement('p');
   intro.textContent='Одиничний вибір, пошук, мультивибір і «вибрати всі» — окрема поведінка списку.';
   const grid=document.createElement('div');

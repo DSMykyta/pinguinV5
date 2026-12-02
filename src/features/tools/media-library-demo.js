@@ -192,7 +192,8 @@ export function createMediaLibraryDemo({onPresentationChange}={}) {
     }
   }
   pageControls.bind(collection);
-  element.append(collection.element);
+  const componentTitle = node('p', 'component-title', 'Медіатека — createCollectionView() · createDisplayPhoto() · createCollectionPageControls() · createSelectionActions()');
+  element.append(componentTitle, collection.element);
   return Object.freeze({
     element,headerActions,footerContent:collection.footerContent,
     isAvailable:collection.hasCollectionControls,

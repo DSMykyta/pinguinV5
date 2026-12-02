@@ -17,7 +17,7 @@ export function createThinkingProgressDemo() {
   element.setAttribute('aria-label', 'Демонстрація індикатора «Думання»');
 
   const title = document.createElement('h3');
-  title.textContent = 'Думання';
+  title.textContent = 'Думання — createThinkingProgress()';
   const description = document.createElement('p');
   description.className = 'pg-tools-thinking-progress-demo__description';
   description.textContent = 'Безперервний індикатор обробки без визначеного відсотка.';

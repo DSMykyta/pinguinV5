@@ -24,7 +24,7 @@ export function createFocusCarouselDemo() {
   const element = document.createElement('section');
   element.className = 'pg-tools-focus-carousel-demo';
   const title = document.createElement('h3');
-  title.textContent = 'Фокусна карусель';
+  title.textContent = 'Фокусна карусель — createFocusCarousel()';
   const description = document.createElement('p');
   description.textContent = 'Гортай колесом, перетягуванням, свайпом або стрілками клавіатури.';
   const stage = document.createElement('div');
@@ -41,12 +41,12 @@ export function createFocusCarouselDemo() {
   });
   const carousel = createFocusCarousel({ items, label: 'Фокусна карусель: фотографії', pauseOnHover: true });
   const autoplay = createSwitch({
-    label: 'Автопрокрутка',
+    label: 'Автопрокрутка — createSwitch()',
     checked: false,
     onChange: enabled => carousel.setAutoplay(enabled),
   });
   const loop = createSwitch({
-    label: 'Зациклення',
+    label: 'Зациклення — createSwitch()',
     checked: false,
     onChange: enabled => carousel.setLoop(enabled),
   });

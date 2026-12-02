@@ -71,7 +71,10 @@ export function mount(host) {
     status.hidden = false;
   }, { signal: events.signal });
 
-  form.append(login.element, password.element, button, status);
+  const componentTitle = document.createElement('p');
+  componentTitle.className = 'pg-login-demo__component-title';
+  componentTitle.textContent = 'Логін — createInput() · Пароль — createPasswordInput() · Увійти — pg-button · Хмара — createCloudGradient()';
+  form.append(componentTitle, login.element, password.element, button, status);
   scene.append(cloud.element, form);
   page.append(scene);
   host.replaceChildren(page);

@@ -17,7 +17,7 @@ export function createBadgeDemo() {
   const element = document.createElement('section');
   element.className = 'pg-tools-badge-demo';
   const title = document.createElement('h3');
-  title.textContent = 'Badge';
+  title.textContent = 'Badge — createBadge()';
   const hint = document.createElement('p');
   hint.textContent = 'Натисніть на плюс, мінус або 100, щоб змінити лічильник.';
   const row = document.createElement('div');
@@ -40,7 +40,7 @@ export function createBadgeDemo() {
   reset.addEventListener('click', () => counter.setValue(0));
   row.append(dot.element, counter.element, status.element, neutral.element, add, subtract, overflow, reset);
   const splitTitle = document.createElement('p');
-  splitTitle.textContent = 'Split Badge';
+  splitTitle.textContent = 'Split Badge — createSplitBadge()';
   const splitRow = document.createElement('div');
   splitRow.className = 'pg-tools-badge-demo__row';
   const id = createSplitBadge({ start: { value: 'ID' }, end: { value: 20954 } });

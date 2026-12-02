@@ -15,7 +15,7 @@ export function createMenuDemo() {
   const element=document.createElement('section');
   element.className='pg-tools-menu-demo';
   const title=document.createElement('h3');
-  title.textContent='Меню дій';
+  title.textContent='Меню дій — createMenu()';
   const note=document.createElement('p');
   note.textContent='Наведіть на «Плагіни»: підменю розгорнеться праворуч. Клавіатура: → відкрити, ← повернутися, Escape закрити.';
   const row=document.createElement('div');

@@ -19,7 +19,7 @@ export function createInputDemo() {
   const heading = document.createElement('h3');
   heading.id = 'pg-tools-input-demo-title';
   heading.className = 'pg-tools-input-demo__heading';
-  heading.textContent = 'Поля вводу';
+  heading.textContent = 'Поля вводу — createInput()';
 
   const introduction = document.createElement('p');
   introduction.className = 'pg-tools-input-demo__hint';

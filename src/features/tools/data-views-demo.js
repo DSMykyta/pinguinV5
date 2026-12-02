@@ -307,7 +307,8 @@ export function createDataViewsDemo({onPresentationChange}={}) {
     collection.setRows(records);
     collection.clearSelection();
   }
-  element.append(collection.element);
+  const componentTitle = node('p', 'component-title', 'Макети даних — createCollectionView() · createCollectionPageControls() · createSelectionActions()');
+  element.append(componentTitle, collection.element);
   return Object.freeze({
     element,headerActions,
     footerContent:collection.footerContent,

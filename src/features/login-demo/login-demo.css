@@ -45,6 +45,7 @@
   width: min(100%, 360px);
 }
 .pg-login-demo__submit { width: 100%; }
+.pg-login-demo__component-title { margin: 0; color: var(--pg-color-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
 /* Accessible demo response does not add a fourth visible block or move the form. */
 .pg-login-demo__status {
   position: absolute;

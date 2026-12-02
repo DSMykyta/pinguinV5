@@ -31,25 +31,25 @@ export function createAdvancedFieldDemo() {
   grid.className = 'pg-tools-advanced-fields__grid';
   const controls = [
     createTextarea({
-      label: 'Примітка до товару', name: 'demo-notes',
+      label: 'Примітка до товару — createTextarea()', name: 'demo-notes',
       placeholder: 'Текст довільної довжини…', description: 'Поле розширюється до восьми рядків.',
       minRows: 3, maxRows: 8, showCount: true, maxLength: 500,
     }),
     createNumberField({
-      label: 'Маса порції', name: 'demo-portion-grams',
+      label: 'Маса порції — createNumberField()', name: 'demo-portion-grams',
       value: 30, min: 0, max: 500, step: 0.5, unit: 'г',
       description: 'Крок 0,5 г; працює введення з клавіатури.',
     }),
     createCheckbox({
-      label: 'Враховувати в описі', name: 'demo-use-description',
+      label: 'Враховувати в описі — createCheckbox()', name: 'demo-use-description',
       checked: true, description: 'Звичайний прапорець із нативною семантикою.',
     }),
     createSwitch({
-      label: 'Автоматичний режим', name: 'demo-auto-mode',
+      label: 'Автоматичний режим — createSwitch()', name: 'demo-auto-mode',
       description: 'Увімкнено або вимкнено; без додаткових налаштувань.',
     }),
     createRadioGroup({
-      label: 'Спосіб експорту', name: 'demo-export-mode',
+      label: 'Спосіб експорту — createRadioGroup()', name: 'demo-export-mode',
       value: 'html',
       options: [
         { label: 'HTML-таблиця', value: 'html' },
@@ -57,12 +57,12 @@ export function createAdvancedFieldDemo() {
       ],
     }),
     createSlider({
-      label: 'Гучність', name: 'demo-volume', value: 50,
+      label: 'Гучність — createSlider()', name: 'demo-volume', value: 50,
       formatValue: value => `${value}%`,
       description: 'Перетягніть ручку або скористайтеся стрілками клавіатури.',
     }),
     createSlider({
-      label: 'Яскравість — недоступно', name: 'demo-brightness', value: 70,
+      label: 'Яскравість — недоступно — createSlider()', name: 'demo-brightness', value: 70,
       disabled: true, formatValue: value => `${value}%`,
     }),
   ];

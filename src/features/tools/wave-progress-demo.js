@@ -18,7 +18,7 @@ export function createWaveProgressDemo() {
   element.setAttribute('aria-label', 'Демонстрація хвилястого прогресу');
 
   const title = document.createElement('h3');
-  title.textContent = 'Хвилясте завантаження';
+  title.textContent = 'Хвилясте завантаження — createWaveProgress()';
   const description = document.createElement('p');
   description.className = 'pg-tools-wave-demo__description';
   description.textContent = 'Рухайте повзунок або запустіть демонстраційне завантаження.';

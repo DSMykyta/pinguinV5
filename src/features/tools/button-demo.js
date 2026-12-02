@@ -17,7 +17,7 @@ export function createButtonDemo() {
   const element = document.createElement('section');
   element.className = 'pg-tools-button-demo';
   const title = document.createElement('h3');
-  title.textContent = 'Спільні кнопки';
+  title.textContent = 'Спільні кнопки — pg-button, createIconButton(), createSortButton(), createSplitButton(), withButtonLoading()';
   const hint = document.createElement('p');
   hint.textContent = 'Іконка до або після тексту; Loading показує мінливі фігури в центрі тієї ж кнопки.';
   const row = document.createElement('div');
