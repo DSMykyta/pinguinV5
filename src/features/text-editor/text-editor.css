@@ -27,19 +27,10 @@
   overflow-y: auto;
 }
 
-.pg-text-editor__rule-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pg-space-1) var(--pg-space-2);
-  padding-inline: var(--pg-space-1);
-}
-
 .pg-text-editor__status {
   margin: 0;
+  padding-inline: var(--pg-space-1);
   color: var(--pg-color-text-secondary);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-
-.pg-text-editor__rule-bar button[hidden] { display: none; }

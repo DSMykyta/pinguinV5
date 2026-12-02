@@ -76,3 +76,31 @@ test('mobile navigation opens the text editor through its shared group', async (
   await expect(page.locator('.pg-shell')).toHaveAttribute('data-pg-mobile-nav', 'closed');
   await expect(page.getByRole('textbox', { name: 'Опис товару' })).toBeVisible();
 });
+
+for (const width of [1280, 390]) {
+  test(`text editor uses the shared aside and icon-only header refresh at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let requests = 0;
+    await page.route(isRulesRequest, route => {
+      requests++;
+      return route.fulfill({ json: response });
+    });
+    await page.goto('/text-editor');
+    await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+    const header = page.locator('.pg-shell__header-actions');
+    const asideToggle = header.getByRole('button', { name: 'Відкрити контекстне меню' });
+    const refresh = header.getByRole('button', { name: 'Оновити правила' });
+    await expect(asideToggle).toBeVisible();
+    await expect(refresh).toHaveClass(/pg-mini-button/);
+    await expect(refresh).toHaveText('');
+    await asideToggle.click();
+    const aside = page.locator('#pg-aside-panel');
+    await expect(aside).toHaveAttribute('aria-hidden', 'false');
+    await expect(aside.getByRole('link', { name: 'Код проєкту' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(aside).toHaveAttribute('aria-hidden', 'true');
+    await refresh.click();
+    await expect.poll(() => requests).toBe(2);
+    await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+  });
+}

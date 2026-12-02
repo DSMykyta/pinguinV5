@@ -19,6 +19,6 @@ export const manifest = Object.freeze({
   route: '/text-editor',
   type: 'tool',
   navigation: { icon: 'file-text', order: 5, tabs: TABS },
-  shellControls: { headerActions: false, quickActions: false },
+  shellControls: { quickActions: false },
   load: () => import('./index.js'),
 });

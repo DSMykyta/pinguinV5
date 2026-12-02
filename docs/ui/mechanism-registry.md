@@ -52,7 +52,7 @@
 - `src/features/text-editor/index.js`
 - `src/features/text-editor/manifest.js`
 - `src/features/text-editor/text-editor.css`
-- [Контракт перевірки описів](claim-rules.md): чинні Tabs і Rich Text Editor; чернетка в поточній вкладці, джерело правил BannedClaims.
+- [Контракт перевірки описів](claim-rules.md): чинні Tabs і Rich Text Editor; чернетка в поточній вкладці, джерело BannedClaims; стандартний Aside і кругла іконка оновлення у спільній шапці.
 
 ### src/features/table-generator — Незалежний документ складу
 

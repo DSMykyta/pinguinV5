@@ -13,6 +13,8 @@ import { scanClaimText } from '../../core/claim-rules.js';
 import { loadClaimRules } from '../../core/claim-rules-source.js';
 import { createRichTextEditor } from '../../ui/rich-text-editor/rich-text-editor.js';
 import { mountClaimDiagnostics } from '../../ui/rich-text-editor/claim-diagnostics.js';
+import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { TABS } from './manifest.js';
@@ -39,25 +41,25 @@ function ensureStatus(message, state) {
   }[state];
 }
 
-export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, signal }) {
+export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setHeaderActions, signal }) {
   const page = document.createElement('section');
   page.className = 'pg-text-editor';
   const feedback = document.createElement('div');
   feedback.className = 'pg-text-editor__feedback';
-  const ruleBar = document.createElement('div');
-  ruleBar.className = 'pg-text-editor__rule-bar';
   const status = document.createElement('p');
   status.className = 'pg-text-editor__status';
   status.setAttribute('role', 'status');
-  const retry = document.createElement('button');
-  retry.type = 'button';
-  retry.className = 'pg-button pg-button--secondary pg-button--compact';
-  retry.textContent = 'Оновити правила';
-  retry.hidden = true;
+  const headerActions = document.createElement('div');
+  configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
+  const refresh = createIconButton({
+    label: 'Оновити правила', icon: 'refresh', action: 'refresh-claim-rules',
+    variant: 'mini', tooltip: true,
+    onClick: () => void refreshRules(true),
+  });
+  headerActions.append(refresh);
   const results = document.createElement('div');
   results.hidden = true;
-  ruleBar.append(status, retry);
-  feedback.append(ruleBar, results);
+  feedback.append(status, results);
 
   let diagnostics = null;
   let disposed = false;
@@ -106,7 +108,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     diagnostics?.destroy();
     diagnostics = null;
     results.hidden = true;
-    retry.hidden = true;
+    setButtonLoading(refresh, true);
     ensureStatus(status, 'loading');
     try {
       const rules = await loadClaimRules({ force });
@@ -114,7 +116,6 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       diagnostics = mountClaimDiagnostics({ editor, results, scan: value => scanClaimText(value, rules) });
       results.hidden = false;
       ensureStatus(status, 'ready');
-      retry.hidden = false;
       diagnostics.refresh();
     } catch {
       if (disposed || signal?.aborted || current !== revision) return;
@@ -122,12 +123,12 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       diagnostics = null;
       results.hidden = true;
       ensureStatus(status, 'unavailable');
-      retry.hidden = false;
+    } finally {
+      if (!disposed && !signal?.aborted && current === revision) setButtonLoading(refresh, false);
     }
   }
 
   const events = new AbortController();
-  retry.addEventListener('click', () => void refreshRules(true), { signal: events.signal });
   // Keep the copy in this browser tab, including ordinary reloads.
   view.addEventListener('pagehide', saveDraft, { signal: events.signal });
   page.append(feedback, editor.element);
@@ -140,6 +141,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   host.replaceChildren(tabs.element);
   registerLocalTabs(tabs);
   setSearchContext(false);
+  setHeaderActions(headerActions);
   void refreshRules();
 
   return () => {
