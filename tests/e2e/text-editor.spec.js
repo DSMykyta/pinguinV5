@@ -386,3 +386,36 @@ test('copying selected raw HTML keeps browser copy native and confirms the forma
   await expect(page.locator('.pg-toast__message').filter({ hasText: 'Скопійовано як HTML' })).toHaveCount(1);
   await expect(source).toHaveValue('<p>HTML</p>');
 });
+
+test('reset arrow precedes the rules wand and clears the draft only after confirmation', async ({ page }) => {
+  let requests = 0;
+  await page.route(isRulesRequest, route => {
+    requests++;
+    return route.fulfill({ json: response });
+  });
+  await page.goto('/text-editor');
+  const reset = page.getByRole('button', { name: 'Очистити текст', exact: true });
+  const rules = page.getByRole('button', { name: 'Оновити правила', exact: true });
+  await expect(rules.locator('xpath=preceding-sibling::button[1]')).toHaveAttribute('aria-label', 'Очистити текст');
+  await expect(reset).toHaveClass(/pg-mini-button/);
+  await expect(rules).toHaveClass(/pg-mini-button/);
+  await expect(rules.locator('svg path')).toHaveCount(1);
+  expect(await rules.locator('svg path').getAttribute('d')).not.toBe(await reset.locator('svg path').getAttribute('d'));
+  const editor = page.getByRole('textbox', { name: 'Опис товару' });
+  await editor.fill('Чернетка.');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pg:v1:text-editor:draft'))).toContain('Чернетка');
+  await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
+  await rules.click();
+  await expect.poll(() => requests).toBe(2);
+  await expect(editor).toHaveText('Чернетка.');
+  await reset.click();
+  const dialog = page.getByRole('dialog', { name: 'Очистити редактор?' });
+  await dialog.getByRole('button', { name: 'Скасувати', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(editor).toHaveText('Чернетка.');
+  await reset.click();
+  await dialog.getByRole('button', { name: 'Очистити', exact: true }).click();
+  await expect(editor).toBeEmpty();
+  await expect(editor).toBeFocused();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pg:v1:text-editor:draft'))).toBeNull();
+});

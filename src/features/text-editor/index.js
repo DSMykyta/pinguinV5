@@ -11,7 +11,7 @@
 
 import { scanClaimText } from '../../core/claim-rules.js';
 import { loadClaimRules } from '../../core/claim-rules-source.js';
-import { showDialog } from '../../ui/dialog/dialog.js';
+import { showConfirmDialog, showDialog } from '../../ui/dialog/dialog.js';
 import { EDITOR_COPY_SHORTCUTS } from '../../ui/rich-text-editor/copy.js';
 import { createRichTextEditor } from '../../ui/rich-text-editor/rich-text-editor.js';
 import { mountClaimDiagnostics } from '../../ui/rich-text-editor/claim-diagnostics.js';
@@ -55,10 +55,15 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const headerActions = document.createElement('div');
   configureToolbar(headerActions, { variant: 'plain', density: 'compact' });
   const refresh = createIconButton({
-    label: 'Оновити правила', icon: 'refresh', action: 'refresh-claim-rules',
+    label: 'Оновити правила', icon: 'magic-wand', action: 'refresh-claim-rules',
     variant: 'mini', tooltip: true,
     onClick: () => void refreshRules(true),
   });
+  const reset = createIconButton({
+    label: 'Очистити текст', icon: 'refresh', action: 'reset-text-editor',
+    variant: 'mini', tooltip: true, onClick: resetEditor,
+  });
+  reset.setAttribute('aria-haspopup', 'dialog');
   const info = createIconButton({
     label: 'Інформація про копіювання', icon: 'info', action: 'text-editor-copy-help',
     variant: 'mini', tooltip: true,
@@ -84,12 +89,13 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     },
   });
   info.setAttribute('aria-haspopup', 'dialog');
-  headerActions.append(refresh, info);
+  headerActions.append(reset, refresh, info);
   const results = document.createElement('div');
   results.hidden = true;
   asideControls.append(status, results);
 
   let diagnostics = null;
+  let resetting = false;
   let disposed = false;
   let revision = 0;
   let dirty = false;
@@ -128,6 +134,25 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
         storage().setItem(DRAFT_KEY, JSON.stringify({ format, content }));
       }
     } catch { /* Editing stays available when session storage is blocked or full. */ }
+  }
+
+  async function resetEditor() {
+    if (resetting || disposed || signal?.aborted) return;
+    resetting = true;
+    try {
+      const confirmed = await showConfirmDialog({
+        title: 'Очистити редактор?',
+        message: 'Текст і збережена чернетка будуть очищені.',
+        confirmText: 'Очистити', destructive: true,
+      });
+      if (!confirmed || disposed || signal?.aborted) return;
+      editor.clear();
+      saveDraft();
+      showToast('Редактор очищено.', { type: 'success' });
+      editor.focus();
+    } finally {
+      resetting = false;
+    }
   }
 
   async function refreshRules(force = false) {
