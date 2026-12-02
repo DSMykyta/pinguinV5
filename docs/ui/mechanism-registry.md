@@ -14,6 +14,8 @@
 
 ### src/core — Тема та збереження налаштувань
 
+- `src/core/claim-rules.js`
+- `src/core/claim-rules-source.js`
 - `src/core/clipboard.js`
 - `src/core/e-additives.js`
 - `src/core/glossary.js`
@@ -44,6 +46,13 @@
 
 - `src/features/instruments/index.js`
 - `src/features/instruments/manifest.js`
+
+### src/features/text-editor — Робочий редактор і перевірка описів
+
+- `src/features/text-editor/index.js`
+- `src/features/text-editor/manifest.js`
+- `src/features/text-editor/text-editor.css`
+- [Контракт перевірки описів](claim-rules.md): чинні Tabs і Rich Text Editor; чернетка в поточній вкладці, джерело правил BannedClaims.
 
 ### src/features/table-generator — Незалежний документ складу
 
@@ -407,6 +416,8 @@ Native top layer, світлий за темою veil і спільні Material
 ### src/ui/rich-text-editor — Редактор HTML/Markdown, toolbar, history, paste, stats
 
 - `src/ui/rich-text-editor/actions.js`
+- `src/ui/rich-text-editor/claim-diagnostics.css`
+- `src/ui/rich-text-editor/claim-diagnostics.js`
 - `src/ui/rich-text-editor/commands.js`
 - `src/ui/rich-text-editor/copy.js`
 - `src/ui/rich-text-editor/history.js`

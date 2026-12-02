@@ -1,0 +1,45 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TEXT EDITOR WORKSPACE                                                               ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщує редактор і результати перевірки в робочій вкладці.                            ║
+ * ║ ЗАЛЕЖНОСТІ: Токени теми, стилі Rich Text Editor і спільний Button.                                  ║
+ * ║ ПУБЛІЧНИЙ API: .pg-text-editor.                                                                     ║
+ * ║ ПРИНЦИП: Розкладка сторінки не дублює компоненти спільного редактора.                                ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-text-editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--pg-space-2);
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.pg-text-editor__feedback {
+  display: grid;
+  gap: var(--pg-space-1);
+  min-inline-size: 0;
+  max-block-size: min(32dvh, 13rem);
+  overflow-y: auto;
+}
+
+.pg-text-editor__rule-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pg-space-1) var(--pg-space-2);
+  padding-inline: var(--pg-space-1);
+}
+
+.pg-text-editor__status {
+  margin: 0;
+  color: var(--pg-color-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pg-text-editor__rule-bar button[hidden] { display: none; }

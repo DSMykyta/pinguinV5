@@ -442,43 +442,23 @@
   border: 0;
   border-radius: var(--pg-radius-md);
   background: transparent;
-  color: var(--pg-color-text-primary);
+  color: var(--pg-nav-item-ink, var(--pg-color-text-primary));
   font: inherit;
-  font-size: 14px;
-  font-weight: 450;
+  font-size: var(--pg-nav-item-font-size, 14px);
+  font-weight: var(--pg-nav-item-font-weight, 450);
   text-align: start;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--pg-duration-fast) ease;
 }
-.pg-button--nav-item:hover:where(:not(:disabled)) { background: var(--pg-color-hover); }
+.pg-button--nav-item:hover:where(:not(:disabled)) { background: var(--pg-nav-item-hover, var(--pg-color-hover)); }
 .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
-  background: var(--pg-color-selected);
+  background: var(--pg-nav-item-selected, var(--pg-color-selected));
 }
-/* Keep labels and states quiet on the translucent mobile drawer. */
-@media (max-width: 1080px) {
-  .pg-sidebar .pg-button--nav-item { font-weight: 400; }
-
-  :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) .pg-button--nav-item {
-    color: var(--pg-color-text-secondary);
-    font-size: var(--pg-font-size-row);
-  }
-
-  @media (hover: hover) {
-    .pg-sidebar .pg-button--nav-item:hover:where(:not(:disabled)) {
-      background: color-mix(in srgb, var(--pg-color-text-primary) 7%, transparent);
-    }
-  }
-
-  .pg-sidebar .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
-    background: color-mix(in srgb, var(--pg-color-text-primary) 11%, transparent);
-  }
-
-  @media (hover: hover) {
-    .pg-sidebar :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) .pg-button--nav-item:hover:where(:not(:disabled)) {
-      background: color-mix(in srgb, var(--pg-color-text-primary) 16%, transparent);
-    }
+@media (hover: hover) {
+  .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']):hover {
+    background: var(--pg-nav-item-selected-hover, var(--pg-nav-item-selected, var(--pg-color-selected)));
   }
 }
 .pg-button--nav-item .pg-icon {

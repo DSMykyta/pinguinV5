@@ -1,0 +1,33 @@
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CLAIM DIAGNOSTICS STYLES                                  ║
+ * ╠═══════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Підсвітка та responsive розкладка результатів перевірки.       ║
+ * ║ ЗАЛЕЖНОСТІ: Спільні кольори, Badge, Button і CSS Custom Highlight.          ║
+ * ║ ПУБЛІЧНИЙ API: pg-claim-diagnostics та ::highlight(pg-claims-*).            ║
+ * ║ ПРИНЦИП: Спільні компоненти зберігають свою геометрію й поведінку.           ║
+ * ╚═══════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-claim-diagnostics { min-inline-size: 0; }
+.pg-claim-diagnostics__status { margin: 0; }
+.pg-claim-diagnostics__actions {
+  display: flex; flex-wrap: wrap; gap: var(--pg-space-1);
+  margin-block: var(--pg-space-2);
+}
+.pg-claim-diagnostics__actions[hidden] { display: none; }
+.pg-claim-diagnostics__actions > button { min-inline-size: 0; max-inline-size: 100%; }
+.pg-claim-diagnostics__detail { overflow-wrap: anywhere; }
+.pg-claim-diagnostics__detail p { margin-block: var(--pg-space-1); }
+
+::highlight(pg-claims-prohibited) {
+  background-color: color-mix(in srgb, var(--pg-tone-danger-base) 34%, transparent);
+  text-decoration: underline solid var(--pg-tone-danger-on-soft);
+}
+::highlight(pg-claims-review) {
+  background-color: color-mix(in srgb, var(--pg-tone-warning-base) 34%, transparent);
+  text-decoration: underline dotted var(--pg-tone-warning-on-soft);
+}
+::highlight(pg-claims-internal) {
+  background-color: color-mix(in srgb, var(--pg-tone-info-base) 24%, transparent);
+  text-decoration: underline dotted var(--pg-tone-info-on-soft);
+}
