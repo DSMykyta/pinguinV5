@@ -15,9 +15,10 @@ import { createIcon } from '../icon/icon.js';
  * Structural row shared by overview lists and future tools.
  * Row data is plain text; styling never determines a record's meaning.
  */
-export function createDataRow({ icon, title, description, trailing }) {
+export function createDataRow({ icon, title, description, trailing, separator = true }) {
   const row = document.createElement('div');
   row.className = 'pg-data-row';
+  if (!separator) row.dataset.pgSeparator = 'false';
 
   const symbol = document.createElement('span');
   symbol.className = 'pg-data-row__symbol';

@@ -1144,3 +1144,15 @@
 }
 .pg-button--disclosure:is(:hover, [aria-expanded='true'], :active) { background: transparent; }
 .pg-button--disclosure:focus-visible { outline: 1px solid var(--pg-color-focus); outline-offset: -1px; }
+
+/* Opt-in icon replacement on an existing action; geometry and skin stay unchanged. */
+.pg-icon-button[data-pg-icon-motion] > .pg-icon {
+  animation: pg-button-icon-enter var(--pg-motion-effects-normal-duration) var(--pg-motion-effects-ease) both;
+}
+@keyframes pg-button-icon-enter {
+  from { opacity: 0; scale: .65; }
+  to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-icon-button[data-pg-icon-motion] > .pg-icon { animation: none; }
+}

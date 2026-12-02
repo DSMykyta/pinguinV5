@@ -21,7 +21,7 @@
   transition: background-color var(--pg-duration-fast) ease;
 }
 
-.pg-data-row + .pg-data-row { border-top: 1px solid var(--pg-color-border); border-radius: 0; }
+.pg-data-row + .pg-data-row:not([data-pg-separator='false']) { border-top: 1px solid var(--pg-color-border); border-radius: 0; }
 
 .pg-data-row:hover { background: var(--pg-color-hover); }
 

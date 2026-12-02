@@ -66,6 +66,15 @@
   border-color: var(--pg-color-focus);
   box-shadow: 0 0 0 2px var(--pg-color-accent-soft);
 }
+/* Opt-in dropzone: reuse the existing outline and expand only while dragging. */
+.pg-field[data-pg-dropzone] .pg-field__surface {
+  transition: block-size var(--pg-motion-spatial-normal-duration) var(--pg-motion-spatial-ease),
+    border-color var(--pg-duration-fast) ease, box-shadow var(--pg-duration-fast) ease;
+}
+.pg-field[data-pg-dropzone][data-pg-active='true'] .pg-field__surface {
+  block-size: calc(3 * var(--pg-field-control-size));
+  border-style: dashed;
+}
 /* Invalid is one shared Field state, not a Select/Listbox-specific skin.
  * Retain the error border on hover/focus and color the field value/placeholder.
  */
