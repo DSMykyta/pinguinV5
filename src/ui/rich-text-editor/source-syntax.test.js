@@ -1,0 +1,34 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SOURCE SYNTAX TESTS                                                       ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевіряє позначення непарних тегів без змін коду.           ║
+ * ║ ЗАЛЕЖНОСТІ: Node test і sourceTokens.                 ║
+ * ║ ПУБЛІЧНИЙ API: Регресійні перевірки.                   ║
+ * ║ ПРИНЦИП: Зберігає вихідний HTML без змін.         ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sourceTokens } from './source-syntax.js';
+
+function errors(value) {
+  const parts = sourceTokens(value, 'html');
+  assert.equal(parts.map(([, text]) => text).join(''), value);
+  return parts.filter(([kind]) => kind === 'error').map(([, text]) => text);
+}
+
+test('HTML syntax flags missing ends, stray ends and unfinished tags without altering source', () => {
+  assert.deepEqual(errors('<p><strong>Опис</p><br></i><section'), ['<strong>', '</i>', '<section']);
+  assert.deepEqual(errors('<section><h3>Опис</h3>'), ['<section>']);
+  assert.deepEqual(errors('<div class="незавершене'), ['<div class="незавершене']);
+  assert.deepEqual(errors('<p><strong>Опис</strong></p><br>'), []);
+});
+
+test('HTML syntax leaves optional ends, void elements and quoted angles alone', () => {
+  assert.deepEqual(errors('<ul><li>А<li>Б</ul><p>Текст<p>Інший<br><img alt="a > b">'), []);
+  assert.deepEqual(errors('<table><tr><td>А<td>Б</table>'), []);
+  assert.deepEqual(errors('<script>const text = "<strong>";</script><!-- <b> -->'), []);
+  assert.deepEqual(errors('a < 4 &amp; &lt;strong&gt;'), []);
+});

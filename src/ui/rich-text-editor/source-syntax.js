@@ -9,7 +9,77 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-const HTML = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z][-\w:]*(?:[^>"'<]|"[^"]*"|'[^']*')*>|<!doctype\s+[^>]*>|&(?:#x[\da-f]+|#\d+|[a-z]\w*);/gi;
+const HTML = /<!--[\s\S]*?(?:-->|$)|<\/?[a-z][-\w:]*(?:[^>"'<]|"[^"]*"|'[^']*')*>|<!doctype\s+[^>]*>|<\/?[a-z][-\w:]*[^<>\r\n]*|&(?:#x[\da-f]+|#\d+|[a-z]\w*);/gi;
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const RAW = new Set(['script', 'style', 'textarea', 'title']);
+const OPTIONAL_BEFORE = {
+  head: new Set(['body']),
+  li: new Set(['li']),
+  dt: new Set(['dt', 'dd']), dd: new Set(['dt', 'dd']),
+  rt: new Set(['rt', 'rp']), rp: new Set(['rt', 'rp']),
+  option: new Set(['option', 'optgroup', 'hr']), optgroup: new Set(['optgroup', 'hr']),
+  p: new Set(['address', 'article', 'aside', 'blockquote', 'details', 'div', 'dl', 'fieldset', 'figcaption',
+    'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'main',
+    'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'table', 'ul']),
+  colgroup: new Set(['colgroup', 'thead', 'tbody', 'tfoot', 'tr']),
+  thead: new Set(['tbody', 'tfoot']), tbody: new Set(['tbody', 'tfoot']),
+  tr: new Set(['tr', 'tbody', 'tfoot', 'thead']),
+  td: new Set(['td', 'th', 'tr', 'tbody', 'tfoot', 'thead']),
+  th: new Set(['td', 'th', 'tr', 'tbody', 'tfoot', 'thead']),
+};
+const OPTIONAL_AT_END = new Set(['html', 'head', 'body', 'li', 'dd', 'rt', 'rp', 'optgroup', 'option', 'colgroup',
+  'tbody', 'tfoot', 'tr', 'td', 'th']);
+const EXPLICIT_P_END_PARENTS = new Set(['a', 'audio', 'del', 'ins', 'map', 'noscript', 'video']);
+
+function canOmitEnd({ name, foreign }, parent) {
+  if (foreign) return false;
+  if (name === 'p') return !EXPLICIT_P_END_PARENTS.has(parent) && !parent?.includes('-');
+  return OPTIONAL_AT_END.has(name);
+}
+
+function htmlDiagnostics(matches) {
+  const invalid = new Set(), raw = new Set(), stack = [];
+  for (const match of matches) {
+    const [text] = match;
+    const tag = /^<(\/?)([a-z][-\w:]*)(?=[\s/>]|$)/i.exec(text);
+    const current = stack.at(-1);
+    const name = tag?.[2].toLowerCase();
+    if (current && !current.foreign && RAW.has(current.name) && !(tag?.[1] && name === current.name)) {
+      raw.add(match.index);
+      continue;
+    }
+    if (text.startsWith('<!--')) {
+      if (!text.endsWith('-->')) invalid.add(match.index);
+      continue;
+    }
+    if (!tag) continue;
+    if (!text.endsWith('>')) { invalid.add(match.index); continue; }
+    if (tag[1]) {
+      const opener = stack.findLastIndex(entry => entry.name === name);
+      if (opener === -1) {
+        invalid.add(match.index);
+        continue;
+      }
+      while (stack.length - 1 > opener) {
+        const unclosed = stack.pop();
+        if (!canOmitEnd(unclosed, stack.at(-1)?.name)) invalid.add(unclosed.index);
+      }
+      stack.pop();
+      continue;
+    }
+    while (stack.length && !stack.at(-1).foreign &&
+        Object.hasOwn(OPTIONAL_BEFORE, stack.at(-1).name) && OPTIONAL_BEFORE[stack.at(-1).name].has(name)) stack.pop();
+    const foreign = name === 'svg' || name === 'math' || Boolean(stack.at(-1)?.foreign);
+    if (foreign && /\/\s*>$/.test(text) || !foreign && VOID.has(name)) continue;
+    if (!foreign && /\/\s*>$/.test(text)) invalid.add(match.index);
+    stack.push({ name, foreign, index: match.index });
+  }
+  while (stack.length) {
+    const unclosed = stack.pop();
+    if (!canOmitEnd(unclosed, stack.at(-1)?.name)) invalid.add(unclosed.index);
+  }
+  return { invalid, raw };
+}
 const TAG = /^(<\/?[\w:!-]+)|("[^"]*"|'[^']*')|([^\s=/>]+)(?=\s*=)|([/=<>])/g;
 const MARKDOWN = /^(?: {0,3})(?:#{1,6}(?=\s)|(?:[-+*]|\d+[.)])(?=\s)|>+|(?:[-=]{3,}|\x60{3,}|~{3,})[^\n]*)|(\x60+)[^\n]*?\1|!?\[[^\]\n]*\]\([^\n)]*\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\s][^*\n]*\*|_[^_\s][^_\n]*_/gm;
 
@@ -26,11 +96,15 @@ function appendMatches(parts, value, expression, render) {
 export function sourceTokens(value, format) {
   const parts = [];
   if (format === 'html') {
-    appendMatches(parts, value, HTML, (output, [token]) => {
-      if (token.startsWith('<!--')) output.push(['comment', token]);
+    const { invalid, raw } = htmlDiagnostics([...value.matchAll(HTML)]);
+    appendMatches(parts, value, HTML, (output, match) => {
+      const [token] = match;
+      if (raw.has(match.index)) output.push([null, token]);
+      else if (invalid.has(match.index)) output.push(['error', token]);
+      else if (token.startsWith('<!--')) output.push(['comment', token]);
       else if (token.startsWith('&')) output.push(['value', token]);
       else appendMatches(output, token, TAG, (pieces, [part, name, string, attribute]) => {
-        pieces.push([name ? 'tag' : string ? 'value' : attribute ? 'attribute' : 'marker', part]);
+        pieces.push([name || part === '>' || part === '/' ? 'tag' : string ? 'value' : attribute ? 'attribute' : 'marker', part]);
       });
     });
   } else {

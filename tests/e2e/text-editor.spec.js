@@ -208,3 +208,32 @@ test('source syntax paints both formats without modifying the textarea draft or 
   await expect(markdown).toBeFocused();
   await expect(mirror).toHaveCSS('pointer-events', 'none');
 });
+
+test('HTML paints unmatched tags red and normal tags secondary without editing the draft', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  await root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label').nth(1).click();
+  const source = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  const mirror = root.locator('.pg-rich-text-editor__syntax');
+  const errors = mirror.locator('[data-pg-syntax-token="error"]');
+  const broken = '<p><strong>Опис</p><br></em>';
+  await source.fill(broken);
+  await expect(errors).toHaveText(['<strong>', '</em>']);
+  const br = mirror.locator('[data-pg-syntax-token="tag"]').getByText('<br', { exact: true });
+  await expect(br).toBeVisible();
+  const tokenColor = async (locator, name) => locator.evaluate((el, token) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(' + token + ')';
+    el.append(probe);
+    const styles = [getComputedStyle(el).color, getComputedStyle(probe).color];
+    probe.remove();
+    return styles[0] === styles[1];
+  }, name);
+  expect(await tokenColor(errors.first(), '--pg-tone-danger-base')).toBe(true);
+  expect(await tokenColor(br, '--pg-tone-secondary-base')).toBe(true);
+  await expect(source).toHaveValue(broken);
+  await source.fill('<p><strong>Опис</strong></p><br>');
+  await expect(errors).toHaveCount(0);
+  await expect(source).toBeFocused();
+});
