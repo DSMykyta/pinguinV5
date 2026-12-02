@@ -81,6 +81,8 @@ function copySafeNode(node, into, doc) {
   for (const child of node.childNodes) copySafeNode(child, target, doc);
   if (target === into) return;
   if (tag === 'li') {
+    // The parser may turn a mistyped closing <li> into a new, empty item.
+    if (!target.textContent.trim() && !target.querySelector('hr, table, pre')) return;
     // CommonMark loose lists wrap every item in a paragraph. Keep multiple
     // blocks intact, but serialize one paragraph like an ordinary list item.
     const content = [...target.childNodes].filter(child =>
