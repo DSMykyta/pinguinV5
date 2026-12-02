@@ -27,3 +27,15 @@
   .pg-compound-field-layout { grid-template-columns: minmax(0, 1fr); }
   .pg-compound-field-layout > :first-child { align-content:start; gap:var(--pg-space-3); }
 }
+
+/* Opt-in single column for shorter workspace forms; other forms keep their layout. */
+.pg-compound-field-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pg-space-3);
+  inline-size: 50%;
+  min-inline-size: 0;
+}
+@media (max-width: 720px) {
+  .pg-compound-field-stack { inline-size: 100%; }
+}

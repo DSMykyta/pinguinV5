@@ -49,12 +49,13 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   function sync(){
     source.setError('');
   }
-  const layout=document.createElement('div'), metadata=document.createElement('div');
-  layout.className='pg-compound-field-layout';
-  metadata.append(category.element,source.element);
-  layout.append(metadata,namesBlock.element);
+  const stackClass='pg-compound-field-stack';
+  const layout=document.createElement('div'), aliasesLayout=document.createElement('div');
+  layout.className=aliasesLayout.className=stackClass;
+  layout.append(category.element,source.element,namesBlock.element);
+  aliasesLayout.append(aliasesBlock.element);
   general.append(layout);
-  aliasesSection.append(aliasesBlock.element);
+  aliasesSection.append(aliasesLayout);
   for(const field of Object.values(aliases)){
     mountListSeparators(field);
   }

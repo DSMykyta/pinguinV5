@@ -258,6 +258,7 @@
 - `src/ui/compound-field/compound-field.css`
 - `src/ui/compound-field/compound-field.js`
 - [Контракт](compound-field.md)
+- `pg-compound-field-stack` є опційною одноколонковою розкладкою форми в Workspace: 50% ширини області вмісту, 100% на екранах ≤720px. Використовується в секціях «Основне» й «Синоніми» редактора Глосарію. Розмір і навігація модалки, розкладка інших редакторів не змінюються.
 
 ### src/ui/combobox — Поле з пошуком і варіантами
 
