@@ -38,10 +38,10 @@ export function createListbox({
   label, id, name, options = [], value = [], multiple = false, searchable = false,
   selectAll = false, placeholder = 'Оберіть значення',
   description = '', error = '', disabled = false, required = false, onChange,
-  labelPresentation = 'visible', labelAction, embedded = false,
+  labelPresentation = 'visible', info, labelAction, embedded = false,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Listbox label is required');
-  if (embedded && (multiple || searchable || selectAll || required || description || error || labelAction)) {
+  if (embedded && (multiple || searchable || selectAll || required || description || error || info || labelAction)) {
     throw new TypeError('Embedded Listbox is a compact single-choice accessory without independent feedback');
   }
   const uid = id || 'pg-listbox-' + (++sequence);
@@ -64,7 +64,7 @@ export function createListbox({
   display.className = 'pg-listbox__value';
   display.id = uid + '-value';
   if (!embedded) trigger.append(display);
-  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing: embedded ? undefined : 'caret',labelPresentation: embedded ? 'sr-only' : labelPresentation,labelAction,embedded});
+  const frame = createFieldFrame({label,control:trigger,controlId:uid,trailing: embedded ? undefined : 'caret',labelPresentation: embedded ? 'sr-only' : labelPresentation,info,labelAction,embedded});
   frame.field.classList.add('pg-listbox__field');
   frame.label.id = uid + '-label';
   if (!embedded) trigger.setAttribute('aria-labelledby', frame.label.id + ' ' + display.id);
@@ -321,12 +321,12 @@ export function createListbox({
   function setError(message='') {
     problem.textContent=String(message||'');
     problem.hidden=!problem.textContent;
-    const ids=[!hint.hidden&&hint.id,!problem.hidden&&problem.id].filter(Boolean);
+    const ids=[frame.infoDescriptionId,!hint.hidden&&hint.id,!problem.hidden&&problem.id].filter(Boolean);
     if(ids.length)trigger.setAttribute('aria-describedby',ids.join(' '));
     else trigger.removeAttribute('aria-describedby');
     if(problem.hidden)trigger.removeAttribute('aria-invalid');
     else trigger.setAttribute('aria-invalid','true');
-    support.hidden=ids.length===0;
+    support.hidden=hint.hidden&&problem.hidden;
     element.dataset.pgState=problem.hidden?(disabled?'disabled':'ready'):'error';
     frame.setError(!problem.hidden);
   }

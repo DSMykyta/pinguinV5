@@ -40,9 +40,10 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   const names={...namesBlock.fields,ua:namesBlock.fields.uk};
   const aliases=Object.fromEntries(languages.map(([key])=>[key,aliasesBlock.fields[key==='ua'?'uk':key]]));
   const source=input({label:'Джерело (URL)',value:entry?.sourceUrl??''});
+  const categoryProtected=Boolean(entry?.systemKey||entry?.group);
   const category=createSelect({label:'Категорія',options:categories.map(([value,label])=>({value,label})),placeholder:null,
-    value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
-    description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'',onChange:sync});
+    value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:categoryProtected,
+    info:categoryProtected?'Категорія системного або шаблонного запису захищена.':'',onChange:sync});
   fields.push(category);
 
   function sync(){

@@ -208,3 +208,24 @@ test('required custom Select supports form validation, reset, disabled options a
   await page.evaluate(() => window.pgRequiredSelect.form.reset());
   await expect(root.locator('.pg-listbox__trigger')).toContainText('Оберіть значення');
 });
+
+test('protected Select uses the shared label info without a visible support row', async ({ page }) => {
+  const message = 'Категорія системного або шаблонного запису захищена.';
+  await page.evaluate(async info => {
+    const { createSelect } = await import('/src/ui/select/select.js');
+    const select = createSelect({
+      id: 'pg-protected-select-test', label: 'Категорія', disabled: true, info,
+      options: [{ value: 'nutrient', label: 'Нутрієнт' }], value: 'nutrient',
+    });
+    document.querySelector('#pg-field-test-area').append(select.element);
+  }, message);
+  const trigger = page.locator('#pg-protected-select-test');
+  const owner = page.locator('.pg-select').filter({ has: trigger });
+  const info = owner.locator('.pg-field__label-row .pg-field__info');
+  await expect(trigger).toBeDisabled();
+  await expect(trigger).toHaveAccessibleDescription(message);
+  await expect(info).toHaveAttribute('data-pg-tooltip', message);
+  await expect(owner.locator('.pg-listbox__support')).toBeHidden();
+  await info.focus();
+  await expect(info).toBeFocused();
+});
