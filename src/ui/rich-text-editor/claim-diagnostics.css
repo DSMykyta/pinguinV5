@@ -21,10 +21,12 @@
 }
 
 ::highlight(pg-claims-prohibited) {
-  background-color: color-mix(in srgb, var(--pg-tone-danger-base) 34%, transparent);
+  color: var(--pg-tone-danger-on-soft);
+  background-color: var(--pg-tone-danger-soft);
   text-decoration: underline solid var(--pg-tone-danger-on-soft);
 }
 ::highlight(pg-claims-review) {
-  background-color: color-mix(in srgb, var(--pg-tone-warning-base) 34%, transparent);
+  color: var(--pg-tone-warning-on-soft);
+  background-color: var(--pg-tone-warning-soft);
   text-decoration: underline dotted var(--pg-tone-warning-on-soft);
 }
