@@ -64,7 +64,7 @@ function glossaryPlugin(environment){
         // needed to diagnose access, HTTP errors and invalid schema separately.
         const message=String(error?.message??'');
         const reason=/Public Google Sheets read failed: \d+/.exec(message)?.[0]??
-          (/Expected public CSV/.test(message)?'Expected public CSV':/Invalid glossary|Conflicting serving|Duplicate template|Invalid template/.test(message)?'Invalid glossary schema':/range|CSV/i.test(message)?'Invalid CSV or range':'Google Sheets network or configuration error');
+          (/Expected public CSV/.test(message)?'Expected public CSV':/Invalid glossary|Conflicting serving|Duplicate template|Invalid template|Correction collides|Conflicting glossary correction|Invalid serving form|Invalid invariant|Conflicting registry|Duplicate registry/.test(message)?'Invalid glossary schema':/range|CSV/i.test(message)?'Invalid CSV or range':'Google Sheets network or configuration error');
         console.warn('Glossary source unavailable:',reason);
         return send(503,{error:'unavailable',reason});
       }

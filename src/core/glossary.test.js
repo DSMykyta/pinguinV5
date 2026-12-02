@@ -183,3 +183,16 @@ test('ServingForms accepts optional language aliases, legacy headers and rejects
  for(const width of [11,12])assert.equal(createGlossary({terms,servingForms:[FORM_COLUMNS.slice(0,width),row.slice(0,width)]}).form('softgels').en[0],'softgel');
  assert.throws(()=>createGlossary({terms,servingForms:[FORM_COLUMNS,row,[29,'капсула','капсула','capsule','капсули','капсул','капсули','капсулы','капсул','капсулы','capsules','serving.capsule','','','soft gels']]}),/Conflicting serving form/);
 });
+
+
+test('canonical names of the same concept are not typos and never disable the glossary',()=>{
+ const columns=['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url'];
+ const terms=[TERM_COLUMNS,[198,'ingredient','ксантанова камедь','ксантановая камедь','xanthan gum'],[199,'ingredient','сіль','соль','salt']];
+ const corrections=[columns,[473,'ua','ксантановая камедь','Terms',198,'label_or_ingredient','approved'],[474,'ua','ксантановва камедь','Terms',198,'label_or_ingredient','approved']];
+ const g=createGlossary({terms,corrections});
+ assert.deepEqual(g.redundantCorrectionIds,['473']);
+ assert.equal(g.correctionCount,1);
+ assert.equal(g.translate('ксантановая камедь','ua'),'ксантанова камедь');
+ assert.equal(g.translateDetailed('ксантановва камедь','ua').segments[0].status,'correction');
+ assert.throws(()=>createGlossary({terms,corrections:[columns,[475,'ua','соль','Terms',198,'label_or_ingredient','approved']]}),/Correction collides with valid term/);
+});

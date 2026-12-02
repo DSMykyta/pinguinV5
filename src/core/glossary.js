@@ -213,7 +213,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
   const invariantAlternatives=[...invariantSpellings].sort((a,b)=>b.length-a.length)
     .map(s=>escape(s).replace(/\s+/gu,'\\s+'));
   const protectedPattern=invariantAlternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+invariantAlternatives.join('|')+')(?![\\p{L}\\p{N}])','iu'):null;
-  const correctionRules=new Map(), correctionIds=new Set();
+  const correctionRules=new Map(), correctionIds=new Set(), redundantCorrectionIds=[];
   if(corrections!==null){
     if(!Array.isArray(corrections)||corrections.length>10000||!CORRECTION_COLUMNS.every((c,i)=>corrections[0]?.[i]===c))throw new Error('Invalid glossary corrections headers');
     for(const raw of corrections.slice(1)){
@@ -226,8 +226,15 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       if(status!=='approved')continue;
       const k=key(wrong),existing=correctionRules.get(k);
       if(existing&&existing.target!==target)throw new Error('Conflicting glossary correction: '+wrong);
-      for(const term of labels.get(labelKey(wrong))??[]){
-        if(term!==target||languages.some(l=>key(term.names[l])===k))throw new Error('Correction collides with valid term: '+wrong);
+      const matches=labels.get(labelKey(wrong))??[];
+      // A valid spelling of another concept is a real conflict. A canonical
+      // spelling of this same concept is not a typo: normal translation wins.
+      for(const term of matches){
+        if(term!==target)throw new Error('Correction collides with valid term: '+wrong);
+      }
+      if(languages.some(l=>key(target.names[l])===k)){
+        redundantCorrectionIds.push(id);
+        continue;
       }
       correctionRules.set(k,{id,wrong,target});
     }
@@ -260,6 +267,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     entries:Object.freeze(entries),
     servingForms:formRecords===null?null:Object.freeze(formRecords.map(r=>Object.freeze(FORM_COLUMNS.map(c=>r[c])))),
     correctionCount:correctionRules.size,
+    redundantCorrectionIds:Object.freeze(redundantCorrectionIds),
     get:id=>byId.get(String(id))??byKey.get(id)??null,
     nextId:()=>Math.max(0,...entries.map(t=>Number(t.id)||0))+1,
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
