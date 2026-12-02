@@ -117,6 +117,17 @@
       visibility 0s linear var(--pg-duration-layout);
   }
 
+  /* Keep the solid theme background on browsers without frosted glass. */
+  @supports (background: color-mix(in srgb, white 78%, transparent)) and
+    ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .pg-sidebar,
+    .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar {
+      background: color-mix(in srgb, var(--pg-color-page) 78%, transparent);
+      -webkit-backdrop-filter: blur(calc(var(--pg-glass-edge-blur) * 2));
+      backdrop-filter: blur(calc(var(--pg-glass-edge-blur) * 2));
+    }
+  }
+
   .pg-shell[data-pg-mobile-nav='open'] .pg-sidebar {
     visibility: visible;
     transform: translateX(0);
