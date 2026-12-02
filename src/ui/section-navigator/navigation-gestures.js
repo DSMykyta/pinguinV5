@@ -69,14 +69,15 @@ export function mountNavigationGestures({ viewport, handles, wheel = true, canGo
     // Keep burst history even when an ignored event cancels visible progress.
     const fresh = now - lastWheelAt >= WHEEL_IDLE;
     lastWheelAt = now;
+    if (!fresh && wheelSession?.eligible === false) return;
     if (!wheel || pointer || touch || !isEnabled() || event.defaultPrevented ||
       event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
       !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY) || ignored(event)) {
       reset();
       return;
     }
-    const delta = normalizeWheelDelta(event, viewport.clientHeight,
-      parseFloat(view.getComputedStyle(viewport).lineHeight) || 20);
+    const delta = normalizeWheelDelta(event, event.deltaMode === 2 ? viewport.clientHeight : 0,
+      event.deltaMode === 1 ? parseFloat(view.getComputedStyle(viewport).lineHeight) || 20 : 20);
     if (!delta) return;
     const direction = delta > 0 ? 'next' : 'previous';
     if (fresh || !wheelSession) {
@@ -87,6 +88,10 @@ export function mountNavigationGestures({ viewport, handles, wheel = true, canGo
     session.last = now;
     // Once an ordinary scroll or reversal owns a burst, it cannot turn into navigation.
     if (session.direction !== direction || !canStart(direction)) session.eligible = false;
+    if (!session.eligible) {
+      if (session.distance) reset();
+      return;
+    }
     if (wheelTimer !== null) view.clearTimeout(wheelTimer);
     wheelTimer = view.setTimeout(() => {
       const shouldNavigate = wheelSession === session && session.eligible &&
@@ -97,10 +102,6 @@ export function mountNavigationGestures({ viewport, handles, wheel = true, canGo
         onNavigate(direction, 'wheel');
       }
     }, WHEEL_IDLE);
-    if (!session.eligible) {
-      onProgress(null, 0, null);
-      return;
-    }
     event.preventDefault();
     session.distance += Math.abs(delta);
     onProgress(direction, getPullProgress(session.distance, 180), 'wheel');

@@ -196,3 +196,5 @@ Node-тести: нормалізація wheel, fractional / negative scrollTop
 - `responsive` — 80 мс вихід + 130 мс вхід, opt-in із `createWorkspaceLayout` для великих діалогів, щоб усунути ~230 мс фіксованого зайвого очікування.
 
 Клавіші, wheel/touch thresholds, активний заголовок, фокус, DOM-секції, жестове кільце `stroke-dashoffset`, `aria-busy`, interrupt/cancel та reduced motion залишаються ті самі. Див. [аудит](../research/dialog-performance.md).
+
+Під час звичайної серії прокрутки навігатор пропускає повторні події без вимірювання DOM та перемальовування кільця. У повноекранній робочій модалі тло статичне після входу.

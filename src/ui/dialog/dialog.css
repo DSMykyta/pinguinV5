@@ -65,7 +65,7 @@
   .pg-dialog[open]::backdrop { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pg-dialog[open]::backdrop {
+  .pg-dialog[open]:not(.pg-dialog--workspace)::backdrop {
     inset: -50%;
     animation: pg-dialog-atmosphere var(--pg-motion-atmosphere-duration) ease-in-out infinite;
   }
