@@ -317,3 +317,27 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   await expect.poll(()=>scrollport.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
   await expect(glow).toHaveCount(0);
 });
+
+
+test('E editor uses the global empty photo state, never decorative tiles, and saves one real URL',async({page})=>{
+  const data=[E_ADDITIVE_COLUMNS,['E100','Назва','Название','Name','','','','https://example.org','Барвник','Коротке','Повне','']];
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
+  await page.route('https://example.org/photo.svg',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="gray"/></svg>'}));
+  let written;
+  await page.route('**/api/glossary',route=>{if(route.request().method()==='POST'){written=route.request().postDataJSON();return route.fulfill({json:{saved:true}});}return route.continue();});
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await expect(root(page).locator('img[data-pg-image-fallback="true"]')).toHaveCount(1);
+  await root(page).getByRole('button',{name:'Редагувати: Назва',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'E100 — Назва',exact:true});
+  const gallery=dialog.locator('.pg-photo-gallery');
+  await expect(gallery.locator('.pg-empty-state .pg-cloud-gradient')).toHaveCount(1);
+  await expect(gallery.locator('img')).toHaveCount(0);
+  await expect(dialog.locator('img[data-pg-image-fallback="true"]')).toHaveCount(0);
+  await gallery.getByRole('textbox',{name:'URL зображення'}).fill('https://example.org/photo.svg');
+  await gallery.getByRole('button',{name:'Додати URL фото'}).click();
+  await expect(gallery.locator('.pg-photo-charm__image')).toHaveAttribute('src','https://example.org/photo.svg');
+  await expect(gallery.locator('.pg-empty-state')).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Зберегти',exact:true}).click();
+  await expect.poll(()=>written?.data?.at(-1)).toBe('https://example.org/photo.svg');
+});

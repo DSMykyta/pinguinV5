@@ -45,6 +45,7 @@ const cssOwnerByPrefix = new Map([
   ['pg-split-button', 'src/ui/split-button/split-button.css'],
   ['pg-focus-carousel', 'src/ui/focus-carousel/focus-carousel.css'],
   ['pg-photo-gallery', 'src/ui/photo-gallery/photo-gallery.css'],
+  ['pg-empty-state', 'src/ui/empty-state/empty-state.css'],
   ['pg-image-show', 'src/ui/image-show/image-show.css'],
   ['pg-tools-photo-gallery-demo', 'src/features/tools/photo-gallery-demo.css'],
   ['pg-tools-focus-carousel-demo', 'src/features/tools/focus-carousel-demo.css'],

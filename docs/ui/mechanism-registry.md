@@ -205,6 +205,12 @@
 - `src/ui/checkbox/checkbox.css`
 - `src/ui/checkbox/checkbox.js`
 
+### src/ui/empty-state — Глобальний порожній стан робочих областей
+
+- `src/ui/empty-state/empty-state.js`
+- `src/ui/empty-state/empty-state.css`
+- [Обов’язковий контракт](empty-state.md): текст поверх чинної tertiary CloudGradient, CollectionView та PhotoGallery, без декоративних фото в редакторах.
+
 ### src/ui/cloud-gradient — Спільна одноколірна WebGL-хмара входу та вітання
 
 - `src/ui/cloud-gradient/cloud-gradient.css`
@@ -300,7 +306,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/image-fallback/image-fallback.js`
 - `src/ui/image-fallback/image-policy.js`
-- [Контракт Image Fallback](image-fallback.md): один пул файлів власника, стабільний випадковий вибір за ключем запису в поточній сесії; E-добавки, Макети даних і Медіатека. Композиція createDisplayPhoto використовує чинний PhotoCharm для плиток та Dialog; компактні мініатюри залишаються img. Не підмінює ImageField.
+- [Контракт Image Fallback](image-fallback.md): один пул файлів власника, стабільний випадковий вибір за ключем запису в поточній сесії; E-добавки, Макети даних і Медіатека. Композиція createDisplayPhoto використовує чинний PhotoCharm для плиток; компактні мініатюри залишаються img. Редактор E використовує PhotoGallery лише зі збереженим photo_url. Не підмінює ImageField.
 
 ### src/ui/image-field — Вибір фото, preview, object URL
 

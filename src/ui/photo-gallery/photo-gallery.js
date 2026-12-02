@@ -15,16 +15,19 @@ import { createBadge } from '../badge/badge.js';
 import { createIcon } from '../icon/icon.js';
 import { createDataRow } from '../data-row/data-row.js';
 import { createPhotoCharm } from '../photo-charm/photo-charm.js';
+import { createEmptyState } from '../empty-state/empty-state.js';
 import { mountDragReorder } from '../drag-reorder/drag-reorder.js';
 import { showToast } from '../toast/toast.js';
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, parsePhotoUrls, photoFilename, validatePhotoFile, movePhoto } from './photo-gallery-model.js';
 
 export function createPhotoGallery({ label = 'Фото', value = [], baseName = 'photo',
   maxPhotos = MAX_PHOTOS, maxBytes = MAX_PHOTO_BYTES, onChange, uploadFile, fetchFile,
-  notify = showToast } = {}) {
+  notify = showToast, urlMode = 'file', emptyBackground = 'page' } = {}) {
+  if(!['file','reference'].includes(urlMode))throw new TypeError('Invalid gallery URL mode');
+  const referenceOnly=urlMode==='reference';
   if (!Number.isSafeInteger(maxPhotos) || maxPhotos < 1 || !Number.isFinite(maxBytes) || maxBytes <= 0) throw new RangeError('Invalid gallery limits');
   const controller = new AbortController(), { signal } = controller;
-  let disposed = false, busy = false, sequence = 0, preview = null, previewUrl = null;
+  let disposed = false, busy = false, sequence = 0, preview = null, previewUrl = null, empty = null;
   let entries = [], name = baseName;
   const removed = new Map(), rows = new Map();
   const node = (tag, part, text) => {
@@ -40,23 +43,23 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   heading.append(title,count);
   const layout = node('div','layout'), main = node('div','main'), side = node('div','side');
   const mainLabel = node('p','label','Головне фото'), stage = node('div','stage');
-  const empty = node('p','empty','Немає фото');
-  stage.append(empty); main.append(mainLabel,stage);
+  main.append(mainLabel,stage);
   const zone = node('div','dropzone');
   zone.setAttribute('role','group'); zone.setAttribute('aria-label','Додати фото');
   const fileInput = document.createElement('input');
-  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = true; fileInput.hidden = true;
-  const hint = 'Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне';
-  const action = createIconButton({label:'Вибрати файли',icon:'folder-open',variant:'mini',tooltip:true,
-    onClick:()=>{if (busy || disposed) return; if (url.getValue().trim()) void addUrl(); else fileInput.click();}});
-  action.dataset.pgUploadMode = 'file';
-  action.dataset.pgTooltip = 'Вибрати файли · '+hint;
+  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = maxPhotos>1; fileInput.hidden = true;
+  const hint = referenceOnly?'Додайте HTTPS URL справжнього фото':'Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне';
+  const action = createIconButton({label:referenceOnly?'Додати URL фото':'Вибрати файли',icon:referenceOnly?'download':'folder-open',variant:'mini',tooltip:true,
+    onClick:()=>{if (busy || disposed) return; if (url.getValue().trim()) void addUrl(); else if(!referenceOnly)fileInput.click();}});
+  action.dataset.pgUploadMode = referenceOnly?'url':'file';
+  action.dataset.pgTooltip = referenceOnly?hint:'Вибрати файли · '+hint;
   const url = createInput({label:'URL зображення',type:'url',labelPresentation:'sr-only',
     placeholder:'URL зображення',description:hint,errorPresentation:'sr-only',
     trailing:action,onInput:()=>{url.setError('');syncAction();}});
   const urlField = url.element.querySelector('.pg-field');
-  urlField.dataset.pgDropzone = '';
+  if(!referenceOnly)urlField.dataset.pgDropzone = '';
   function syncAction() {
+    if(referenceOnly){action.disabled=busy||!url.getValue().trim();return;}
     const mode = url.getValue().trim() ? 'url' : 'file';
     if (action.dataset.pgUploadMode === mode) return;
     action.dataset.pgUploadMode = mode;
@@ -71,7 +74,8 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     urlField.dataset.pgActive = String(active);
   }
   function urlError(text) { url.setError(text); message(text,'error'); }
-  zone.append(url.element,fileInput);
+  zone.append(url.element);
+  if(!referenceOnly)zone.append(fileInput);
   const list = node('div','list'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
   side.append(zone,list); layout.append(main,side); element.append(heading,layout);
 
@@ -80,23 +84,31 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   const publish = () => onChange?.(snapshot());
   const message = (text,type='info',options={}) => notify?.(text,{type,...options});
   const initial = raw => parsePhotoUrls(raw).filter(src => {
-    try { return ['http:','https:','blob:'].includes(new URL(src,document.baseURI).protocol); } catch { return false; }
+    try { const parsed=new URL(src,document.baseURI);return referenceOnly?parsed.protocol==='https:'&&!parsed.username&&!parsed.password:['http:','https:','blob:'].includes(parsed.protocol); } catch { return false; }
   }).slice(0,maxPhotos).map(url=>({id:++sequence,url,file:null,owned:false}));
   function release(entry) { if (entry.owned) URL.revokeObjectURL(entry.url); }
   function clearRemoved() {
     for (const record of removed.values()) { clearTimeout(record.timer); record.toast?.dismiss(); release(record.entry); }
     removed.clear();
   }
+  function showEmpty(message){
+    if(!empty){empty=createEmptyState({message,background:emptyBackground});stage.append(empty.element);empty.mount();}
+    else empty.setContent({message});
+  }
+  function clearEmpty(){empty?.destroy();empty=null;}
   function updatePreview() {
     const first = entries[0];
-    empty.hidden = Boolean(first);
-    if (first?.url === previewUrl) return;
-    preview?.destroy(); preview = null; previewUrl = first?.url;
-    if (first) {
-      preview = createPhotoCharm({src:first.url,alt:'Головне фото',fit:'contain'});
-      preview.image.dataset.pgImageShow = '';
-      stage.append(preview.element);
-    }
+    if(!first){preview?.destroy();preview=null;previewUrl=null;showEmpty('Немає фото');return;}
+    if (first.url === previewUrl) return;
+    preview?.destroy(); preview = null; previewUrl = first.url;clearEmpty();
+    const next=createPhotoCharm({src:first.url,alt:'Головне фото',fit:'contain'});
+    preview=next;
+    next.image.dataset.pgImageShow = '';
+    next.image.addEventListener('error',()=>{
+      if(preview!==next||disposed)return;
+      next.destroy();preview=null;showEmpty('Фото недоступне');
+    },{once:true,signal});
+    stage.append(next.element);
   }
   function updateLabels() {
     count.textContent = entries.length+' / '+maxPhotos;
@@ -157,7 +169,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     }
   });
   function addFiles(files) {
-    if (disposed || busy) return 0;
+    if (disposed || busy || referenceOnly) return 0;
     let added = 0;
     for (const file of files) {
       if (entries.length >= maxPhotos) {message('Максимум '+maxPhotos+' фото','warning'); break;}
@@ -169,10 +181,14 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     return added;
   }
   async function addUrl() {
-    if (busy || disposed || entries.length >= maxPhotos) return;
+    if (busy || disposed || entries.length >= maxPhotos) return false;
     let address;
-    try { address = new URL(url.getValue().trim()); if (!['http:','https:'].includes(address.protocol)) throw Error(); }
-    catch {urlError('Введіть дійсний HTTP(S) URL.');return;}
+    try { address = new URL(url.getValue().trim()); if (!(referenceOnly?address.protocol==='https:'&&!address.username&&!address.password:['http:','https:'].includes(address.protocol))) throw Error(); }
+    catch {urlError(referenceOnly?'Введіть дійсний HTTPS URL.':'Введіть дійсний HTTP(S) URL.');return false;}
+    if(referenceOnly){
+      entries.push({id:++sequence,url:address.href,file:null,owned:false});
+      url.setValue('');url.setError('');render();publish();return true;
+    }
     busy = true; reorder.cancel(); updateLabels(); url.setError('');
     try {
       const file = await withButtonLoading(action, async()=>{
@@ -231,7 +247,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   }
   fileInput.addEventListener('change',()=>{addFiles(Array.from(fileInput.files||[]));fileInput.value='';},{signal});
   for(const type of ['dragenter','dragover'])zone.addEventListener(type,event=>{
-    if(!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
+    if(referenceOnly||!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
     event.preventDefault();setDragging(!busy);
     event.dataTransfer.dropEffect=busy?'none':'copy';
   },{signal});
@@ -244,15 +260,15 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   document.addEventListener('dragend',()=>setDragging(false),{signal});
   document.addEventListener('drop',()=>setDragging(false),{signal});
   window.addEventListener('blur',()=>setDragging(false),{signal});
-  zone.addEventListener('drop',event=>{event.preventDefault();setDragging(false);addFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
-  zone.addEventListener('paste',event=>{const files=Array.from(event.clipboardData?.files||[]);if(files.length){event.preventDefault();addFiles(files);}},{signal});
+  zone.addEventListener('drop',event=>{event.preventDefault();setDragging(false);if(referenceOnly)message('Для цього запису потрібен HTTPS URL фото.','warning');else addFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
+  zone.addEventListener('paste',event=>{const files=Array.from(event.clipboardData?.files||[]);if(files.length){event.preventDefault();if(referenceOnly)message('Для цього запису потрібен HTTPS URL фото.','warning');else addFiles(files);}},{signal});
   url.input.addEventListener('keydown',event=>{if(event.key==='Enter'&&url.getValue().trim()){event.preventDefault();void addUrl();}},{signal});
   entries=initial(value);render();
   return Object.freeze({element,fileInput,getValue:snapshot,getSavedUrls:saved,
-    addFiles,removePhoto,commitPending,
+    addFiles,removePhoto,commitPending,getDraftUrl:()=>url.getValue().trim(),commitUrl:addUrl,
     setBaseName(next){name=next;updateLabels();},
     setValue(next){if(disposed||busy)return false;reorder.cancel();clearRemoved();entries.forEach(release);entries=initial(next);render();return true;},
     move(from,to){const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
-    destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();entries.forEach(release);entries=[];rows.clear();url.destroy();element.remove();}
+    destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.clear();url.destroy();element.remove();}
   });
 }

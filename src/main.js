@@ -36,6 +36,7 @@ import './ui/toolbar/toolbar.css';
 import './ui/dialog/dialog.css';
 import './ui/welcome-dialog/welcome-dialog.css';
 import './ui/cloud-gradient/cloud-gradient.css';
+import './ui/empty-state/empty-state.css';
 import './ui/holographic-foil/holographic-foil.css';
 import './ui/focus-carousel/focus-carousel.css';
 import './ui/workspace-layout/workspace-layout.css';

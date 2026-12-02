@@ -19,3 +19,5 @@
 ## Демо
 
 `/tools` → «Фото». Два незалежні екземпляри, базова назва, спадкування, локальна картинка, hover. Дизайн із чинних Input, IconButton, DataRow, Badge, Input з вбудованими mini IconButton, PhotoCharm, DragReorder, Toast, PopupSurface. Немає нового skin чи Sortable.js.
+
+Глобальний порожній стан головного фото: [EmptyState](empty-state.md). `urlMode:'reference'` — пряме додавання HTTPS URL без завантаження файлу, `getDraftUrl()`/`commitUrl()` для перевірки при збереженні форми. E використовує цей режим з `maxPhotos:1`, оскільки поле Sheets L зберігає один HTTPS URL. `emptyBackground:'surface'` для відповідності темі модалки. Декоративні фото плиток не є даними редактора.

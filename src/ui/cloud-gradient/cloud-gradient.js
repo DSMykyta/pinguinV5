@@ -130,9 +130,9 @@ function createRenderer(canvas) {
 
 export function createCloudGradient({ tone = 'tertiary', background = 'page', cycle = false } = {}) {
   if (!TONES.has(tone)) throw new RangeError('Unknown CloudGradient tone');
-  if (!['page', 'brand'].includes(background)) throw new RangeError('Unknown CloudGradient background');
+  if (!['page', 'brand', 'surface'].includes(background)) throw new RangeError('Unknown CloudGradient background');
   if (typeof cycle !== 'boolean') throw new TypeError('CloudGradient cycle must be boolean');
-  const backgroundToken = background === 'brand' ? '--pg-color-gradient-base' : '--pg-color-page';
+  const backgroundToken = background === 'brand' ? '--pg-color-gradient-base' : background === 'surface' ? '--pg-color-surface' : '--pg-color-page';
   const element = document.createElement('div');
   element.className = 'pg-cloud-gradient';
   element.setAttribute('aria-hidden', 'true');

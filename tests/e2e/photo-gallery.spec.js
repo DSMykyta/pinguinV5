@@ -47,6 +47,8 @@ test('photo galleries have independent state, keyboard reorder and undo',async({
   const a=galleries.nth(0),b=galleries.nth(1);
   await expect(a.locator('.pg-photo-gallery__count')).toHaveText('1 / 10');
   await expect(b.locator('.pg-photo-gallery__count')).toHaveText('0 / 10');
+  await expect(b.locator('.pg-empty-state .pg-cloud-gradient')).toHaveCount(1);
+  await expect(b.locator('.pg-photo-gallery__stage img')).toHaveCount(0);
   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=','base64');
   await a.locator('input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:png});
   await expect(a.locator('.pg-photo-gallery__count')).toHaveText('2 / 10');

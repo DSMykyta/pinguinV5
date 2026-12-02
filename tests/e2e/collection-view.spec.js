@@ -713,6 +713,7 @@ test('shared collection distinguishes unavailable, zero records and zero matches
  const result=await page.evaluate(async()=>{
   const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
   const view=createCollectionView({label:'test',columns:[{key:'name',label:'Назва'}],rows:[]});
+  if(!view.element.querySelector('.pg-empty-state .pg-cloud-gradient'))throw new Error('Shared empty state missing');
   const empty=[view.getPresentation(),view.hasCollectionControls(),Boolean(view.element.querySelector('.pg-material-loader .pg-busy-overlay__indicator'))];
   view.setDataState('error');const missing=[view.getPresentation(),view.hasCollectionControls()];
   view.setRows([{id:'one',name:'coffee'}]);view.setQuery('no-match');
@@ -720,7 +721,7 @@ test('shared collection distinguishes unavailable, zero records and zero matches
   view.setQuery('');const ready=[view.getPresentation(),view.hasCollectionControls(),view.element.querySelector('.pg-pagination')===null];view.destroy();
   return {empty,missing,filtered,ready};
  });
- expect(result).toEqual({empty:['loading',false,true],missing:['unavailable',false],filtered:['no-results',true,false,true],ready:['ready',true,true]});
+ expect(result).toEqual({empty:['no-results',true,false],missing:['unavailable',false],filtered:['no-results',true,false,true],ready:['ready',true,true]});
 });
 
 

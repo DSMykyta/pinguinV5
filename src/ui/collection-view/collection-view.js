@@ -20,7 +20,7 @@ import { createCollectionHeader } from './collection-header.js';
 import { getFilterValues, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
 import { createPagination } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
-import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
+import { createEmptyState } from '../empty-state/empty-state.js';
 import { createFallbackPlan } from '../image-fallback/image-fallback.js';
 import { mountPhotoCharmHover } from '../photo-charm/photo-charm.js';
 import { createMaterialLoader } from '../busy-overlay/busy-overlay.js';
@@ -57,7 +57,7 @@ function validateColumns(columns) {
   }
 }
 export function createCollectionView({
-  label,rows=[],columns,getRowId=row=>row.id,renderTile,tileColumns=null,
+  label,rows=null,columns,getRowId=row=>row.id,renderTile,tileColumns=null,
   modes=['table'],initialMode='table',initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
@@ -141,7 +141,7 @@ export function createCollectionView({
   let query='';
   let sortedCache=null;
   let dataState='ready',dataMessage='';
-  let errorCloud=null,cloudMountFrame=0,loader=null,presentation;
+  let errorCloud=null,loader=null,presentation;
   // Only the visual body is cross-faded. Data, header, filter popovers,
   // selection, pagination and keyboard focus update synchronously.
   let bodyExit=null,bodyEnter=null;
@@ -197,8 +197,6 @@ export function createCollectionView({
       copy.removeAttribute('role');copy.style.height='100%';
       copy.append(...empty.childNodes);
       cloud=errorCloud;errorCloud=null;
-      if(cloudMountFrame)cancelAnimationFrame(cloudMountFrame);
-      cloudMountFrame=0;
       content.append(copy);
     }else if(outgoing===tbody){
       const copy=table.cloneNode(false);
@@ -242,19 +240,7 @@ export function createCollectionView({
   function getPresentation(){return presentation;}
   function hasCollectionControls(){return presentation==='ready'||presentation==='no-results';}
   function clearLoader(){loader?.destroy();loader=null;}
-  function clearErrorCloud(){
-    if(cloudMountFrame)cancelAnimationFrame(cloudMountFrame);
-    cloudMountFrame=0;
-    errorCloud?.destroy();errorCloud=null;
-  }
-  function mountErrorCloud(){
-    if(!errorCloud||cloudMountFrame)return;
-    const cloud=errorCloud;
-    cloudMountFrame=requestAnimationFrame(()=>{
-      cloudMountFrame=0;
-      if(errorCloud===cloud&&cloud.element.isConnected)cloud.mount();
-    });
-  }
+  function clearErrorCloud(){errorCloud?.destroy();errorCloud=null;}
 
   const switcher=modes.length>1?createViewSwitch({
     modes,value:currentMode,
@@ -520,7 +506,7 @@ export function createCollectionView({
     const {start,end}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
     const nextPresentation=dataState==='error'?'unavailable'
-      :dataState==='loading'||dataset.length===0?'loading'
+      :dataState==='loading'?'loading'
       :all.length===0?'no-results':'ready';
     // Cancel any previous visual layer before measuring. Rapid toggles always
     // keep the newest real data, never queue delayed renders.
@@ -738,23 +724,15 @@ export function createCollectionView({
       message.append(loader.element,title);empty.replaceChildren(message);
     }else{
       clearLoader();
-      if(!errorCloud){
-        errorCloud=createCloudGradient({tone:errorPresentation?.tone??'tertiary'});
-        errorCloud.element.classList.add('pg-collection-view__status-cloud');
-      }
-      const message=document.createElement('div');message.className='pg-collection-view__status-message';
-      const title=document.createElement('strong');
-      title.textContent=presentation==='no-results'?'За поточним запитом нічого не знайдено':dataMessage||'Джерело не підключено';
-      message.append(title);
-      if(presentation==='unavailable'){
-        if(errorPresentation?.description){
-          const description=document.createElement('span');description.textContent=errorPresentation.description;
-          message.append(description);
-        }
-        // Recovery controls are not collection chrome; the caller supplies real actions.
-        if(errorPresentation?.recovery instanceof HTMLElement)message.append(errorPresentation.recovery);
-      }
-      empty.replaceChildren(errorCloud.element,message);mountErrorCloud();
+      const options={
+        message:presentation==='no-results'?(dataset.length?'За поточним запитом нічого не знайдено':'Немає записів'):dataMessage||'Джерело не підключено',
+        description:presentation==='unavailable'?errorPresentation?.description:'',
+        recovery:presentation==='unavailable'?errorPresentation?.recovery:null,
+      };
+      if(!errorCloud)errorCloud=createEmptyState({tone:errorPresentation?.tone??'tertiary',...options});
+      else errorCloud.setContent(options);
+      errorCloud.element.removeAttribute('role'); // outer collection status announces the content
+      empty.replaceChildren(errorCloud.element);errorCloud.mount();
     }
     if(showTable&&presentation==='no-results')tableScroller.append(empty);
     else element.append(empty);
@@ -840,7 +818,7 @@ export function createCollectionView({
     pageControl.element.inert=next!=='ready';
     renderData();
   }
-  setRows(rows);
+  if(rows===null)setDataState('loading');else setRows(rows);
   setMode(currentMode);
   return Object.freeze({
     element,headerActions,footerContent:pageControl.element,
