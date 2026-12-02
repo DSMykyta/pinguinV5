@@ -461,8 +461,6 @@
   .pg-sidebar .pg-button--nav-item { font-weight: 400; }
 
   .pg-sidebar__local-nav .pg-button--nav-item {
-    /* Shared row inset (11px) plus the parent item’s icon (18px) and gap (12px). */
-    padding-inline-start: calc(11px + 18px + 12px);
     color: var(--pg-color-text-secondary);
     font-size: var(--pg-font-size-row);
   }

@@ -75,10 +75,18 @@ test('mobile drawer owns the same local tabs and blocks the workspace', async ({
   await expect(shell).toHaveAttribute('data-pg-mobile-nav', 'open');
   await expect(tablist).toHaveAttribute('aria-orientation', 'vertical');
   await expect(local).toBeVisible();
-  expect(await local.evaluate(node => node.previousElementSibling?.getAttribute('href'))).toBe('/instruments');
+  const group = sidebar.getByRole('button', { name: 'Інструменти', exact: true });
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await expect(sidebar.getByRole('link', { name: 'Інструменти', exact: true })).toHaveCount(0);
   await expect(sidebar.locator('[data-pg-action="sidebar-toggle"]')).toBeFocused();
   await expect(page.locator('.pg-shell__workspace')).toHaveAttribute('inert', '');
   await expect(page.locator('#pg-aside-panel')).not.toBeVisible();
+  await group.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(tablist).toHaveCount(0);
+  await expect(shell).toHaveAttribute('data-pg-mobile-nav', 'open');
+  await group.click();
+  await expect(local).toBeVisible();
   // Hit-test the real right header area: backdrop, never the switch or controls.
   expect(await page.locator('.pg-shell__header-actions').evaluate(node => {
     const box = node.getBoundingClientRect();

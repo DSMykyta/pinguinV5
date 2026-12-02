@@ -11,6 +11,7 @@
 
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
+import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 
 const THEME_LABELS = Object.freeze({
   light: 'Світла',
@@ -86,10 +87,15 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   nav.setAttribute('aria-label', 'Інструменти');
 
   const links = new Map();
+  const groups = new Map();
   for (const page of pages) {
     const link = createSidebarLink(page, onNavigate);
     links.set(page.route, link);
-    nav.append(link);
+    const content = document.createElement('div');
+    const disclosure = createDisclosure({ label: page.navigation.label ?? page.title, content });
+    disclosure.element.classList.add('pg-sidebar__group');
+    groups.set(page.route, { content, disclosure });
+    nav.append(link, disclosure.element);
   }
 
   // A single outlet for the active route's local navigation. Hidden routes
@@ -124,9 +130,12 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   }
 
   function setActiveRoute(route) {
-    const activeLink = links.get(route);
-    if (activeLink) activeLink.after(localNavigation);
-    else nav.append(localNavigation);
+    const group = groups.get(route);
+    if (!group) nav.append(localNavigation);
+    else if (localNavigation.parentElement !== group.content) {
+      group.content.append(localNavigation);
+      group.disclosure.setExpanded(true);
+    }
     for (const [path, link] of links) {
       if (path === route) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
