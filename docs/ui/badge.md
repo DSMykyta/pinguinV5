@@ -10,7 +10,7 @@
 
 ## Контракт
 
-`createBadge({ variant = 'numeric', value, max = 99, showZero = false, tone, appearance, anchor = null, label = '', decorative = false })` повертає `{ element, badge, setValue(), getValue() }`.
+`createBadge({ variant = 'numeric', value, max = 99, showZero = false, tone, appearance, anchor = null, label = '', decorative = false, wrap = false, action = false })` повертає `{ element, badge, setValue(), getValue() }`.
 
 - Dot: boolean, 6×6px, true/false показує/ховає. Потрібний label або decorative.
 - Numeric: безпечне невід'ємне ціле число, 16px у висоту, 1 цифра — коло, кілька — капсула, 100 → 99+ (max налаштовується); нуль прихований, якщо showZero=false. Справжнє число зберігається і доступне AT. formatBadgeCount — чиста функція, відхиляє дроби, від'ємні й небезпечні числа.
@@ -38,3 +38,5 @@ Node test: формат чисел, межі. Playwright: zero, 99+, коло/к
 ## Підкладка словникової помилки (2026-11-30)
 
 Corrections повторно використовує справжній декоративний Text Badge `danger/soft` як підкладку за Range, без тексту всередині декоративного DOM. Розмір розраховується з реального текстового діапазону та штатних padding/min-block-size Badge; колір самого editable-тексту — `--pg-tone-danger-on-soft`. Жодного нового skin, варіанта Badge або нейтральної рамки. Дія виправлення — native button зі спільною поверхнею Tooltip, не інтерактивний Badge. [Контракт](table-generator.md).
+
+Окремий Text Badge може бути дією через `createBadge({ variant: 'text', action: true })`. Він лишається тим самим бейджем, отримує нативний фокус і клік, без додаткового Button-оформлення. Звичайні, накладені й декоративні бейджі залишаються пасивними.

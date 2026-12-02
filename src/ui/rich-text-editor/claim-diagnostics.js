@@ -10,6 +10,7 @@
  */
 
 import { createDisclosure } from '../disclosure/disclosure.js';
+import { configureButtonGroup } from '../button-group/button-group.js';
 import { createBadge } from '../badge/badge.js';
 import './claim-diagnostics.css';
 
@@ -102,7 +103,10 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
   status.setAttribute('role', 'status');
   const sections = Object.entries(levels).map(([level, { heading }]) => {
     const list = doc.createElement('div');
-    list.className = 'pg-aside__list pg-claim-diagnostics__actions';
+    list.className = 'pg-claim-diagnostics__actions';
+    configureButtonGroup(list, { size: 'xs' });
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', heading);
     const disclosure = createDisclosure({ label: heading, content: list });
     disclosure.element.hidden = true;
     return { level, list, disclosure };
@@ -187,16 +191,12 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
       for (const [id, hits] of groups) {
         const hit = hits[0];
         if (hit.level !== level) continue;
-        const button = doc.createElement('button');
-        button.type = 'button';
-        button.className = 'pg-button pg-button--list-item';
-        button.dataset.pgAlign = 'start';
-        button.dataset.pgClaimGroup = id;
-        button.setAttribute('aria-label', levels[level].label + ': ' + hit.matchedText + ' · ' + hits.length);
-        button.append(createBadge({
-          variant: 'text', tone: levels[level].tone, wrap: true, decorative: true,
+        const button = createBadge({
+          variant: 'text', tone: levels[level].tone, wrap: true, action: true,
           value: hit.matchedText + ' · ' + hits.length,
-        }).element);
+          label: levels[level].label + ': ' + hit.matchedText + ' · ' + hits.length,
+        }).element;
+        button.dataset.pgClaimGroup = id;
         buttons.push(button);
       }
       list.replaceChildren(...buttons);

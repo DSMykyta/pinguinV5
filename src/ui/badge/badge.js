@@ -21,14 +21,18 @@ export function createBadge({
   variant = 'numeric', value, max = 99, showZero = false,
   tone = variant === 'text' ? 'neutral' : 'danger',
   appearance = variant === 'text' ? 'soft' : 'solid',
-  anchor = null, label = '', decorative = false, wrap = false,
+  anchor = null, label = '', decorative = false, wrap = false, action = false,
 } = {}) {
   if (!['dot', 'numeric', 'text'].includes(variant)) throw new TypeError('Unknown badge variant');
   if (!TONES.has(tone)) throw new TypeError('Unknown badge tone');
   if (!['soft', 'solid'].includes(appearance)) throw new TypeError('Unknown badge appearance');
   if (variant === 'dot' && !decorative && !label.trim()) throw new TypeError('Dot needs a label');
   if (anchor !== null && !(anchor instanceof Element)) throw new TypeError('Invalid badge anchor');
-  const badge = document.createElement('span');
+  if (action && (variant !== 'text' || anchor || decorative)) {
+    throw new TypeError('Only a standalone Text badge can be an action');
+  }
+  const badge = document.createElement(action ? 'button' : 'span');
+  if (action) badge.type = 'button';
   badge.className = 'pg-badge pg-badge--' + variant;
   badge.dataset.pgTone = tone;
   badge.dataset.pgAppearance = appearance;

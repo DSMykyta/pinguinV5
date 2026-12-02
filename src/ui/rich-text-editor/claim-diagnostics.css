@@ -10,7 +10,11 @@
  */
 .pg-claim-diagnostics { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
 .pg-claim-diagnostics__status { margin: 0; }
-.pg-claim-diagnostics__actions > button { min-inline-size: 0; max-inline-size: 100%; }
+.pg-claim-diagnostics .pg-claim-diagnostics__actions {
+  flex-wrap: wrap;
+  align-items: center;
+  max-inline-size: 100%;
+}
 .pg-claim-diagnostics__detail { overflow-wrap: anywhere; }
 .pg-claim-diagnostics__detail p { margin-block: var(--pg-space-1); }
 

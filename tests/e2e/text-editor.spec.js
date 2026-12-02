@@ -137,8 +137,35 @@ for (const width of [1280, 390]) {
     await expect(yellow.locator('.pg-disclosure__count')).toHaveText('· 1');
     await red.click();
     const repeat = aside.getByRole('button', { name: /Заборонене твердження: Лікує артрит · 3/ });
-    await repeat.click();
+    await expect(repeat).toHaveClass(/pg-badge--text/);
+    await expect(aside.locator('.pg-button--list-item')).toHaveCount(0);
+    const idle = await repeat.evaluate(el => getComputedStyle(el).backgroundColor);
+    await repeat.hover();
+    await expect(repeat).toHaveCSS('background-color', idle);
+    await repeat.press('Enter');
     expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує артрит');
     await expect(aside.getByText('Обіцянка лікування')).toBeVisible();
   });
 }
+
+test('claim badges leave HTML and Markdown selection independent', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  const footer = root.locator('.pg-rich-text-editor__format-menu');
+  const trigger = footer.locator('.pg-menu__trigger');
+  const html = footer.getByRole('menuitemcheckbox', { name: 'HTML', exact: true });
+  const markdown = footer.getByRole('menuitemcheckbox', { name: 'Markdown', exact: true });
+  await page.getByRole('textbox', { name: 'Опис товару' }).fill('Лікує артрит.');
+  await trigger.click();
+  await expect(html).toHaveAttribute('aria-checked', 'true');
+  await expect(markdown).toHaveAttribute('aria-checked', 'false');
+  await markdown.click();
+  await expect(root).toHaveAttribute('data-pg-format', 'markdown');
+  await trigger.click();
+  await expect(html).toHaveAttribute('aria-checked', 'false');
+  await expect(markdown).toHaveAttribute('aria-checked', 'true');
+  await html.click();
+  await expect(root).toHaveAttribute('data-pg-format', 'html');
+  await expect(page.getByRole('textbox', { name: 'Опис товару' })).toHaveText('Лікує артрит.');
+});

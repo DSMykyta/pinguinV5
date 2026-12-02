@@ -29,6 +29,15 @@
   cursor: inherit;
 }
 
+/* The actionable Text badge keeps the same skin and native keyboard focus. */
+button.pg-badge {
+  appearance: none;
+  border: 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .pg-badge[data-pg-tone='main'] {
   --pg-badge-solid: var(--pg-tone-main-solid);
   --pg-badge-on-solid: var(--pg-tone-main-on-solid);
