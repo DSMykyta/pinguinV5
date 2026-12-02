@@ -144,7 +144,7 @@ for (const width of [1280, 390]) {
     await expect(repeat).toHaveCSS('background-color', idle);
     await repeat.press('Enter');
     expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує артрит');
-    await expect(aside.getByText('Обіцянка лікування')).toBeVisible();
+    await expect(aside.getByText('Обіцянка лікування')).toHaveCount(0);
   });
 }
 
@@ -157,7 +157,17 @@ test('claim badges leave HTML and Markdown selection independent', async ({ page
   const html = footer.getByRole('menuitemcheckbox', { name: 'HTML', exact: true });
   const markdown = footer.getByRole('menuitemcheckbox', { name: 'Markdown', exact: true });
   await page.getByRole('textbox', { name: 'Опис товару' }).fill('Лікує артрит.');
+  await expect.poll(() => page.evaluate(() => CSS.highlights.get('pg-claims-prohibited')?.size ?? 0)).toBe(1);
+  const point = await page.evaluate(() => {
+    const range = [...CSS.highlights.get('pg-claims-prohibited')][0];
+    const rect = range.getClientRects()[0];
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(point.x, point.y);
+  const tooltip = page.locator('[data-pg-claim-tooltip]');
+  await expect(tooltip).toBeVisible();
   await trigger.click();
+  await expect(tooltip).toHaveCount(0);
   await expect(html).toHaveAttribute('aria-checked', 'true');
   await expect(markdown).toHaveAttribute('aria-checked', 'false');
   await markdown.click();

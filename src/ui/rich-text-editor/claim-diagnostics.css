@@ -15,8 +15,10 @@
   align-items: center;
   max-inline-size: 100%;
 }
-.pg-claim-diagnostics__detail { overflow-wrap: anywhere; }
-.pg-claim-diagnostics__detail p { margin-block: var(--pg-space-1); }
+.pg-tooltip[data-pg-claim-tooltip] > strong {
+  display: block;
+  margin-block-end: var(--pg-space-1);
+}
 
 ::highlight(pg-claims-prohibited) {
   background-color: color-mix(in srgb, var(--pg-tone-danger-base) 34%, transparent);

@@ -12,6 +12,7 @@
 import { createDisclosure } from '../disclosure/disclosure.js';
 import { configureButtonGroup } from '../button-group/button-group.js';
 import { createBadge } from '../badge/badge.js';
+import { createTooltipSurface } from '../tooltip/tooltip.js';
 import './claim-diagnostics.css';
 
 const BLOCKS = new Set(['ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'CAPTION', 'DD', 'DIV', 'DL',
@@ -86,16 +87,10 @@ function paint(doc, key, findings) {
   }
 }
 
-function sourceUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
-  } catch { return ''; }
-}
-
 export function mountClaimDiagnostics({ editor, results, scan } = {}) {
   if (!editor?.input || !results || typeof scan !== 'function') throw new TypeError('Invalid claim diagnostics host');
   const doc = results.ownerDocument;
+  const view = doc.defaultView;
   const key = {};
   const controller = new AbortController();
   const status = doc.createElement('p');
@@ -111,33 +106,77 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     disclosure.element.hidden = true;
     return { level, list, disclosure };
   });
-  const detail = doc.createElement('div');
-  detail.className = 'pg-claim-diagnostics__detail';
-  detail.hidden = true;
   results.classList.add('pg-claim-diagnostics');
-  results.replaceChildren(status, ...sections.map(section => section.disclosure.element), detail);
+  results.replaceChildren(status, ...sections.map(section => section.disclosure.element));
   let findings = [], groups = new Map(), revision = '', selected = null;
+  let tooltip = null, active = null, rectangles = null, frame = 0;
 
-  function updateDetail(hit) {
-    const title = doc.createElement('strong');
-    title.textContent = levels[hit.level].label + ': «' + hit.matchedText + '»';
-    const explanation = doc.createElement('p');
-    explanation.textContent = hit.reason || 'Звірте формулювання з відповідним правилом.';
-    detail.replaceChildren(title, explanation);
-    const href = sourceUrl(hit.sourceUrl);
-    if (href) {
-      const link = doc.createElement('a');
-      link.href = href;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = hit.sourceRef || 'Джерело правила';
-      detail.append(link);
-    }
-    detail.hidden = false;
+  function hideTooltip() {
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = 0;
+    tooltip?.remove();
+    tooltip = null;
+    active = null;
   }
+
+  function invalidateTooltip() {
+    rectangles = null;
+    hideTooltip();
+  }
+
+  function showTooltip(entry) {
+    if (entry === active) return;
+    hideTooltip();
+    active = entry;
+    const { hit, rect } = entry;
+    tooltip = createTooltipSurface({ doc, text: '' });
+    tooltip.dataset.pgClaimTooltip = '';
+    const title = doc.createElement('strong');
+    title.textContent = levels[hit.level].label;
+    const reason = doc.createElement('div');
+    reason.textContent = hit.reason || 'Звірте формулювання з відповідним правилом.';
+    tooltip.append(title, reason);
+    doc.body.append(tooltip);
+    const { offsetWidth: width, offsetHeight: height } = tooltip;
+    const gap = 6;
+    const edge = 8;
+    const maxLeft = view.innerWidth - width - edge;
+    const maxTop = view.innerHeight - height - edge;
+    const below = rect.bottom + gap;
+    const top = below <= maxTop ? below : rect.top - height - gap;
+    tooltip.style.left = Math.max(edge, Math.min(rect.left, maxLeft)) + 'px';
+    tooltip.style.top = Math.max(edge, Math.min(top, maxTop)) + 'px';
+    tooltip.classList.add('pg-tooltip--visible');
+  }
+
+  function trackHighlight({ clientX: x, clientY: y, pointerType }) {
+    if (pointerType === 'touch' || !findings.length || editor.getMode() !== 'editor') return;
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = view.requestAnimationFrame(() => {
+      frame = 0;
+      if (!editor.input.isConnected || editor.input.closest('[hidden], [inert]')) return invalidateTooltip();
+      rectangles ??= findings.flatMap(hit => [...(hit.range?.getClientRects() ?? [])]
+        .filter(rect => rect.width && rect.height).map(rect => ({ hit, rect })));
+      const entry = rectangles.find(({ rect }) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom);
+      if (entry) showTooltip(entry);
+      else hideTooltip();
+    });
+  }
+
+  const { signal } = controller;
+  const layout = new view.ResizeObserver(invalidateTooltip);
+  layout.observe(editor.input);
+  editor.input.addEventListener('pointermove', trackHighlight, { signal });
+  editor.input.addEventListener('pointerleave', hideTooltip, { signal });
+  editor.input.addEventListener('input', invalidateTooltip, { signal });
+  view.addEventListener('scroll', invalidateTooltip, { capture: true, signal });
+  view.addEventListener('resize', invalidateTooltip, { signal });
+  doc.addEventListener('pg:modal-change', hideTooltip, { signal });
+  doc.addEventListener('keydown', event => { if (event.key === 'Escape') hideTooltip(); }, { signal });
 
   function refresh() {
     if (controller.signal.aborted) return;
+    invalidateTooltip();
     const visual = editor.getMode() === 'editor';
     let content = editor.input;
     if (!visual) {
@@ -185,7 +224,6 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     if (signature === revision) return;
     revision = signature;
     selected = null;
-    detail.hidden = true;
     for (const { level, list, disclosure } of sections) {
       const buttons = [];
       for (const [id, hits] of groups) {
@@ -217,7 +255,6 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     const hit = current?.[step % current.length];
     if (!hit?.range) return;
     selected = { id, step };
-    updateDetail(hit);
     // Selection changes only on an explicit request to jump to a finding.
     editor.input.focus({ preventScroll: true });
     const selection = doc.defaultView?.getSelection();
@@ -238,6 +275,8 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     getMatches: () => findings.map(({ range, ...hit }) => hit),
     destroy() {
       controller.abort();
+      layout.disconnect();
+      invalidateTooltip();
       sections.forEach(({ disclosure }) => disclosure.destroy());
       paint(doc, key, []);
       results.replaceChildren();
