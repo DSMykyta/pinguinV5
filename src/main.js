@@ -49,6 +49,8 @@ import './ui/listbox/listbox.css';
 import './ui/menu/menu.css';
 import './ui/image-field/image-field.css';
 import './ui/photo-charm/photo-charm.css';
+import './ui/photo-gallery/photo-gallery.css';
+import './ui/image-show/image-show.css';
 import './ui/tag-field/tag-field.css';
 import './ui/textarea/textarea.css';
 import './ui/rich-text-editor/rich-text-editor.css';
@@ -70,6 +72,7 @@ import './shell/shell.css';
 
 import { mountShell } from './shell/shell.js';
 import { initTooltips } from './ui/tooltip/tooltip.js';
+import { initImageShow } from './ui/image-show/image-show.js';
 import { externalLinkHint } from './ui/link/link.js';
 import { mountToasts } from './ui/toast/toast.js';
 import { mountDialogs } from './ui/dialog/dialog.js';
@@ -81,6 +84,7 @@ import {
 const isWelcomeEntry = window.location.pathname === '/';
 const host = document.getElementById('app');
 const disposeTooltips = initTooltips({ implicitHint: externalLinkHint });
+const disposeImageShow = initImageShow();
 const disposeToasts = mountToasts();
 const disposeDialogs = mountDialogs();
 const unmountShell = mountShell(host);
@@ -114,6 +118,7 @@ if (import.meta.hot) {
     unmountPlaceholders();
     unmountShell();
     disposeTooltips();
+    disposeImageShow();
     disposeToasts();
     disposeDialogs();
   });

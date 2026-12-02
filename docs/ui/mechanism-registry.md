@@ -114,6 +114,8 @@
 - `src/features/tools/menu-demo.css`
 - `src/features/tools/menu-demo.js`
 - `src/features/tools/photo-charm-fallback.svg`
+- `src/features/tools/photo-gallery-demo.css`
+- `src/features/tools/photo-gallery-demo.js`
 - `src/features/tools/rich-text-editor-demo.css`
 - `src/features/tools/rich-text-editor-demo.js`
 - `src/features/tools/section-navigator-demo.css`
@@ -345,6 +347,19 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/pagination/pagination.css`
 - `src/ui/pagination/pagination.js`
 - [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB.
+
+### src/ui/photo-gallery — Глобальна галерея, файли, URL, головне фото, порядок і undo
+
+- `src/ui/photo-gallery/photo-gallery.js`
+- `src/ui/photo-gallery/photo-gallery-model.js`
+- `src/ui/photo-gallery/photo-gallery.css`
+- [Контракт PhotoGallery / ImageShow](photo-gallery.md): спільні екземпляри без товарної залежності, адаптер upload, успадкування варіантів, демо «Фото».
+
+### src/ui/image-show — Глобальне opt-in збільшення фото біля курсора
+
+- `src/ui/image-show/image-show.js`
+- `src/ui/image-show/image-show.css`
+- [Контракт ImageShow](photo-gallery.md): один popup на документ, 1000 мс, viewport clamp, PopupSurface, HMR dispose.
 
 ### src/ui/photo-charm — Розмитий відбиток зображення
 

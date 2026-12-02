@@ -1,0 +1,15 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PHOTO GALLERY DEMO LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщення незалежних демонстрацій.
+ * ║ ЗАЛЕЖНОСТІ: Design tokens.
+ * ║ ПУБЛІЧНИЙ API: pg-tools-photo-gallery-demo.
+ * ║ ПРИНЦИП: Не задає зовнішній вигляд PhotoGallery.
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+.pg-tools-photo-gallery-demo { display:grid; gap:var(--pg-space-6); min-inline-size:0; }
+.pg-tools-photo-gallery-demo > h3,.pg-tools-photo-gallery-demo > p { margin:0; }
+.pg-tools-photo-gallery-demo > p { color:var(--pg-color-text-secondary); }

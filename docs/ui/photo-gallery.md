@@ -1,0 +1,17 @@
+# PhotoGallery / ImageShow
+
+## Джерело main
+
+Вивчено стан `main` [d3baa69b](https://github.com/DSMykyta/pinguinV5/tree/d3baa69b928fbbef348bedb6aa7fd4e8d9255f66): `products-crud-photos.js`, `products-crud-variant-photos.js`, `products-crud-variant-photos-inline.js`, `products-crud.js`, `templates/modals/product-edit.html`, `image-show.js`, `utils-file.js`. Три реалізації дублюють завантаження, сортування і головне фото; у товару blob-підготовка до save, у варіантів окреме завантаження. У V6 одна фабрика на будь-який запис; стан не залежить від DOM ID, товару чи Drive.
+
+## Контракт
+
+- `createPhotoGallery({label,value,baseName,maxPhotos,maxBytes,onChange,uploadFile,fetchFile,notify})`: масив або JSON URL; ліміт 10, 4 МБ; файли, drop, paste, HTTP(S) URL через fetch (CORS) або адаптер. Перша позиція — головна. Ім'я від бази та поточного порядку, розміри з naturalWidth/Height, тип у Badge.
+- `getValue()`: незалежні копії записів {id,url,file,owned}; `getSavedUrls()` виключає pending. `setValue()`, `setBaseName()`, `addFiles()`, `removePhoto(id)`, `move(from,to)`, `destroy()`. DragReorder керує DOM; модель керує порядком. Видалення має 5 секунд undo; прострочені blob звільняються, при destroy — усі власні. Ліміти застосовуються також при undo.
+- `commitPending()`: лише через переданий `uploadFile(file,{index,name,signal})`, результат URL або {thumbnailUrl}. Успішні записи замінюють blob, невдалі зберігають файл і повертаються в failed. Власник викликає після збереження запису. Демо не пише в Google Drive; production-адаптер не підключений.
+- `resolveVariantPhotos(variant,parent)`: 0 власних — усі батьківські; 1 — замінює перше; 2+ — лише власні.
+- `initImageShow()`: один глобальний opt-in шарм, `img[data-pg-image-show]` або legacy `img[show]`; 1000 мс, слідує за курсором, затиснутий у viewport, спільна PopupSurface, закривається при виході, scroll, Escape, зміні modal, демонтажі. Правий клік доступний на оригінальному img, preview не перехоплює події. Touch не запускає hover.
+
+## Демо
+
+`/tools` → «Фото». Два незалежні екземпляри, базова назва, спадкування, локальна картинка, hover. Дизайн із чинних Input, IconButton, DataRow, Badge, ImageField surface, PhotoCharm, DragReorder, Toast, PopupSurface. Немає нового skin чи Sortable.js.

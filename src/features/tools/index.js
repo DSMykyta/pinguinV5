@@ -32,6 +32,8 @@ import { createMediaLibraryDemo } from './media-library-demo.js';
 import { createSectionNavigatorDemo } from './section-navigator-demo.js';
 import { createHolographicFoilDemo } from './holographic-foil-demo.js';
 import { createFocusCarouselDemo } from './focus-carousel-demo.js';
+import { createPhotoGalleryDemo } from './photo-gallery-demo.js';
+import './photo-gallery-demo.css';
 import './focus-carousel-demo.css';
 import './holographic-foil-demo.css';
 import './toast-demo.css';
@@ -110,6 +112,13 @@ const TABS = Object.freeze([
     sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/mechanism-registry.md',
     sourceLabel: 'Реєстр усіх механізмів',
   },
+  {
+    id: 'photos',
+    label: 'Фото',
+    icon: 'layout-grid',
+    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/photo-gallery.md',
+    sourceLabel: 'PhotoGallery / ImageShow',
+  },
 ]);
 
 export function mount(host, { setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext, localNavigation, registerLocalTabs }) {
@@ -159,6 +168,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   const effectsPage = createPageView({ title: 'Ефекти' });
   const foilDemo = createHolographicFoilDemo();
   const carouselDemo = createFocusCarouselDemo();
+  const photoGalleryDemo = createPhotoGalleryDemo();
   effectsPage.body.append(foilDemo.element, carouselDemo.element);
   const pageByTab = new Map([
     ['tables', tablePage],
@@ -169,6 +179,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     ['texts', richTextEditorDemo.element],
     ['navigation', navigationDemo.element],
     ['effects', effectsPage],
+    ['photos', photoGalleryDemo.element],
   ]);
 
   const tabs = createTabs({
@@ -228,6 +239,7 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
     navigationDemo.destroy();
     foilDemo.destroy();
     carouselDemo.destroy();
+    photoGalleryDemo.destroy();
     complexStructuresDemo.destroy();
     fieldDemo.destroy();
     advancedDemo.destroy();
