@@ -521,6 +521,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/workspace-layout/workspace-layout.css`
 - `src/ui/workspace-layout/workspace-layout.js`
+- У Workspace Dialog на ≤700px навігація розділів завжди відображається компактною смугою іконок. Кнопка розгортання прихована й вилучена з Tab-порядку. Іконки лишаються доступними за назвами розділів; десктопне згортання збережено.
 
 ## Спільні контракти
 

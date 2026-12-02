@@ -96,14 +96,10 @@
   .pg-workspace-layout__nav {
     width: var(--pg-workspace-rail-width);
   }
-  .pg-workspace-layout[data-pg-nav='expanded'] .pg-workspace-layout__nav {
-    position: absolute; z-index: 3;
-    top: var(--pg-header-height); bottom: var(--pg-workspace-rail-width); left: 0;
-    box-sizing: border-box; width: min(228px, calc(100% - 72px));
-    background: var(--pg-color-page);
-    box-shadow: 8px 0 20px var(--pg-color-shadow);
-    border-radius: 0 var(--pg-radius-md) var(--pg-radius-md) 0;
-  }
+  /* Mobile keeps only the accessible icon shortcuts; desktop state is untouched. */
+  .pg-workspace-layout__nav-toggle { display: none; }
+  .pg-workspace-layout__nav-item { padding-inline: 11px; gap: 0; width: 40px; }
+  .pg-workspace-layout__nav-label { opacity: 0; width: 0; pointer-events: none; }
   .pg-workspace-layout__title { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -260,3 +260,24 @@ test('workspace delete confirmation contains message and actions in one surface'
   await expect(modal).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Редагувати: Aero Pulse', exact: true })).toHaveCount(0);
 });
+
+test('mobile workspace keeps its navigation as icon shortcuts without a sidebar toggle', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const modal = await openEditor(page);
+  const layout = modal.locator('.pg-workspace-layout');
+  const toggle = modal.locator('[data-pg-action="workspace-nav-toggle"]');
+  const nav = layout.locator('.pg-workspace-layout__nav-list');
+  const channels = nav.getByRole('button', { name: 'Канали продажу' });
+
+  await expect(toggle).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(toggle).toBeHidden();
+  await expect(channels).toBeVisible();
+  await expect(channels.locator('.pg-workspace-layout__nav-label')).toHaveCSS('opacity', '0');
+  await channels.click();
+  await expect(channels).toHaveAttribute('aria-current', 'true');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(toggle).toBeVisible();
+  await expect(channels.locator('.pg-workspace-layout__nav-label')).toHaveCSS('opacity', '1');
+});
