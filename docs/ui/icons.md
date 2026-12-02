@@ -38,3 +38,5 @@ Shared Field's `trailing: 'caret'` draws the non-interactive `expand-more` via `
 `translate` — official Material Symbols Rounded translate, used by the existing mini IconButton in bilingual fields. Source: https://github.com/google/material-design-icons/blob/master/symbols/web/translate/materialsymbolsrounded/translate_24px.svg.
 
 Перевірка `check:icons` охоплює також статичні значення `icon:` у параметрах компонентів. Імпорт Глосарію використовує вже наявний `arrow-up`; favicon повторює офіційну іконку `layers` (Apache-2.0).
+
+`folder-open` → Google `folder_open`, `download` → Google `download`: одна кругла дія PhotoGallery, зміна SVG за чинними motion tokens. Джерела: [folder_open](https://github.com/google/material-design-icons/blob/master/symbols/web/folder_open/materialsymbolsrounded/folder_open_24px.svg), [download](https://github.com/google/material-design-icons/blob/master/symbols/web/download/materialsymbolsrounded/download_24px.svg).

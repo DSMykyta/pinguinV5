@@ -243,7 +243,7 @@
 - [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
-- [Контракт CollectionView](collection-view.md): A/B/C, спільний CloudGradient / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
+- [Контракт CollectionView](collection-view.md): A/B/C, спільний EmptyState / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією
 
