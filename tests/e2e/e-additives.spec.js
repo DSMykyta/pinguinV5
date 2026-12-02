@@ -150,6 +150,13 @@ test('long Ukrainian title and short description are visually clamped without tr
   const name='Дуже довга українська назва технологічної харчової добавки з багатьма уточненнями';
   const description='Коротке пояснення харчової добавки та її технологічного призначення. '.repeat(8).trim();
   const data=[E_ADDITIVE_COLUMNS,['E341(ii)',name,'Название','Name','','','','https://example.org','Розпушувач; Стабілізатор',description,'Повне пояснення','']];
+  await page.route('**/api/glossary',route=>{
+    if(route.request().method()!=='POST')return route.fulfill({json:{available:false}});
+    const {action,expected,data:updated}=route.request().postDataJSON();
+    expect(action).toBe('editEAdditive');expect(expected).toEqual(data[1]);
+    data[1]=updated;
+    return route.fulfill({json:{saved:true}});
+  });
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
@@ -170,8 +177,9 @@ test('long Ukrainian title and short description are visually clamped without tr
   await open.click({position:{x:40,y:40}});
   const dialog=page.getByRole('dialog');
   await expect(dialog.getByLabel('Коротке пояснення',{exact:true})).toHaveValue(description);
-  await dialog.getByLabel('Назви — Українська',{exact:true}).fill('Відредагована добавка');
-  await dialog.getByLabel('Синоніми — Українська',{exact:true}).fill('альфа, бета | гамма');
+  await dialog.getByRole('group',{name:'Назви',exact:true}).getByRole('textbox',{name:'Українська',exact:true}).fill('Відредагована добавка');
+  await dialog.getByRole('button',{name:'Синоніми',exact:true}).click();
+  await dialog.getByRole('group',{name:'Синоніми',exact:true}).getByRole('textbox',{name:'Українська',exact:true}).fill('альфа, бета | гамма');
   await dialog.locator('[data-pg-action="dialog-confirm"]').click();
   await expect(dialog).toHaveCount(0);
   await expect(tile.locator('h3')).toHaveText('Відредагована добавка');
@@ -179,7 +187,8 @@ test('long Ukrainian title and short description are visually clamped without tr
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(tile.locator('h3')).toHaveText('Відредагована добавка');
   await tile.getByRole('button',{name:'Редагувати: Відредагована добавка',exact:true}).click({position:{x:40,y:40}});
-  await expect(dialog.getByLabel('Синоніми — Українська',{exact:true})).toHaveValue('альфа; бета; гамма');
+  await dialog.getByRole('button',{name:'Синоніми',exact:true}).click();
+  await expect(dialog.getByRole('group',{name:'Синоніми',exact:true}).getByRole('textbox',{name:'Українська',exact:true})).toHaveValue('альфа; бета; гамма');
 });
 
 

@@ -137,9 +137,21 @@ export function createSplitInput({
 }
 
 // Compose existing Inputs so callers retain validation, focus and lifecycle.
-export function createLanguageField(label, fields) {
+export function createLanguageField(label, fields, { sectionHeading = false } = {}) {
   const { element, controls } = group(label, 'languages');
-  controls.append(...fields.map(field => field.element));
+  if (sectionHeading) {
+    element.firstElementChild.remove();
+    element.removeAttribute('aria-labelledby');
+    element.setAttribute('aria-label', label);
+  }
+  fields.forEach((field, index) => {
+    const code = ['UA', 'RU', 'EN'][index];
+    field.input.lang = ['uk','ru','en'][index];
+    field.element.querySelector('label')?.classList.add('pg-field__label--sr-only');
+    field.trailingSlot.append(createBadge({variant:'text', value:code, decorative:true}).element);
+    field.trailingSlot.hidden=false;
+    controls.append(field.element);
+  });
   return element;
 }
 

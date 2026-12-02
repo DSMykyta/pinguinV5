@@ -48,7 +48,7 @@ function glossaryPlugin(environment){
           }
           const request=JSON.parse(Buffer.concat(chunks).toString('utf8'));
           const result=await write({local:true},request);
-          read.acceptSnapshot(result.snapshot);
+          if(result.snapshot)read.acceptSnapshot(result.snapshot);
           return send(200,result);
         }catch(error){
           return send(error.status??400,{error:error.status?error.message:'Не вдалося виконати запис у Google Sheets.'});

@@ -9,6 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { E_ADDITIVE_COLUMNS, parseEAdditives } from '../../src/core/e-additives.js';
 import { createGlossary, TERM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
@@ -123,6 +124,18 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
         ...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
       if(!response.ok)throw fail('Google Sheets відхилив операцію ('+response.status+').',503);
       return response.json();
+    }
+    if(request.action==='editEAdditive'){
+      const {expected,data}=request;
+      if(![expected,data].every(row=>Array.isArray(row)&&row.length===12&&row.every(value=>typeof value==='string'))||expected[0]!==data[0])throw fail('Некоректний запис.',400);
+      parseEAdditives([E_ADDITIVE_COLUMNS,data]);
+      const {values=[]}=await google(base+'/values/EAdditives!A:L');
+      if(!E_ADDITIVE_COLUMNS.every((column,i)=>values[0]?.[i]===column))throw fail('Перевірте структуру EAdditives.',409);
+      const matches=values.map((row,index)=>row[0]===expected[0]?index:-1).filter(i=>i>0);
+      if(matches.length!==1||expected.some((v,i)=>String(values[matches[0]][i]??'').trim()!==v))throw fail('Запис змінився. Оновіть довідник.',409);
+      await google(base+':batchUpdate',{requests:[{updateCells:{start:{sheetId:book.sheets.EAdditives,rowIndex:matches[0],columnIndex:0},
+        rows:[{values:data.map(value=>({userEnteredValue:{stringValue:value}}))}],fields:'userEnteredValue'}}]});
+      return {saved:true};
     }
     const valuesUrl=new URL(base+'/values:batchGet');
     for(const name of Object.keys(registries))valuesUrl.searchParams.append('ranges',"'"+name+"'");

@@ -104,15 +104,6 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   headerActions.append(pageControls.headerActions,refresh);
   retry.addEventListener('click',()=>void load(true),{signal});
   let snapshot=null,pending=null,detailsOpen=false;
-  const storageKey=code=>'pg:e-additives:edit:'+code;
-  function withLocalEdit(row){
-    try{
-      const saved=JSON.parse(localStorage.getItem(storageKey(row.code)));
-      if(saved?.[0]===row.code)return parseEAdditives([E_ADDITIVE_COLUMNS,saved])[0]??row;
-    }catch{ /* Invalid or unavailable local storage leaves the source record visible. */ }
-    return row;
-  }
-
   async function openDetails(row){
     if(detailsOpen||signal.aborted)return;
     detailsOpen=true;
@@ -124,7 +115,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
       return control;
     }
     const names=['Українська','Російська','Англійська'];
-    const languageFields=(label,keys)=>createLanguageField(label,keys.map((key,index)=>field(key,label+' — '+names[index])));
+    const languageFields=(label,keys)=>createLanguageField(label,keys.map((key,index)=>field(key,names[index])),{sectionHeading:label==='Синоніми'});
     const titles=languageFields('Назви',['ua','ru','en']);
     const aliases=languageFields('Синоніми',['aliasesUa','aliasesRu','aliasesEn']);
     const type=field('type','Типи');
@@ -132,10 +123,14 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     const short=field('shortDescription','Коротке пояснення',createTextarea);
     const long=field('longDescription','Розлоге пояснення',createTextarea);
     const photo=field('photoUrl','Фото (HTTPS URL)');
-    const note=document.createElement('p');
-    note.textContent='Зміни зберігаються в цьому браузері.';
-    content.append(note,titles,type.element,source.element,aliases,short.element,long.element,photo.element,
-      renderPhoto(row,{charm:true,size:'original'}));
+    const general=document.createElement('section'), synonyms=document.createElement('section'), details=document.createElement('section');
+    const layout=document.createElement('div'), metadata=document.createElement('div');
+    layout.className='pg-compound-field-layout';
+    metadata.append(type.element,source.element);
+    layout.append(metadata,titles);general.append(layout);
+    synonyms.append(aliases);
+    details.append(short.element,long.element,photo.element,renderPhoto(row,{charm:true,size:'original'}));
+    content.append(general,synonyms,details);
     const keys=['ua','ru','en','aliasesUa','aliasesRu','aliasesEn','sourceUrl','type','shortDescription','longDescription','photoUrl'];
     const lists=new Set(['aliasesUa','aliasesRu','aliasesEn','type']);
     for(const key of lists)mountListSeparators(fields.get(key));
@@ -145,7 +140,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     })];
     const original=JSON.stringify(values());
     try{
-      await showFormDialog({title:row.code+' — '+row.ua,content,layout:'workspace',
+      await showFormDialog({title:row.code+' — '+row.ua,content,layout:'workspace',sections:[{id:'general',label:'Основне',icon:'pencil',element:general},{id:'aliases',label:'Синоніми',icon:'layers',element:synonyms},{id:'details',label:'Опис і фото',icon:'layers',element:details}],
         isDirty:()=>JSON.stringify(values())!==original,
         validate(){
           let valid=true;
@@ -161,12 +156,16 @@ export function createEAdditivesView({onAvailabilityChange}={}){
           }
           return valid;
         },
-        save(){
+        async save(){
           if(signal.aborted)return false;
           const data=values();
           const [updated]=parseEAdditives([E_ADDITIVE_COLUMNS,data]);
-          try{localStorage.setItem(storageKey(row.code),JSON.stringify(data));}
-          catch{showToast('Не вдалося зберегти зміни в браузері.',{type:'error'});return false;}
+          try{
+            const response=await fetch('/api/glossary',{method:'POST',headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({action:'editEAdditive',expected:[row.code,...keys.map(key=>row[key])],data}),signal});
+            const result=await response.json();
+            if(!response.ok||result.saved!==true)throw new Error(result.error||'Запис у Google Sheets недоступний.');
+          }catch(error){showToast(error.message,{type:'error'});return false;}
           snapshot=snapshot.map(item=>item.code===updated.code?updated:item);
           collection.setRows(snapshot);
           return true;
@@ -187,7 +186,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
       try{
         const next=await loadEAdditives();
         if(signal.aborted)return;
-        snapshot=next.map(withLocalEdit);collection.setRows(snapshot);
+        snapshot=next;collection.setRows(snapshot);
         status.textContent=next.length+' добавок · Google Sheets';
       }catch{
         if(signal.aborted)return;

@@ -32,7 +32,7 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   let current=entry;
   const article=createBadge({variant:'text',value:entry?'Артикул: '+entry.id:'Артикул: після збереження'});
   const names=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:lang==='ua'?'Українська / позначення':label,value:entry?.names[lang]??'',required:true})]));
-  const aliases=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:'Синоніми — '+label,value:entry?.aliases[lang].join('; ')??'',description:'Через крапку з комою'})]));
+  const aliases=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label,value:entry?.aliases[lang].join('; ')??''})]));
   const source=input({label:'Джерело (URL)',value:entry?.sourceUrl??''});
   const category=createSelect({label:'Категорія',options:categories.map(([value,label])=>({value,label})),placeholder:null,
     value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
@@ -47,7 +47,7 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   metadata.append(category.element,source.element);
   layout.append(metadata,createLanguageField('Назви',Object.values(names)));
   general.append(layout);
-  aliasesSection.append(createLanguageField('Синоніми',Object.values(aliases)));
+  aliasesSection.append(createLanguageField('Синоніми',Object.values(aliases),{sectionHeading:true}));
   for(const field of Object.values(aliases)){
     mountListSeparators(field);
   }
