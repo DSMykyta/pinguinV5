@@ -846,3 +846,19 @@ test('HTML paste and source cleanup remove only empty formatting and boundary pa
   await editorMode.click();
   await expect.poll(() => visual.evaluate(element => element.innerHTML)).toBe(clean);
 });
+
+test('HTML clipboard div wrappers do not flatten nested paragraphs and lists', async ({ page }) => {
+  const { visual, htmlMode, code } = getEditor(page);
+  await visual.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = document.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/html', '<div><strong>Перший</strong></div><div>Другий<div>Третій</div><h3>Склад</h3><ul><li>Кальцій</li></ul>Останній</div>');
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  await htmlMode.click();
+  await expect(code).toHaveValue('<p><strong>Перший</strong></p><p>Другий</p><p>Третій</p><h3>Склад</h3><ul><li>Кальцій</li></ul><p>Останній</p>');
+});

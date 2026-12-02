@@ -427,6 +427,7 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/rich-text-editor/paste.js`
 - `src/ui/rich-text-editor/rich-text-editor.css`
 - `src/ui/rich-text-editor/rich-text-editor.js`
+- `src/ui/rich-text-editor/source-syntax.js`
 - `src/ui/rich-text-editor/stats.js`
 - `src/ui/rich-text-editor/toolbar.js`
 

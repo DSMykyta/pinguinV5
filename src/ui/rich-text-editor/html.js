@@ -10,10 +10,11 @@
  */
 
 const ALLOWED_TAGS = new Set([
-  'p', 'div', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'h1', 'h2', 'h3',
+  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'h1', 'h2', 'h3',
   'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'hr', 'h4', 'h5', 'h6', 'del', 'strike',
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption',
 ]);
+const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'hr', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption']);
 const INLINE_FORMAT_TAGS = new Set(['strong', 'b', 'em', 'i', 'u', 's', 'del', 'strike']);
 const DISCARD_TAGS = new Set([
   'script', 'style', 'iframe', 'frame', 'object', 'embed', 'svg', 'math',
@@ -31,6 +32,25 @@ function safeHref(href) {
   }
 }
 
+function copyDiv(node, into, doc) {
+  const children = doc.createDocumentFragment();
+  for (const child of node.childNodes) copySafeNode(child, children, doc);
+  let paragraph = doc.createElement('p');
+  function flush() {
+    if (paragraph.children.length || paragraph.textContent.trim()) into.append(paragraph);
+    paragraph = doc.createElement('p');
+  }
+  for (const child of [...children.childNodes]) {
+    if (child.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has(child.localName)) {
+      flush();
+      into.append(child);
+    } else {
+      paragraph.append(child);
+    }
+  }
+  flush();
+}
+
 function copySafeNode(node, into, doc) {
   if (node.nodeType === Node.TEXT_NODE) {
     into.append(doc.createTextNode(node.nodeValue));
@@ -39,6 +59,7 @@ function copySafeNode(node, into, doc) {
   if (node.nodeType !== Node.ELEMENT_NODE) return;
   const tag = node.localName?.toLowerCase();
   if (DISCARD_TAGS.has(tag)) return;
+  if (tag === 'div') return copyDiv(node, into, doc);
   const target = ALLOWED_TAGS.has(tag) ? doc.createElement(tag) : into;
   if (tag === 'a' && target !== into) {
     const href = safeHref(node.getAttribute('href'));

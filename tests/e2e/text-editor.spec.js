@@ -179,3 +179,32 @@ test('claim badges leave HTML and Markdown selection independent', async ({ page
   await expect(root).toHaveAttribute('data-pg-format', 'html');
   await expect(page.getByRole('textbox', { name: 'Опис товару' })).toHaveText('Лікує артрит.');
 });
+
+test('source syntax paints both formats without modifying the textarea draft or scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  const codeMode = root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label').nth(1);
+  await codeMode.click();
+  const html = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  const mirror = root.locator('.pg-rich-text-editor__syntax');
+  const source = '<p class="made-up">Опис &amp; текст</p>\n'.repeat(100);
+  await html.fill(source);
+  await expect(mirror).toHaveAttribute('aria-hidden', 'true');
+  await expect(mirror.locator('[data-pg-syntax-token="attribute"]').first()).toHaveText('class');
+  await expect(mirror.locator('[data-pg-syntax-token="value"]').first()).toHaveText('"made-up"');
+  await expect(mirror.locator('p')).toHaveCount(0);
+  await expect(html).toHaveValue(source);
+  await html.evaluate(el => { el.scrollTop = 400; el.dispatchEvent(new Event('scroll')); });
+  await expect.poll(() => mirror.evaluate(el => el.scrollTop)).toBe(400);
+  const format = root.locator('.pg-rich-text-editor__format-menu');
+  await format.locator('.pg-menu__trigger').click();
+  await format.getByRole('menuitemcheckbox', { name: 'Markdown', exact: true }).click();
+  const markdown = root.getByRole('textbox', { name: 'Markdown-код тексту' });
+  await markdown.fill('## Склад\n\n- **Кальцій**');
+  await expect(mirror.locator('[data-pg-syntax-token="marker"]')).toHaveText(['##', '-', '**Кальцій**']);
+  await expect(markdown).toHaveValue('## Склад\n\n- **Кальцій**');
+  await expect(markdown).toBeFocused();
+  await expect(mirror).toHaveCSS('pointer-events', 'none');
+});

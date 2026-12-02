@@ -21,6 +21,7 @@ import { mountEditorStats, getEditorDocumentText } from './stats.js';
 import { mountEditorPaste } from './paste.js';
 import { mountEditorCopy, serializeEditorSelection } from './copy.js';
 import { markdownToHtml, htmlToMarkdown } from './markdown.js';
+import { mountSourceSyntax } from './source-syntax.js';
 import { mountEditorActions } from './actions.js';
 
 let nextId = 0;
@@ -92,6 +93,7 @@ export function createRichTextEditor({
   main.append(header, input, source, notice, statusHost);
   element.append(main);
 
+  const syntax = code ? mountSourceSyntax({ main, source }) : null;
   const aborter = new AbortController();
   const subscribers = new Set();
   let destroyed = false;
@@ -150,6 +152,7 @@ export function createRichTextEditor({
     selection: mode === 'editor' ? captureSelection(input) : null });
   function emit() {
     if (destroyed) return;
+    syntax?.refresh(mode);
     for (const subscriber of subscribers) subscriber();
     onChange?.({ html: getHTML(), text: getText(), mode, format });
   }
@@ -343,6 +346,7 @@ export function createRichTextEditor({
       destroyed = true;
       aborter.abort();
       sourceSizeObserver?.disconnect();
+      syntax?.dispose();
       for (const view of views) view.dispose();
       subscribers.clear();
       element.remove();
