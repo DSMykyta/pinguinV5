@@ -44,7 +44,13 @@ export async function loadEAdditives({fetcher=globalThis.fetch}={}){
   let data;
   if(response.ok&&response.headers.get('content-type')?.includes('application/json'))data=await response.json();
   else if(SHEETS_ACCESS_MODE==='public'&&(response.status===404||response.ok))data=await readPublicSheet('translationEAdditives',{fetcher});
-  else throw new Error('Джерело EAdditives недоступне');
+  else{
+    const failure=response.headers.get('content-type')?.includes('application/json')?await response.json().catch(()=>null):null;
+    if(SHEETS_ACCESS_MODE==='public'&&response.status===503&&failure?.retryable===true){
+      try{data=await readPublicSheet('translationEAdditives',{fetcher});}
+      catch{throw new Error('Google Sheets недоступний через мережу. '+(failure.reason??'Спробуйте повторно.'));}
+    }else throw new Error(failure?.reason??('Джерело EAdditives недоступне (HTTP '+response.status+')'));
+  }
   if(data?.potentiallyTruncated)throw new Error('Перевищено ліміт EAdditives');
   return parseEAdditives(data?.rows);
 }

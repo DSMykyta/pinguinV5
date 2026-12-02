@@ -35,6 +35,9 @@ jobs:
         continue-on-error: true
         run: >-
           node --input-type=module -e "import {createGlossarySource} from './server/integrations/glossary-source.js'; import {createGlossary} from './src/core/glossary.js'; const snapshot=await createGlossarySource({mode:'public',environment:{},authorize:()=>true})({local:true}); const glossary=createGlossary(snapshot); if(!glossary.entries.some(t=>t.type==='ingredient')||glossary.translate('какао-порошок, мальтодекстрин','en')!=='cocoa powder, maltodextrin') throw new Error('Live glossary translation failed'); console.log('Live public glossary validated: '+glossary.entries.length+' terms; translation verified');"
+      - name: Live public EAdditives check (no credentials)
+        run: >-
+          node --input-type=module -e "import {readPublicSheet} from './src/core/sheet-access.js'; import {parseEAdditives} from './src/core/e-additives.js'; const result=await readPublicSheet('translationEAdditives'); const rows=parseEAdditives(result.rows); if(result.potentiallyTruncated||!rows.length)throw new Error('EAdditives unavailable'); console.log('Live public EAdditives validated: '+rows.length+' records');"
       - name: Install Chromium headless shell
         run: npx playwright install --only-shell chromium
       - name: Exercise shell in a browser

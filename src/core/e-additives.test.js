@@ -45,3 +45,15 @@ test('source types become individual unique values for shared collection facets'
   assert.deepEqual(record.types,['Антизлежувач','Емульгатор','Стабілізатор']);
   assert.ok(Object.isFrozen(record.types));
 });
+
+
+test('EAdditives retries through the public source only for a transient local transport failure',async()=>{
+ let calls=0;
+ const result=await loadEAdditives({fetcher:async url=>{
+  calls++;
+  if(typeof url==='string')return {ok:false,status:503,headers:new Headers({'content-type':'application/json'}),json:async()=>({retryable:true,reason:'Google Sheets public transport unavailable'})};
+  assert.equal(url.searchParams.get('gid'),'1007');
+  return {ok:true,headers:new Headers({'content-type':'text/csv'}),text:async()=>[E_ADDITIVE_COLUMNS,row].map(r=>r.join(',')).join('\n')};
+ }});
+ assert.equal(result.length,1);assert.equal(calls,2);
+});

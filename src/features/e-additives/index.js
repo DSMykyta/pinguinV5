@@ -208,10 +208,11 @@ export function createEAdditivesView({onAvailabilityChange}={}){
         if(signal.aborted)return;
         snapshot=next;collection.setRows(snapshot);
         status.textContent=next.length+' добавок · Google Sheets';
-      }catch{
+      }catch(error){
         if(signal.aborted)return;
-        if(snapshot)showToast('Google Sheets недоступний. Наявні дані збережено.',{type:'warning'});
-        else collection.setDataState('error','Довідник E-добавок не підключено');
+        const reason=String(error?.message??'Помилка читання Google Sheets');
+        if(snapshot)showToast(reason+' Наявні дані збережено.',{type:'warning'});
+        else collection.setDataState('error','Довідник E-добавок недоступний: '+reason);
       }finally{pending=null;setButtonLoading(refresh,false);retry.disabled=false;}
     })();
     return pending;

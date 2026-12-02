@@ -337,7 +337,9 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
         if(payload?.available===false)return active;
         return started===revision?setGlossary(payload,'sheets'):active;
       }
-      if(SHEETS_ACCESS_MODE!=='public'||res.status!==404)return active;
+      if(SHEETS_ACCESS_MODE!=='public')return active;
+      const transient=res.status===503&&res.headers?.get('content-type')?.includes('application/json')&&(await res.json().catch(()=>null))?.retryable===true;
+      if(res.status!==404&&!transient)return active;
       const [terms,forms,corrections,units,invariants]=await Promise.all(['translationTerms','translationForms','translationCorrections','translationUnits','translationInvariants'].map(op=>readPublicSheet(op,{fetcher})));
       if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))return active;
       return started===revision?setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets'):active;

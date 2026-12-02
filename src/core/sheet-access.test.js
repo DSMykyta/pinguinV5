@@ -45,3 +45,17 @@ test('translation CSV requests the actual tab without an out-of-grid range',asyn
   assert.equal(result.potentiallyTruncated,false);
  }
 });
+
+
+test('public translation reads ignore stale local writer ID and retry transient failures',async()=>{
+ let calls=0;
+ const result=await readPublicSheet('translationEAdditives',{environment:{SPREADSHEET_ID_TRANSLATIONS:'old-book'},fetcher:async url=>{
+  assert.ok(url.pathname.includes(publicSheetBooks.translations.id));
+  if(++calls===1)throw new TypeError('fetch failed');
+  return {ok:true,headers:new Headers({'content-type':'text/csv'}),text:async()=> 'e_code,name\nE100,Curcumin'};
+ }});
+ assert.equal(calls,2);assert.equal(result.rows[1][0],'E100');
+ calls=0;
+ await assert.rejects(readPublicSheet('translationEAdditives',{fetcher:async()=>{calls++;return {ok:false,status:403};}}),/403/);
+ assert.equal(calls,1);
+});

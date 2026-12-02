@@ -52,7 +52,8 @@ export function resolveSheetOperation(key){
 export async function readPublicSheet(key,{fetcher=globalThis.fetch,environment={}}={}){
   const source=resolveSheetOperation(key), entry=publicSheetBooks[source.book];
   const envKey=source.book==='main'?'SPREADSHEET_ID':'SPREADSHEET_ID_'+source.book.toUpperCase();
-  const id=environment[envKey]??entry.id;
+  // Public translations use their registered book, not a stale local writer ID.
+  const id=source.book==='translations'?entry.id:environment[envKey]??entry.id;
   if(typeof id!=='string'||!/^[A-Za-z0-9_-]+$/.test(id))throw new Error('Sheet source is not configured');
   const [first,last]=source.columns.split(':');
   const url=new URL('https://docs.google.com/spreadsheets/d/'+id+'/export');
@@ -61,11 +62,25 @@ export async function readPublicSheet(key,{fetcher=globalThis.fetch,environment=
   // Google CSV export already returns the used area of this exact tab.
   // Do not request rows beyond its physical grid (Terms/ServingForms: 1000).
   if(source.book!=='translations')url.searchParams.set('range',first+'1:'+last+source.maxRows);
-  const response=await fetcher(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw new Error('Public Google Sheets read failed: '+response.status);
-  const type=response.headers.get('content-type')??'';
-  if(!/^(text\/csv|application\/csv|application\/octet-stream)(?:;|$)/i.test(type))throw new Error('Expected public CSV, not login or HTML');
-  const rows=parseSheetCsv(await response.text());
+  let csv;
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const response=await fetcher(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Object.assign(new Error('Public Google Sheets read failed: '+response.status),{retryable:[408,429,500,502,503,504].includes(response.status)});
+      const type=response.headers.get('content-type')??'';
+      if(!/^(text\/csv|application\/csv|application\/octet-stream)(?:;|$)/i.test(type))throw Object.assign(new Error('Expected public CSV, not login or HTML'),{retryable:false});
+      csv=await response.text();break;
+    }catch(error){
+      if(error.retryable===false)throw error;
+      if(attempt===1){
+        const code=String(error.cause?.code??error.code??error.name??'');
+        const diagnostic=/^(?:E[A-Z0-9_]+|UND_ERR_[A-Z_]+|TimeoutError|AbortError|TypeError)$/.test(code)?' ('+code+')':'';
+        throw Object.assign(new Error('Google Sheets public transport unavailable'+diagnostic),{retryable:true});
+      }
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+  }
+  const rows=parseSheetCsv(csv);
   // Whole-tab exports may include trailing empty columns; schema checks below
   // reject any unexpected populated columns rather than silently dropping data.
   const width=[...last].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
