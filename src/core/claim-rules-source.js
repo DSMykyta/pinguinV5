@@ -35,7 +35,8 @@ export function createClaimRulesLoader({ fetcher = globalThis.fetch, now = Date.
       data = await readPublicSheet(SOURCE, { fetcher });
     }
     if (data?.potentiallyTruncated !== false) throw new Error('Правила неповні або перевищено межу реєстру.');
-    const rules = parseClaimRules(data.rows);
+    const loaded = parseClaimRules(data.rows);
+    const rules = loaded.filter(rule => rule.level === 'prohibited' || rule.level === 'review');
     if (!rules.length) throw new Error('У BannedClaims немає увімкнених правил.');
     cache = { rules, expires: now() + MAX_AGE };
     return rules;

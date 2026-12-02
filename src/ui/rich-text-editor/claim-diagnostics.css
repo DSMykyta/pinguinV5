@@ -27,7 +27,3 @@
   background-color: color-mix(in srgb, var(--pg-tone-warning-base) 34%, transparent);
   text-decoration: underline dotted var(--pg-tone-warning-on-soft);
 }
-::highlight(pg-claims-internal) {
-  background-color: color-mix(in srgb, var(--pg-tone-info-base) 24%, transparent);
-  text-decoration: underline dotted var(--pg-tone-info-on-soft);
-}

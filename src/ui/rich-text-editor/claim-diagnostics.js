@@ -19,7 +19,6 @@ const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT']);
 const levels = Object.freeze({
   prohibited: { label: 'Заборонене твердження', tone: 'danger' },
   review: { label: 'Потребує перевірки', tone: 'warning' },
-  internal: { label: 'Редакційне правило', tone: 'info' },
 });
 const registries = new WeakMap();
 
@@ -170,7 +169,7 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     }
     const message = scanError ? 'Не вдалося перевірити весь текст. Перевірте коротші фрагменти окремо.'
       : findings.length ? 'Потенційні збіги: ' + findings.length
-      : blocks.length ? 'Збігів з активними правилами не знайдено.' : 'Вставте або введіть опис для перевірки.';
+      : blocks.length ? 'Збігів із правилами не знайдено. Склад і етикетку ця перевірка не оцінює.' : 'Вставте або введіть опис для перевірки.';
     if (status.textContent !== message) status.textContent = message;
     const signature = JSON.stringify([...groups].map(([id, hits]) => [
       id, hits[0].level, hits.length, hits[0].matchedText, hits[0].reason, hits[0].sourceUrl, hits[0].sourceRef,

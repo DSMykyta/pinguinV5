@@ -44,3 +44,11 @@ test('rejects empty and truncated input instead of passing an empty rule set', a
   ) });
   await assert.rejects(truncated(), /неповні/i);
 });
+
+test('loads only legal and needs-review rules even if legacy internal rules are enabled', async () => {
+  const internal = ['internal-test','internal','phrase','uk','при','','Старий перелік','','','true'];
+  const load = createClaimRulesLoader({ fetcher: async () => result([header, entry, internal]) });
+  const rules = await load();
+  assert.equal(rules.length, 1);
+  assert.deepEqual(scanClaimText('При прийманні.', rules), []);
+});

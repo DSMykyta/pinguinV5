@@ -71,3 +71,16 @@ test('conditional claim templates match a quantity, not arbitrary words', () => 
   assert.equal(scanClaimText('Ви схуднете. Упаковка 2 кг.', rules).length, 0);
   assert.equal(scanClaimText('Товар масою 2 кг.', rules).length, 0);
 });
+
+test('multiword claims match Ukrainian inflection changes and ignore neutral instructions', () => {
+  const rows = [
+    ['rule_id','level','kind','language','pattern','exclude','reason','source_url','source_ref','enabled'],
+    ['inflammation','prohibited','template','uk','зменш* ... інтенсивн* ... запальн* процес*','не зменшує','Лікувальна обіцянка','','','true'],
+    ['mobility','review','template','uk','підвищ* ... рухлив* ... суглоб*','','Умови твердження','','','true'],
+  ];
+  const rules = parseClaimRules(rows);
+  assert.equal(scanClaimText('Зменшує інтенсивність запальних процесів.', rules)[0].level, 'prohibited');
+  assert.equal(scanClaimText('Для підвищення рухливості суглобів.', rules)[0].level, 'review');
+  assert.deepEqual(scanClaimText('Не зменшує інтенсивність запальних процесів. При наявності протипоказань.', rules), []);
+  assert.deepEqual(scanClaimText('Склад: незамінні амінокислоти, 90 мг вітаміну С. Состав: незаменимые аминокислоты.', rules), []);
+});
