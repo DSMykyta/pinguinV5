@@ -11,6 +11,7 @@
 
 import { createMenu } from '../menu/menu.js';
 import { copyText } from '../../core/clipboard.js';
+import { EDITOR_COPY_SHORTCUTS } from './copy.js';
 
 /** Reuses the shared popup, keeps selection before its trigger takes focus. */
 export function mountEditorActions({ element, input, source, host, controls, serializeEditorSelection }) {
@@ -53,7 +54,7 @@ export function mountEditorActions({ element, input, source, host, controls, ser
       const value = valueFor(format, selection);
       if (!value) return false;
       const status = await copyText(value, { clipboard: doc.defaultView.navigator.clipboard });
-      if (!disposed && status === 'written') controls.notify('Скопійовано як ' + controls.formatName(format));
+      if (!disposed && status === 'written') controls.notifyCopied(format);
       return true;
     } catch {
       if (!disposed) controls.notify('Не вдалося скопіювати: перевірте доступ до буфера обміну.', 'error');
@@ -115,9 +116,7 @@ export function mountEditorActions({ element, input, source, host, controls, ser
       { value: 'cut', label: 'Вирізати' },
       { value: 'copy', label: 'Копіювати' },
       { value: 'paste', label: 'Вставити' },
-      { value: 'text', label: 'Копіювати як текст · Ctrl+Alt+C' },
-      { value: 'html', label: 'Копіювати як HTML · Ctrl+Alt+H' },
-      { value: 'markdown', label: 'Копіювати як Markdown · Ctrl+Alt+M' },
+      ...EDITOR_COPY_SHORTCUTS.map(({ format, label, keys }) => ({ value: format, label: label + ' · ' + keys })),
       { label: 'Перетворити на', items: formats.map(f => ({ ...f, value: 'convert-' + f.value })) },
     ],
     onSelect(value) {
@@ -144,7 +143,7 @@ export function mountEditorActions({ element, input, source, host, controls, ser
     target.addEventListener('contextmenu', showContext, { signal });
     target.addEventListener('keydown', event => {
       if (event.isComposing || !event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.getModifierState('AltGraph')) return;
-      const format = { KeyC: 'text', KeyH: 'html', KeyM: 'markdown' }[event.code];
+      const format = EDITOR_COPY_SHORTCUTS.find(shortcut => shortcut.code === event.code)?.format;
       if (!format) return;
       event.preventDefault();
       void copy(format);

@@ -332,3 +332,57 @@ test('normalization copies closed tags without duplicate headings, emphasis or l
   await labels.nth(1).click();
   await expect(html).toHaveValue(repaired);
 });
+
+test('editor confirms copied formats and shows the actual shortcuts beside refresh', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async value => { window.__lastCopied = value; },
+    } });
+  });
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const editor = page.getByRole('textbox', { name: 'Опис товару' });
+  await editor.fill('Тест копіювання.');
+  await editor.evaluate(node => {
+    const sel = node.ownerDocument.getSelection();
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    node.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }));
+  });
+  const toasts = page.locator('.pg-toast__message');
+  await expect(toasts.filter({ hasText: 'Скопійовано як HTML' })).toHaveCount(1);
+  await editor.press('Control+Alt+m');
+  await expect(toasts.filter({ hasText: 'Скопійовано як Markdown' })).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => window.__lastCopied)).toBe('Тест копіювання.');
+  await editor.press('Control+Alt+c');
+  await expect(toasts.filter({ hasText: 'Скопійовано як простий текст' })).toHaveCount(1);
+
+  const info = page.getByRole('button', { name: 'Інформація про копіювання' });
+  await expect(info).toHaveClass(/pg-mini-button/);
+  await expect(info.locator('xpath=preceding-sibling::button[1]')).toHaveAttribute('aria-label', 'Оновити правила');
+  await info.click();
+  const dialog = page.getByRole('dialog', { name: 'Як копіювати текст' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('kbd')).toHaveText(['Ctrl+C (⌘C на Mac)', 'Ctrl+Alt+C', 'Ctrl+Alt+H', 'Ctrl+Alt+M']);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(info).toBeFocused();
+});
+
+test('copying selected raw HTML keeps browser copy native and confirms the format', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  await root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label').nth(1).click();
+  const source = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  await source.fill('<p>HTML</p>');
+  const normalCopy = await source.evaluate(node => {
+    node.select();
+    return node.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }));
+  });
+  expect(normalCopy).toBe(true);
+  await expect(page.locator('.pg-toast__message').filter({ hasText: 'Скопійовано як HTML' })).toHaveCount(1);
+  await expect(source).toHaveValue('<p>HTML</p>');
+});

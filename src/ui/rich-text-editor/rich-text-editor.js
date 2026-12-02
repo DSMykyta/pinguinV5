@@ -113,6 +113,7 @@ export function createRichTextEditor({
   updateFormat(format);
   function notify(message, type = 'success') { onNotify?.(message, type); }
   const formatName = f => f === 'markdown' ? 'Markdown' : f === 'html' ? 'HTML' : 'текст';
+  const notifyCopied = format => notify('Скопійовано як ' + (format === 'text' ? 'простий текст' : formatName(format)));
 
   // Native field-sizing matches the self-growing contenteditable field.
   // Only browsers without it need a small textarea height fallback.
@@ -238,7 +239,7 @@ export function createRichTextEditor({
     return getEditorDocumentText(holder);
   }
   const controls = Object.freeze({
-    getHTML, getText, getSource, getCopyValue, notify, formatName, sourceToHtml: sourceHtml,
+    getHTML, getText, getSource, getCopyValue, notify, notifyCopied, formatName, sourceToHtml: sourceHtml,
     getFormat: () => format, setFormat,
     canEdit: () => isEditable,
     getMode: () => mode,
@@ -300,7 +301,7 @@ export function createRichTextEditor({
       onFormat: next => { if (code && next !== format) updateFormat(next); },
       onMarkdown: value => { if (code) markdownCache = { html: serializeSafeHtml(input), value }; },
     }),
-    mountEditorCopy({ input, getFormat: () => format }),
+    mountEditorCopy({ input, source, getFormat: () => format, notify: notifyCopied }),
   ];
   if (toolbar) views.push(mountEditorToolbar({ host: toolsHost, triggerHost, controls, root: input }));
   if (code) views.push(mountEditorModeSwitch({ host: modeHost, controls, editorId: input.id, sourceId: source.id }));

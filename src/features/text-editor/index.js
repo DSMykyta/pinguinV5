@@ -11,6 +11,8 @@
 
 import { scanClaimText } from '../../core/claim-rules.js';
 import { loadClaimRules } from '../../core/claim-rules-source.js';
+import { showDialog } from '../../ui/dialog/dialog.js';
+import { EDITOR_COPY_SHORTCUTS } from '../../ui/rich-text-editor/copy.js';
 import { createRichTextEditor } from '../../ui/rich-text-editor/rich-text-editor.js';
 import { mountClaimDiagnostics } from '../../ui/rich-text-editor/claim-diagnostics.js';
 import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
@@ -57,7 +59,32 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     variant: 'mini', tooltip: true,
     onClick: () => void refreshRules(true),
   });
-  headerActions.append(refresh);
+  const info = createIconButton({
+    label: 'Інформація про копіювання', icon: 'info', action: 'text-editor-copy-help',
+    variant: 'mini', tooltip: true,
+    onClick: () => {
+      const content = host.ownerDocument.createElement('div');
+      const shortcuts = host.ownerDocument.createElement('ul');
+      for (const { keys, label } of [
+        { keys: 'Ctrl+C (⌘C на Mac)', label: 'Копіювати виділення в поточному форматі' },
+        ...EDITOR_COPY_SHORTCUTS,
+      ]) {
+        const row = host.ownerDocument.createElement('li');
+        const key = host.ownerDocument.createElement('kbd');
+        key.textContent = keys;
+        row.append(key, ' — ' + label);
+        shortcuts.append(row);
+      }
+      const menu = host.ownerDocument.createElement('p');
+      menu.textContent = 'У меню правої кнопки можна вибрати формат. «Копіювати як…» копіює виділення або весь документ, якщо нічого не виділено.';
+      const draft = host.ownerDocument.createElement('p');
+      draft.textContent = 'У режимі коду Ctrl+C копіює чернетку як є. Для очищеного HTML поверніться до візуального редактора й скопіюйте звідти.';
+      content.append(shortcuts, menu, draft);
+      void showDialog({ title: 'Як копіювати текст', content });
+    },
+  });
+  info.setAttribute('aria-haspopup', 'dialog');
+  headerActions.append(refresh, info);
   const results = document.createElement('div');
   results.hidden = true;
   asideControls.append(status, results);

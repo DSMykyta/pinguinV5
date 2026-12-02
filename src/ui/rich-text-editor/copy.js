@@ -12,6 +12,12 @@
 import { serializeSafeHtml } from './html.js';
 import { htmlToMarkdown } from './markdown.js';
 
+export const EDITOR_COPY_SHORTCUTS = Object.freeze([
+  Object.freeze({ code: 'KeyC', format: 'text', keys: 'Ctrl+Alt+C', label: 'Копіювати як простий текст' }),
+  Object.freeze({ code: 'KeyH', format: 'html', keys: 'Ctrl+Alt+H', label: 'Копіювати як HTML' }),
+  Object.freeze({ code: 'KeyM', format: 'markdown', keys: 'Ctrl+Alt+M', label: 'Копіювати як Markdown' }),
+]);
+
 /** Reapply enclosing markup omitted by Range.cloneContents() for partial selections. */
 export function serializeEditorSelection(input, range) {
   if (!range || range.collapsed ||
@@ -49,7 +55,7 @@ function sourceAsClipboardHtml(html, doc) {
 }
 
 /** Copy a visual selection as literal, sanitized HTML source in both MIME paths. */
-export function mountEditorCopy({ input, getFormat = () => 'html', notify = () => {} }) {
+export function mountEditorCopy({ input, source, getFormat = () => 'html', notify = () => {} }) {
   const controller = new AbortController();
   input.addEventListener('copy', event => {
     const selection = input.ownerDocument.getSelection();
@@ -57,14 +63,18 @@ export function mountEditorCopy({ input, getFormat = () => 'html', notify = () =
 
     const html = serializeEditorSelection(input, selection.getRangeAt(0));
     if (!html) return;
-    event.preventDefault();
     // Paste into textarea => raw tags; paste into rich editor => visible tags.
     const format = getFormat();
     const value = format === 'markdown' ? htmlToMarkdown(html, input.ownerDocument) : html;
+    if (!value) return;
+    event.preventDefault();
     event.clipboardData.setData('text/plain', value);
     event.clipboardData.setData('text/html', sourceAsClipboardHtml(value, input.ownerDocument));
     if (format === 'markdown') event.clipboardData.setData('text/markdown', value);
     notify(format);
+  }, { signal: controller.signal });
+  source?.addEventListener('copy', event => {
+    if (!event.defaultPrevented && event.clipboardData && source.selectionStart !== source.selectionEnd) notify(getFormat());
   }, { signal: controller.signal });
   return { dispose() { controller.abort(); } };
 }
