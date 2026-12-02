@@ -460,7 +460,7 @@
 @media (max-width: 1080px) {
   .pg-sidebar .pg-button--nav-item { font-weight: 400; }
 
-  .pg-sidebar__local-nav .pg-button--nav-item {
+  :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) .pg-button--nav-item {
     color: var(--pg-color-text-secondary);
     font-size: var(--pg-font-size-row);
   }
@@ -476,7 +476,7 @@
   }
 
   @media (hover: hover) {
-    .pg-sidebar .pg-sidebar__local-nav .pg-button--nav-item:hover:where(:not(:disabled)) {
+    .pg-sidebar :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) .pg-button--nav-item:hover:where(:not(:disabled)) {
       background: color-mix(in srgb, var(--pg-color-text-primary) 16%, transparent);
     }
   }

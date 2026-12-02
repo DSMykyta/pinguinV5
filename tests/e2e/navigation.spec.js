@@ -111,3 +111,26 @@ test('mobile drawer owns the same local tabs and blocks the workspace', async ({
   await expect(shell).toHaveAttribute('data-pg-mobile-nav', 'closed');
   await expect(opener).toBeFocused();
 });
+
+test('mobile sidebar keeps both groups available when changing routes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/instruments');
+  const sidebar = page.locator('.pg-sidebar');
+  const opener = page.locator('[data-pg-action="mobile-menu-toggle"]');
+  await opener.click();
+  const instruments = sidebar.getByRole('button', { name: 'Інструменти', exact: true });
+  const demos = sidebar.getByRole('button', { name: 'Демонстрації', exact: true });
+  await expect(instruments).toHaveAttribute('aria-expanded', 'true');
+  await expect(demos).toHaveAttribute('aria-expanded', 'false');
+  await demos.click();
+  await expect(page).toHaveURL(/\/instruments$/);
+  await sidebar.getByRole('button', { name: 'Елементи', exact: true }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(page.locator('#pg-tools-panel-elements')).toBeVisible();
+  await opener.click();
+  await expect(instruments).toBeVisible();
+  await expect(demos).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Інструменти', exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole('link', { name: 'Демо входу', exact: true })).toBeVisible();
+});

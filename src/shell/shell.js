@@ -178,6 +178,7 @@ export function mountShell(host) {
   content.setAttribute('tabindex', '-1');
 
   // The sidebar only renders registered, functional pages.
+  let pendingSidebarTab = null;
   const sidebar = createSidebar({
     pages: pageRegistry.getNavigation(),
     onToggle() {
@@ -190,11 +191,13 @@ export function mountShell(host) {
       }
       updateView();
     },
-    onNavigate(path) {
+    onNavigate(path, tabId) {
       if (mobileNavOpen) closeMobileNavigation();
       mobileAsideOpen = false;
       if (!preferences.asidePinned) preferences.asideOpen = false;
       updateView();
+      if (tabId && pageRegistry.resolve(window.location.pathname)?.route === path && activeTabs?.activate(tabId)) return;
+      pendingSidebarTab = tabId ? { path, tabId } : null;
       router.navigate(path);
     },
     onCycleTheme() {
@@ -370,7 +373,14 @@ export function mountShell(host) {
     onLocalTabs: tabs => {
       activeTabs = tabs;
       if (!tabs) sidebar.localNavigation.replaceChildren();
-      else syncLocalTabs();
+      else {
+        const pending = pendingSidebarTab;
+        pendingSidebarTab = null;
+        if (pending && pageRegistry.resolve(window.location.pathname)?.route === pending.path) {
+          tabs.activate(pending.tabId);
+        }
+        syncLocalTabs();
+      }
     },
     onNavigate: path => router.navigate(path),
     onSearchContext: context => {

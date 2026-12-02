@@ -10,6 +10,7 @@
  */
 
 import { createTabs } from '../../ui/tabs/tabs.js';
+import { TABS } from './manifest.js';
 import { createTableGenerator } from '../table-generator/index.js';
 import { createGlossaryView } from '../glossary/index.js';
 import { createEAdditivesView } from '../e-additives/index.js';
@@ -41,14 +42,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
     if (active !== 'tables') { generator.glossaryNotice.remove(); return; }
     localNavigation.append(generator.glossaryNotice);
   }
+  const tabContent = {
+    tables: generator.element,
+    glossary: glossary.element,
+    'serving-forms': forms.element,
+    'e-additives': additives.element,
+  };
   const tabs = createTabs({
     idPrefix: 'pg-instruments',
     label: 'Інструменти',
     navHost: localNavigation,
-    items: [{ id: 'tables', label: 'Таблиці', content: generator.element },
-      { id: 'glossary', label: 'Глосарій', content: glossary.element, scroll: 'contained' },
-      { id: 'serving-forms', label: 'Форми випуску', content: forms.element, scroll: 'contained' },
-      { id: 'e-additives', label: 'E-добавки', content: additives.element, scroll: 'contained' }],
+    items: TABS.map(tab => ({ ...tab, content: tabContent[tab.id] })),
     onChange: id => {
       active = id;
       if (id === 'glossary') {

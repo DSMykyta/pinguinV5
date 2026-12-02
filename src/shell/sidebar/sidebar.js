@@ -91,17 +91,34 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   for (const page of pages) {
     const link = createSidebarLink(page, onNavigate);
     links.set(page.route, link);
-    const content = document.createElement('div');
-    const disclosure = createDisclosure({ label: page.navigation.label ?? page.title, content });
-    disclosure.element.classList.add('pg-sidebar__group');
-    groups.set(page.route, { content, disclosure });
-    nav.append(link, disclosure.element);
+    nav.append(link);
+    if (page.navigation.tabs?.length) {
+      const content = document.createElement('div');
+      const shortcuts = document.createElement('div');
+      shortcuts.className = 'pg-sidebar__shortcuts';
+      for (const tab of page.navigation.tabs) {
+        const shortcut = document.createElement('button');
+        shortcut.type = 'button';
+        shortcut.className = 'pg-button--nav-item';
+        shortcut.textContent = tab.label;
+        shortcut.addEventListener('click', () => onNavigate(page.route, tab.id));
+        shortcuts.append(shortcut);
+      }
+      content.append(shortcuts);
+      const disclosure = createDisclosure({
+        label: page.navigation.label ?? page.title, content, expanded: false,
+      });
+      disclosure.element.classList.add('pg-sidebar__group');
+      groups.set(page.route, { content, disclosure });
+      link.classList.add('pg-sidebar__group-link');
+      nav.append(disclosure.element);
+    }
   }
 
   // A single outlet for the active route's local navigation. Hidden routes
   // retain direct access to their own tabs without adding a global route link.
   const localNavigation = document.createElement('div');
-  localNavigation.className = 'pg-sidebar__local-nav';
+  localNavigation.className = 'pg-sidebar__local-nav pg-sidebar__local-outlet';
   nav.append(localNavigation);
 
   const bottom = document.createElement('div');

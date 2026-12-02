@@ -11,6 +11,7 @@
 
 import { showWelcomeDialog } from '../../ui/welcome-dialog/welcome-dialog.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
+import { TABS } from './manifest.js';
 import { createPageView } from '../../ui/page/page.js';
 import { createToastDemo } from './toast-demo.js';
 import { createWaveProgressDemo } from './wave-progress-demo.js';
@@ -53,73 +54,6 @@ import './complex-structures-demo.css';
 import './image-field-demo.css';
 import './data-views-demo.css';
 import './media-library-demo.css';
-
-const TABS = Object.freeze([
-  {
-    id: 'tables',
-    label: 'Таблиці',
-    icon: 'table-2',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/tree/legacy/js/generators/generator-table',
-    sourceLabel: 'Генератор у legacy',
-  },
-  {
-    id: 'data-views',
-    label: 'Макети даних',
-    icon: 'layout-grid',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/collection-view.md',
-    sourceLabel: 'Специфікація таблиць і плиток',
-  },
-  {
-    id: 'media-library',
-    label: 'Медіатека',
-    icon: 'layout-grid',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/collection-view.md',
-    sourceLabel: 'Незалежні колекції',
-  },
-  {
-    id: 'elements',
-    label: 'Елементи',
-    icon: 'layout-grid',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/overview.md',
-    sourceLabel: 'Спільні UI-компоненти',
-  },
-  {
-    id: 'complex-structures',
-    label: 'Складні структури',
-    icon: 'layers',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/compound-field.md',
-    sourceLabel: 'Складені поля',
-  },
-  {
-    id: 'texts',
-    label: 'Тексти',
-    icon: 'file-text',
-    scroll: 'contained',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/rich-text-editor.md',
-    sourceLabel: 'Текстовий редактор',
-  },
-  {
-    id: 'navigation',
-    label: 'Переходи',
-    icon: 'layers',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/section-navigator.md',
-    sourceLabel: 'Дослідження переходів',
-  },
-  {
-    id: 'effects',
-    label: 'Ефекти',
-    icon: 'layers',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/mechanism-registry.md',
-    sourceLabel: 'Реєстр усіх механізмів',
-  },
-  {
-    id: 'photos',
-    label: 'Фото',
-    icon: 'layout-grid',
-    sourceUrl: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/photo-gallery.md',
-    sourceLabel: 'PhotoGallery / ImageShow',
-  },
-]);
 
 export function mount(host, { setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext, localNavigation, registerLocalTabs }) {
   // Each tab owns a separate persistent workspace (not shared placeholder DOM).
