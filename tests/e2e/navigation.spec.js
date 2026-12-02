@@ -123,7 +123,14 @@ test('mobile sidebar keeps both groups available when changing routes', async ({
   const demos = sidebar.getByRole('button', { name: 'Демонстрації', exact: true });
   await expect(instruments).toHaveAttribute('aria-expanded', 'true');
   await expect(demos).toHaveAttribute('aria-expanded', 'false');
+  const count = demos.locator('.pg-disclosure__count');
+  await expect(count).toHaveText('· 9');
+  await expect(count).toBeVisible();
+  await expect(demos.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '1');
   await demos.click();
+  await page.mouse.move(330, 50);
+  await expect(count).toBeHidden();
+  await expect(demos.locator('.pg-disclosure__chevron')).toHaveCSS('opacity', '0');
   await expect(page).toHaveURL(/\/instruments$/);
   await sidebar.getByRole('button', { name: 'Елементи', exact: true }).click();
   await expect(page).toHaveURL(/\/tools$/);

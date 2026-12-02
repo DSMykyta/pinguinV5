@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Незалежна група з кнопкою згортання.                                                  ║
  * ║ ЗАЛЕЖНОСТІ: Shared Button, Icon, DOM.                                                              ║
- * ║ ПУБЛІЧНИЙ API: createDisclosure({label, content, expanded}).                                       ║
+ * ║ ПУБЛІЧНИЙ API: createDisclosure({label, content, expanded, count}).                                ║
  * ║ ПРИНЦИП: Власник передає вміст; немає залежності від Aside.                                        ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -13,7 +13,7 @@ import { createIcon } from '../icon/icon.js';
 
 let sequence = 0;
 
-export function createDisclosure({ label, content, expanded = true } = {}) {
+export function createDisclosure({ label, content, expanded = true, count } = {}) {
   if (typeof label !== 'string' || !label.trim() || !(content instanceof HTMLElement)) {
     throw new TypeError('Disclosure requires a label and content');
   }
@@ -31,7 +31,16 @@ export function createDisclosure({ label, content, expanded = true } = {}) {
   chevron.className = 'pg-disclosure__chevron';
   chevron.setAttribute('aria-hidden', 'true');
   chevron.append(createIcon('chevron-right'));
-  trigger.append(document.createTextNode(label), chevron);
+  trigger.append(document.createTextNode(label));
+  const itemCount = Number.isSafeInteger(count) && count > 0
+    ? document.createElement('span') : null;
+  if (itemCount) {
+    itemCount.className = 'pg-disclosure__count';
+    itemCount.setAttribute('aria-hidden', 'true');
+    itemCount.textContent = '· ' + count;
+    trigger.append(itemCount);
+  }
+  trigger.append(chevron);
   heading.append(trigger);
   const panel = document.createElement('div');
   panel.className = 'pg-disclosure__panel';
@@ -45,6 +54,7 @@ export function createDisclosure({ label, content, expanded = true } = {}) {
   function setExpanded(next) {
     const open = Boolean(next);
     if (!open && panel.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+    if (itemCount) itemCount.hidden = open;
     element.dataset.pgExpanded = String(open);
     trigger.setAttribute('aria-expanded', String(open));
     panel.inert = !open;

@@ -144,7 +144,6 @@
     font-size: var(--pg-font-size-row);
   }
   .pg-sidebar__link:not(.pg-sidebar__group-link) .pg-icon { display: none; }
-  .pg-sidebar__group.pg-disclosure[data-pg-expanded='true'] .pg-disclosure__chevron { opacity: 1; }
 
   .pg-sidebar__top { padding-left: 0; }
   .pg-sidebar__link { padding-inline: 11px; }

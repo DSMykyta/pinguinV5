@@ -107,6 +107,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
       content.append(shortcuts);
       const disclosure = createDisclosure({
         label: page.navigation.label ?? page.title, content, expanded: false,
+        count: page.navigation.tabs.length,
       });
       disclosure.element.classList.add('pg-sidebar__group');
       groups.set(page.route, { content, disclosure });
