@@ -14,6 +14,7 @@ const ALLOWED_TAGS = new Set([
   'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'hr', 'h4', 'h5', 'h6', 'del', 'strike',
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption',
 ]);
+const INLINE_FORMAT_TAGS = new Set(['strong', 'b', 'em', 'i', 'u', 's', 'del', 'strike']);
 const DISCARD_TAGS = new Set([
   'script', 'style', 'iframe', 'frame', 'object', 'embed', 'svg', 'math',
   'template', 'noscript', 'form', 'input', 'button', 'textarea', 'select',
@@ -57,12 +58,34 @@ function copySafeNode(node, into, doc) {
     target.append(doc.createTextNode(node.firstElementChild.hasAttribute('checked') ? '[x] ' : '[ ] '));
   }
   for (const child of node.childNodes) copySafeNode(child, target, doc);
-  if (target !== into) into.append(target);
+  if (target === into) return;
+  if (INLINE_FORMAT_TAGS.has(tag) && !target.children.length && !target.textContent.trim()) {
+    // Keep whitespace between words while dropping its empty formatting shell.
+    into.append(...target.childNodes);
+    return;
+  }
+  into.append(target);
 }
 
 function copySafeChildren(source, doc = document) {
   const fragment = doc.createDocumentFragment();
   for (const node of source.childNodes) copySafeNode(node, fragment, doc);
+  // Trim only empty paragraphs at the document edges. Keep explicit <br>,
+  // internal blank rows, and whitespace belonging to a plain-text selection.
+  for (const [edge, step] of [['firstChild', 'nextSibling'], ['lastChild', 'previousSibling']]) {
+    let node = fragment[edge];
+    while (node) {
+      const next = node[step];
+      if (node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) {
+        node = next;
+        continue;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || node.localName !== 'p' ||
+          node.children.length || node.textContent.trim()) break;
+      node.remove();
+      node = next;
+    }
+  }
   return fragment;
 }
 

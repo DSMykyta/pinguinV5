@@ -816,3 +816,33 @@ test('demo header note is passive, symmetric and stays on the right in either mo
   await expect(note).toBeVisible();
   await expect(note).toHaveText('UA/RU');
 });
+
+test('HTML paste and source cleanup remove only empty formatting and boundary paragraphs', async ({ page }) => {
+  const { visual, htmlMode, editorMode, code } = getEditor(page);
+  const dirty = '<p>\n&#x9;<strong></strong></p><p><strong></strong></p>'
+    + '<p><strong>Olimp Menopauzin</strong> [storage name="SiteName"]</p>'
+    + '<p><br></p><h3>Активні компоненти</h3><ul><li>Кальцій<em></em></li></ul><p></p><p>\n</p>';
+  const clean = '<p><strong>Olimp Menopauzin</strong> [storage name="SiteName"]</p>'
+    + '<p><br></p><h3>Активні компоненти</h3><ul><li>Кальцій</li></ul>';
+  for (const mime of ['text/plain', 'text/html']) {
+    await visual.evaluate((element, { mime, dirty }) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = document.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const clipboardData = new DataTransfer();
+      clipboardData.setData(mime, dirty);
+      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, { mime, dirty });
+    await expect.poll(() => visual.evaluate(element => element.innerHTML)).toBe(clean);
+    await htmlMode.click();
+    await expect(code).toHaveValue(clean);
+    await editorMode.click();
+  }
+  await htmlMode.click();
+  await code.fill(dirty);
+  await expect(code).toHaveValue(dirty);
+  await editorMode.click();
+  await expect.poll(() => visual.evaluate(element => element.innerHTML)).toBe(clean);
+});
