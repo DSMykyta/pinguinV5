@@ -12,7 +12,7 @@
 import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
 import { resolveVariantPhotos } from '../../ui/photo-gallery/photo-gallery-model.js';
 import { createInput } from '../../ui/input/input.js';
-const sample = new URL('./photo-charm-fallback.svg',import.meta.url).href;
+import sample from './photo-charm-fallback.svg?url&no-inline';
 export function createPhotoGalleryDemo() {
   const element=document.createElement('section');
   element.className='pg-tools-photo-gallery-demo';
