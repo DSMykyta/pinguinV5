@@ -122,9 +122,9 @@
     ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .pg-sidebar,
     .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar {
-      background: color-mix(in srgb, var(--pg-color-page) 78%, transparent);
-      -webkit-backdrop-filter: blur(calc(var(--pg-glass-edge-blur) * 2));
-      backdrop-filter: blur(calc(var(--pg-glass-edge-blur) * 2));
+      background: color-mix(in srgb, var(--pg-color-page) var(--pg-mobile-drawer-tint), transparent);
+      -webkit-backdrop-filter: blur(var(--pg-mobile-drawer-blur));
+      backdrop-filter: blur(var(--pg-mobile-drawer-blur));
     }
   }
 

@@ -213,6 +213,8 @@
   --pg-glass-edge-blur: 6px;
   --pg-glass-edge-tint: 36%;
   --pg-glass-edge-extent: 22px;
+  --pg-mobile-drawer-tint: 78%;
+  --pg-mobile-drawer-blur: calc(var(--pg-glass-edge-blur) * 2);
   --pg-glass-edge-mask-top: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
   --pg-glass-edge-mask-bottom: linear-gradient(to bottom, transparent 0%, black 65%, black 100%);
   /* M3-inspired motion channels: spatial movement vs. color/opacity effects.

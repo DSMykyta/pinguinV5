@@ -34,6 +34,8 @@ export function createWorkspaceLayout({ title, body, status, headerEnd = null, s
   const element = document.createElement('div');
   element.className = 'pg-workspace-layout';
   element.dataset.pgNav = 'expanded';
+  const mobile = body.ownerDocument.defaultView.matchMedia('(max-width: 700px)');
+  let drawerOpen = false;
 
   const header = document.createElement('header');
   header.className = 'pg-workspace-layout__header';
@@ -53,10 +55,13 @@ export function createWorkspaceLayout({ title, body, status, headerEnd = null, s
     label: 'Згорнути меню редактора', icon: 'panel-left', variant: 'corner',
     action: 'workspace-nav-toggle',
     onClick() {
+      if (mobile.matches) {
+        setMobileDrawer(!drawerOpen);
+        return;
+      }
       const expanded = element.dataset.pgNav !== 'expanded';
       element.dataset.pgNav = expanded ? 'expanded' : 'collapsed';
-      toggle.setAttribute('aria-expanded', String(expanded));
-      toggle.setAttribute('aria-label', expanded ? 'Згорнути меню редактора' : 'Розгорнути меню редактора');
+      syncNavToggle();
       // No redundant tooltip on the workspace disclosure control.
     },
   });
@@ -92,7 +97,38 @@ export function createWorkspaceLayout({ title, body, status, headerEnd = null, s
   const bottomRight = document.createElement('div');
   bottomRight.className = 'pg-workspace-layout__bottom-right';
   rail.append(topRight, bottomRight);
-  element.append(header, nav, canvas, footer, rail);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'pg-workspace-layout__nav-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  backdrop.hidden = true;
+  element.append(header, nav, canvas, footer, rail, backdrop);
+
+  function syncNavToggle() {
+    const expanded = mobile.matches ? drawerOpen : element.dataset.pgNav === 'expanded';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.setAttribute('aria-label', expanded ? 'Згорнути меню редактора' : 'Розгорнути меню редактора');
+  }
+  function setMobileDrawer(open, { focus = true } = {}) {
+    drawerOpen = mobile.matches && open;
+    element.dataset.pgMobileNav = drawerOpen ? 'open' : 'closed';
+    backdrop.hidden = !drawerOpen;
+    for (const region of [canvas, footer, rail]) region.inert = drawerOpen;
+    syncNavToggle();
+    if (focus) {
+      const target = drawerOpen ? navList.querySelector('[aria-current="true"]') ?? navList.firstElementChild : toggle;
+      (target ?? toggle).focus({ preventScroll: true });
+    }
+  }
+  function onMobileChange() { setMobileDrawer(false, { focus: drawerOpen }); }
+  mobile.addEventListener('change', onMobileChange);
+  backdrop.addEventListener('click', () => setMobileDrawer(false));
+  element.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !drawerOpen) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMobileDrawer(false);
+  });
+  setMobileDrawer(false, { focus: false });
 
   const buttons = new Map();
   let navigator = null;
@@ -136,6 +172,7 @@ export function createWorkspaceLayout({ title, body, status, headerEnd = null, s
     label.textContent = section.label;
     button.append(label);
     button.addEventListener('click', () => {
+      if (drawerOpen) setMobileDrawer(false);
       void navigator.navigate(section.id, { focus: false });
     });
     buttons.set(section.id, button);
@@ -147,6 +184,6 @@ export function createWorkspaceLayout({ title, body, status, headerEnd = null, s
     element, canvas, nav, navToggle: toggle, topLeft, topRight, bottomLeft, bottomRight,
     activate: (id, options) => navigator?.navigate(id, options) ?? Promise.resolve(false),
     getActiveSection: () => navigator?.getActive() ?? null,
-    destroy() { navigator?.destroy(); toggle.remove(); element.remove(); },
+    destroy() { mobile.removeEventListener('change', onMobileChange); navigator?.destroy(); toggle.remove(); element.remove(); },
   });
 }
