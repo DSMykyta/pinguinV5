@@ -9,6 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createLanguageField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
@@ -37,18 +38,23 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
     description:entry?.systemKey||entry?.group?'Категорія системного або шаблонного запису захищена.':'',onChange:sync});
   fields.push(category);
-  const sourceWrapper=document.createElement('div');
-  sourceWrapper.append(source.element);
+
   function sync(){
-    sourceWrapper.hidden=!notation(category.getValue())&&!source.getValue().trim();
     source.setError('');
   }
-  general.append(category.element,...Object.values(names).map(f=>f.element),sourceWrapper);
-  aliasesSection.append(...Object.values(aliases).map(f=>f.element));
+  const layout=document.createElement('div'), metadata=document.createElement('div');
+  layout.className='pg-compound-field-layout';
+  metadata.append(category.element,source.element);
+  layout.append(metadata,createLanguageField('Назви',Object.values(names)));
+  general.append(layout);
+  aliasesSection.append(createLanguageField('Синоніми',Object.values(aliases)));
+  for(const field of Object.values(aliases)){
+    mountListSeparators(field);
+  }
   content.append(general,aliasesSection);sync();
   names.ua.input.setAttribute('autofocus','');
   const draft=()=>({category:category.getValue(),names:Object.fromEntries(languages.map(([lang])=>[lang,names[lang].getValue().trim()])),
-    aliases:Object.fromEntries(languages.map(([lang])=>[lang,aliases[lang].getValue().trim()])),sourceUrl:source.getValue().trim()});
+    aliases:Object.fromEntries(languages.map(([lang])=>[lang,normalizeListSeparators(aliases[lang].getValue())])),sourceUrl:source.getValue().trim()});
   let baseline=JSON.stringify(draft());
   const isDirty=()=>JSON.stringify(draft())!==baseline;
   function validate(){

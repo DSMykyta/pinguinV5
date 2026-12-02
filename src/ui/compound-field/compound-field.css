@@ -13,3 +13,14 @@
 .pg-compound-field__controls { display: grid; gap: var(--pg-space-1); min-inline-size: 0; }
 .pg-compound-field__status { margin: 0; }
 .pg-compound-field__status:empty { display: none; }
+
+.pg-compound-field-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--pg-space-5);
+}
+.pg-compound-field-layout > div { display: grid; gap: var(--pg-space-4); }
+@media (max-width: 720px) {
+  .pg-compound-field-layout { grid-template-columns: minmax(0, 1fr); }
+}

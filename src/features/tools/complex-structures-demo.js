@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createBilingualField, createSplitInput } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, createLanguageField, createSplitInput } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
 import { createSelect } from '../../ui/select/select.js';
 import { createIconButton } from '../../ui/button/button.js';
@@ -80,9 +80,12 @@ export function createComplexStructuresDemo() {
   const paginationTitle = document.createElement('p');
   paginationTitle.textContent = 'Демо пагінації: 1249 сторінок';
   const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });
-  element.append(bilingual.element, hint, portion.element, split.element, paginationTitle, pagination.element);
+  const tripleFields=['Українська','Російська','Англійська'].map(label=>createInput({label}));
+  const triple=createLanguageField('Тримовне поле',tripleFields);
+  element.append(bilingual.element, triple, hint, portion.element, split.element, paginationTitle, pagination.element);
   return Object.freeze({
     element,
-    destroy() { disposed = true; bilingual.destroy(); portion.destroy(); split.destroy(); pagination.destroy(); element.remove(); },
+    destroy() { disposed = true; bilingual.destroy();
+      tripleFields.forEach(field=>field.destroy()); portion.destroy(); split.destroy(); pagination.destroy(); element.remove(); },
   });
 }

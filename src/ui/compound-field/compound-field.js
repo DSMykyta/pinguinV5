@@ -135,3 +135,26 @@ export function createSplitInput({
     destroy() { select.destroy(); input.destroy(); element.remove(); },
   });
 }
+
+// Compose existing Inputs so callers retain validation, focus and lifecycle.
+export function createLanguageField(label, fields) {
+  const { element, controls } = group(label, 'languages');
+  controls.append(...fields.map(field => field.element));
+  return element;
+}
+
+export function normalizeListSeparators(value) {
+  return value.split(/\s*(?:[;；,，|｜•●·،]|\r?\n|\t)\s*/u)
+    .map(item => item.trim()).filter(Boolean).join('; ');
+}
+
+export function mountListSeparators(field) {
+  field.input.addEventListener('blur', () => field.setValue(normalizeListSeparators(field.getValue())));
+  field.input.addEventListener('paste', event => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text || !/[\r\n\t]/.test(text)) return;
+    event.preventDefault();
+    field.input.setRangeText(normalizeListSeparators(text), field.input.selectionStart, field.input.selectionEnd, 'end');
+    field.input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}

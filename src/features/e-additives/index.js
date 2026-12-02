@@ -9,12 +9,15 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { loadEAdditives } from '../../core/e-additives.js';
+import { E_ADDITIVE_COLUMNS, loadEAdditives, parseEAdditives } from '../../core/e-additives.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
-import { showDialog } from '../../ui/dialog/dialog.js';
+import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
+import { createInput } from '../../ui/input/input.js';
+import { createTextarea } from '../../ui/textarea/textarea.js';
+import { createLanguageField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
@@ -101,17 +104,78 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   headerActions.append(pageControls.headerActions,refresh);
   retry.addEventListener('click',()=>void load(true),{signal});
   let snapshot=null,pending=null,detailsOpen=false;
+  const storageKey=code=>'pg:e-additives:edit:'+code;
+  function withLocalEdit(row){
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey(row.code)));
+      if(saved?.[0]===row.code)return parseEAdditives([E_ADDITIVE_COLUMNS,saved])[0]??row;
+    }catch{ /* Invalid or unavailable local storage leaves the source record visible. */ }
+    return row;
+  }
+
   async function openDetails(row){
     if(detailsOpen||signal.aborted)return;
     detailsOpen=true;
     const content=document.createElement('div');
-    content.append(renderPhoto(row,{charm:true,size:'original'}));
-    for(const [label,value] of [['Українська',row.ua],['Російська',row.ru],['Англійська',row.en],['Тип',row.type],['Коротке пояснення',row.shortDescription],['Розлоге пояснення',row.longDescription],['Синоніми',row.aliases],['Джерело',row.sourceUrl]]){
-      const p=document.createElement('p'),strong=document.createElement('strong');
-      strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'—'));content.append(p);
+    const fields=new Map();
+    function field(key,label,create=createInput){
+      const control=create({label,value:row[key]??''});
+      fields.set(key,control);
+      return control;
     }
-    try{await showDialog({title:row.code+' — '+row.ua,content,size:'wide',confirmText:'Закрити'});}
-    finally{detailsOpen=false;}
+    const names=['Українська','Російська','Англійська'];
+    const languageFields=(label,keys)=>createLanguageField(label,keys.map((key,index)=>field(key,label+' — '+names[index])));
+    const titles=languageFields('Назви',['ua','ru','en']);
+    const aliases=languageFields('Синоніми',['aliasesUa','aliasesRu','aliasesEn']);
+    const type=field('type','Типи');
+    const source=field('sourceUrl','Джерело (URL)');
+    const short=field('shortDescription','Коротке пояснення',createTextarea);
+    const long=field('longDescription','Розлоге пояснення',createTextarea);
+    const photo=field('photoUrl','Фото (HTTPS URL)');
+    const note=document.createElement('p');
+    note.textContent='Зміни зберігаються в цьому браузері.';
+    content.append(note,titles,type.element,source.element,aliases,short.element,long.element,photo.element,
+      renderPhoto(row,{charm:true,size:'original'}));
+    const keys=['ua','ru','en','aliasesUa','aliasesRu','aliasesEn','sourceUrl','type','shortDescription','longDescription','photoUrl'];
+    const lists=new Set(['aliasesUa','aliasesRu','aliasesEn','type']);
+    for(const key of lists)mountListSeparators(fields.get(key));
+    const values=()=>[row.code,...keys.map(key=>{
+      const value=fields.get(key).getValue().trim();
+      return lists.has(key)?normalizeListSeparators(value):value;
+    })];
+    const original=JSON.stringify(values());
+    try{
+      await showFormDialog({title:row.code+' — '+row.ua,content,layout:'workspace',
+        isDirty:()=>JSON.stringify(values())!==original,
+        validate(){
+          let valid=true;
+          for(const key of ['ua','ru','en']){
+            const input=fields.get(key), missing=!input.getValue().trim();
+            input.setError(missing?'Вкажіть назву.':'');
+            valid&&=!missing;
+          }
+          photo.setError('');
+          if(valid){
+            try{parseEAdditives([E_ADDITIVE_COLUMNS,values()]);}
+            catch{photo.setError('Вкажіть дійсний HTTPS URL для фото.');valid=false;}
+          }
+          return valid;
+        },
+        save(){
+          if(signal.aborted)return false;
+          const data=values();
+          const [updated]=parseEAdditives([E_ADDITIVE_COLUMNS,data]);
+          try{localStorage.setItem(storageKey(row.code),JSON.stringify(data));}
+          catch{showToast('Не вдалося зберегти зміни в браузері.',{type:'error'});return false;}
+          snapshot=snapshot.map(item=>item.code===updated.code?updated:item);
+          collection.setRows(snapshot);
+          return true;
+        },
+      });
+    }finally{
+      for(const control of fields.values())control.destroy();
+      detailsOpen=false;
+    }
   }
   function load(force=false){
     if(signal.aborted)return Promise.resolve();
@@ -123,7 +187,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
       try{
         const next=await loadEAdditives();
         if(signal.aborted)return;
-        snapshot=next;collection.setRows(next);
+        snapshot=next.map(withLocalEdit);collection.setRows(snapshot);
         status.textContent=next.length+' добавок · Google Sheets';
       }catch{
         if(signal.aborted)return;

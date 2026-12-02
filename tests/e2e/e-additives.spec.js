@@ -79,8 +79,8 @@ test('365 records share tiles/table, six columns, language search, details and r
   await root(page).getByRole('button',{name:'Редагувати: Добавка 364',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'E1364 — Добавка 364',exact:true});
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Розлоге пояснення: Повне пояснення 364',{exact:true})).toBeVisible();
-  await dialog.getByRole('button',{name:'Закрити',exact:true}).click();
+  await expect(dialog.getByLabel('Розлоге пояснення',{exact:true})).toHaveValue('Повне пояснення 364');
+  await dialog.locator('[data-pg-action="dialog-cancel"]').click();
   await page.getByRole('searchbox',{name:'Шукати E-добавки'}).fill('');
   await page.locator('[data-pg-action="page-fab-toggle"]').click();
   await page.getByRole('button',{name:'Усі добавки',exact:true}).click();
@@ -168,7 +168,18 @@ test('long Ukrainian title and short description are visually clamped without tr
   const open=tile.getByRole('button',{name:'Редагувати: '+name,exact:true});
   await expect(tile.locator('.pg-e-additives__photo > .pg-collection-view__tile-open')).toHaveCount(1);
   await open.click({position:{x:40,y:40}});
-  await expect(page.getByRole('dialog')).toContainText(description);
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByLabel('Коротке пояснення',{exact:true})).toHaveValue(description);
+  await dialog.getByLabel('Назви — Українська',{exact:true}).fill('Відредагована добавка');
+  await dialog.getByLabel('Синоніми — Українська',{exact:true}).fill('альфа, бета | гамма');
+  await dialog.locator('[data-pg-action="dialog-confirm"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(tile.locator('h3')).toHaveText('Відредагована добавка');
+  await page.reload();
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await expect(tile.locator('h3')).toHaveText('Відредагована добавка');
+  await tile.getByRole('button',{name:'Редагувати: Відредагована добавка',exact:true}).click({position:{x:40,y:40}});
+  await expect(dialog.getByLabel('Синоніми — Українська',{exact:true})).toHaveValue('альфа; бета; гамма');
 });
 
 

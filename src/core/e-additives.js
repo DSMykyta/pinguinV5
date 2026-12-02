@@ -34,7 +34,7 @@ export function parseEAdditives(rows){
       throw new Error('Некоректний або повторний E-код: '+code);
     codes.add(code.toLowerCase());
     const types=Object.freeze([...new Set(type.split(';').map(value=>value.trim()).filter(Boolean))]);
-    result.push(Object.freeze({id:code,code,name:ua,ua,ru,en,aliases:[aliasesUa,aliasesRu,aliasesEn].filter(Boolean).join('; '),sourceUrl,type,types,shortDescription,longDescription,photoUrl}));
+    result.push(Object.freeze({id:code,code,name:ua,ua,ru,en,aliases:[aliasesUa,aliasesRu,aliasesEn].filter(Boolean).join('; '),aliasesUa,aliasesRu,aliasesEn,sourceUrl,type,types,shortDescription,longDescription,photoUrl}));
   }
   return Object.freeze(result);
 }
