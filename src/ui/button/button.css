@@ -456,6 +456,20 @@
 .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
   background: var(--pg-color-selected);
 }
+/* Keep labels and states quiet on the translucent mobile drawer. */
+@media (max-width: 1080px) {
+  .pg-sidebar .pg-button--nav-item { font-weight: 400; }
+
+  @media (hover: hover) {
+    .pg-sidebar .pg-button--nav-item:hover:where(:not(:disabled)) {
+      background: color-mix(in srgb, var(--pg-color-text-primary) 7%, transparent);
+    }
+  }
+
+  .pg-sidebar .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
+    background: color-mix(in srgb, var(--pg-color-text-primary) 11%, transparent);
+  }
+}
 .pg-button--nav-item .pg-icon {
   flex: 0 0 18px;
   inline-size: 18px;
