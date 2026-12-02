@@ -130,11 +130,14 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     if(environment.GLOSSARY_WRITE_ENABLED!=='1'||await authorize?.(principal,'glossaryWrite')!==true)throw fail('Запис не налаштовано або заборонено.',403);
     const id=environment.SPREADSHEET_ID_TRANSLATIONS;
     if(!id||id!==book.id)throw fail('Не налаштована чинна книга глосарію.',503);
-    const token=await getAccessToken();
+    let token;
+    try{token=await getAccessToken();}catch{throw fail('Не вдалося авторизувати Service Account. Перевірте локальний JSON ключ або облікові дані Google.',503);}
     const base='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(id);
     async function google(url,body){
       const response=await fetcher(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
         ...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
+      if(response.status===403)throw fail('Google Sheets заборонив операцію. Перевірте роль Редактор для Service Account, Google Sheets API та захист діапазону.',403);
+      if(response.status===401)throw fail('Google Sheets не прийняв авторизацію Service Account.',503);
       if(!response.ok)throw fail('Google Sheets відхилив операцію ('+response.status+').',503);
       return response.json();
     }

@@ -37,7 +37,7 @@ function glossaryPlugin(environment){
         (req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site'])))
         return send(403,{error:'forbidden'});
       if(writing){
-        if(environment.GLOSSARY_WRITE_ENABLED!=='1')return send(403,{error:'Запис не налаштовано. Потрібен локальний сервер із дозволом редактора.'});
+        if(environment.GLOSSARY_WRITE_ENABLED!=='1')return send(403,{error:'Запис вимкнено. У терміналі проєкту виконайте npm run glossary:connect -- --write та перезапустіть сервер.'});
         if(!req.headers.origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return send(403,{error:'forbidden'});
         try{
           const chunks=[];let size=0;

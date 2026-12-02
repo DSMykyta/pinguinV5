@@ -91,3 +91,9 @@ test('serving form edit keeps stable identity, rejects stale rows and alias conf
  assert.throws(()=>planServingFormEdit(edited.snapshot,{expected,data}),/змінився/);
  assert.throws(()=>planServingFormEdit(initial,{expected,data:data.map((x,i)=>i===0?'99':x)}),/захищені/);
 });
+
+
+test('writer reports missing credentials without revealing the provider error',async()=>{
+ const writer=createGlossaryWriter({environment:{GLOSSARY_WRITE_ENABLED:'1',SPREADSHEET_ID_TRANSLATIONS:'1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ'},authorize:()=>true,getAccessToken:()=>{throw Error('secret provider error')}});
+ await assert.rejects(writer({local:true},{action:'editEAdditive'}),error=>error.status===503&&error.message.includes('Service Account')&&!error.message.includes('secret provider error'));
+});
