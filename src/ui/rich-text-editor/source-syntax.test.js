@@ -11,7 +11,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sourceTokens } from './source-syntax.js';
+import { repairHtmlClosingTypos, sourceTokens } from './source-syntax.js';
 
 function errors(value) {
   const parts = sourceTokens(value, 'html');
@@ -41,4 +41,13 @@ test('HTML syntax flags the opening tags entered in place of closing p and li', 
   assert.deepEqual(errors(input.replace('стану.<li>', 'стану.</li>').replace('лікарем.<p>', 'лікарем.</p>')), []);
   assert.deepEqual(errors('<ul><li>Один<li>Другий</ul><p>Перший<p>Другий'), []);
   assert.deepEqual(errors('<p>Перший</p><p></p><p>Другий</p>'), []);
+});
+
+test('HTML repair closes unequivocal mistyped headings and inline tags without changing real nesting', () => {
+  assert.equal(repairHtmlClosingTypos('<h3>Склад<h3>\n<p>Опис</p>'), '<h3>Склад</h3>\n<p>Опис</p>');
+  assert.equal(repairHtmlClosingTypos('<p><strong>Опис<strong></p>'), '<p><strong>Опис</strong></p>');
+  assert.equal(repairHtmlClosingTypos('<section>Опис<section>'), '<section>Опис</section>');
+  const legitimate = '<div>Зовнішній<div>\n<p>Вкладений</p></div></div><ul><li>Перший<li>\n<p>Другий</p></li></ul>';
+  assert.equal(repairHtmlClosingTypos(legitimate), legitimate);
+  assert.deepEqual(errors('<h3>Склад<h3>\n<p>Опис</p>'), ['<h3>']);
 });

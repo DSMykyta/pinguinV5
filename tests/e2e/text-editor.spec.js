@@ -301,5 +301,34 @@ test('repairing a mistyped closing li on leaving HTML does not add an empty item
   const editor = root.getByRole('textbox', { name: 'Опис товару' });
   await expect(editor.locator(':scope > ul > li')).toHaveCount(3);
   await labels.nth(1).click();
-  await expect(html).toHaveValue('<ul><li>Антиоксидантний захист клітин</li><li>Витривалість</li><li><ul><li>Вкладений пункт</li></ul></li></ul>');
+  await expect(html).toHaveValue('<ul><li>Антиоксидантний захист клітин</li>\n<li>Витривалість</li><li><ul><li>Вкладений пункт</li></ul></li></ul>');
+});
+
+test('normalization copies closed tags without duplicate headings, emphasis or list items', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  const labels = root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label');
+  await labels.nth(1).click();
+  const html = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  const malformed = '<h3>Склад<h3>\n<p><strong>Кальцій<strong></p>\n<ul><li>Перший<li>\n<li>Другий</li></ul>';
+  const repaired = '<h3>Склад</h3>\n<p><strong>Кальцій</strong></p>\n<ul><li>Перший</li>\n<li>Другий</li></ul>';
+  await html.fill(malformed);
+  await expect(root.locator('[data-pg-syntax-token="error"]')).toHaveText(['<h3>', '<strong>', '<li>']);
+  await expect(html).toHaveValue(malformed);
+  await labels.nth(0).click();
+  const editor = root.getByRole('textbox', { name: 'Опис товару' });
+  const clipboard = await editor.evaluate(node => {
+    const selection = node.ownerDocument.getSelection();
+    const range = node.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const data = new DataTransfer();
+    node.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }));
+    return data.getData('text/plain');
+  });
+  expect(clipboard).toBe(repaired);
+  await labels.nth(1).click();
+  await expect(html).toHaveValue(repaired);
 });

@@ -3,11 +3,13 @@
  * ║ PINGUIN NEXT — RICH TEXT HTML BOUNDARY                                                              ║
  * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Native DOM allowlist; no npm dependencies or executable user HTML.                     ║
- * ║ ЗАЛЕЖНОСТІ: Стандартні API платформи; зовнішніх імпортів немає.                                     ║
+ * ║ ЗАЛЕЖНОСТІ: DOM і локальна перевірка закривальних HTML-тегів.                                     ║
  * ║ ПУБЛІЧНИЙ API: parseSafeHtml(), serializeSafeHtml()                                                 ║
  * ║ ПРИНЦИП: Public API: parseSafeHtml(), serializeSafeHtml().                                          ║
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
+
+import { repairHtmlClosingTypos } from './source-syntax.js';
 
 const ALLOWED_TAGS = new Set([
   'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'h1', 'h2', 'h3',
@@ -122,7 +124,7 @@ function copySafeChildren(source, doc = document) {
 }
 
 export function parseSafeHtml(html, doc = document) {
-  const parsed = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+  const parsed = new DOMParser().parseFromString(repairHtmlClosingTypos(String(html ?? '')), 'text/html');
   return copySafeChildren(parsed.body, doc);
 }
 

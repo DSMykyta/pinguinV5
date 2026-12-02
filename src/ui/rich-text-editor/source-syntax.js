@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Paint HTML and Markdown source while textarea owns the draft.           ║
  * ║ ЗАЛЕЖНОСТІ: DOM text nodes, ResizeObserver and editor source styles.                 ║
- * ║ ПУБЛІЧНИЙ API: mountSourceSyntax({ main, source }), sourceTokens().                   ║
+ * ║ ПУБЛІЧНИЙ API: mountSourceSyntax(), sourceTokens(), repairHtmlClosingTypos().                   ║
  * ║ ПРИНЦИП: No markup injection, change to input value, or second editable field.         ║
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -37,17 +37,39 @@ function canOmitEnd({ name, foreign }, parent) {
   return OPTIONAL_AT_END.has(name);
 }
 
+const TAG_START = /^<(\/?)([a-z][-\w:]*)(?=[\s/>]|$)/i;
+const PHRASING_OR_HEADING = new Set(['strong', 'b', 'em', 'i', 'u', 's', 'del', 'strike', 'code',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+
+function isClosingTypo(source, match, next, stack, name) {
+  const open = stack.at(-1);
+  if (!open || open.foreign || open.name !== name || !/^<[a-z][-\w:]*\s*>$/i.test(match[0])) return false;
+  const lineStart = source.lastIndexOf('\n', match.index - 1) + 1;
+  if (!source.slice(Math.max(open.end, lineStart), match.index).trim()) return false;
+  if (source.slice(match.index + match[0].length, next?.index ?? source.length).trim()) return false;
+  if (!next) return true;
+  const following = TAG_START.exec(next[0]);
+  if (!following || !next[0].endsWith('>')) return false;
+  const nextName = following[2].toLowerCase();
+  if (following[1]) {
+    // A same-name explicit ending may intentionally close a nested element.
+    return nextName !== name && stack.some(entry => entry.name === nextName);
+  }
+  return Object.hasOwn(OPTIONAL_BEFORE, name) && OPTIONAL_BEFORE[name].has(nextName) ||
+    PHRASING_OR_HEADING.has(name) && OPTIONAL_BEFORE.p.has(nextName);
+}
+
 function htmlDiagnostics(matches, source) {
-  const invalid = new Set(), raw = new Set(), stack = [];
+  const invalid = new Set(), raw = new Set(), stack = [], repairs = [];
   function markUnclosed(entry, end, impliedByNextTag = false) {
     // A same-line opener at the end of text often means the slash was missed.
     // Only flag it when it would create an empty implicit sibling.
     if (!impliedByNextTag && !canOmitEnd(entry, stack.at(-1)?.name) ||
         entry.possibleClosingTypo && !source.slice(entry.end, end).trim()) invalid.add(entry.index);
   }
-  for (const match of matches) {
+  for (const [index, match] of matches.entries()) {
     const [text] = match;
-    const tag = /^<(\/?)([a-z][-\w:]*)(?=[\s/>]|$)/i.exec(text);
+    const tag = TAG_START.exec(text);
     const current = stack.at(-1);
     const name = tag?.[2].toLowerCase();
     if (current && !current.foreign && RAW.has(current.name) && !(tag?.[1] && name === current.name)) {
@@ -73,6 +95,12 @@ function htmlDiagnostics(matches, source) {
       stack.pop();
       continue;
     }
+    if (isClosingTypo(source, match, matches[index + 1], stack, name)) {
+      invalid.add(match.index);
+      repairs.push({ start: match.index, end: match.index + text.length, name });
+      stack.pop();
+      continue;
+    }
     let possibleClosingTypo = false;
     while (stack.length && !stack.at(-1).foreign &&
         Object.hasOwn(OPTIONAL_BEFORE, stack.at(-1).name) && OPTIONAL_BEFORE[stack.at(-1).name].has(name)) {
@@ -92,10 +120,23 @@ function htmlDiagnostics(matches, source) {
     const unclosed = stack.pop();
     markUnclosed(unclosed, source.length);
   }
-  return { invalid, raw };
+  return { invalid, raw, repairs };
 }
 const TAG = /^(<\/?[\w:!-]+)|("[^"]*"|'[^']*')|([^\s=/>]+)(?=\s*=)|([/=<>])/g;
 const MARKDOWN = /^(?: {0,3})(?:#{1,6}(?=\s)|(?:[-+*]|\d+[.)])(?=\s)|>+|(?:[-=]{3,}|\x60{3,}|~{3,})[^\n]*)|(\x60+)[^\n]*?\1|!?\[[^\]\n]*\]\([^\n)]*\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\s][^*\n]*\*|_[^_\s][^_\n]*_/gm;
+
+// Used only when applying or exporting raw HTML, never to rewrite the draft.
+export function repairHtmlClosingTypos(value) {
+  if (!/\S[ \t]*<[a-z][-\w:]*\s*>(?:\s*<|\s*$)/i.test(value)) return value;
+  const { repairs } = htmlDiagnostics([...value.matchAll(HTML)], value);
+  if (!repairs.length) return value;
+  let normalized = '', offset = 0;
+  for (const { start, end, name } of repairs) {
+    normalized += value.slice(offset, start) + '</' + name + '>';
+    offset = end;
+  }
+  return normalized + value.slice(offset);
+}
 
 function appendMatches(parts, value, expression, render) {
   let index = 0;
