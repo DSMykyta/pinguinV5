@@ -262,3 +262,26 @@ test('HTML flags a repeated opening li or p at the end of the previous line', as
   await source.fill(html.replace('стану.<li>', 'стану.</li>').replace('лікарем.<p>', 'лікарем.</p>'));
   await expect(errors).toHaveCount(0);
 });
+
+test('round-trips list items without reintroducing single paragraph wrappers', async ({ page }) => {
+  await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+  await page.goto('/text-editor');
+  const root = page.locator('.pg-text-editor .pg-rich-text-editor');
+  await root.locator('.pg-rich-text-editor__mode-switch .pg-segment-switch__label').nth(1).click();
+  const html = root.getByRole('textbox', { name: 'HTML-код тексту' });
+  const markdown = root.getByRole('textbox', { name: 'Markdown-код тексту' });
+  const menu = root.locator('.pg-rich-text-editor__format-menu');
+  async function to(name) {
+    await menu.locator('.pg-menu__trigger').click();
+    await menu.getByRole('menuitemcheckbox', { name, exact: true }).click();
+  }
+  await html.fill('<h3>Призначення Olimp Menopauzin</h3><ul><li>Перший</li><li>Другий</li></ul>');
+  await to('Markdown');
+  await markdown.fill('# Призначення Olimp Menopauzin\n\n- **Перший**\n\n- Другий\n\n  Додатковий абзац.');
+  for (let i = 0; i < 3; i++) {
+    await to('HTML');
+    await expect(html).toHaveValue(/<li><strong>Перший<\/strong><\/li>/);
+    await expect(html).toHaveValue(/<li><p>Другий<\/p>\s*<p>Додатковий абзац\.<\/p>\s*<\/li>/);
+    await to('Markdown');
+  }
+});

@@ -80,6 +80,15 @@ function copySafeNode(node, into, doc) {
   }
   for (const child of node.childNodes) copySafeNode(child, target, doc);
   if (target === into) return;
+  if (tag === 'li') {
+    // CommonMark loose lists wrap every item in a paragraph. Keep multiple
+    // blocks intact, but serialize one paragraph like an ordinary list item.
+    const content = [...target.childNodes].filter(child =>
+      child.nodeType !== Node.TEXT_NODE || child.textContent.trim());
+    if (content.length === 1 && content[0].nodeType === Node.ELEMENT_NODE && content[0].localName === 'p') {
+      target.replaceChildren(...content[0].childNodes);
+    }
+  }
   if (INLINE_FORMAT_TAGS.has(tag) && !target.children.length && !target.textContent.trim()) {
     // Keep whitespace between words while dropping its empty formatting shell.
     into.append(...target.childNodes);
