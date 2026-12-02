@@ -31,6 +31,8 @@
   min-block-size:0;min-inline-size:0;overflow:auto;overscroll-behavior-y:contain;overflow-anchor:none;
   padding:0;
 }
+/* The workspace scrollport is a bounded sizing reference for full-height content. */
+.pg-workspace-layout__navigator .pg-section-navigator__viewport { container-type:size; }
 .pg-section-navigator__panel {min-inline-size:0;overflow-wrap:anywhere;}
 .pg-section-navigator__panel[hidden] {display:none;}
 /* A single centered indicator overlays each edge of THIS scroll workspace.

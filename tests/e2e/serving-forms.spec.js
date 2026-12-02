@@ -29,6 +29,12 @@ test('serving forms use the shared glossary snapshot and have their own tab',asy
   await expect(panel.locator('tbody tr')).toHaveCount(1);
   await panel.getByRole('button',{name:'Редагувати: софтгел',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Редагувати «софтгел»'});
+  await dialog.getByRole('button',{name:'Відмінювання',exact:true}).click();
+  await expect(dialog.getByRole('group',{name:'Українська',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('group',{name:'Російська',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('group',{name:'Українська',exact:true}).getByRole('textbox')).toHaveCount(3);
+  await expect(dialog.getByRole('group',{name:'Російська',exact:true}).getByRole('textbox')).toHaveCount(3);
+  await expect(dialog.getByRole('textbox',{name:'Англійська — множина',exact:true})).toHaveValue('softgels');
   await dialog.getByRole('button',{name:'Синоніми',exact:true}).click();
   await dialog.getByRole('textbox',{name:'Англійська',exact:true}).fill('soft gels; soft capsule');
   await dialog.getByRole('button',{name:'Зберегти',exact:true}).click();

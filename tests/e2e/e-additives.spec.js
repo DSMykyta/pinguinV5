@@ -331,6 +331,11 @@ test('E editor uses the global empty photo state, never decorative tiles, and sa
   await expect(root(page).locator('img[data-pg-image-fallback="true"]')).toHaveCount(1);
   await root(page).getByRole('button',{name:'Редагувати: Назва',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'E100 — Назва',exact:true});
+  const types=dialog.locator('.pg-listbox__trigger');
+  await expect(types).toBeVisible();
+  await types.click();
+  await expect(page.getByRole('listbox',{name:'Типи'})).toHaveAttribute('aria-multiselectable','true');
+  await page.keyboard.press('Escape');
   await dialog.getByRole('button',{name:'Фото',exact:true}).click();
   await expect(dialog.getByRole('button',{name:'Опис',exact:true})).toHaveCount(1);
   const gallery=dialog.locator('.pg-photo-gallery');
@@ -342,6 +347,8 @@ test('E editor uses the global empty photo state, never decorative tiles, and sa
   await gallery.getByRole('button',{name:'Додати URL фото'}).click();
   await expect(gallery.locator('.pg-photo-charm__image')).toHaveAttribute('src','https://example.org/photo.svg');
   await expect(gallery.locator('.pg-empty-state')).toHaveCount(0);
+  const viewport=dialog.locator('.pg-section-navigator__viewport');
+  await expect.poll(()=>viewport.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(2);
   await dialog.getByRole('button',{name:'Зберегти',exact:true}).click();
   await expect.poll(()=>written?.data?.at(-1)).toBe('https://example.org/photo.svg');
 });

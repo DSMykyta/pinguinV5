@@ -16,6 +16,7 @@ import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createInput } from '../../ui/input/input.js';
+import { createListbox } from '../../ui/listbox/listbox.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
 import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
 import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
@@ -127,7 +128,10 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     }
     const titles=languageFields('Назви',['ua','ru','en']);
     const aliases=languageFields('Синоніми',['aliasesUa','aliasesRu','aliasesEn']);
-    const type=field('type','Типи');
+    const availableTypes=[...new Set([...(snapshot??[]).flatMap(item=>item.types),...row.types])].sort((a,b)=>a.localeCompare(b,'uk'));
+    const type=createListbox({label:'Типи',multiple:true,searchable:true,placeholder:'Оберіть типи',
+      options:availableTypes.map(value=>({value,label:value})),value:row.types});
+    fields.set('type',type);
     const source=field('sourceUrl','Джерело (URL)');
     const short=field('shortDescription','Коротке пояснення',createTextarea);
     const long=field('longDescription','Розлоге пояснення',createTextarea);
@@ -143,10 +147,10 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     photos.append(photo.element);
     content.append(general,synonyms,details,photos);
     const keys=['ua','ru','en','aliasesUa','aliasesRu','aliasesEn','sourceUrl','type','shortDescription','longDescription','photoUrl'];
-    const lists=new Set(['aliasesUa','aliasesRu','aliasesEn','type']);
+    const lists=new Set(['aliasesUa','aliasesRu','aliasesEn']);
     for(const key of lists)mountListSeparators(fields.get(key));
     const values=()=>[row.code,...keys.map(key=>{
-      const value=key==='photoUrl'?(photo.getSavedUrls()[0]??''):fields.get(key).getValue().trim();
+      const value=key==='photoUrl'?(photo.getSavedUrls()[0]??''):key==='type'?type.getValue().join('; '):fields.get(key).getValue().trim();
       return lists.has(key)?normalizeListSeparators(value):value;
     })];
     const original=JSON.stringify(values());

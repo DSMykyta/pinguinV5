@@ -25,3 +25,37 @@
 .pg-photo-gallery__thumb { display:block; flex:0 0 44px; inline-size:44px; block-size:44px; object-fit:contain; border-radius:var(--pg-radius-sm); }
 .pg-photo-gallery__dimensions { margin-inline-end:var(--pg-space-1); }
 @container (max-width:720px) { .pg-photo-gallery__layout { grid-template-columns:minmax(0,1fr); } }
+
+/* A gallery inside the shared editor consumes the available scrollport, not
+ * an unconstrained square derived solely from its width. Standalone demos
+ * keep their natural layout. */
+.pg-workspace-layout__navigator .pg-photo-gallery {
+  box-sizing:border-box; block-size:100cqh; min-block-size:0;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__layout {
+  min-block-size:0; align-items:stretch;
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__main {
+  min-block-size:0; grid-template-rows:auto minmax(0,1fr);
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__stage {
+  min-block-size:0; min-inline-size:0; grid-template-rows:minmax(0,1fr);
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__stage > .pg-photo-charm {
+  block-size:100%; min-block-size:0; min-inline-size:0;
+  grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr);
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__stage .pg-photo-charm__image {
+  inline-size:auto; block-size:auto; max-inline-size:100%; max-block-size:100%;
+  min-block-size:0; aspect-ratio:auto; object-fit:contain;
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__stage .pg-photo-charm__aura { object-fit:contain; }
+.pg-workspace-layout__navigator .pg-photo-gallery__side {
+  min-block-size:0; align-content:start; grid-template-rows:auto minmax(0,1fr);
+}
+.pg-workspace-layout__navigator .pg-photo-gallery__list { min-block-size:0; overflow:auto; align-content:start; }
+@container (max-width:720px) {
+  .pg-workspace-layout__navigator .pg-photo-gallery__layout {grid-template-rows:minmax(0,1fr) auto;}
+  .pg-workspace-layout__navigator .pg-photo-gallery__side {max-block-size:35cqh;}
+}

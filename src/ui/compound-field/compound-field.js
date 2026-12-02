@@ -32,7 +32,7 @@ function group(label, variant) {
 }
 
 export function createBilingualField({
-  label, value = {}, name, translate, onChange, disabled = false, english = false, labels = {}, required = false, sectionHeading = false,
+  label, value = {}, name, translate, onChange, disabled = false, english = false, labels = {}, required = false, sectionHeading = false, markers = {}, translationControls = true, fieldLanguage,
 } = {}) {
   if (translate != null && typeof translate !== 'function') throw new TypeError('Invalid translate callback');
   const { element, controls } = group(label, 'bilingual');
@@ -56,7 +56,7 @@ export function createBilingualField({
   function sync() {
     for (const to of languages) {
       const from = to === 'uk' ? 'ru' : 'uk';
-      buttons[to].disabled = disabled || busy || !translate || !fields[from].getValue().trim();
+      if(buttons[to])buttons[to].disabled = disabled || busy || !translate || !fields[from].getValue().trim();
     }
   }
   async function run(to) {
@@ -91,14 +91,14 @@ export function createBilingualField({
   }
   for (const to of languages) {
     const from = to === 'uk' ? 'ru' : 'uk';
-    const button = createIconButton({
+    const button = translationControls ? createIconButton({
       label: 'Перекласти ' + names[from] + ' → ' + names[to],
       icon: 'translate', variant: 'mini', tooltip: true,
       onClick: () => void run(to),
-    });
+    }) : null;
     buttons[to] = button;
     const { element: language } = createBadge({
-      variant: 'text', value: to === 'uk' ? 'UA' : to.toUpperCase(), decorative: true,
+      variant: 'text', value: markers[to] ?? (to === 'uk' ? 'UA' : to.toUpperCase()), decorative: true,
     });
     const input = createInput({
       label: labels[to] ?? label + ' (' + names[to] + ')', required, labelPresentation: 'sr-only',
@@ -106,7 +106,7 @@ export function createBilingualField({
       leading: button, trailing: language, errorPresentation: 'sr-only', inlineStatus: true,
       onInput() { sync(); emit(); },
     });
-    input.input.lang = to;
+    input.input.lang = fieldLanguage ?? to;
     fields[to] = input;
     controls.append(input.element);
   }

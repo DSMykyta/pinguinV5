@@ -20,7 +20,10 @@
   align-items: start;
   gap: var(--pg-space-5);
 }
-.pg-compound-field-layout > :first-child { display: grid; gap: var(--pg-space-4); }
+.pg-compound-field-layout > :first-child {
+  display:grid; align-self:stretch; align-content:space-between; gap:var(--pg-space-2);
+}
 @media (max-width: 720px) {
   .pg-compound-field-layout { grid-template-columns: minmax(0, 1fr); }
+  .pg-compound-field-layout > :first-child { align-content:start; gap:var(--pg-space-3); }
 }

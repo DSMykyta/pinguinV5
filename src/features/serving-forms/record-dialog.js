@@ -29,9 +29,20 @@ export async function openServingFormDialog({row,signal,onChange}){
     return block.element;
   }
   general.append(languages('Назви',[1,2,3],true));
-  for(const [i,label] of [[4,'Українська — 2–4'],[5,'Українська — 5 і більше'],[6,'Українська — дробові'],[7,'Російська — 2–4'],[8,'Російська — 5 і більше'],[9,'Російська — дробові'],[10,'Англійська — множина']]){
-    const input=createInput({label,value:row[i],required:true});controls.push(input);fields.set(i,input);inflections.append(input.element);
+  // Same triple CompoundField as Names/Synonyms, with grammatical rather than language markers.
+  for(const [label,language,indices] of [['Українська','uk',[4,5,6]],['Російська','ru',[7,8,9]]]){
+    const keys=['uk','ru','en'];
+    const block=createBilingualField({label,english:true,required:true,translationControls:false,fieldLanguage:language,
+      markers:{uk:'2–4',ru:'5+',en:'Дробові'},
+      labels:{uk:label+' — 2–4',ru:label+' — 5 і більше',en:label+' — дробові'},
+      value:Object.fromEntries(keys.map((key,i)=>[key,row[indices[i]]]))});
+    controls.push(block);keys.forEach((key,i)=>fields.set(indices[i],block.fields[key]));
+    inflections.append(block.element);
   }
+  const plural=createBadge({variant:'text',value:'Множина',decorative:true});
+  const englishPlural=createInput({label:'Англійська — множина',value:row[10],required:true,trailing:plural.element});
+  englishPlural.input.lang='en';
+  controls.push(englishPlural);fields.set(10,englishPlural);inflections.append(englishPlural.element);
   synonyms.append(languages('Синоніми',[12,13,14]));
   for(const i of [12,13,14])mountListSeparators(fields.get(i));
   content.append(general,inflections,synonyms);
