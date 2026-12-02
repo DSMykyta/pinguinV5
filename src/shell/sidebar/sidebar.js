@@ -11,6 +11,7 @@
 
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
+import { hasTabChoices } from '../../ui/tabs/tabs.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 
 const THEME_LABELS = Object.freeze({
@@ -92,7 +93,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
     const link = createSidebarLink(page, onNavigate);
     links.set(page.route, link);
     nav.append(link);
-    if (page.navigation.tabs?.length) {
+    if (hasTabChoices(page.navigation.tabs)) {
       const content = document.createElement('div');
       const shortcuts = document.createElement('div');
       shortcuts.className = 'pg-sidebar__shortcuts';

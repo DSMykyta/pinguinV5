@@ -160,6 +160,7 @@
 - `src/shell/shell-view.js`
 - `src/shell/shell.js`
 - [Compact toolbar](../shell.md): ≤640px HeaderActions/Search/Aside trigger і FAB переміщуються у чинний Footer, без дублювання; Aside відкривається над ним.
+- **Одиночна вкладка:** спільні Tabs відкривають її вміст без кнопки і без панелі, а Sidebar показує маршрут прямим посиланням. За двох і більше вкладок панель і мобільна група з’являються автоматично. Налаштування на рівні окремої сторінки не потрібне.
 - [Мобільний drawer](../shell.md): Shell реєструє Tabs через PageOutlet, керує backdrop/stacking/inert/focus, Sidebar приймає tablist активного маршруту. Без feature-specific breakpoint для вкладок.
 
 ### src/shell/route-message.css — Композиція Shell / feature

@@ -4,13 +4,17 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Перемикає незалежні секції всередині однієї сторінки.                               ║
  * ║ ЗАЛЕЖНОСТІ: Спільна бібліотека SVG-іконок і передані DOM-панелі.                                  ║
- * ║ ПУБЛІЧНИЙ API: createTabs().                                                                       ║
+ * ║ ПУБЛІЧНИЙ API: createTabs(), hasTabChoices().                                                                       ║
  * ║ ПРИНЦИП: Центрується весь ряд; кнопки розкриваються у природному flex-порядку.                            ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createIcon } from '../icon/icon.js';
 import { configureButtonGroup } from '../button-group/button-group.js';
+
+export function hasTabChoices(items) {
+  return Array.isArray(items) && items.length > 1;
+}
 
 /**
  * Each item: { id, label, icon, content: HTMLElement }.
@@ -34,11 +38,13 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
   const root = document.createElement('section');
   root.className = 'pg-tabs';
 
-  const nav = document.createElement('div');
-  nav.className = 'pg-tabs__nav';
-  configureButtonGroup(nav, { variant: 'connected', appearance: 'ghost', shape: 'square', size: 's' });
-  nav.setAttribute('role', 'tablist');
-  nav.setAttribute('aria-label', label);
+  const nav = hasTabChoices(items) ? document.createElement('div') : null;
+  if (nav) {
+    nav.className = 'pg-tabs__nav';
+    configureButtonGroup(nav, { variant: 'connected', appearance: 'ghost', shape: 'square', size: 's' });
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', label);
+  }
 
   const panelHost = document.createElement('div');
   panelHost.className = 'pg-tabs__content';
@@ -48,56 +54,61 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
   let vertical = false;
 
   for (const item of items) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'pg-tabs__tab pg-button pg-button--group';
-    button.id = idPrefix + '-tab-' + item.id;
-    button.setAttribute('role', 'tab');
-    button.setAttribute('aria-controls', idPrefix + '-panel-' + item.id);
-    button.setAttribute('aria-selected', 'false');
-    button.tabIndex = -1;
-    button.dataset.pgTab = item.id;
-    button.setAttribute('aria-label', item.label);
-    if (item.icon) button.append(createIcon(item.icon));
-    const text = document.createElement('span');
-    text.className = 'pg-tabs__label';
-    text.textContent = item.label;
-    button.append(text);
-    button.addEventListener('click', () => activate(item.id));
+    if (nav) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pg-tabs__tab pg-button pg-button--group';
+      button.id = idPrefix + '-tab-' + item.id;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', idPrefix + '-panel-' + item.id);
+      button.setAttribute('aria-selected', 'false');
+      button.tabIndex = -1;
+      button.dataset.pgTab = item.id;
+      button.setAttribute('aria-label', item.label);
+      if (item.icon) button.append(createIcon(item.icon));
+      const text = document.createElement('span');
+      text.className = 'pg-tabs__label';
+      text.textContent = item.label;
+      button.append(text);
+      button.addEventListener('click', () => activate(item.id));
+      nav.append(button);
+      buttons.set(item.id, button);
+    }
 
     const panel = document.createElement('section');
     panel.className = 'pg-tabs__panel pg-scrollbar';
     panel.dataset.pgScroll = item.scroll === 'contained' ? 'contained' : 'panel';
     if (item.scroll !== 'contained') panel.dataset.pgScrollbarPrimary = '';
     panel.id = idPrefix + '-panel-' + item.id;
-    panel.setAttribute('role', 'tabpanel');
-    panel.setAttribute('aria-labelledby', button.id);
+    panel.setAttribute('role', nav ? 'tabpanel' : 'region');
+    if (nav) panel.setAttribute('aria-labelledby', buttons.get(item.id).id);
+    else panel.setAttribute('aria-label', item.label);
     panel.tabIndex = 0;
     panel.hidden = true;
     panel.append(item.content);
 
-    nav.append(button);
     panelHost.append(panel);
-    buttons.set(item.id, button);
     panels.set(item.id, panel);
   }
 
   const orderedIds = items.map(item => item.id);
 
   function activate(id, focus = false) {
-    if (!buttons.has(id)) return false;
+    if (!panels.has(id)) return false;
     if (currentId !== id) {
       currentId = id;
       for (const itemId of orderedIds) {
         const active = itemId === id;
         const button = buttons.get(itemId);
-        button.setAttribute('aria-selected', String(active));
-        button.tabIndex = active ? 0 : -1;
+        if (button) {
+          button.setAttribute('aria-selected', String(active));
+          button.tabIndex = active ? 0 : -1;
+        }
         panels.get(itemId).hidden = !active;
       }
       onChange?.(id);
     }
-    if (focus) buttons.get(id).focus();
+    if (focus) (buttons.get(id) ?? panels.get(id)).focus();
     return true;
   }
 
@@ -118,6 +129,7 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
 
   function setNavigationHost(host, { vertical: nextVertical = false } = {}) {
     if (!(host instanceof HTMLElement)) throw new TypeError('Tabs navigation needs a DOM host');
+    if (!nav) return;
     vertical = Boolean(nextVertical);
     nav.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
     nav.classList.toggle('pg-button-group', !vertical);
@@ -129,10 +141,10 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
     if (nav.parentElement !== host) host.prepend(nav);
   }
 
-  nav.addEventListener('keydown', handleKeydown);
-  if (navHost) navHost.replaceChildren(nav);
+  nav?.addEventListener('keydown', handleKeydown);
+  if (navHost) navHost.replaceChildren(...(nav ? [nav] : []));
   root.append(panelHost);
-  if (!navHost) root.prepend(nav);
+  if (!navHost && nav) root.prepend(nav);
   activate(orderedIds[0]);
 
   return {
@@ -141,8 +153,8 @@ export function createTabs({ idPrefix, label, items, onChange, navHost = null })
     setNavigationHost,
     getActive: () => currentId,
     destroy: () => {
-      nav.removeEventListener('keydown', handleKeydown);
-      nav.remove();
+      nav?.removeEventListener('keydown', handleKeydown);
+      nav?.remove();
       root.replaceChildren();
     },
   };

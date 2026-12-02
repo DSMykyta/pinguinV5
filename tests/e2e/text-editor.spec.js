@@ -27,7 +27,9 @@ const response = {
 test('text editor marks a phrase across formatting and restores the plain draft on reload', async ({ page }) => {
   await page.route(isRulesRequest, route => route.fulfill({ json: response }));
   await page.goto('/text-editor');
-  await expect(page.getByRole('tab', { name: 'Тексти', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Тексти', exact: true })).toHaveCount(0);
+  await expect(page.locator('.pg-shell__local-nav-frame')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Тексти', exact: true })).toBeVisible();
   await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
   const editor = page.getByRole('textbox', { name: 'Опис товару' });
   await editor.evaluate(element => {
@@ -69,19 +71,22 @@ test('text editor stays usable with an unavailable rule sheet and retries the ch
   await expect(page.getByRole('button', { name: /Заборонене твердження:/ })).toBeVisible();
 });
 
-test('mobile navigation opens the text editor through its shared group', async ({ page }) => {
+test('mobile navigation opens the one-section text editor directly', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(isRulesRequest, route => route.fulfill({ json: response }));
   await page.goto('/login-demo');
   await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   const sidebar = page.locator('.pg-sidebar');
-  const group = sidebar.getByRole('button', { name: 'Текстовий редактор', exact: true });
-  await expect(group).toHaveAttribute('aria-expanded', 'false');
-  await group.click();
-  await sidebar.getByRole('button', { name: 'Тексти', exact: true }).click();
+  await expect(sidebar.getByRole('button', { name: 'Текстовий редактор', exact: true })).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Тексти', exact: true })).toHaveCount(0);
+  await sidebar.getByRole('link', { name: 'Текстовий редактор', exact: true }).click();
   await expect(page).toHaveURL(/\/text-editor$/);
   await expect(page.locator('.pg-shell')).toHaveAttribute('data-pg-mobile-nav', 'closed');
   await expect(page.getByRole('textbox', { name: 'Опис товару' })).toBeVisible();
+  await expect(page.locator('.pg-shell__local-nav-frame')).toBeHidden();
+  await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
+  await expect(sidebar.getByRole('link', { name: 'Текстовий редактор', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('tablist')).toHaveCount(0);
 });
 
 for (const width of [1280, 390]) {
