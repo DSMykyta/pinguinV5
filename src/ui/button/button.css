@@ -460,6 +460,13 @@
 @media (max-width: 1080px) {
   .pg-sidebar .pg-button--nav-item { font-weight: 400; }
 
+  .pg-sidebar__local-nav .pg-button--nav-item {
+    /* Shared row inset (11px) plus the parent item’s icon (18px) and gap (12px). */
+    padding-inline-start: calc(11px + 18px + 12px);
+    color: var(--pg-color-text-secondary);
+    font-size: var(--pg-font-size-row);
+  }
+
   @media (hover: hover) {
     .pg-sidebar .pg-button--nav-item:hover:where(:not(:disabled)) {
       background: color-mix(in srgb, var(--pg-color-text-primary) 7%, transparent);
@@ -468,6 +475,12 @@
 
   .pg-sidebar .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
     background: color-mix(in srgb, var(--pg-color-text-primary) 11%, transparent);
+  }
+
+  @media (hover: hover) {
+    .pg-sidebar .pg-sidebar__local-nav .pg-button--nav-item:hover:where(:not(:disabled)) {
+      background: color-mix(in srgb, var(--pg-color-text-primary) 16%, transparent);
+    }
   }
 }
 .pg-button--nav-item .pg-icon {

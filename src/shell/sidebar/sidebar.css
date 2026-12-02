@@ -165,4 +165,4 @@
 }
 
 .pg-sidebar__local-nav:empty { display: none; }
-.pg-sidebar__local-nav { flex: 0 0 auto; min-width: 0; padding-inline-start: 26px; }
+.pg-sidebar__local-nav { flex: 0 0 auto; min-width: 0; }
