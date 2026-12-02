@@ -19,7 +19,7 @@ import { createInput } from '../../ui/input/input.js';
 import { createListbox } from '../../ui/listbox/listbox.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
 import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
-import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, createFieldStack, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
@@ -136,14 +136,11 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     const short=field('shortDescription','Коротке пояснення',createTextarea);
     const long=field('longDescription','Розлоге пояснення',createTextarea);
     // Only the stored photo_url is editable; decorative tile assets never enter the form.
-    const photo=createPhotoGallery({label:'Фото',value:row.photoUrl?[row.photoUrl]:[],baseName:row.code,maxPhotos:1,urlMode:'reference',emptyBackground:'surface'});
+    const photo=createPhotoGallery({label:'Фото',value:row.photoUrl?[row.photoUrl]:[],baseName:row.code,maxPhotos:1,urlMode:'reference',emptyBackground:'surface',sectionHeading:true});
     const general=document.createElement('section'), synonyms=document.createElement('section'), details=document.createElement('section'), photos=document.createElement('section');
-    const layout=document.createElement('div'), metadata=document.createElement('div');
-    layout.className='pg-compound-field-layout';
-    metadata.append(type.element,source.element);
-    layout.append(metadata,titles);general.append(layout);
-    synonyms.append(aliases);
-    details.append(short.element,long.element);
+    general.append(createFieldStack(type.element,source.element,titles));
+    synonyms.append(createFieldStack(aliases));
+    details.append(createFieldStack(short.element,long.element));
     photos.append(photo.element);
     content.append(general,synonyms,details,photos);
     const keys=['ua','ru','en','aliasesUa','aliasesRu','aliasesEn','sourceUrl','type','shortDescription','longDescription','photoUrl'];

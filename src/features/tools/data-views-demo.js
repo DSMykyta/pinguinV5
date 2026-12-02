@@ -16,6 +16,7 @@ import { createCollectionView } from '../../ui/collection-view/collection-view.j
 import { createSelect } from '../../ui/select/select.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createInput } from '../../ui/input/input.js';
+import { createFieldStack } from '../../ui/compound-field/compound-field.js';
 import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createSelectionActions } from '../../ui/selection-actions/selection-actions.js';
@@ -156,11 +157,11 @@ export function createDataViewsDemo({onPresentationChange}={}) {
     });
     const content=node('div','edit-content');
     const general=node('section','edit-section');
-    general.append(nameField.element);
+    general.append(createFieldStack(nameField.element));
     const channels=node('section','edit-section');
-    channels.append(categoryField.element,marketField.element);
+    channels.append(createFieldStack(categoryField.element,marketField.element));
     const settings=node('section','edit-section');
-    settings.append(countryField.element,statusField.element);
+    settings.append(createFieldStack(countryField.element,statusField.element));
     content.append(general,channels,settings);
     const sections=[
       {id:'general',label:'Основне',icon:'pencil',element:general},

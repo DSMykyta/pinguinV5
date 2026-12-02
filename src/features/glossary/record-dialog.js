@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, createFieldStack, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
@@ -49,13 +49,8 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   function sync(){
     source.setError('');
   }
-  const stackClass='pg-compound-field-stack';
-  const layout=document.createElement('div'), aliasesLayout=document.createElement('div');
-  layout.className=aliasesLayout.className=stackClass;
-  layout.append(category.element,source.element,namesBlock.element);
-  aliasesLayout.append(aliasesBlock.element);
-  general.append(layout);
-  aliasesSection.append(aliasesLayout);
+  general.append(createFieldStack(category.element,source.element,namesBlock.element));
+  aliasesSection.append(createFieldStack(aliasesBlock.element));
   for(const field of Object.values(aliases)){
     mountListSeparators(field);
   }

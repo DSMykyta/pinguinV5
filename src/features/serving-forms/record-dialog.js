@@ -10,7 +10,7 @@
  */
 
 import { getGlossarySource, setGlossary, FORM_COLUMNS } from '../../core/glossary.js';
-import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, createFieldStack, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
@@ -28,7 +28,9 @@ export async function openServingFormDialog({row,signal,onChange}){
     controls.push(block);keys.forEach((k,i)=>fields.set(indices[i],block.fields[k]));
     return block.element;
   }
-  general.append(languages('Назви',[1,2,3],true));
+  general.append(createFieldStack(languages('Назви',[1,2,3],true)));
+  const inflectionFields=createFieldStack();
+  inflections.append(inflectionFields);
   // Same triple CompoundField as Names/Synonyms, with grammatical rather than language markers.
   for(const [label,language,indices] of [['Українська','uk',[4,5,6]],['Російська','ru',[7,8,9]]]){
     const keys=['uk','ru','en'];
@@ -37,13 +39,13 @@ export async function openServingFormDialog({row,signal,onChange}){
       labels:{uk:label+' — 2–4',ru:label+' — 5 і більше',en:label+' — дробові'},
       value:Object.fromEntries(keys.map((key,i)=>[key,row[indices[i]]]))});
     controls.push(block);keys.forEach((key,i)=>fields.set(indices[i],block.fields[key]));
-    inflections.append(block.element);
+    inflectionFields.append(block.element);
   }
   const plural=createBadge({variant:'text',value:'Множина',decorative:true});
   const englishPlural=createInput({label:'Англійська — множина',value:row[10],required:true,trailing:plural.element});
   englishPlural.input.lang='en';
-  controls.push(englishPlural);fields.set(10,englishPlural);inflections.append(englishPlural.element);
-  synonyms.append(languages('Синоніми',[12,13,14]));
+  controls.push(englishPlural);fields.set(10,englishPlural);inflectionFields.append(englishPlural.element);
+  synonyms.append(createFieldStack(languages('Синоніми',[12,13,14])));
   for(const i of [12,13,14])mountListSeparators(fields.get(i));
   content.append(general,inflections,synonyms);
   const badge=createBadge({variant:'text',value:'Артикул: '+row[0]});

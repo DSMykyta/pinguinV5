@@ -358,7 +358,7 @@ export function createListbox({
     const indices=visibleIndices();
     empty.hidden=optionsDOM.some(node=>!node.hidden);
     if(indices.length===0)list.replaceChildren(...optionsDOM,empty);
-    activate(indices.includes(active)?active:(indices[0]??-1));
+    activate(indices.includes(active)?active:-1);
     reflect();
     // An open upward popup changes height when filtering: re-anchor immediately.
     if (opened) position();
@@ -380,6 +380,7 @@ export function createListbox({
     const previous=selection();
     items=parseOptions(next);
     optionsDOM=[];
+    active=-1;
     list.replaceChildren();
     items.forEach((item,index)=>{
       const node=document.createElement('li');
@@ -473,6 +474,7 @@ export function createListbox({
     frame.setActive(true);
     if(hasPopover)panel.showPopover();
     searchField?.setValue('');
+    activate(-1);
     filter('');
     position();
     (searchable?search:list).focus({ preventScroll: true });
@@ -536,6 +538,7 @@ export function createListbox({
   trigger.addEventListener('keydown',event=>{
     if(!opened && ['ArrowDown','Enter',' '].includes(event.key)) {
       event.preventDefault();open();
+      if(opened&&event.key==='ArrowDown')move(1);
     }
   },{signal:controller.signal});
   list.addEventListener('keydown',keyboard,{signal:controller.signal});

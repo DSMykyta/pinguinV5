@@ -229,3 +229,26 @@ test('protected Select uses the shared label info without a visible support row'
   await info.focus();
   await expect(info).toBeFocused();
 });
+
+test('searchable Listbox opens without an active option and activates on keyboard navigation', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { createListbox } = await import('/src/ui/listbox/listbox.js');
+    const field = createListbox({ id: 'pg-neutral-listbox', label: 'Типи', searchable: true, multiple: true,
+      options: [{ value: 'a', label: 'Антизлежувач' }, { value: 'b', label: 'Барвник' }], value: ['b'] });
+    document.querySelector('#pg-field-test-area').append(field.element);
+  });
+  const trigger = page.locator('#pg-neutral-listbox');
+  const list = page.locator('#pg-neutral-listbox-options');
+  const search = page.locator('#pg-neutral-listbox-search');
+  await trigger.click();
+  await expect(search).toBeFocused();
+  expect(await search.getAttribute('aria-activedescendant')).toBeNull();
+  await expect(list.locator('.pg-field__option--active')).toHaveCount(0);
+  await expect(list.getByRole('option', { name: 'Барвник' })).toHaveAttribute('aria-selected', 'true');
+  await search.press('ArrowDown');
+  await expect(search).toHaveAttribute('aria-activedescendant', 'pg-neutral-listbox-option-0');
+  await search.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.press('ArrowDown');
+  await expect(search).toHaveAttribute('aria-activedescendant', 'pg-neutral-listbox-option-0');
+});

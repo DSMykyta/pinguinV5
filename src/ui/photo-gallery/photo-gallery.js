@@ -22,7 +22,7 @@ import { MAX_PHOTOS, MAX_PHOTO_BYTES, parsePhotoUrls, photoFilename, validatePho
 
 export function createPhotoGallery({ label = 'Фото', value = [], baseName = 'photo',
   maxPhotos = MAX_PHOTOS, maxBytes = MAX_PHOTO_BYTES, onChange, uploadFile, fetchFile,
-  notify = showToast, urlMode = 'file', emptyBackground = 'page' } = {}) {
+  notify = showToast, urlMode = 'file', emptyBackground = 'page', sectionHeading = false } = {}) {
   if(!['file','reference'].includes(urlMode))throw new TypeError('Invalid gallery URL mode');
   const referenceOnly=urlMode==='reference';
   if (!Number.isSafeInteger(maxPhotos) || maxPhotos < 1 || !Number.isFinite(maxBytes) || maxBytes <= 0) throw new RangeError('Invalid gallery limits');
@@ -37,13 +37,16 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     return el;
   };
   const element = node('section', '');
+  if(sectionHeading)element.dataset.pgSectionHeading='';
   const heading = node('div','heading');
   const title = node('h3','title',label), count = node('span','count');
   count.setAttribute('aria-live','polite');
-  heading.append(title,count);
+  if(!sectionHeading)heading.append(title);
+  heading.append(count);
   const layout = node('div','layout'), main = node('div','main'), side = node('div','side');
   const mainLabel = node('p','label','Головне фото'), stage = node('div','stage');
-  main.append(mainLabel,stage);
+  if(!sectionHeading)main.append(mainLabel);
+  main.append(stage);
   const zone = node('div','dropzone');
   zone.setAttribute('role','group'); zone.setAttribute('aria-label','Додати фото');
   const fileInput = document.createElement('input');
@@ -103,7 +106,6 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     preview?.destroy(); preview = null; previewUrl = first.url;clearEmpty();
     const next=createPhotoCharm({src:first.url,alt:'Головне фото',fit:'contain'});
     preview=next;
-    next.image.dataset.pgImageShow = '';
     next.image.addEventListener('error',()=>{
       if(preview!==next||disposed)return;
       next.destroy();preview=null;showEmpty('Фото недоступне');

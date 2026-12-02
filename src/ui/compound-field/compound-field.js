@@ -14,6 +14,14 @@ import { createSelect } from '../select/select.js';
 import { createIconButton } from '../button/button.js';
 import { createBadge } from '../badge/badge.js';
 
+/** Keep a Workspace form section readable without narrowing its dialog. */
+export function createFieldStack(...fields) {
+  const element = document.createElement('div');
+  element.className = 'pg-compound-field-stack';
+  element.append(...fields);
+  return element;
+}
+
 let sequence = 0;
 function group(label, variant) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Compound field needs a label');

@@ -68,6 +68,10 @@ test('image show is an opt-in global hover preview',async({page})=>{
   await page.getByRole('tab',{name:'Фото',exact:true}).click();
   const image=page.locator('#pg-tools-panel-photos .pg-photo-gallery__thumb').first();
   await expect(image).toBeVisible();
+  const main = page.locator('#pg-tools-panel-photos .pg-photo-gallery__stage img').first();
+  await expect(main).toBeVisible();
+  expect(await main.getAttribute('data-pg-image-show')).toBeNull();
+  await expect(image).toHaveAttribute('data-pg-image-show','');
   await image.hover();
   await expect(page.locator('.pg-image-show')).toBeVisible();
   await page.keyboard.press('Escape');
