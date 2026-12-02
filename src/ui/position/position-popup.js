@@ -88,21 +88,21 @@ function tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
 }
 
 export function positionPopup({
-  anchor, anchorRect, popup, maxHeight = 320, matchWidth = true,
+  anchor, popup, maxHeight = 320, matchWidth = true,
   minWidth = 170, maxWidth = 300, preferredWidth = null, align = 'start', gap = 4, edge = 8,
   placement = 'block', inlineAnchor = anchor, preferAbove = false,
 } = {}) {
-  if ((!anchorRect && !(anchor instanceof HTMLElement)) || !(popup instanceof HTMLElement)) {
+  if (!(anchor instanceof HTMLElement) || !(popup instanceof HTMLElement)) {
     throw new TypeError('Popup positioning requires anchor and popup elements');
   }
   if (!['block', 'inline', 'overlap'].includes(placement)) throw new TypeError('Unknown popup placement');
-  const native = anchorRect || preferAbove || placement === 'overlap' ? null : tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
+  const native = preferAbove || placement === 'overlap' ? null : tryNativePosition({ anchor, popup, maxHeight, matchWidth, minWidth,
     maxWidth, preferredWidth, align, gap, edge, placement, inlineAnchor });
   if (native) return native;
   // Preserve the legacy clamp for unsupported browsers, virtual cursor
   // anchors, centered/overlapping panels and cases no native flip can fit.
   clearNativePosition(popup);
-  const rect = anchorRect ?? anchor.getBoundingClientRect();
+  const rect = anchor.getBoundingClientRect();
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const widthLimit = Math.max(0, viewportWidth - 2 * edge);

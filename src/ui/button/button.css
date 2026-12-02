@@ -230,7 +230,507 @@
 }
 /*
  * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ PINGUIN NEXT — DESTRUCTIVE                                           …9739 tokens truncated…═══════════════════════════════╝
+ * ║ PINGUIN NEXT — DESTRUCTIVE                                                                            ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--destructive                                                                          ║
+ * ║ ПРИЗНАЧЕННЯ: Руйнівне підтвердження дії.                                                              ║
+ * ║ НАВІЩО: Семантично відділяє видалення від primary.                                                    ║
+ * ║ ДЕ: Dialog destructive confirm.                                                                       ║
+ * ║ ГЕОМЕТРІЯ: Від base 40; токени danger.                                                                ║
+ * ║ СТАНИ: Hover brightness, focus, disabled.                                                             ║
+ * ║ МЕЖА: Лише реальна небезпечна дія.                                                                    ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--destructive {
+  background: var(--pg-tone-danger-solid);
+  color: var(--pg-tone-danger-on-solid);
+}
+.pg-button:is(.pg-button--primary, .pg-button--destructive):hover:not(:disabled) {
+  filter: brightness(.92);
+}
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMPACT SIZE                                                                           ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--compact                                                                              ║
+ * ║ ПРИЗНАЧЕННЯ: Компактна геометрія текстової кнопки.                                                    ║
+ * ║ НАВІЩО: Усуває потребу в локальних розмірах для щільних панелей.                                      ║
+ * ║ ДЕ: Image Field та компактні dialog/tool actions.                                                     ║
+ * ║ ГЕОМЕТРІЯ: Мін. 36, padding 7×12.                                                                     ║
+ * ║ СТАНИ: Стани кольору від outline/secondary/primary.                                                   ║
+ * ║ МЕЖА: Не плутати із круглою mini.                                                                     ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--compact { min-block-size: 36px; padding: 7px 12px; border-radius: var(--pg-radius-sm); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-button { transition: none; }
+}
+
+
+/* Context-neutral variations. The caller owns events; button.css owns appearance. */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PILL                                                                                   ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--pill                                                                                 ║
+ * ║ ПРИЗНАЧЕННЯ: Округла компактна групова дія.                                                           ║
+ * ║ НАВІЩО: Єдиний вигляд пакетних команд.                                                                ║
+ * ║ ДЕ: Selection Actions у header таблиці.                                                               ║
+ * ║ ГЕОМЕТРІЯ: Мін. 32; pill, адаптивний padding.                                                         ║
+ * ║ СТАНИ: Hover та focus акцентують рамку.                                                               ║
+ * ║ МЕЖА: Не заміна Tabs або SegmentSwitch.                                                               ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--pill {
+  flex: 0 0 auto;
+  min-block-size: 32px;
+  padding: 5px 11px;
+  border-color: var(--pg-color-border);
+  border-radius: var(--pg-radius-full);
+  background: var(--pg-color-surface);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.pg-button--pill:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--pg-color-hover);
+  border-color: var(--pg-color-border-strong);
+}
+@media (max-width: 640px) {
+  .pg-button--pill { padding-inline: 8px; font-size: 11px; }
+}
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PAGINATION                                                                             ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--page                                                                                 ║
+ * ║ ПРИЗНАЧЕННЯ: Кнопка номера сторінки.                                                                  ║
+ * ║ НАВІЩО: Спільна пагінація без окремого стилю в таблицях.                                              ║
+ * ║ ДЕ: Pagination у footer.                                                                              ║
+ * ║ ГЕОМЕТРІЯ: 34×34; mobile 29×32 через токени контейнера.                                               ║
+ * ║ СТАНИ: Hover, aria-current=page, disabled, focus.                                                     ║
+ * ║ МЕЖА: Не FAB та не навігація секцій.                                                                  ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--page {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-inline-size: var(--pg-page-button-width, 34px);
+  block-size: var(--pg-page-button-height, 34px);
+  min-block-size: 0;
+  padding: 0 var(--pg-page-button-padding, 8px);
+  border: 0;
+  border-radius: var(--pg-radius-full);
+  background: transparent;
+  color: var(--pg-color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+.pg-button--page:hover:not(:disabled) {
+  background: var(--pg-color-hover);
+  color: var(--pg-color-text-primary);
+}
+.pg-button--page[aria-current='page'] {
+  background: var(--pg-color-selected);
+  color: var(--pg-color-text-primary);
+  font-weight: 700;
+}
+.pg-button--page:disabled { opacity: .35; }
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — NUMERIC STEP                                                                           ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--step                                                                                 ║
+ * ║ ПРИЗНАЧЕННЯ: Квадратний крок +/- чи коротка службова дія.                                             ║
+ * ║ НАВІЩО: Одна геометрія кнопок степера.                                                                ║
+ * ║ ДЕ: Number Field, Tools Field Demo help.                                                              ║
+ * ║ ГЕОМЕТРІЯ: 32×32, малий radius.                                                                       ║
+ * ║ СТАНИ: Hover, disabled, focus.                                                                        ║
+ * ║ МЕЖА: Логіка min/max залишається в Number Field.                                                      ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--step {
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pg-radius-sm);
+  background: var(--pg-color-selected);
+  color: var(--pg-color-text-primary);
+  font-size: 18px;
+  font-weight: 500;
+}
+.pg-button--step:hover:not(:disabled) { background: var(--pg-color-hover); }
+.pg-button--step:disabled { opacity: .35; }
+.pg-button--step:focus-visible { outline-offset: 1px; }
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — EDITOR ACTION                                                                          ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--tool                                                                                 ║
+ * ║ ПРИЗНАЧЕННЯ: Кнопка форматування всередині toolbar.                                                   ║
+ * ║ НАВІЩО: Єдиний вигляд і pressed-стан команд редактора.                                                ║
+ * ║ ДЕ: Rich Text Editor formatting toolbar.                                                              ║
+ * ║ ГЕОМЕТРІЯ: Мін. 36×36, малий radius.                                                                  ║
+ * ║ СТАНИ: Hover, aria-pressed, disabled, focus.                                                          ║
+ * ║ МЕЖА: Режим HTML перемикає SegmentSwitch, не tool.                                                    ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--tool {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  padding: var(--pg-space-2);
+  border: 0;
+  border-radius: var(--pg-radius-sm);
+  background: transparent;
+  color: var(--pg-color-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.pg-button--tool:hover:not(:disabled) {
+  background: var(--pg-color-hover);
+  color: var(--pg-color-text-primary);
+}
+.pg-button--tool[aria-pressed='true'] {
+  background: var(--pg-color-accent-soft);
+  color: var(--pg-color-accent);
+}
+.pg-button--tool:disabled { opacity: .4; }
+
+
+/* Existing Sidebar navigation appearance, extracted to one shared owner.
+ * Both the route Sidebar and local Workspace consume the SAME skin. */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SHARED NAVIGATION ITEM                                                                ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--nav-item                                                                            ║
+ * ║ ПРИЗНАЧЕННЯ: Спільне оформлення пунктів головного Sidebar й локального Workspace.                    ║
+ * ║ НАВІЩО: Забрати стилі посилання з Sidebar і повторно використати їх без копії в редакторі.            ║
+ * ║ ДЕ: Sidebar routes, Workspace section navigation.                                                    ║
+ * ║ ГЕОМЕТРІЯ: 42px, 11px horizontal padding, 12px gap, 18px icon; збережено legacy work Sidebar.        ║
+ * ║ СТАНИ: Hover, aria-current=page/true, focus-visible, reduced motion.                                 ║
+ * ║ МЕЖА: Лише візуальне оформлення; маршрути, nav-state та поведінка належать компонентам.               ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 42px;
+  gap: 12px;
+  overflow: hidden;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--pg-radius-md);
+  background: transparent;
+  color: var(--pg-nav-item-ink, var(--pg-color-text-primary));
+  font: inherit;
+  font-size: var(--pg-nav-item-font-size, 14px);
+  font-weight: var(--pg-nav-item-font-weight, 450);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--pg-duration-fast) ease;
+}
+.pg-button--nav-item:hover:where(:not(:disabled)) { background: var(--pg-nav-item-hover, var(--pg-color-hover)); }
+.pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']) {
+  background: var(--pg-nav-item-selected, var(--pg-color-selected));
+}
+@media (hover: hover) {
+  .pg-button--nav-item:is([aria-current='page'], [aria-current='true'], [aria-selected='true']):hover {
+    background: var(--pg-nav-item-selected-hover, var(--pg-nav-item-selected, var(--pg-color-selected)));
+  }
+}
+.pg-button--nav-item .pg-icon {
+  flex: 0 0 18px;
+  inline-size: 18px;
+  block-size: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-button--nav-item { transition: none; }
+}
+
+/* Shared light-on-surface menu rows; this family also suits action lists. */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — MENU ITEM                                                                              ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--list-item                                                                            ║
+ * ║ ПРИЗНАЧЕННЯ: Повноширинна кнопка рядка з командою.                                                    ║
+ * ║ НАВІЩО: Однакова навігація та підсвітка Menu items.                                                   ║
+ * ║ ДЕ: Menu і контекстне меню колекції.                                                                  ║
+ * ║ ГЕОМЕТРІЯ: Ширина 100%, мін. 38, gap 12.                                                              ║
+ * ║ СТАНИ: Hover, focus, danger, disabled.                                                                ║
+ * ║ МЕЖА: Не Listbox option, там інша семантика.                                                          ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 38px;
+  inline-size: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--pg-radius-sm);
+  background: transparent;
+  color: var(--pg-color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: start;
+}
+.pg-button--list-item:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--pg-color-accent-soft);
+  color: var(--pg-color-accent);
+  outline: 0;
+}
+.pg-button--list-item[data-pg-align='start'] { justify-content: flex-start; }
+.pg-button--list-item:disabled { opacity: .45; }
+.pg-button--list-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > .pg-icon {
+  inline-size: 16px; block-size: 16px;
+  flex: 0 0 16px; margin-inline-start: 8px;
+  color: var(--pg-color-accent); visibility: hidden;
+}
+.pg-button--list-item:is([role='menuitemcheckbox'], [role='menuitemradio'])[aria-checked='true'] > .pg-icon {
+  visibility: visible;
+}
+
+
+/* Compact actions inside selection chips keep their native button semantics. */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CHIP REMOVE                                                                            ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--chip-remove                                                                          ║
+ * ║ ПРИЗНАЧЕННЯ: Кнопка видалення одного вибраного чипа.                                                  ║
+ * ║ НАВІЩО: Уніфікує маленькі вбудовані ×.                                                                ║
+ * ║ ДЕ: Listbox multiple chips.                                                                           ║
+ * ║ ГЕОМЕТРІЯ: 20×22 усередині чипа.                                                                      ║
+ * ║ СТАНИ: Hover, focus, disabled.                                                                        ║
+ * ║ МЕЖА: Не застосовувати поза чипом.                                                                    ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--chip-remove {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  inline-size: 20px;
+  min-inline-size: 20px;
+  block-size: 22px;
+  min-block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pg-radius-full);
+  background: transparent;
+  color: currentColor;
+  font: inherit;
+}
+.pg-button--chip-remove:hover:not(:disabled) { background: var(--pg-color-selected); }
+.pg-button--chip-remove:focus-visible { outline-offset: 1px; }
+.pg-button--chip-remove:disabled { opacity: .45; }
+.pg-button--chip-remove > .pg-icon { inline-size: 16px; block-size: 16px; }
+
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CHIP OVERFLOW                                                                          ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--chip-more                                                                            ║
+ * ║ ПРИЗНАЧЕННЯ: Кнопка +N прихованих обраних чипів.                                                      ║
+ * ║ НАВІЩО: Одна компактна дія розкриття.                                                                 ║
+ * ║ ДЕ: Listbox selection tray.                                                                           ║
+ * ║ ГЕОМЕТРІЯ: Мін. 26, компактний текст.                                                                 ║
+ * ║ СТАНИ: Focus, інші базові стани.                                                                      ║
+ * ║ МЕЖА: Не створює нового вибору.                                                                       ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button.pg-button--chip-more {
+  min-block-size: 26px;
+  padding: 4px 8px;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pg-button--chip-more:focus-visible { outline-offset: 1px; }
+
+/* Borderless text button, reusable in sortable table headings. */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PLAIN TEXT                                                                             ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--plain                                                                                ║
+ * ║ ПРИЗНАЧЕННЯ: Текстова кнопка без рамки.                                                               ║
+ * ║ НАВІЩО: Сортування без візуального шуму.                                                              ║
+ * ║ ДЕ: Collection View sortable headers.                                                                 ║
+ * ║ ГЕОМЕТРІЯ: Мін. висота 0, padding 8×0.                                                                ║
+ * ║ СТАНИ: Hover текст, focus, disabled.                                                                  ║
+ * ║ МЕЖА: Не заміна primary та не ghost з акцентом.                                                       ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--plain {
+  justify-content: flex-start;
+  min-block-size: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-align: inherit;
+}
+.pg-button--plain:hover:not(:disabled) {
+  background: transparent;
+  color: var(--pg-color-text-primary);
+}
+.pg-button--plain:focus-visible { outline-offset: 3px; }
+
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SORT BUTTON                                                        ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--sort                                                             ║
+ * ║ ПРИЗНАЧЕННЯ: Text action with a trailing direction indicator.                      ║
+ * ║ НАВІЩО: Preserve the text alignment while revealing sort state.                    ║
+ * ║ ДЕ: Collection headers and other sortable labels.                                 ║
+ * ║ ГЕОМЕТРІЯ: 32px minimum target, 12px icon, 4px gap.                               ║
+ * ║ СТАНИ: Hover/focus reveal; active direction stays visible; no accent fill.         ║
+ * ║ МЕЖА: The consumer owns actual sorting and semantic container state.               ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--sort {
+  position: relative;
+  justify-content: flex-start;
+  min-block-size: var(--pg-compact-control-size);
+  padding: 0;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--pg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+.pg-button--sort[data-pg-align='end'] { justify-content: flex-end; }
+.pg-button__sort-label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.pg-button__sort-mark {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 12px;
+  color: var(--pg-color-text-muted);
+  opacity: 0;
+  transition: opacity var(--pg-motion-effects-fast-duration) var(--pg-motion-effects-ease);
+}
+.pg-button__sort-mark > .pg-icon { inline-size: 12px; block-size: 12px; }
+.pg-button--sort[data-pg-align='end'] .pg-button__sort-mark {
+  position: absolute;
+  inset-inline-end: -16px;
+}
+.pg-button--sort:is(:hover, :focus-visible, [data-pg-sort-direction='asc'], [data-pg-sort-direction='desc']) .pg-button__sort-mark {
+  opacity: 1;
+}
+@media (hover:none), (pointer:coarse) {
+  .pg-button__sort-mark { opacity: 1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pg-button__sort-mark { transition: none; }
+}
+
+/* Quiet actions may inherit inverse-surface colors from their host (Toast). */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — QUIET                                                                                  ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--quiet                                                                                ║
+ * ║ ПРИЗНАЧЕННЯ: Непомітна текстова дія зі змінними кольору поверхні.                                     ║
+ * ║ НАВІЩО: Дає Toast та Tag Field спільний стиль без CSS дубляжу.                                        ║
+ * ║ ДЕ: Toast action/close, Tag Field remove.                                                             ║
+ * ║ ГЕОМЕТРІЯ: Мін. 32, компактні відступи.                                                               ║
+ * ║ СТАНИ: Hover та focus через scoped CSS tokens.                                                        ║
+ * ║ МЕЖА: Контекст визначає колір, не копіює правила.                                                     ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--quiet {
+  flex: 0 0 auto;
+  min-block-size: 32px;
+  padding: 5px 3px;
+  border: 0;
+  border-radius: var(--pg-radius-sm);
+  background: transparent;
+  color: var(--pg-button-quiet-ink, var(--pg-color-text-primary));
+  font-size: 13px;
+  font-weight: 620;
+  white-space: normal;
+}
+.pg-button--quiet:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--pg-button-quiet-hover, var(--pg-color-hover));
+  color: var(--pg-button-quiet-ink, var(--pg-color-text-primary));
+}
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SQUARE SIZE                                                                            ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-button--square                                                                               ║
+ * ║ ПРИЗНАЧЕННЯ: Квадратна геометрія в наявного варіанта.                                                 ║
+ * ║ НАВІЩО: Не потребує нової фабрики для маленького ×.                                                   ║
+ * ║ ДЕ: Tag Field remove з quiet.                                                                         ║
+ * ║ ГЕОМЕТРІЯ: 32×32, icon 16.                                                                            ║
+ * ║ СТАНИ: Успадковує стани обраного варіанта.                                                            ║
+ * ║ МЕЖА: Це модифікатор форми, не mini.                                                                  ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-button--square {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  font-size: 18px;
+}
+.pg-button--square > .pg-icon { inline-size: 16px; block-size: 16px; }
+
+/*
+ * Shared mini button: legacy .btn-icon look on the existing IconButton/Menu.
+ * A 32px circular action target sits beside a 32px compact checkbox target.
+ * Native checkbox semantics and selection styling remain independent.
+ */
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — MINI ICON                                                                              ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ТИП: .pg-mini-button                                                                                  ║
+ * ║ ПРИЗНАЧЕННЯ: Кругла компактна кнопка з однією іконкою.                                                ║
+ * ║ НАВІЩО: Одна legacy btn-icon механіка для pin, edit та menu.                                          ║
+ * ║ ДЕ: Aside pin, Table/Tiles Edit/⋯, Input clear.                                                       ║
+ * ║ ГЕОМЕТРІЯ: 32×32, іконка 16, узгоджено з Checkbox.                                                    ║
+ * ║ СТАНИ: Hover, focus, pressed, expanded, active, disabled.                                             ║
+ * ║ МЕЖА: createIconButton(mini) або mini на Menu trigger.                                                ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 .pg-mini-button,
 .pg-menu__trigger.pg-mini-button {
