@@ -9,6 +9,7 @@
  * ╚═══════════════════════════════════════════════════════════════════════════╝
  */
 
+import { createDisclosure } from '../disclosure/disclosure.js';
 import { createBadge } from '../badge/badge.js';
 import './claim-diagnostics.css';
 
@@ -17,8 +18,8 @@ const BLOCKS = new Set(['ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'CAPTION', 
   'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TBODY', 'TD', 'TH', 'THEAD', 'TR', 'UL']);
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT']);
 const levels = Object.freeze({
-  prohibited: { label: 'Заборонене твердження', tone: 'danger' },
-  review: { label: 'Потребує перевірки', tone: 'warning' },
+  prohibited: { heading: 'Заборонено', label: 'Заборонене твердження', tone: 'danger' },
+  review: { heading: 'Потребує перевірки', label: 'Потребує перевірки', tone: 'warning' },
 });
 const registries = new WeakMap();
 
@@ -99,16 +100,18 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
   const status = doc.createElement('p');
   status.className = 'pg-claim-diagnostics__status';
   status.setAttribute('role', 'status');
-  const list = doc.createElement('div');
-  list.className = 'pg-claim-diagnostics__actions';
-  list.setAttribute('role', 'group');
-  list.setAttribute('aria-label', 'Знайдені твердження');
-  list.hidden = true;
+  const sections = Object.entries(levels).map(([level, { heading }]) => {
+    const list = doc.createElement('div');
+    list.className = 'pg-aside__list pg-claim-diagnostics__actions';
+    const disclosure = createDisclosure({ label: heading, content: list });
+    disclosure.element.hidden = true;
+    return { level, list, disclosure };
+  });
   const detail = doc.createElement('div');
   detail.className = 'pg-claim-diagnostics__detail';
   detail.hidden = true;
   results.classList.add('pg-claim-diagnostics');
-  results.replaceChildren(status, list, detail);
+  results.replaceChildren(status, ...sections.map(section => section.disclosure.element), detail);
   let findings = [], groups = new Map(), revision = '', selected = null;
 
   function updateDetail(hit) {
@@ -168,9 +171,10 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
       groups.get(id).push(hit);
     }
     const message = scanError ? 'Не вдалося перевірити весь текст. Перевірте коротші фрагменти окремо.'
-      : findings.length ? 'Потенційні збіги: ' + findings.length
+      : findings.length ? ''
       : blocks.length ? 'Збігів із правилами не знайдено. Склад і етикетку ця перевірка не оцінює.' : 'Вставте або введіть опис для перевірки.';
     if (status.textContent !== message) status.textContent = message;
+    status.hidden = !message;
     const signature = JSON.stringify([...groups].map(([id, hits]) => [
       id, hits[0].level, hits.length, hits[0].matchedText, hits[0].reason, hits[0].sourceUrl, hits[0].sourceRef,
     ]));
@@ -178,29 +182,34 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     revision = signature;
     selected = null;
     detail.hidden = true;
-    let index = 0;
-    const buttons = [...groups.values()].map(hits => {
-      const hit = hits[0];
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.className = 'pg-button pg-button--compact';
-      button.dataset.pgClaimGroup = String(index++);
-      button.setAttribute('aria-label', levels[hit.level].label + ': ' + hit.matchedText + ' · ' + hits.length);
-      button.append(createBadge({
-        variant: 'text', tone: levels[hit.level].tone, wrap: true, decorative: true,
-        value: hit.matchedText + ' · ' + hits.length,
-      }).element);
-      return button;
-    });
-    list.replaceChildren(...buttons);
-    list.hidden = buttons.length === 0;
+    for (const { level, list, disclosure } of sections) {
+      const buttons = [];
+      for (const [id, hits] of groups) {
+        const hit = hits[0];
+        if (hit.level !== level) continue;
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'pg-button pg-button--list-item';
+        button.dataset.pgAlign = 'start';
+        button.dataset.pgClaimGroup = id;
+        button.setAttribute('aria-label', levels[level].label + ': ' + hit.matchedText + ' · ' + hits.length);
+        button.append(createBadge({
+          variant: 'text', tone: levels[level].tone, wrap: true, decorative: true,
+          value: hit.matchedText + ' · ' + hits.length,
+        }).element);
+        buttons.push(button);
+      }
+      list.replaceChildren(...buttons);
+      disclosure.setCount(buttons.length);
+      disclosure.element.hidden = buttons.length === 0;
+    }
   }
 
-  list.addEventListener('click', event => {
+  results.addEventListener('click', event => {
     const button = event.target.closest?.('[data-pg-claim-group]');
-    if (!button || !list.contains(button)) return;
-    const id = [...groups.keys()][Number(button.dataset.pgClaimGroup)];
-    if (id === undefined) return;
+    if (!button || !results.contains(button)) return;
+    const id = button.dataset.pgClaimGroup;
+    if (!groups.has(id)) return;
     const step = selected?.id === id ? selected.step + 1 : 0;
     if (editor.getMode() !== 'editor' && !editor.setMode('editor')) return;
     refresh();
@@ -229,6 +238,7 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     getMatches: () => findings.map(({ range, ...hit }) => hit),
     destroy() {
       controller.abort();
+      sections.forEach(({ disclosure }) => disclosure.destroy());
       paint(doc, key, []);
       results.replaceChildren();
       results.classList.remove('pg-claim-diagnostics');

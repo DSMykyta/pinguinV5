@@ -18,6 +18,8 @@ const response = {
   rows: [
     ['rule_id', 'level', 'kind', 'language', 'pattern', 'exclude', 'reason', 'source_url', 'source_ref', 'enabled'],
     ['test-claim', 'prohibited', 'phrase', 'ua', 'лікує артрит', '', 'Обіцянка лікування', '', '', 'true'],
+    ['test-claim-b', 'prohibited', 'phrase', 'ua', 'лікує застуду', '', 'Обіцянка лікування', '', '', 'true'],
+    ['test-review', 'review', 'phrase', 'ua', 'підтримує сон', '', 'Потрібна звірка', '', '', 'true'],
   ],
   potentiallyTruncated: false,
 };
@@ -26,13 +28,14 @@ test('text editor marks a phrase across formatting and restores the plain draft 
   await page.route(isRulesRequest, route => route.fulfill({ json: response }));
   await page.goto('/text-editor');
   await expect(page.getByRole('tab', { name: 'Тексти', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+  await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
   const editor = page.getByRole('textbox', { name: 'Опис товару' });
   await editor.evaluate(element => {
     element.innerHTML = '<p>Ця добавка <strong>лікує</strong> артрит.</p>';
     element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
   });
   const finding = page.getByRole('button', { name: /Заборонене твердження: лікує артрит/ });
+  await page.getByRole('button', { name: 'Відкрити контекстне меню' }).click();
   await expect(finding).toBeVisible();
   await expect.poll(() => page.evaluate(() => CSS.highlights.get('pg-claims-prohibited')?.size ?? 0))
     .toBeGreaterThan(0);
@@ -43,6 +46,7 @@ test('text editor marks a phrase across formatting and restores the plain draft 
     .toContain('лікує');
   await page.reload();
   await expect(editor).toContainText('лікує артрит.');
+  await page.getByRole('button', { name: 'Відкрити контекстне меню' }).click();
   await expect(finding).toBeVisible();
 });
 
@@ -52,13 +56,16 @@ test('text editor stays usable with an unavailable rule sheet and retries the ch
     ? route.fulfill({ status: 403, json: { error: 'unavailable' } })
     : route.fulfill({ json: response }));
   await page.goto('/text-editor');
+  await page.getByRole('button', { name: 'Відкрити контекстне меню' }).click();
   await expect(page.locator('[data-pg-rule-state="unavailable"]')).toBeVisible();
   const editor = page.getByRole('textbox', { name: 'Опис товару' });
+  await page.keyboard.press('Escape');
   await editor.fill('Лікує артрит.');
   await expect(page.getByRole('button', { name: /Заборонене твердження:/ })).toHaveCount(0);
   fail = false;
   await page.getByRole('button', { name: 'Оновити правила' }).click();
-  await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+  await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Відкрити контекстне меню' }).click();
   await expect(page.getByRole('button', { name: /Заборонене твердження:/ })).toBeVisible();
 });
 
@@ -86,7 +93,7 @@ for (const width of [1280, 390]) {
       return route.fulfill({ json: response });
     });
     await page.goto('/text-editor');
-    await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+    await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
     const header = page.locator('.pg-shell__header-actions');
     const asideToggle = header.getByRole('button', { name: 'Відкрити контекстне меню' });
     const refresh = header.getByRole('button', { name: 'Оновити правила' });
@@ -96,11 +103,42 @@ for (const width of [1280, 390]) {
     await asideToggle.click();
     const aside = page.locator('#pg-aside-panel');
     await expect(aside).toHaveAttribute('aria-hidden', 'false');
-    await expect(aside.getByRole('link', { name: 'Код проєкту' })).toBeVisible();
+    await expect(aside.getByText('Вставте або введіть опис для перевірки.')).toBeVisible();
+    await expect(aside.getByRole('link')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(aside).toHaveAttribute('aria-hidden', 'true');
     await refresh.click();
     await expect.poll(() => requests).toBe(2);
-    await expect(page.locator('[data-pg-rule-state="ready"]')).toBeVisible();
+    await expect(page.locator('[data-pg-rule-state="ready"]')).toHaveCount(1);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`claims move into ordered disclosures with unique-rule counts at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route(isRulesRequest, route => route.fulfill({ json: response }));
+    await page.goto('/text-editor');
+    const editor = page.getByRole('textbox', { name: 'Опис товару' });
+    await editor.fill('Підтримує сон. Лікує артрит. Лікує артрит. Лікує артрит. Лікує застуду. Лікує застуду.');
+    const workspace = page.locator('.pg-text-editor');
+    await expect(workspace.locator('[data-pg-claim-group], [data-pg-rule-state], .pg-claim-diagnostics')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Відкрити контекстне меню' }).click();
+    const aside = page.locator('#pg-aside-panel');
+    const red = aside.getByRole('button', { name: 'Заборонено', exact: true });
+    const yellow = aside.getByRole('button', { name: 'Потребує перевірки', exact: true });
+    await expect(aside.getByRole('heading', { level: 3 })).toHaveText(['Заборонено· 2', 'Потребує перевірки· 1']);
+    await expect(red).toHaveAttribute('aria-expanded', 'true');
+    await expect(red.locator('.pg-disclosure__count')).toBeHidden();
+    await red.click();
+    await expect(red).toHaveAttribute('aria-expanded', 'false');
+    await expect(red.locator('.pg-disclosure__count')).toBeVisible();
+    await expect(red.locator('.pg-disclosure__count')).toHaveText('· 2');
+    await yellow.click();
+    await expect(yellow.locator('.pg-disclosure__count')).toHaveText('· 1');
+    await red.click();
+    const repeat = aside.getByRole('button', { name: /Заборонене твердження: Лікує артрит · 3/ });
+    await repeat.click();
+    expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує артрит');
+    await expect(aside.getByText('Обіцянка лікування')).toBeVisible();
   });
 }

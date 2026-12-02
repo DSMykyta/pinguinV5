@@ -36,16 +36,17 @@ function ensureStatus(message, state) {
   message.dataset.pgRuleState = state;
   message.textContent = {
     loading: 'Завантажую правила для описів дієтичних добавок…',
-    ready: 'Перевірка описів дієтичних добавок · UA / RU',
+    ready: '',
     unavailable: 'Правила Google Sheets недоступні. Текст можна редагувати, але його не перевірено.',
   }[state];
+  message.hidden = state === 'ready';
 }
 
-export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setHeaderActions, signal }) {
+export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setHeaderActions, setAsideContext, signal }) {
   const page = document.createElement('section');
   page.className = 'pg-text-editor';
-  const feedback = document.createElement('div');
-  feedback.className = 'pg-text-editor__feedback';
+  const asideControls = document.createElement('div');
+  asideControls.className = 'pg-text-editor__aside';
   const status = document.createElement('p');
   status.className = 'pg-text-editor__status';
   status.setAttribute('role', 'status');
@@ -59,7 +60,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   headerActions.append(refresh);
   const results = document.createElement('div');
   results.hidden = true;
-  feedback.append(status, results);
+  asideControls.append(status, results);
 
   let diagnostics = null;
   let disposed = false;
@@ -123,6 +124,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       diagnostics = null;
       results.hidden = true;
       ensureStatus(status, 'unavailable');
+      showToast('Правила недоступні. Текст не перевірено.', { type: 'warning' });
     } finally {
       if (!disposed && !signal?.aborted && current === revision) setButtonLoading(refresh, false);
     }
@@ -131,7 +133,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const events = new AbortController();
   // Keep the copy in this browser tab, including ordinary reloads.
   view.addEventListener('pagehide', saveDraft, { signal: events.signal });
-  page.append(feedback, editor.element);
+  page.append(editor.element);
   const tabs = createTabs({
     idPrefix: 'pg-text-editor',
     label: 'Текстовий редактор',
@@ -142,6 +144,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   registerLocalTabs(tabs);
   setSearchContext(false);
   setHeaderActions(headerActions);
+  setAsideContext({ title: 'Перевірка тексту', controls: asideControls, links: [] });
   void refreshRules();
 
   return () => {

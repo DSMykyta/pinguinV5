@@ -32,13 +32,18 @@ export function createDisclosure({ label, content, expanded = true, count } = {}
   chevron.setAttribute('aria-hidden', 'true');
   chevron.append(createIcon('chevron-right'));
   trigger.append(document.createTextNode(label));
-  const itemCount = Number.isSafeInteger(count) && count > 0
-    ? document.createElement('span') : null;
-  if (itemCount) {
-    itemCount.className = 'pg-disclosure__count';
-    itemCount.setAttribute('aria-hidden', 'true');
-    itemCount.textContent = '· ' + count;
-    trigger.append(itemCount);
+  const itemCount = document.createElement('span');
+  itemCount.className = 'pg-disclosure__count';
+  itemCount.setAttribute('aria-hidden', 'true');
+  let collapsedCount = 0;
+  function setCount(value) {
+    collapsedCount = Number.isSafeInteger(value) && value > 0 ? value : 0;
+    if (collapsedCount && itemCount.parentNode !== trigger) {
+      trigger.insertBefore(itemCount, chevron);
+    }
+    const text = collapsedCount ? '· ' + collapsedCount : '';
+    if (itemCount.textContent !== text) itemCount.textContent = text;
+    itemCount.hidden = !collapsedCount || getExpanded();
   }
   trigger.append(chevron);
   heading.append(trigger);
@@ -51,20 +56,21 @@ export function createDisclosure({ label, content, expanded = true, count } = {}
   inner.append(content);
   panel.append(inner);
   element.append(heading, panel);
+  const getExpanded = () => trigger.getAttribute('aria-expanded') === 'true';
   function setExpanded(next) {
     const open = Boolean(next);
     if (!open && panel.contains(document.activeElement)) trigger.focus({ preventScroll: true });
-    if (itemCount) itemCount.hidden = open;
+    itemCount.hidden = open || !collapsedCount;
     element.dataset.pgExpanded = String(open);
     trigger.setAttribute('aria-expanded', String(open));
     panel.inert = !open;
     panel.setAttribute('aria-hidden', String(!open));
   }
   setExpanded(expanded);
+  setCount(count);
   trigger.addEventListener('click', () => setExpanded(trigger.getAttribute('aria-expanded') !== 'true'), { signal: controller.signal });
   return Object.freeze({
-    element, trigger, panel, setExpanded,
-    getExpanded: () => trigger.getAttribute('aria-expanded') === 'true',
+    element, trigger, panel, setExpanded, setCount, getExpanded,
     destroy() { controller.abort(); },
   });
 }

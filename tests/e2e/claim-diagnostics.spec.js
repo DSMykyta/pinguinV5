@@ -40,12 +40,12 @@ test('diagnostics map matches across markup without mutating editor output', asy
     window.pgDiagnosticsTest = { editor, diagnostics };
   });
   const results = page.locator('#pg-diagnostics-test');
-  await expect(results.getByRole('status')).toHaveText('Потенційні збіги: 1');
+  await expect(results.getByRole('button', { name: 'Заборонено', exact: true })).toBeVisible();
   expect(await page.evaluate(() => CSS.highlights.get('pg-claims-prohibited')?.size)).toBe(1);
   expect(await page.evaluate(() => window.pgDiagnosticsTest.editor.getHTML()))
     .toBe('<p><strong>Лікує</strong> застуду.</p><p>Лікує</p><p>застуду.</p>');
   await page.evaluate(() => window.pgDiagnosticsTest.editor.setMode('html'));
-  await expect(results.getByRole('status')).toHaveText('Потенційні збіги: 1');
+  await expect(results.getByRole('button', { name: 'Заборонено', exact: true })).toBeVisible();
   await results.getByRole('button', { name: /Лікує застуду/ }).click();
   expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує застуду');
   await expect(results.getByText('Доказ для тесту')).toBeVisible();

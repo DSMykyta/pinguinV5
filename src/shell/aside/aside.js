@@ -64,7 +64,7 @@ export function createAside({ onPinToggle }) {
   function setContext(context) {
     return sizeMotion.change(() => {
     const heading = context?.title || 'Проєкт';
-    const links = context?.links || DEFAULT_LINKS;
+    const links = context?.links ?? [];
     title.textContent = heading;
     list.setAttribute('aria-label', 'Посилання: ' + heading);
     list.replaceChildren();
@@ -74,7 +74,7 @@ export function createAside({ onPinToggle }) {
     }
     controlsHost.replaceChildren(...(controls ? [controls] : []));
     controlsHost.hidden = !controls;
-    list.hidden = Boolean(controls);
+    list.hidden = Boolean(controls) || links.length === 0;
     syncScrolled();
     for (const link of links) {
     const item = createLink({
