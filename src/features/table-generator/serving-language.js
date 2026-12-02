@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { getGlossary, findTerm, termName } from '../../core/glossary.js';
+import { getGlossary, findTerm, termName, servingFormKey } from '../../core/glossary.js';
 import { translateQuantityUnit } from './nutrition-quantity.js';
 
 // Catalogue vocabulary: Sport Atlet natural supplements form filter and
@@ -82,7 +82,7 @@ for (const record of FORMS) {
   const en = [singular, plural, plural];
   const aliases = record.length === 4 ? record[2] : [];
   const fractional = [...fractions.get(ua[0]), plural];
-  for (const word of [...ua, ...ru, ...en, ...aliases, ...fractional]) lookup.set(word, { ua, ru, en, fractional });
+  for (const word of [...ua, ...ru, ...en, ...aliases, ...fractional]) lookup.set(servingFormKey(word), { ua, ru, en, fractional });
 }
 // A separate profile basis is not a nutrition serving. Preserve the
 // distinction for BR export, duplicate checks and nutrition claims.
@@ -124,10 +124,10 @@ function category(number, language) {
 // Recognize known unit abbreviations without translating their spelling.
 const abbreviations = new Set(['г', 'мг', 'мкг', 'кг', 'мл', 'л', 'g', 'mg', 'mcg', 'µg', 'μg', 'ug', 'kg', 'ml', 'l']);
 export function matchServingPart(part) {
-  return part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]*)([\p{L}]+(?:[ -][\p{L}]+)*)(\s*)$/u);
+  return part.match(/^(\s*)(\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?)([ \t\u00a0\u202f]*)([\p{L}]+(?:['’ʼ‘＇][\p{L}]+)*(?:(?:[ \t\u00a0\u202f]+|[ \t\u00a0\u202f]*[-‐‑‒–—−][ \t\u00a0\u202f]*)[\p{L}]+(?:['’ʼ‘＇][\p{L}]+)*)*)(\s*)$/u);
 }
 export function knownUnit(word) {
-  const key = word.toLocaleLowerCase();
+  const key = servingFormKey(word);
   return Boolean(getGlossary()?.form(key)) || lookup.has(key) || abbreviations.has(key);
 }
 // Age annotations are not quantities and never supply the serving mass.
@@ -169,7 +169,7 @@ function replacePart(part, language) {
   const match = matchServingPart(part);
   if (!match) return part;
   const [, start, number, space, word, end] = match;
-  const form = getGlossary()?.form(word) ?? lookup.get(word.toLocaleLowerCase());
+  const form = getGlossary()?.form(word) ?? lookup.get(servingFormKey(word));
   if (!form) {
     return abbreviations.has(word.toLowerCase()) ? start + number + space + translateQuantityUnit(word,language) + end : part;
   }

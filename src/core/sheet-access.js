@@ -35,11 +35,11 @@ const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,ma
 export const sheetReadOperations=Object.freeze({
   ...Object.fromEntries(Object.entries(publicSheetBooks).flatMap(([name,entry])=>
     Object.keys(entry.sheets).map(sheet=>[name+'.'+sheet,operation(name,sheet,
-      name==='translations'?(['ServingForms','EAdditives'].includes(sheet)?'A:L':sheet==='Invariants'?'A:E':'A:K'):'A:Z')]))),
+      name==='translations'?(sheet==='ServingForms'?'A:O':sheet==='EAdditives'?'A:L':sheet==='Invariants'?'A:E':'A:K'):'A:Z')]))),
   banned:operation('main','Banned'),
   glossary:operation('main','Glossary'),
   translationTerms:operation('translations','Terms','A:K'),
-  translationForms:operation('translations','ServingForms','A:L'),
+  translationForms:operation('translations','ServingForms','A:O'),
   translationCorrections:operation('translations','Corrections','A:K'),
   translationUnits:operation('translations','Units','A:K'),
   translationInvariants:operation('translations','Invariants','A:E'),

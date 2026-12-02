@@ -13,7 +13,7 @@
 import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access.js';
 export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
-export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key']);
+export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key','aliases_uk','aliases_ru','aliases_en']);
 export const CORRECTION_COLUMNS = Object.freeze(['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url']);
 export const INVARIANT_COLUMNS = Object.freeze(['local_id','kind','notation','aliases','source_url']);
 const languages = ['ua','ru','en'];
@@ -21,10 +21,16 @@ export const NOTATION_CATEGORIES=Object.freeze(['brand','botanical','microorgani
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
 const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase();
+// Form keys are independent of term keys: typographic variations are equivalent,
+// but word boundaries remain meaningful (softgel and soft gel need explicit aliases).
+export const servingFormKey = s => key(s).replace(/[’ʼ‘＇]/gu,"'").replace(/\s*[-‐‑‒–—−]\s*/gu,' ');
 const labelKey = s => key(s).replace(/^[-–—•]\s*/u,'');
 const escape = s => s.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
 export function matchesGlossaryHeader(row,columns){
   if(!Array.isArray(row))return false;
+  if(columns===FORM_COLUMNS){
+    return [11,12,15].some(length=>columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim()));
+  }
   const length=row[columns.length-1]==='system_key'?columns.length:columns.length-1;
   return columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim());
 }
@@ -186,11 +192,12 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
   }
   const forms=new Map();
   if(servingForms)for(const r of records(servingForms,FORM_COLUMNS)){
-    if((r.system_key&&!r.system_key.startsWith('serving.'))||FORM_COLUMNS.slice(0,-1).some(c=>!r[c]))throw new Error('Invalid serving form');
+    if((r.system_key&&!r.system_key.startsWith('serving.'))||FORM_COLUMNS.slice(0,11).some(c=>!r[c]))throw new Error('Invalid serving form');
     const form=Object.freeze({ua:Object.freeze([r.name_uk,r.uk_2_4,r.uk_5_plus]),ru:Object.freeze([r.name_ru,r.ru_2_4,r.ru_5_plus]),
       en:Object.freeze([r.name_en,r.en_plural,r.en_plural]),fractional:Object.freeze([r.uk_fraction,r.ru_fraction,r.en_plural])});
-    for(const spelling of [...form.ua,...form.ru,...form.en,...form.fractional]){
-      const k=key(spelling);
+    for(const spelling of [...form.ua,...form.ru,...form.en,...form.fractional,
+      ...aliasList(r.aliases_uk),...aliasList(r.aliases_ru),...aliasList(r.aliases_en)]){
+      const k=servingFormKey(spelling);
       if(forms.has(k)&&forms.get(k)!==form)throw new Error('Conflicting serving form: '+spelling);
       forms.set(k,form);
     }
@@ -255,7 +262,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     nextId:()=>Math.max(0,...entries.map(t=>Number(t.id)||0))+1,
     find(value,allowed=types){const hits=[...(labels.get(labelKey(value))??[])].filter(t=>allowed.has(t.type));return hits.length===1?hits[0]:null;},
     template(group){return [...(byGroup.get(group)??[])].sort((a,b)=>a.order-b.order);},
-    form:value=>forms.get(key(value))??null,
+    form:value=>forms.get(servingFormKey(value))??null,
     labelName(term,source,target){
       const value=term.names[target];
       if(term.invariantKind||languages.every(lang=>term.names[lang]===value))return value;

@@ -173,3 +173,13 @@ test('split registries retain global IDs and accept only identical migration cop
  assert.throws(()=>createGlossary({terms:[...terms,[58,'unit','мг','мг','mg']],units,invariants}),/Conflicting registry ID/);
  assert.throws(()=>createGlossary({terms,units,invariants:[...invariants,invariants[1]]}),/duplicate ID/);
 });
+
+
+test('ServingForms accepts optional language aliases, legacy headers and rejects collisions',()=>{
+ const row=[28,'софтгел','софтгель','softgel','софтгелі','софтгелів','софтгелу','софтгеля','софтгелей','софтгеля','softgels','serving.softgel',"софтгель; гелева капсула; гелеві капсули; гелевих капсул; гелевої капсули; м'яка капсула; м'які капсули; м'яких капсул; м'якої капсули",'мягкая капсула; мягкие капсулы; мягких капсул; мягкой капсулы; гелевая капсула; гелевые капсулы; гелевых капсул; гелевой капсулы','soft gel; soft gels; soft capsule; soft capsules; softgel capsule; softgel capsules; soft gel capsule; soft gel capsules'];
+ const g=createGlossary({terms,servingForms:[FORM_COLUMNS,row]});
+ for(const variant of ['Soft Gels','soft-gels','soft‑gels','soft  gels','softgel','гелеві капсули','м’які капсули','мягкие капсулы'])assert.equal(g.form(variant).ua[0],'софтгел');
+ assert.equal(g.form('capsules'),null);
+ for(const width of [11,12])assert.equal(createGlossary({terms,servingForms:[FORM_COLUMNS.slice(0,width),row.slice(0,width)]}).form('softgels').en[0],'softgel');
+ assert.throws(()=>createGlossary({terms,servingForms:[FORM_COLUMNS,row,[29,'капсула','капсула','capsule','капсули','капсул','капсули','капсулы','капсул','капсулы','capsules','serving.capsule','','','soft gels']]}),/Conflicting serving form/);
+});

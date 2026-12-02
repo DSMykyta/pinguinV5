@@ -525,3 +525,5 @@ Native top layer, світлий за темою veil і спільні Material
 ## Legacy
 
 Гілка legacy — джерело старих механізмів, не активна реалізація. [Карта шармів та перенесення](../legacy-behavior-research.md). Реєстр покриває активний src та відомий архів декоративних ефектів; не стверджує, що кожну стару legacy-функцію перенесено.
+
+ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliases_uk/ru/en` (M:O), спільний індекс та граматика порцій. [Контракт](glossary.md).

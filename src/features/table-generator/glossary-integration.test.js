@@ -140,3 +140,22 @@ test('exact ingredient labels preserve initial case from the first language swit
  const lower=parseMagicSource('екстракт кореня кульбаби\t100 мг','en');
  assert.ok(lower.rows.some(row=>row.fields.name==='dandelion root extract'));
 });
+
+
+test('ServingForms aliases translate through the existing serving grammar and validation',()=>{
+ setGlossary({terms:[TERM_COLUMNS],servingForms:[FORM_COLUMNS,[28,'софтгел','софтгель','softgel','софтгелі','софтгелів','софтгелу','софтгеля','софтгелей','софтгеля','softgels','serving.softgel',"софтгель; гелева капсула; гелеві капсули; гелевих капсул; гелевої капсули; м'яка капсула; м'які капсули; м'яких капсул; м'якої капсули",'мягкая капсула; мягкие капсулы; мягких капсул; мягкой капсулы; гелевая капсула; гелевые капсулы; гелевых капсул; гелевой капсулы','soft gel; soft gels; soft capsule; soft capsules; softgel capsule; softgel capsules; soft gel capsule; soft gel capsules']]});
+ for(const [input,ua,ru,en] of [
+  ['1 soft gel','1 софтгел','1 софтгель','1 softgel'],
+  ['2 soft-gels','2 софтгелі','2 софтгеля','2 softgels'],
+  ['5 soft‑gels','5 софтгелів','5 софтгелей','5 softgels'],
+  ['3 гелеві капсули','3 софтгелі','3 софтгеля','3 softgels'],
+  ['1,5 м’якої капсули','1,5 софтгелу','1,5 софтгеля','1,5 softgels'],
+  ['2soft  gels','2 софтгелі','2 софтгеля','2 softgels'],
+ ]){
+  assert.equal(translateServing(input,'ua'),ua);
+  assert.equal(translateServing(input,'ru'),ru);
+  assert.equal(translateServing(input,'en'),en);
+ }
+ assert.equal(translateServing('2 Soft Gels','ua'),'2 Софтгелі');
+ assert.equal(translateServing('2 capsules','ua'),'2 капсули');
+});
