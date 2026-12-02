@@ -10,6 +10,23 @@
  */
 
 import {test,expect} from '@playwright/test';
+test('photo upload occupies exactly one shared field and reveals URL action on input',async({page})=>{
+  await page.goto('/tools');
+  await page.getByRole('tab',{name:'Фото',exact:true}).click();
+  const zone=page.locator('#pg-tools-panel-photos .pg-photo-gallery__dropzone').first();
+  const field=zone.locator('.pg-field__surface');
+  const address=zone.getByRole('textbox',{name:'URL зображення'});
+  const pick=zone.getByRole('button',{name:'Вибрати файли'});
+  const download=zone.locator('button[aria-label="Завантажити з URL"]');
+  await expect(pick).toBeVisible();
+  await expect(download).toBeHidden();
+  expect(await zone.evaluate(el=>Math.abs(el.getBoundingClientRect().height-el.querySelector('.pg-field__surface').getBoundingClientRect().height))).toBeLessThan(2);
+  await address.fill('https://example.com/photo.png');
+  await expect(download).toBeVisible();
+  await expect(field.locator('button[aria-label="Вибрати файли"]')).toBeVisible();
+  await address.fill('');
+  await expect(download).toBeHidden();
+});
 test('photo galleries have independent state, keyboard reorder and undo',async({page})=>{
   await page.goto('/tools');
   await page.getByRole('tab',{name:'Фото',exact:true}).click();

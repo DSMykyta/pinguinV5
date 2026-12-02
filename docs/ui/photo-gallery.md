@@ -12,6 +12,10 @@
 - `resolveVariantPhotos(variant,parent)`: 0 власних — усі батьківські; 1 — замінює перше; 2+ — лише власні.
 - `initImageShow()`: один глобальний opt-in шарм, `img[data-pg-image-show]` або legacy `img[show]`; 1000 мс, слідує за курсором, затиснутий у viewport, спільна PopupSurface, закривається при виході, scroll, Escape, зміні modal, демонтажі. Правий клік доступний на оригінальному img, preview не перехоплює події. Touch не запускає hover.
 
+## Компактне додавання фото
+
+Одна рамка спільного Input, без окремого пунктирного контейнера, видимого підпису й зарезервованого ряду підказок. `+` відкриває вибір файлів; дія завантаження URL з’являється після введення адреси. Drop/paste лишаються активними на полі, стан drag використовує чинний Field `data-pg-active`. Ліміти доступні в tooltip та aria-describedby, помилки — у Toast та доступному стані Input. Зміни застосовуються до всіх екземплярів PhotoGallery.
+
 ## Демо
 
-`/tools` → «Фото». Два незалежні екземпляри, базова назва, спадкування, локальна картинка, hover. Дизайн із чинних Input, IconButton, DataRow, Badge, ImageField surface, PhotoCharm, DragReorder, Toast, PopupSurface. Немає нового skin чи Sortable.js.
+`/tools` → «Фото». Два незалежні екземпляри, базова назва, спадкування, локальна картинка, hover. Дизайн із чинних Input, IconButton, DataRow, Badge, Input з вбудованими mini IconButton, PhotoCharm, DragReorder, Toast, PopupSurface. Немає нового skin чи Sortable.js.

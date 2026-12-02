@@ -42,17 +42,24 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   const empty = node('p','empty','Немає фото');
   stage.append(empty); main.append(mainLabel,stage);
   const zone = node('div','dropzone');
-  zone.classList.add('pg-image-field__zone');
   zone.setAttribute('role','group'); zone.setAttribute('aria-label','Додати фото');
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = true; fileInput.hidden = true;
-  const actions = node('div','actions');
-  const url = createInput({label:'URL зображення',placeholder:'https://…',clearable:true});
-  const pick = createIconButton({label:'Вибрати файли',icon:'plus',tooltip:true,onClick:()=>fileInput.click()});
-  const download = createIconButton({label:'Завантажити з URL',icon:'external-link',tooltip:true,onClick:()=>void addUrl()});
-  actions.append(url.element,pick,download);
-  const hint = node('p','hint','Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне');
-  zone.append(actions,hint,fileInput);
+  const hint = 'Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне';
+  const pick = createIconButton({label:'Вибрати файли',icon:'plus',variant:'mini',tooltip:true,onClick:()=>fileInput.click()});
+  pick.dataset.pgTooltip = 'Вибрати файли · '+hint;
+  const download = createIconButton({label:'Завантажити з URL',icon:'external-link',variant:'mini',tooltip:true,onClick:()=>void addUrl()});
+  const url = createInput({label:'URL зображення',type:'url',labelPresentation:'sr-only',
+    placeholder:'URL або перетягніть фото',description:hint,errorPresentation:'sr-only',
+    trailing:[download,pick],onInput:()=>{url.setError('');syncDownload();}});
+  const urlField = url.element.querySelector('.pg-field');
+  function syncDownload() { download.hidden = !busy && !url.getValue().trim(); }
+  function setDragging(active) {
+    zone.dataset.pgDragging = String(active);
+    urlField.dataset.pgActive = String(active);
+  }
+  function urlError(text) { url.setError(text); message(text,'error'); }
+  zone.append(url.element,fileInput);
   const list = node('div','list'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
   side.append(zone,list); layout.append(main,side); element.append(heading,layout);
 
@@ -83,6 +90,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     count.textContent = entries.length+' / '+maxPhotos;
     zone.hidden = entries.length >= maxPhotos;
     pick.disabled = busy; download.disabled = busy; url.input.disabled = busy; fileInput.disabled = busy;
+    syncDownload();
     entries.forEach((entry,index)=>{
       const r = rows.get(entry.id); if (!r) return;
       const filename = photoFilename(name,index,entry);
@@ -151,7 +159,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     if (busy || disposed || entries.length >= maxPhotos) return;
     let address;
     try { address = new URL(url.getValue().trim()); if (!['http:','https:'].includes(address.protocol)) throw Error(); }
-    catch {url.setError('Введіть дійсний HTTP(S) URL.');return;}
+    catch {urlError('Введіть дійсний HTTP(S) URL.');return;}
     busy = true; reorder.cancel(); updateLabels(); url.setError('');
     try {
       const file = await withButtonLoading(download, async()=>{
@@ -165,7 +173,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       if (disposed) return;
       busy = false;
       if (addFiles([file])) url.setValue('');
-    } catch {if (!disposed) url.setError('Не вдалося завантажити фото з URL.');}
+    } catch {if (!disposed) urlError('Не вдалося завантажити фото з URL.');}
     finally {busy=false;if (!disposed) updateLabels();}
   }
   function removePhoto(id) {
@@ -211,11 +219,11 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   fileInput.addEventListener('change',()=>{addFiles(Array.from(fileInput.files||[]));fileInput.value='';},{signal});
   for(const type of ['dragenter','dragover'])zone.addEventListener(type,event=>{
     if(!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
-    event.preventDefault();zone.dataset.pgDragging=String(!busy);
+    event.preventDefault();setDragging(!busy);
     event.dataTransfer.dropEffect=busy?'none':'copy';
   },{signal});
-  zone.addEventListener('dragleave',event=>{if(!zone.contains(event.relatedTarget))zone.dataset.pgDragging='false';},{signal});
-  zone.addEventListener('drop',event=>{event.preventDefault();zone.dataset.pgDragging='false';addFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
+  zone.addEventListener('dragleave',event=>{if(!zone.contains(event.relatedTarget))setDragging(false);},{signal});
+  zone.addEventListener('drop',event=>{event.preventDefault();setDragging(false);addFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
   zone.addEventListener('paste',event=>{const files=Array.from(event.clipboardData?.files||[]);if(files.length){event.preventDefault();addFiles(files);}},{signal});
   url.input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void addUrl();}},{signal});
   entries=initial(value);render();
