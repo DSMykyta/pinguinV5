@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createLanguageField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createSelect } from '../../ui/select/select.js';
@@ -31,8 +31,14 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   const input=options=>{const field=createInput(options);fields.push(field);return field;};
   let current=entry;
   const article=createBadge({variant:'text',value:entry?'Артикул: '+entry.id:'Артикул: після збереження'});
-  const names=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label:lang==='ua'?'Українська / позначення':label,value:entry?.names[lang]??'',required:true})]));
-  const aliases=Object.fromEntries(languages.map(([lang,label])=>[lang,input({label,value:entry?.aliases[lang].join('; ')??''})]));
+  const labels={uk:'Українська',ru:'Російська',en:'Англійська'};
+  const namesBlock=createBilingualField({label:'Назви',english:true,labels:{...labels,uk:'Українська / позначення'},required:true,
+    value:{...entry?.names,uk:entry?.names.ua}});
+  const aliasesBlock=createBilingualField({label:'Синоніми',english:true,labels,sectionHeading:true,
+    value:Object.fromEntries(languages.map(([key])=>[key==='ua'?'uk':key,entry?.aliases[key].join('; ')??'']))});
+  fields.push(namesBlock,aliasesBlock);
+  const names={...namesBlock.fields,ua:namesBlock.fields.uk};
+  const aliases=Object.fromEntries(languages.map(([key])=>[key,aliasesBlock.fields[key==='ua'?'uk':key]]));
   const source=input({label:'Джерело (URL)',value:entry?.sourceUrl??''});
   const category=createSelect({label:'Категорія',options:categories.map(([value,label])=>({value,label})),placeholder:null,
     value:entry?(entry.invariantKind||entry.localizedKind||entry.type):'ingredient',disabled:Boolean(entry?.systemKey||entry?.group),
@@ -45,9 +51,9 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
   const layout=document.createElement('div'), metadata=document.createElement('div');
   layout.className='pg-compound-field-layout';
   metadata.append(category.element,source.element);
-  layout.append(metadata,createLanguageField('Назви',Object.values(names)));
+  layout.append(metadata,namesBlock.element);
   general.append(layout);
-  aliasesSection.append(createLanguageField('Синоніми',Object.values(aliases),{sectionHeading:true}));
+  aliasesSection.append(aliasesBlock.element);
   for(const field of Object.values(aliases)){
     mountListSeparators(field);
   }

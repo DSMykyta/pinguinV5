@@ -25,10 +25,10 @@ test('bilingual fields translate in either direction and preserve manual values'
   await expect(group.locator('.pg-mini-button > .pg-icon')).toHaveCount(2);
   await expect(group.locator('.pg-mini-button').last()).toHaveCSS('border-radius', '9999px');
   await expect(ru).toHaveValue('');
-  await page.getByRole('button', { name: 'Перекласти укр → рус' }).click();
+  await group.getByRole('button', { name: 'Перекласти укр → рус' }).click();
   await expect(ru).toHaveValue('Текст перед названием');
   await ru.fill('Размер порции');
-  await page.getByRole('button', { name: 'Перекласти рус → укр' }).click();
+  await group.getByRole('button', { name: 'Перекласти рус → укр' }).click();
   await expect(uk).toHaveValue('Розмір порції');
 });
 

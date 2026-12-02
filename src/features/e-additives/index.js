@@ -17,7 +17,7 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createInput } from '../../ui/input/input.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
-import { createLanguageField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
+import { createBilingualField, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { showToast } from '../../ui/toast/toast.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
@@ -114,8 +114,16 @@ export function createEAdditivesView({onAvailabilityChange}={}){
       fields.set(key,control);
       return control;
     }
-    const names=['Українська','Російська','Англійська'];
-    const languageFields=(label,keys)=>createLanguageField(label,keys.map((key,index)=>field(key,names[index])),{sectionHeading:label==='Синоніми'});
+    const blocks=[];
+    function languageFields(label,keys){
+      const langs=['uk','ru','en'];
+      const block=createBilingualField({label,english:true,sectionHeading:label==='Синоніми',
+        labels:{uk:'Українська',ru:'Російська',en:'Англійська'},
+        value:Object.fromEntries(keys.map((key,i)=>[langs[i],row[key]??'']))});
+      blocks.push(block);
+      keys.forEach((key,i)=>fields.set(key,block.fields[langs[i]]));
+      return block.element;
+    }
     const titles=languageFields('Назви',['ua','ru','en']);
     const aliases=languageFields('Синоніми',['aliasesUa','aliasesRu','aliasesEn']);
     const type=field('type','Типи');
@@ -172,6 +180,10 @@ export function createEAdditivesView({onAvailabilityChange}={}){
         },
       });
     }finally{
+      for(const block of blocks){
+        for(const [key,control] of fields)if(Object.values(block.fields).includes(control))fields.delete(key);
+        block.destroy();
+      }
       for(const control of fields.values())control.destroy();
       detailsOpen=false;
     }

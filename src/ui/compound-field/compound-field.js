@@ -32,10 +32,16 @@ function group(label, variant) {
 }
 
 export function createBilingualField({
-  label, value = {}, name, translate, onChange, disabled = false,
+  label, value = {}, name, translate, onChange, disabled = false, english = false, labels = {}, required = false, sectionHeading = false,
 } = {}) {
   if (translate != null && typeof translate !== 'function') throw new TypeError('Invalid translate callback');
   const { element, controls } = group(label, 'bilingual');
+  if (sectionHeading) {
+    element.firstElementChild.remove();
+    element.removeAttribute('aria-labelledby');
+    element.setAttribute('aria-label',label);
+  }
+  const languages = english ? ['uk','ru','en'] : ['uk','ru'];
   const fields = {};
   const buttons = {};
   const controller = new AbortController();
@@ -43,12 +49,12 @@ export function createBilingualField({
   status.className = 'pg-field-support pg-compound-field__status';
   status.setAttribute('role', 'status');
   let busy = false;
-  const getValue = () => ({ uk: fields.uk.getValue(), ru: fields.ru.getValue() });
+  const getValue = () => Object.fromEntries(languages.map(lang=>[lang,fields[lang].getValue()]));
   const emit = () => onChange?.(getValue());
-  const names = { uk: 'укр', ru: 'рус' };
+  const names = { uk: 'укр', ru: 'рус', en: 'англ' };
 
   function sync() {
-    for (const to of ['uk', 'ru']) {
+    for (const to of languages) {
       const from = to === 'uk' ? 'ru' : 'uk';
       buttons[to].disabled = disabled || busy || !translate || !fields[from].getValue().trim();
     }
@@ -83,7 +89,7 @@ export function createBilingualField({
       }
     }
   }
-  for (const to of ['uk', 'ru']) {
+  for (const to of languages) {
     const from = to === 'uk' ? 'ru' : 'uk';
     const button = createIconButton({
       label: 'Перекласти ' + names[from] + ' → ' + names[to],
@@ -92,10 +98,10 @@ export function createBilingualField({
     });
     buttons[to] = button;
     const { element: language } = createBadge({
-      variant: 'text', value: to === 'uk' ? 'UA' : 'RU', decorative: true,
+      variant: 'text', value: to === 'uk' ? 'UA' : to.toUpperCase(), decorative: true,
     });
     const input = createInput({
-      label: label + ' (' + names[to] + ')', labelPresentation: 'sr-only',
+      label: labels[to] ?? label + ' (' + names[to] + ')', required, labelPresentation: 'sr-only',
       name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled,
       leading: button, trailing: language, errorPresentation: 'sr-only', inlineStatus: true,
       onInput() { sync(); emit(); },
@@ -107,8 +113,8 @@ export function createBilingualField({
   element.append(status);
   sync();
   return Object.freeze({
-    element, getValue,
-    setValue(next) { fields.uk.setValue(next?.uk ?? ''); fields.ru.setValue(next?.ru ?? ''); sync(); },
+    element, fields, getValue,
+    setValue(next) { for(const lang of languages)fields[lang].setValue(next?.[lang] ?? ''); sync(); },
     destroy() { controller.abort(); Object.values(fields).forEach(field => field.destroy()); element.remove(); },
   });
 }
@@ -134,25 +140,6 @@ export function createSplitInput({
     setValue(next) { select.setValue(next.selection); input.setValue(next.value); },
     destroy() { select.destroy(); input.destroy(); element.remove(); },
   });
-}
-
-// Compose existing Inputs so callers retain validation, focus and lifecycle.
-export function createLanguageField(label, fields, { sectionHeading = false } = {}) {
-  const { element, controls } = group(label, 'languages');
-  if (sectionHeading) {
-    element.firstElementChild.remove();
-    element.removeAttribute('aria-labelledby');
-    element.setAttribute('aria-label', label);
-  }
-  fields.forEach((field, index) => {
-    const code = ['UA', 'RU', 'EN'][index];
-    field.input.lang = ['uk','ru','en'][index];
-    field.element.querySelector('label')?.classList.add('pg-field__label--sr-only');
-    field.trailingSlot.append(createBadge({variant:'text', value:code, decorative:true}).element);
-    field.trailingSlot.hidden=false;
-    controls.append(field.element);
-  });
-  return element;
 }
 
 export function normalizeListSeparators(value) {
