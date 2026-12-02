@@ -133,14 +133,15 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     const long=field('longDescription','Розлоге пояснення',createTextarea);
     // Only the stored photo_url is editable; decorative tile assets never enter the form.
     const photo=createPhotoGallery({label:'Фото',value:row.photoUrl?[row.photoUrl]:[],baseName:row.code,maxPhotos:1,urlMode:'reference',emptyBackground:'surface'});
-    const general=document.createElement('section'), synonyms=document.createElement('section'), details=document.createElement('section');
+    const general=document.createElement('section'), synonyms=document.createElement('section'), details=document.createElement('section'), photos=document.createElement('section');
     const layout=document.createElement('div'), metadata=document.createElement('div');
     layout.className='pg-compound-field-layout';
     metadata.append(type.element,source.element);
     layout.append(metadata,titles);general.append(layout);
     synonyms.append(aliases);
-    details.append(short.element,long.element,photo.element);
-    content.append(general,synonyms,details);
+    details.append(short.element,long.element);
+    photos.append(photo.element);
+    content.append(general,synonyms,details,photos);
     const keys=['ua','ru','en','aliasesUa','aliasesRu','aliasesEn','sourceUrl','type','shortDescription','longDescription','photoUrl'];
     const lists=new Set(['aliasesUa','aliasesRu','aliasesEn','type']);
     for(const key of lists)mountListSeparators(fields.get(key));
@@ -150,7 +151,7 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     })];
     const original=JSON.stringify(values());
     try{
-      await showFormDialog({title:row.code+' — '+row.ua,content,layout:'workspace',sections:[{id:'general',label:'Основне',icon:'pencil',element:general},{id:'aliases',label:'Синоніми',icon:'layers',element:synonyms},{id:'details',label:'Опис і фото',icon:'layers',element:details}],
+      await showFormDialog({title:row.code+' — '+row.ua,content,layout:'workspace',sections:[{id:'general',label:'Основне',icon:'pencil',element:general},{id:'aliases',label:'Синоніми',icon:'layers',element:synonyms},{id:'details',label:'Опис',icon:'file-text',element:details},{id:'photos',label:'Фото',icon:'layout-grid',element:photos}],
         isDirty:()=>Boolean(photo.getDraftUrl())||JSON.stringify(values())!==original,
         async validate(){
           let valid=true;

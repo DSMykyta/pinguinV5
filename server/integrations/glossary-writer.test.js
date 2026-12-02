@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGlossary,TERM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,FORM_COLUMNS } from '../../src/core/glossary.js';
-import { planGlossaryMutation,createGlossaryWriter } from './glossary-writer.js';
+import { planGlossaryMutation,planServingFormEdit,createGlossaryWriter } from './glossary-writer.js';
 
 const fixture=()=>({terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee'],['2','vitamin','Вітамін C','Витамин C','Vitamin C','','','','vitamins','1','vitamin.c']],
   units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS],corrections:[CORRECTION_COLUMNS],
@@ -79,4 +79,15 @@ test('localized trade names retain every language and alias without changing exi
   const fixed=planGlossaryMutation(local.snapshot,{action:'edit',id:local.id,expected:local.entry,draft:{...draft,category:'brand',names:same}});
   assert.equal(fixed.registry,'Invariants');assert.equal(fixed.entry.id,local.id);
   assert.equal(fixed.entry.names.en,same.en);
+});
+
+
+test('serving form edit keeps stable identity, rejects stale rows and alias conflicts',()=>{
+ const initial=fixture(),expected=createGlossary(initial).servingForms[0];
+ const data=[...expected];data[14]='gel capsule; gel capsules';
+ const edited=planServingFormEdit(initial,{expected,data});
+ assert.equal(edited.index,1);assert.equal(edited.snapshot.terms,initial.terms);
+ assert.equal(createGlossary(edited.snapshot).form('gel capsules').ua[0],'капсула');
+ assert.throws(()=>planServingFormEdit(edited.snapshot,{expected,data}),/змінився/);
+ assert.throws(()=>planServingFormEdit(initial,{expected,data:data.map((x,i)=>i===0?'99':x)}),/захищені/);
 });

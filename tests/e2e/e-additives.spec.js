@@ -79,6 +79,7 @@ test('365 records share tiles/table, six columns, language search, details and r
   await root(page).getByRole('button',{name:'Редагувати: Добавка 364',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'E1364 — Добавка 364',exact:true});
   await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Опис',exact:true}).click();
   await expect(dialog.getByLabel('Розлоге пояснення',{exact:true})).toHaveValue('Повне пояснення 364');
   await dialog.locator('[data-pg-action="dialog-cancel"]').click();
   await page.getByRole('searchbox',{name:'Шукати E-добавки'}).fill('');
@@ -330,7 +331,10 @@ test('E editor uses the global empty photo state, never decorative tiles, and sa
   await expect(root(page).locator('img[data-pg-image-fallback="true"]')).toHaveCount(1);
   await root(page).getByRole('button',{name:'Редагувати: Назва',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'E100 — Назва',exact:true});
+  await dialog.getByRole('button',{name:'Фото',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'Опис',exact:true})).toHaveCount(1);
   const gallery=dialog.locator('.pg-photo-gallery');
+  await expect(gallery).toBeVisible();
   await expect(gallery.locator('.pg-empty-state .pg-cloud-gradient')).toHaveCount(1);
   await expect(gallery.locator('img')).toHaveCount(0);
   await expect(dialog.locator('img[data-pg-image-fallback="true"]')).toHaveCount(0);

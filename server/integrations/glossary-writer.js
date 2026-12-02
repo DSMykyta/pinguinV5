@@ -10,7 +10,7 @@
  */
 
 import { E_ADDITIVE_COLUMNS, parseEAdditives } from '../../src/core/e-additives.js';
-import { createGlossary, TERM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
+import { createGlossary, TERM_COLUMNS, FORM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
 const registries = Object.freeze({Terms:'terms',Units:'units',Invariants:'invariants',ServingForms:'servingForms',Corrections:'corrections'});
@@ -110,6 +110,19 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   return {snapshot:next,entry:saved,id,registry,index,row,movedFrom:moved?previousLocation:null,highWater:action==='add'?maxId+1:maxId};
 }
 
+export function planServingFormEdit(snapshot,{expected,data}){
+  const valid=row=>Array.isArray(row)&&row.length===FORM_COLUMNS.length&&row.every(value=>typeof value==='string');
+  if(!valid(expected)||!valid(data)||expected[0]!==data[0]||expected[11]!==data[11])throw fail('ID та системний ключ форми захищені.');
+  const rows=snapshot.servingForms;
+  if(!FORM_COLUMNS.every((column,i)=>rows?.[0]?.[i]===column))throw fail('Перевірте структуру ServingForms.',409);
+  const matches=rows.map((row,i)=>i>0&&norm(row[0])===expected[0]?i:-1).filter(i=>i>0);
+  if(matches.length!==1||expected.some((value,i)=>norm(rows[matches[0]][i])!==value))throw fail('Запис змінився. Оновіть форми випуску.',409);
+  const index=matches[0],row=data.map(clean);
+  const next={...snapshot,servingForms:rows.map((value,i)=>i===index?row:value)};
+  try{createGlossary(next);}catch(error){throw fail(error.message,400);}
+  return {snapshot:next,index,row};
+}
+
 export function createGlossaryWriter({environment=process.env,authorize,getAccessToken,fetcher=globalThis.fetch}={}){
   let queue=Promise.resolve();
   const book=publicSheetBooks.translations;
@@ -144,6 +157,12 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     if(values.valueRanges?.length!==Object.keys(registries).length)throw fail('Неповний snapshot.',503);
     const snapshot=Object.fromEntries(Object.entries(registries).map(([name,key],i)=>[key,values.valueRanges[i].values]));
     if(Object.values(snapshot).some(rows=>!Array.isArray(rows)||rows.length>=10000))throw fail('Некоректний розмір реєстру.',409);
+    if(request.action==='editServingForm'){
+      const plan=planServingFormEdit(snapshot,request);
+      await google(base+':batchUpdate',{requests:[{updateCells:{start:{sheetId:book.sheets.ServingForms,rowIndex:plan.index,columnIndex:1},
+        rows:[{values:plan.row.slice(1).map((value,i)=>i===10?{userEnteredValue:{stringValue:plan.row[11]}}:value?{userEnteredValue:{stringValue:value}}:{})}],fields:'userEnteredValue'}}]});
+      return {snapshot:plan.snapshot};
+    }
     const matches=(meta.developerMetadata??[]).filter(m=>m.metadataKey===metaKey&&m.location?.spreadsheet);
     if(matches.length>1)throw fail('Неоднозначний лічильник ID.',409);
     const previous=matches[0],highWater=previous?Number(previous.metadataValue):0;

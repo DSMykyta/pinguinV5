@@ -34,6 +34,12 @@
 - `src/features/glossary/record-dialog.js`
 - [Контракт Глосарію](glossary.md): CollectionView, ручне оновлення з Button Loading, Workspace/FormDialog для записів.
 
+### src/features/serving-forms — Реєстр форм випуску
+
+- `src/features/serving-forms/index.js`
+- `src/features/serving-forms/record-dialog.js`
+- [Контракт](serving-forms.md): спільний snapshot Glossary, CollectionView, FormDialog; чинне відмінювання та синоніми, без нового CSS.
+
 ### src/features/instruments — Робоча сторінка інструментів
 
 - `src/features/instruments/index.js`

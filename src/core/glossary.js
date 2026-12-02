@@ -191,7 +191,8 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     }
   }
   const forms=new Map();
-  if(servingForms)for(const r of records(servingForms,FORM_COLUMNS)){
+  const formRecords=servingForms?records(servingForms,FORM_COLUMNS,true):null;
+  if(formRecords)for(const r of formRecords){
     if((r.system_key&&!r.system_key.startsWith('serving.'))||FORM_COLUMNS.slice(0,11).some(c=>!r[c]))throw new Error('Invalid serving form');
     const form=Object.freeze({ua:Object.freeze([r.name_uk,r.uk_2_4,r.uk_5_plus]),ru:Object.freeze([r.name_ru,r.ru_2_4,r.ru_5_plus]),
       en:Object.freeze([r.name_en,r.en_plural,r.en_plural]),fractional:Object.freeze([r.uk_fraction,r.ru_fraction,r.en_plural])});
@@ -257,6 +258,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
   }
   return Object.freeze({
     entries:Object.freeze(entries),
+    servingForms:formRecords===null?null:Object.freeze(formRecords.map(r=>Object.freeze(FORM_COLUMNS.map(c=>r[c])))),
     correctionCount:correctionRules.size,
     get:id=>byId.get(String(id))??byKey.get(id)??null,
     nextId:()=>Math.max(0,...entries.map(t=>Number(t.id)||0))+1,

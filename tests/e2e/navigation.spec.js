@@ -68,7 +68,7 @@ test('mobile drawer owns the same local tabs and blocks the workspace', async ({
   const sidebar = page.locator('.pg-sidebar');
   const local = sidebar.locator('.pg-sidebar__local-nav');
   const tablist = local.getByRole('tablist');
-  await expect(local.locator('[role="tab"]')).toHaveCount(3);
+  await expect(local.locator('[role="tab"]')).toHaveCount(4);
   await expect(page.locator('.pg-shell__local-nav [role="tablist"]')).toHaveCount(0);
   await expect(local).toBeHidden();
   await opener.click();
