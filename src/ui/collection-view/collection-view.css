@@ -362,7 +362,6 @@
   transition: border-color var(--pg-duration-fast) ease,
     box-shadow var(--pg-duration-fast) ease;
 }
-.pg-collection-view__card:has([data-pg-photo-variant='slot']) {overflow:visible;}
 .pg-collection-view__card:hover {
   border-color: var(--pg-color-border-strong);
   box-shadow: 0 6px 22px var(--pg-color-shadow);
@@ -423,6 +422,9 @@
 .pg-collection-view__tile-open:focus-visible {
   outline:2px solid var(--pg-color-focus);
   outline-offset:2px;
+}
+.pg-collection-view__tile-open-target:has(> [data-pg-photo-variant='slot']) > .pg-collection-view__tile-open:focus-visible {
+  outline-offset: -2px;
 }
 .pg-collection-view__tile-controls {
   position:absolute;z-index:2;inset:8px 8px auto;

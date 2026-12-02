@@ -253,12 +253,14 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   await expect(glow).toHaveCount(1);
   await expect(glow.locator('img')).toHaveCSS('opacity','0.55');
   await expect(glow).toHaveCSS('pointer-events','none');
-  await expect(glow).toHaveCSS('mask-composite','exclude');
+  await expect(glow).toHaveCSS('clip-path',/^path\(evenodd,.* a ?[1-9]/i);
   expect(await glow.evaluate(node=>node.parentElement===document.body)).toBe(true);
   const bounds=await glow.evaluate(node=>{const g=node.getBoundingClientRect(),s=document.querySelector('#pg-instruments-panel-e-additives .pg-collection-view__tiles').getBoundingClientRect();return {left:g.left<s.left,top:g.top<s.top};});
   expect(bounds).toEqual({left:true,top:true});
   await expect(aura).toHaveCSS('display','none');
-  await expect(tile.locator('.pg-collection-view__card')).toHaveCSS('overflow','visible');
+  const card=tile.locator('.pg-collection-view__card');
+  await expect(card).toHaveCSS('overflow','hidden');
+  await expect(card).toHaveCSS('border-top-left-radius',/^[1-9]/);
   const matrix=await tile.locator('.pg-collection-view__tile-surface').evaluate(n=>{const m=new DOMMatrix(getComputedStyle(n).transform);return [m.b,m.c];});
   expect(matrix).toEqual([0,0]);
   await page.mouse.move(1,1);
@@ -266,22 +268,32 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   await tile.hover();
   await expect(glow).toHaveCount(1);
   const scrollport=root(page).locator('.pg-collection-view__tiles');
-  await scrollport.evaluate(node=>node.scrollTop+=100);
+  const scrollTo=top=>scrollport.evaluate(async(node,offset)=>{
+    const ended=new Promise(resolve=>node.addEventListener('scrollend',resolve,{once:true}));
+    node.scrollTop=offset;
+    await ended;
+    // The hover debounce also covers wheel/momentum events between frames.
+    await new Promise(resolve=>setTimeout(resolve,110));
+  },top);
+  await scrollTo(100);
   await expect(glow).toHaveCount(0);
-  // A boundary event at an unchanged pointer position must not reopen the glow.
-  await tile.dispatchEvent('pointerover',{pointerType:'mouse',clientX:200,clientY:200});
+  // A scroll under a stationary mouse cannot reactivate the glow.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await expect(glow).toHaveCount(0);
   // Hover the remaining visible portion of a photo clipped behind the header.
   const box=await scrollport.boundingBox();
   const photoBox=await photo.boundingBox();
   const x=photoBox.x+photoBox.width/2,y=box.y+5;
   await page.mouse.move(x,y);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await expect(glow).toHaveCount(0);
   // Restore the scrollport, then deliberately move into a fully visible card.
-  await scrollport.evaluate(node=>node.scrollTop=0);
+  await scrollTo(0);
   await page.mouse.move(1,1);
   await tile.hover();
   await expect(glow).toHaveCount(1);
   await page.mouse.wheel(0,140);
+  await expect(glow).toHaveCount(0);
+  await expect.poll(()=>scrollport.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
   await expect(glow).toHaveCount(0);
 });

@@ -80,15 +80,11 @@
 .pg-photo-charm[data-pg-photo-variant='slot'] .pg-photo-charm__aura {display:none;}
 .pg-photo-charm__aura:not([src]) {visibility:hidden;}
 
-/* Top layer escapes scroll clips. Mask the card, not the surrounding UI. */
+/* The top layer lets the glow extend over neighboring surfaces. */
 .pg-photo-charm__glow {
   position:fixed;inset:auto;margin:0;padding:0;border:0;
   box-sizing:border-box;max-inline-size:none;max-block-size:none;
   background:transparent;overflow:visible;pointer-events:none;
-  mask-image:linear-gradient(var(--pg-color-text-primary) 0 0),linear-gradient(var(--pg-color-text-primary) 0 0);
-  mask-size:100% 100%,var(--pg-photo-glow-card-w) var(--pg-photo-glow-card-h);
-  mask-position:0 0,var(--pg-photo-glow-card-x) var(--pg-photo-glow-card-y);
-  mask-repeat:no-repeat;mask-composite:exclude;
 }
 .pg-photo-charm__glow::backdrop {background:transparent;pointer-events:none;}
 .pg-photo-charm__glow > img {

@@ -78,6 +78,16 @@ export function createPhotoCharm({src,alt='',enabled=true,image:providedImage=nu
   });
 }
 
+function clipAroundCard(width,height,left,top,right,bottom,radius){
+  const outer=`M0 0 H${width} V${Math.max(height,bottom)} H0 Z`;
+  const corner=`a${radius} ${radius} 0 0 1`;
+  const card=`M${left+radius} ${top} H${right-radius} ${corner} ${radius} ${radius}
+    V${bottom-radius} ${corner} ${-radius} ${radius}
+    H${left+radius} ${corner} ${-radius} ${-radius}
+    V${top+radius} ${corner} ${radius} ${-radius} Z`;
+  return `path(evenodd, "${outer} ${card.replace(/\s+/g,' ')}")`;
+}
+
 /** Single click-through glow for the hovered card; outside all scroll clips. */
 export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={}){
   const doc=root.ownerDocument,win=doc.defaultView;
@@ -92,7 +102,7 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
   glow.append(image);
   const fine=win.matchMedia('(hover:hover) and (pointer:fine)');
   let tile=null,frame=0,until=0,geometry='';
-  let lastX=null,lastY=null;
+  let lastX=null,lastY=null,scrollQuietUntil=0;
   // Layout changes and scrolling can dispatch pointerover without real movement.
   // Only an actual change of pointer coordinates may activate another glow.
   function clear(){
@@ -103,6 +113,11 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
     glow.remove();
     image.removeAttribute('src');
   }
+  function clearForScroll(){
+    // Ignore genuine mouse movement while wheel or momentum scrolling is active.
+    scrollQuietUntil=win.performance.now()+100;
+    clear();
+  }
   function update(){
     frame=0;
     if(!tile||!tile.isConnected||!root.contains(tile)||
@@ -111,27 +126,41 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
     const source=slot?.querySelector('.pg-photo-charm__image');
     const card=tile.querySelector(cardSelector);
     if(source?.complete&&source.naturalWidth&&card){
-      const p=slot.getBoundingClientRect(),b=card.getBoundingClientRect();
-      const r=root.getBoundingClientRect();
-      const left=r.left+root.clientLeft,top=r.top+root.clientTop;
-      // Do not paint the image of a scrolled-out tile above opaque navigation.
-      // The photo itself must be visible; only its soft halo may cross the edge.
-      if(p.width<=0||p.height<=0||p.top<top-1||p.left<left-1||
-        p.right>left+root.clientWidth+1||p.bottom>top+root.clientHeight+1){clear();return;}
-      if(p.width>0&&p.height>0){
-        const gutter=64,x=p.left-gutter,y=p.top-gutter;
-        const values=[x,y,p.width+2*gutter,p.height+2*gutter,b.left-x,b.top-y,b.width,b.height];
-        const next=values.join(',');
-        if(next!==geometry){
-          geometry=next;
-          const props=['left','top','width','height','--pg-photo-glow-card-x','--pg-photo-glow-card-y','--pg-photo-glow-card-w','--pg-photo-glow-card-h'];
-          props.forEach((key,i)=>glow.style.setProperty(key,values[i]+'px'));
-        }
-        const src=source.currentSrc||source.src;
-        if(image.getAttribute('src')!==src)image.src=src;
-        if(!glow.isConnected)doc.body.append(glow);
-        if(!glow.matches(':popover-open'))glow.showPopover();
+      const photo=slot.getBoundingClientRect(),bounds=card.getBoundingClientRect();
+      const scrollport=root.getBoundingClientRect();
+      const left=scrollport.left+root.clientLeft,top=scrollport.top+root.clientTop;
+      const pageScrollport=root.closest('[data-pg-scrollbar-primary]');
+      // The page scrollport can extend under the tabs. Its scroll padding marks
+      // the unobscured edge, even when the tile still fits within the grid.
+      const pageTop=pageScrollport
+        ? pageScrollport.getBoundingClientRect().top+pageScrollport.clientTop+
+          (parseFloat(win.getComputedStyle(pageScrollport).scrollPaddingTop)||0)
+        : 0;
+      if(photo.width<=0||photo.height<=0||photo.top<Math.max(top,pageTop,0)-1||
+        photo.left<Math.max(left,0)-1||
+        photo.right>Math.min(left+root.clientWidth,doc.documentElement.clientWidth)+1||
+        photo.bottom>Math.min(top+root.clientHeight,doc.documentElement.clientHeight)+1){clear();return;}
+
+      const gutter=64,x=photo.left-gutter,y=photo.top-gutter;
+      const width=photo.width+2*gutter,height=photo.height+2*gutter;
+      const style=win.getComputedStyle(card);
+      const radius=Math.min(
+        (parseFloat(style.borderTopLeftRadius)||0)*bounds.width/parseFloat(style.width),
+        bounds.width/2,bounds.height/2,
+      );
+      const values=[x,y,width,height,bounds.left,bounds.top,bounds.right,bounds.bottom,radius];
+      const next=values.join(',');
+      if(next!==geometry){
+        geometry=next;
+        Object.assign(glow.style,{
+          left:x+'px',top:y+'px',width:width+'px',height:height+'px',
+          clipPath:clipAroundCard(width,height,bounds.left-x,bounds.top-y,bounds.right-x,bounds.bottom-y,radius),
+        });
       }
+      const src=source.currentSrc||source.src;
+      if(image.getAttribute('src')!==src)image.src=src;
+      if(!glow.isConnected)doc.body.append(glow);
+      if(!glow.matches(':popover-open'))glow.showPopover();
     }
     if(win.performance.now()<until)frame=win.requestAnimationFrame(update);
   }
@@ -143,6 +172,7 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
     if(!fine.matches||event.pointerType==='touch')return;
     if(event.clientX===lastX&&event.clientY===lastY)return;
     lastX=event.clientX;lastY=event.clientY;
+    if(win.performance.now()<scrollQuietUntil)return;
     const next=event.target instanceof win.Element?event.target.closest(tileSelector):null;
     if(!next||!root.contains(next)){clear();return;}
     if(tile!==next){
@@ -166,9 +196,9 @@ export function mountPhotoCharmHover(root,{tileSelector,cardSelector,signal}={})
   root.addEventListener('pointerleave',clear,options);
   root.addEventListener('pointerdown',clear,options);
   root.addEventListener('pointercancel',clear,options);
-  root.addEventListener('wheel',clear,{passive:true,signal});
+  root.addEventListener('wheel',clearForScroll,{passive:true,signal});
   root.addEventListener('load',event=>{if(tile?.contains(event.target))refresh();},{capture:true,signal});
-  doc.addEventListener('scroll',clear,{capture:true,passive:true,signal});
+  doc.addEventListener('scroll',clearForScroll,{capture:true,passive:true,signal});
   win.addEventListener('resize',clear,options);
   doc.addEventListener('visibilitychange',clear,options);
   // A sidebar/aside resize can move the collection independently of window resize.
