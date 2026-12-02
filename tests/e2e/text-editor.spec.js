@@ -137,8 +137,11 @@ for (const width of [1280, 390]) {
     await expect(yellow.locator('.pg-disclosure__count')).toHaveText('· 1');
     await red.click();
     const repeat = aside.getByRole('button', { name: /Заборонене твердження: Лікує артрит · 3/ });
+    await repeat.hover();
+    await expect(repeat).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await repeat.click();
     expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує артрит');
-    await expect(aside.getByText('Обіцянка лікування')).toBeVisible();
+    await expect(aside.getByText('Обіцянка лікування')).toHaveCount(0);
+    await expect(page.locator('[data-pg-claim-tooltip]')).toHaveCount(0);
   });
 }

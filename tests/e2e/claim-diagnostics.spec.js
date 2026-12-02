@@ -48,7 +48,19 @@ test('diagnostics map matches across markup without mutating editor output', asy
   await expect(results.getByRole('button', { name: 'Заборонено', exact: true })).toBeVisible();
   await results.getByRole('button', { name: /Лікує застуду/ }).click();
   expect(await page.evaluate(() => window.getSelection().toString())).toBe('Лікує застуду');
-  await expect(results.getByText('Доказ для тесту')).toBeVisible();
+  await expect(results.getByText('Доказ для тесту')).toHaveCount(0);
+  const tooltip = page.getByRole('tooltip').filter({ hasText: 'Доказ для тесту' });
+  await expect(tooltip).toHaveCount(0);
+  const point = await page.evaluate(() => {
+    const rect = window.getSelection().getRangeAt(0).getClientRects()[0];
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip.locator('strong')).toHaveText('Заборонене твердження');
+  await expect(tooltip.locator('a')).toHaveCount(0);
+  await page.mouse.move(1, 1);
+  await expect(tooltip).toHaveCount(0);
   await expect(results.locator('a')).toHaveCount(0);
   await page.evaluate(() => window.pgDiagnosticsTest.diagnostics.destroy());
   expect(await page.evaluate(() => CSS.highlights.has('pg-claims-prohibited'))).toBe(false);
