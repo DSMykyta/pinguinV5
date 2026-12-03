@@ -13,13 +13,19 @@ import { E_ADDITIVE_COLUMNS, parseEAdditives } from '../../src/core/e-additives.
 import { createGlossary, TERM_COLUMNS, FORM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
-const registries = Object.freeze({Terms:'terms',Units:'units',Invariants:'invariants',ServingForms:'servingForms',Corrections:'corrections'});
+const registries = Object.freeze({Terms:'terms',Units:'units',Invariants:'invariants',ServingForms:'servingForms',Corrections:'corrections',ScientificNames:'scientificNames',BrandedIngredients:'brandedIngredients',Morphology:'morphologySheet',Connectors:'connectors',Normalization:'normalization'});
+const notationRegistry=name=>['Invariants','ScientificNames','BrandedIngredients'].includes(name);
+const termRegistries=['Terms','Units','Invariants','ScientificNames','BrandedIngredients'];
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','ingredient','unit']);
 const kinds = new Set(NOTATION_CATEGORIES);
 const langs=['ua','ru','en'];
-function destinationFor(d){
+function destinationFor(d,snapshot){
   if(d?.category==='unit')return 'Units';
-  if(kinds.has(d?.category)&&langs.every(lang=>norm(d.names?.[lang])===norm(d.names?.ua)&&norm(d.aliases?.[lang])===norm(d.aliases?.ua)))return 'Invariants';
+  if(kinds.has(d?.category)&&langs.every(lang=>norm(d.names?.[lang])===norm(d.names?.ua)&&norm(d.aliases?.[lang])===norm(d.aliases?.ua))){
+    if(d.category==='brand'&&Array.isArray(snapshot.brandedIngredients))return 'BrandedIngredients';
+    if(['botanical','microorganism','strain'].includes(d.category)&&Array.isArray(snapshot.scientificNames))return 'ScientificNames';
+    return 'Invariants';
+  }
   return 'Terms';
 }
 const metaKey = 'pinguin_glossary_high_water_id';
@@ -43,7 +49,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     entry=glossary.entries.find(item=>item.id===request.id);
     if(!entry||fingerprint(entry)!==fingerprint(request.expected))throw fail('Запис змінився. Оновіть глосарій і відкрийте його знову.',409);
     id=entry.id;
-    const locations=['Terms','Units','Invariants'].flatMap(name=>
+    const locations=termRegistries.flatMap(name=>
       (snapshot[registries[name]]??[]).flatMap((r,i)=>i>0&&norm(r[0])===id?[{name,index:i}]:[]));
     if(locations.length!==1)throw fail('Перехідна копія запису. Спочатку узгодьте реєстри.',409);
     registry=locations[0].name;index=locations[0].index;
@@ -52,7 +58,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   }else{
     if(maxId>=Number.MAX_SAFE_INTEGER)throw fail('Вичерпано ID.',409);
     id=String(maxId+1);
-    registry=destinationFor(request.draft);
+    registry=destinationFor(request.draft,snapshot);
     index=snapshot[registries[registry]]?.length;
   }
   if(action!=='delete'){
@@ -60,9 +66,9 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     if(!types.has(category)&&!kinds.has(category))throw fail('Оберіть категорію.');
     if(entry){
       const oldCategory=entry.invariantKind||entry.localizedKind||entry.type;
-      const destination=destinationFor(request.draft);
+      const destination=destinationFor(request.draft,snapshot);
       if(category!==oldCategory&&(entry.systemKey||entry.group))throw fail('Категорія системного або шаблонного запису захищена.',409);
-      if(registry==='Invariants'&&destination!=='Invariants'&&entry.sourceUrl&&norm(request.draft.sourceUrl))throw fail('Очистіть джерело: локалізований реєстр не має поля URL.',409);
+      if(notationRegistry(registry)&&!notationRegistry(destination)&&entry.sourceUrl&&norm(request.draft.sourceUrl))throw fail('Очистіть джерело: локалізований реєстр не має поля URL.',409);
       if(destination!=='Terms'&&(snapshot.corrections??[]).slice(1).some(r=>norm(r[3])==='Terms'&&norm(r[4])===id)&&destination!==registry)
         throw fail('Запис має залежні виправлення в Corrections.',409);
       if(destination!==registry&&(category!==oldCategory||kinds.has(category))){
@@ -73,7 +79,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   const moved=Boolean(previousLocation&&previousLocation.registry!==registry);
   const key=registries[registry],original=snapshot[key];
   if(!Array.isArray(original)||!Number.isInteger(index))throw fail('Реєстр недоступний.',409);
-  const columns=registry==='Invariants'?INVARIANT_COLUMNS:TERM_COLUMNS;
+  const columns=notationRegistry(registry)?INVARIANT_COLUMNS:TERM_COLUMNS;
   if(action==='delete')row=Array(columns.length).fill('');
   else{
     const d=request.draft;
@@ -81,7 +87,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     const names=langs.map(lang=>clean(d.names?.[lang]));
     const aliases=langs.map(lang=>clean(d.aliases?.[lang]));
     if(names.some(name=>!name))throw fail('Заповніть усі три назви.');
-    if(registry==='Invariants'){
+    if(notationRegistry(registry)){
       if(!kinds.has(d.category))throw fail('Некоректний тип позначення.');
       if(!names.every(name=>name===names[0])||!aliases.every(alias=>alias===aliases[0]))throw fail('Незмінне позначення потребує однакових назв і синонімів.');
       const url=clean(d.sourceUrl??'');
@@ -99,7 +105,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   const next={...snapshot,[key]:rows};
   if(moved){
     const oldKey=registries[previousLocation.registry];
-    next[oldKey]=snapshot[oldKey].map((r,i)=>i===previousLocation.index?Array(previousLocation.registry==='Invariants'?INVARIANT_COLUMNS.length:TERM_COLUMNS.length).fill(''):[...r]);
+    next[oldKey]=snapshot[oldKey].map((r,i)=>i===previousLocation.index?Array(notationRegistry(previousLocation.registry)?INVARIANT_COLUMNS.length:TERM_COLUMNS.length).fill(''):[...r]);
   }
   let validated;
   try{validated=createGlossary(next);}catch{throw fail('Зміна порушує схему або залежності глосарію.',409);}
@@ -159,7 +165,7 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     const [values,meta]=await Promise.all([google(valuesUrl),google(base+'?fields=developerMetadata')]);
     if(values.valueRanges?.length!==Object.keys(registries).length)throw fail('Неповний snapshot.',503);
     const snapshot=Object.fromEntries(Object.entries(registries).map(([name,key],i)=>[key,values.valueRanges[i].values]));
-    if(Object.values(snapshot).some(rows=>!Array.isArray(rows)||rows.length>=10000))throw fail('Некоректний розмір реєстру.',409);
+    if(Object.entries(snapshot).some(([key,rows])=>!Array.isArray(rows)||rows.length>=(key==='morphologySheet'?20000:10000)))throw fail('Некоректний розмір реєстру.',409);
     if(request.action==='editServingForm'){
       const plan=planServingFormEdit(snapshot,request);
       await google(base+':batchUpdate',{requests:[{updateCells:{start:{sheetId:book.sheets.ServingForms,rowIndex:plan.index,columnIndex:1},
@@ -173,7 +179,7 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     const sheetId=book.sheets[plan.registry];
     const data={values:plan.row.map((value,column)=>{
       if(!value)return {};
-      const numeric=(column===0||plan.registry!=='Invariants'&&column===9)&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value));
+      const numeric=(column===0||!notationRegistry(plan.registry)&&column===9)&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value));
       return {userEnteredValue:numeric?{numberValue:Number(value)}:{stringValue:value}};
     })};
     const mutation=request.action==='add'||plan.movedFrom?{appendCells:{sheetId,rows:[data],fields:'userEnteredValue'}}:
@@ -185,7 +191,7 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     if(plan.movedFrom){
       const from=plan.movedFrom;
       requests.push({updateCells:{start:{sheetId:book.sheets[from.registry],rowIndex:from.index,columnIndex:0},
-        rows:[{values:Array.from({length:from.registry==='Invariants'?INVARIANT_COLUMNS.length:TERM_COLUMNS.length},()=>({}))}],fields:'userEnteredValue'}});
+        rows:[{values:Array.from({length:notationRegistry(from.registry)?INVARIANT_COLUMNS.length:TERM_COLUMNS.length},()=>({}))}],fields:'userEnteredValue'}});
     }
     await google(base+':batchUpdate',{requests:[...requests,metadata]});
     return {snapshot:plan.snapshot,entry:plan.entry};

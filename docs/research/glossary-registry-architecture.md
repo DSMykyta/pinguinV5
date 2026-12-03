@@ -68,3 +68,12 @@ Reader через спільний transport читає Corrections разом �
 
 ## Підключення розділених реєстрів
 Reader читає всі п'ять активних аркушів; core перевіряє і об'єднує записи без зміни ID. Units/Invariants не потребують дублювання в Terms. Точні перехідні копії дозволені, конфлікти ID/semantic key — помилка. Старий клієнт до оновлення не читає окремі реєстри, тому потрібен Pull origin і перезапуск Vite. Браузерне та Vercel приймання OPEN.
+
+
+## Дев'ять реєстрів: additive migration (OPEN)
+
+Рішення власника 2026-12-03: Terms, ServingForms, Units, ScientificNames, BrandedIngredients, Morphology, Connectors, Normalization, Corrections. Реальна книга: ScientificNames gid 1010 (275 копій), BrandedIngredients 1011 (220 копій), Morphology 1012, Connectors 1013 (14 правил, 4 approved), Normalization 1014. Старий Invariants не видалено: він містить також формули та ідентифікатори. Точні перехідні копії збережено; зміна дубльованого ID потребує синхронного переносу або вилучення старої копії. Конфлікт відхиляється. Старі Corrections target_sheet Terms/Invariants підтримуються, нові ScientificNames/BrandedIngredients перевіряються за ID. EAdditives та BannedClaims окремі.
+
+Morphology A:L = старі 9 колонок плюс role/english_number/slavic_number; явні ролі approved форм збираються в індекс. Connectors A:L = connector_id, role, name_uk/ru/en, aliases_uk/ru/en, uk_case, ru_case, status, source. Підтримані source (Gen), accompaniment (Ins), absence (Gen), form (Gen) у простій конструкції іменник + сполучення + іменна група; інші кандидати не активуються. Normalization A:F = normalization_id, source_lang, variant, target_id, status, source; тільки approved точні aliases того самого поняття, без цифр, одиниць, інваріантів чи прихованого виправлення Corrections. Це не загальне очищення HTML.
+
+Єдиний transport та атомарний snapshot із 10 аркушів (9 + legacy Invariants). Morphology має ліміт 20000 рядків. CSV-імпорт підтримує нові заголовки; для ScientificNames.csv / BrandedIngredients.csv потрібна відповідна назва файлу. Чинний writer читає повний snapshot, нові незмінні брендовані та наукові назви спрямовує у відповідні реєстри, блокує незалежне редагування міграційних копій. Новий UI не створено: правила Morphology/Connectors/Normalization редагувати в Sheets, окремі UI-вкладки та діагностика ще OPEN. Не змінювати Vercel. До cutover перевірити live читання, усі тести, браузер та coverage каталогу. Відсутність словоформ у новому Morphology означає відсутність реального граматичного покриття, навіть якщо код завантажено.

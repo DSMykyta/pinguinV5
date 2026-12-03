@@ -97,3 +97,13 @@ test('writer reports missing credentials without revealing the provider error',a
  const writer=createGlossaryWriter({environment:{GLOSSARY_WRITE_ENABLED:'1',SPREADSHEET_ID_TRANSLATIONS:'1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ'},authorize:()=>true,getAccessToken:()=>{throw Error('secret provider error')}});
  await assert.rejects(writer({local:true},{action:'editEAdditive'}),error=>error.status===503&&error.message.includes('Service Account')&&!error.message.includes('secret provider error'));
 });
+
+
+test('new notation registries receive new IDs while legacy migration copies are protected',()=>{
+ const initial={...fixture(),scientificNames:[INVARIANT_COLUMNS],brandedIngredients:[INVARIANT_COLUMNS]};
+ const fixed=planGlossaryMutation(initial,{action:'add',draft:{...draft,category:'brand',names:same}});
+ assert.equal(fixed.registry,'BrandedIngredients');
+ assert.equal(fixed.entry.registry,'BrandedIngredients');
+ const duplicated={...fixed.snapshot,invariants:[INVARIANT_COLUMNS,fixed.row]};
+ assert.throws(()=>planGlossaryMutation(duplicated,{action:'delete',id:fixed.id,expected:createGlossary(duplicated).get(fixed.id)}),/Перехідна/);
+});
