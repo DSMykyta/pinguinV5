@@ -13,6 +13,7 @@ import { getTemplateEntries, translateTemplateName, normalizeTemplateName, getIn
 import { isServingHeader, isBasisHeader, isAminoProfileBasis, translateAminoProfileTitle, translateServing } from './serving-language.js';
 import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
+import { getNutrientKey } from './nutrition-labels.js';
 import { termName, findTerm, translateGlossaryText } from '../../core/glossary.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' });
@@ -55,6 +56,8 @@ export function createTableModel(overrides) {
   let sequence = 0;
   let language = 'ru';
   let entries = [];
+  // Authored names live independently of the rendered language view.
+  let nameSources = new Map();
   const listeners = new Set();
   function notify() { for (const listener of listeners) listener(); }
   function make(fields) {
@@ -157,7 +160,10 @@ export function createTableModel(overrides) {
     validate(fields);
     const index = indexOf(id);
     if (!canSetKind(id, fields.kind ?? entries[index].kind)) return false;
-    entries[index] = { ...entries[index], ...fields };
+    const previous = entries[index];
+    const updated = { ...previous, ...fields };
+    if (['name','kind','layout','inputMode','isTemplate'].some(key => updated[key] !== previous[key])) nameSources.delete(id);
+    entries[index] = updated;
     notify();
     return { ...entries[index] };
   }
@@ -165,6 +171,7 @@ export function createTableModel(overrides) {
     const index = indexOf(id);
     if (!canRemove(id)) return false;
     entries.splice(index, 1);
+    nameSources.delete(id);
     notify();
     return true;
   }
@@ -176,7 +183,7 @@ export function createTableModel(overrides) {
     return true;
   }
   function restore(snapshot) {
-    if (!snapshot || snapshot.version !== 1 || !Array.isArray(snapshot.entries) || !snapshot.entries.length) {
+    if (!snapshot || ![1,2].includes(snapshot.version) || !Array.isArray(snapshot.entries) || !snapshot.entries.length) {
       throw new TypeError('Invalid table draft');
     }
     const ids = new Set();
@@ -196,12 +203,33 @@ export function createTableModel(overrides) {
     if (!validOrder(next)) throw new TypeError('Adjacent separators in draft');
     const restoredLanguage = snapshot.language ?? (['ua','en'].find(lang => next.some(row => row.kind === 'header' && row.name === nutritionTitle(lang))) ?? 'ru');
     if (!Object.hasOwn(NUTRITION_TITLE, restoredLanguage)) throw new TypeError('Invalid table language');
+    const restoredSources = new Map();
+    if (snapshot.version === 2) {
+      if (!Array.isArray(snapshot.nameSources)) throw new TypeError('Invalid name sources');
+      for (const record of snapshot.nameSources) {
+        if (!record || typeof record !== 'object' || Array.isArray(record) ||
+            Object.keys(record).length !== 4 || !ids.has(record.id) || restoredSources.has(record.id) ||
+            !Object.hasOwn(NUTRITION_TITLE, record.lang) || typeof record.text !== 'string' ||
+            !['ingredient','quantity'].includes(record.scope)) throw new TypeError('Invalid name source');
+        const row = next.find(entry => entry.id === record.id);
+        if (restoredLanguage === record.lang && row.name !== record.text) throw new TypeError('Inconsistent source name');
+        restoredSources.set(record.id, { lang: record.lang, text: record.text, scope: record.scope });
+      }
+    }
     entries = next;
+    nameSources = restoredSources;
     language = restoredLanguage;
     sequence = maxId;
     notify();
   }
   function getIngredientRowIds() { return collectIngredientRowIds(entries); }
+  function nameScope(entry, ingredientRows) {
+    if (entry.kind !== 'data' || entry.isTemplate || isBasisHeader(entry) || isAminoProfileBasis(entry)) return null;
+    if (ingredientRows.has(entry.id)) return 'ingredient';
+    if (entry.layout === 'two' && !getNutrientKey(entry.name) &&
+        !findTerm(entry.name, ['nutrient','vitamin','amino_acid'])) return 'quantity';
+    return null;
+  }
   function setLanguage(next) {
     if (!Object.hasOwn(NUTRITION_TITLE, next)) throw new TypeError('Invalid table language');
     if (language === next) return [];
@@ -210,10 +238,22 @@ export function createTableModel(overrides) {
     const changed = [];
     const ingredientRows=getIngredientRowIds();
     entries = entries.map(entry => {
-      const name = isAminoProfileBasis(entry) ? translateAminoProfileTitle(entry.name, next)
+      const scope = nameScope(entry, ingredientRows);
+      let source = nameSources.get(entry.id);
+      if (source?.scope !== scope) {
+        nameSources.delete(entry.id);
+        source = null;
+      }
+      if (scope && !source) {
+        source = { lang: previous, text: entry.name, scope };
+        nameSources.set(entry.id, source);
+      }
+      const basis = source ? { ...entry, name: source.text } : entry;
+      const name = source?.lang === next ? source.text
+        : isAminoProfileBasis(entry) ? translateAminoProfileTitle(entry.name, next)
         : entry.kind === 'header' && isNutritionTitle(entry.name)
         ? nutritionTitle(next) : ingredientRows.has(entry.id)
-          ? translateGlossaryText(entry.name,next) : translateTemplateName(entry, previous, next);
+          ? translateGlossaryText(basis.name,next) : translateTemplateName(basis, source?.lang ?? previous, next);
       const value = isBasisHeader(entry)
         ? translateServing(entry.value, next, { normalizeSpacing: capabilities.servingSpacing })
         : capabilities.nutrientQuantityLanguage && isQuantityCell(entry)
@@ -228,11 +268,13 @@ export function createTableModel(overrides) {
   }
   function reset() {
     entries = [];
+    nameSources.clear();
     return addEntry({ kind: 'header', name: nutritionTitle(language) });
   }
   reset();
   return Object.freeze({
-    getSnapshot: () => ({ version: 1, language, entries: entries.map(entry => ({ ...entry })) }),
+    getSnapshot: () => ({ version: 2, language, entries: entries.map(entry => ({ ...entry })),
+      nameSources: [...nameSources].map(([id, source]) => ({ id, ...source })) }),
     addEntry, addEntries, importEntries, addTemplate, insertEntry, updateEntry, removeEntry, moveEntry, reset,
     canAdd, canSetKind, canRemove, canMove, restore,
     ...(capabilities.languageSwitch ? { setLanguage } : {}),

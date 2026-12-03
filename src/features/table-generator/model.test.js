@@ -17,7 +17,7 @@ test('initial row and independent documents', () => {
   const a = createTableModel();
   const b = createTableModel();
   const snapshot = a.getSnapshot();
-  assert.deepEqual(snapshot, { version: 1, language: 'ru', entries: [{
+  assert.deepEqual(snapshot, { version: 2, language: 'ru', nameSources: [], entries: [{
     kind: 'header', name: 'Пищевая ценность', value: '', layout: 'two', inputMode: 'row',
     bold: false, italic: false, isTemplate: false, id: 'entry-1',
   }] });
@@ -139,7 +139,8 @@ test('language changes canonical headers only and survives reset', () => {
 });
 test('old version-one drafts infer language and invalid language is atomic', () => {
   const model = createTableModel();
-  const { language, ...old } = model.getSnapshot();
+  const { language, nameSources, ...old } = model.getSnapshot();
+  old.version = 1;
   old.entries[0].name = 'Харчова цінність';
   model.restore(old);
   assert.equal(model.getLanguage(), 'ua');

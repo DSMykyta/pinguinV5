@@ -98,7 +98,7 @@ test('compound numeric labels use the same phrase matcher as ingredient fields i
   for(const [language,expected,amount] of [
     ['ru','PepForm® Triple-Matrix (PepForm® L-лейциновые пептиды, PepForm® BCAA пептиды 2:1:1, PepForm® Триптофановые пептиды)','1000 мг'],
     ['en','PepForm® Triple-Matrix (PepForm® L-leucine peptides, PepForm® BCAA peptides 2:1:1, PepForm® Tryptophan peptides)','1000 mg'],
-    ['ua','PepForm® Triple-Matrix (PepForm® L-лейцинові пептиди, PepForm® BCAA пептиди 2:1:1, PepForm® Триптофанові пептиди)','1000 мг']
+    ['ua','PepForm® Triple-Matrix (PepForm® L -лейцинові пептиди, PepForm® BCAA пептиди 2:1:1, PepForm® Триптофанові пептиди)','1000 мг']
   ]){
     model.setLanguage(language);
     const actual=model.getSnapshot().entries.find(r=>r.id===row.id);
@@ -158,4 +158,49 @@ test('ServingForms aliases translate through the existing serving grammar and va
  }
  assert.equal(translateServing('2 Soft Gels','ua'),'2 Софтгелі');
  assert.equal(translateServing('2 capsules','ua'),'2 капсули');
+});
+
+
+test('custom composition names translate from their original source and restore exact aliases after reload',()=>{
+  setGlossary({terms:[TERM_COLUMNS,
+    [1,'ingredient','гіркий апельсин','горький апельсин','bitter orange','гіркого апельсину; гіркого апельсина'],
+    [2,'ingredient','екстракт плодів','экстракт плодов','fruit extract']
+  ]});
+  const model=createTableModel();model.setLanguage('ua');
+  const source='Екстракт плодів  гіркого апельсину (25%)';
+  const row=model.addEntry({name:source,value:'100 мг'});
+  const get=(m)=>m.getSnapshot().entries.find(r=>r.id===row.id);
+  model.setLanguage('en');
+  assert.equal(get(model).name,'Fruit extract  bitter orange (25%)');
+  const saved=JSON.parse(JSON.stringify(model.getSnapshot()));
+  const restored=createTableModel();restored.restore(saved);
+  restored.updateEntry(row.id,{value:'200 mg',bold:true});
+  restored.setLanguage('ru');
+  assert.equal(get(restored).name,'Экстракт плодов  горький апельсин (25%)');
+  restored.setLanguage('ua');
+  assert.equal(get(restored).name,source);
+  assert.equal(get(restored).value,'200 мг');
+  restored.setLanguage('en');
+  restored.updateEntry(row.id,{name:'Bitter orange (new)'});
+  restored.setLanguage('ua');
+  assert.equal(get(restored).name,'Гіркий апельсин (new)');
+  restored.setLanguage('en');
+  assert.equal(get(restored).name,'Bitter orange (new)');
+});
+
+test('ingredient block retains its accepted source, and malformed provenance is rejected atomically',()=>{
+  setGlossary({terms:[TERM_COLUMNS,[1,'ingredient','інулін','инулин','inulin','інуліну']]});
+  const model=createTableModel();model.setLanguage('ua');
+  const row=model.addTemplate('ingredients').at(-1);
+  model.updateEntry(row.id,{name:'інуліну'});
+  model.setLanguage('en');
+  assert.equal(model.getSnapshot().entries.find(r=>r.id===row.id).name,'inulin');
+  const before=model.getSnapshot();
+  assert.throws(()=>model.restore({...before,nameSources:[{id:'entry-999',lang:'ua',text:'fake',scope:'ingredient'}]}),TypeError);
+  assert.deepEqual(model.getSnapshot(),before);
+  const restored=createTableModel();restored.restore(before);
+  restored.setLanguage('ua');
+  assert.equal(restored.getSnapshot().entries.find(r=>r.id===row.id).name,'інуліну');
+  restored.reset();
+  assert.deepEqual(restored.getSnapshot().nameSources,[]);
 });
