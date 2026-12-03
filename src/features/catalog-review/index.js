@@ -92,11 +92,11 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       section.append(p('Ще не перевірено. Опис не створено.'));
       return section;
     }
-    section.append(p(review.blocked ? 'Підготовлено чернетку; потрібна додаткова звірка.' : 'Опис підготовлено.'), p(review.reason));
+    section.append(p(review.blocked ? (review.ua ? 'Підготовлено чернетку; потрібна додаткова звірка.' : 'Заблоковано: новий опис до перевірки не публікувати.') : 'Опис підготовлено.'), p(review.reason));
     if (review.beforeUa || review.beforeRu) {
       section.append(field('UA · Текст перед назвою', review.beforeUa), field('RU · Текст перед назвою', review.beforeRu));
     }
-    section.append(field('UA · Опис HTML', review.ua), field('RU · Опис HTML', review.ru));
+    if (review.ua && review.ru) section.append(field('UA · Опис HTML', review.ua), field('RU · Опис HTML', review.ru));
     for (const url of review.sources || []) section.append(createLink({ label: 'Джерело складу та інструкції', href: url, newTab: true }), document.createTextNode(' '));
     return section;
   }
@@ -107,7 +107,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     pagination.setTotal(rows.length);
     const state = pagination.getState();
     const body = pages[active].body;
-    body.replaceChildren(p('Груп: ' + catalog.length + ' · Підготовлено описів: ' + Object.keys(reviews).length + ' · Виконано вручну: ' + complete.size));
+    body.replaceChildren(p('Груп: ' + catalog.length + ' · Перевірено: ' + Object.keys(reviews).length + ' · Написано пар описів: ' + Object.values(reviews).filter(item => item.ua && item.ru).length + ' · Виконано вручну: ' + complete.size));
     if (!rows.length) body.append(p('Немає записів.'));
     for (const row of rows.slice(state.start, state.end)) body.append(renderRecord(row));
   }
