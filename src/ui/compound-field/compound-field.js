@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — COMPOUND FIELD                                                                          ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Композиції двомовного поля й split-введення.                                              ║
- * ║ ЗАЛЕЖНОСТІ: Input, Select, Field, Button, Badge.                                                     ║
+ * ║ ЗАЛЕЖНОСТІ: Input, Select, Field, Button, LanguageCharm.                                                     ║
  * ║ ПУБЛІЧНИЙ API: createBilingualField(), createSplitInput().                                             ║
  * ║ ПРИНЦИП: Без власних popup, field skin або сервісу перекладу.                                          ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
@@ -12,7 +12,7 @@
 import { createInput } from '../input/input.js';
 import { createSelect } from '../select/select.js';
 import { createIconButton } from '../button/button.js';
-import { createBadge } from '../badge/badge.js';
+import { createLanguageCharm } from './language-charm.js';
 
 /** Keep a Workspace form section readable without narrowing its dialog. */
 export function createFieldStack(...fields) {
@@ -105,17 +105,14 @@ export function createBilingualField({
       onClick: () => void run(to),
     }) : null;
     buttons[to] = button;
-    const { element: language } = createBadge({
-      variant: 'text', value: markers[to] ?? (to === 'uk' ? 'UA' : to.toUpperCase()), decorative: true,
-    });
+    const charm = createLanguageCharm({ language: fieldLanguage ?? to, marker: markers[to] });
     const input = createInput({
       label: labels[to] ?? label + ' (' + names[to] + ')', required, labelPresentation: 'sr-only',
       name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled,
-      leading: button, trailing: language, errorPresentation: 'sr-only', inlineStatus: true,
+      leading: button, trailing: charm.element, errorPresentation: 'sr-only', inlineStatus: true,
       onInput() { sync(); emit(); },
     });
-    input.input.lang = fieldLanguage ?? to;
-    fields[to] = input;
+    fields[to] = charm.mount(input);
     controls.append(input.element);
   }
   element.append(status);

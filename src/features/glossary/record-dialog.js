@@ -64,7 +64,10 @@ export async function openGlossaryRecordDialog({entry=null,onChange,signal}={}){
     let valid=true;
     for(const [lang] of languages){
       const missing=!names[lang].getValue().trim();
-      names[lang].setError(missing?'Вкажіть назву':'');if(missing)valid=false;
+      const nameError=missing?'Вкажіть назву':names[lang].languageError();
+      const aliasError=aliases[lang].languageError();
+      names[lang].setError(nameError);aliases[lang].setError(aliasError);
+      if(nameError||aliasError)valid=false;
     }
     const value=draft();
     const identical=notation(value.category)&&languages.every(([lang])=>value.names[lang]===value.names.ua&&value.aliases[lang]===value.aliases.ua);

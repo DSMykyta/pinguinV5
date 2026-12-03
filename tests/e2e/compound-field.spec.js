@@ -139,3 +139,37 @@ test('translation progress stays inside the target input without moving either f
   await expect(status).toBeEmpty();
   await expect(uk).toHaveCSS('padding-top', '0px');
 });
+
+
+test('language charm rejects foreign Cyrillic and preserves Latin and neutral symbols', async ({ page }) => {
+  const group = page.getByRole('group', { name: 'Тримовне поле' });
+  const uk = group.getByRole('textbox', { name: 'Тримовне поле (укр)' });
+  const ru = group.getByRole('textbox', { name: 'Тримовне поле (рус)' });
+  const en = group.getByRole('textbox', { name: 'Тримовне поле (англ)' });
+  const badges = group.locator('.pg-badge--text');
+  await ru.fill('Protein');
+  await expect(ru).toHaveValue('Protein');
+  await ru.fill('Протеїн');
+  await expect(ru).toHaveValue('Protein');
+  await expect(badges.nth(1)).toHaveAttribute('data-pg-tone', 'danger');
+  await ru.fill('Протеин 100%');
+  await expect(ru).toHaveValue('Протеин 100%');
+  await expect(badges.nth(1)).toHaveAttribute('data-pg-tone', 'neutral');
+  await uk.fill('Протеїн');
+  await uk.fill('Протеин');
+  await uk.press('End');
+  await page.keyboard.insertText('ы');
+  await expect(uk).toHaveValue('Протеин');
+  await expect(badges.nth(0)).toHaveAttribute('data-pg-tone', 'danger');
+  await en.fill('Protein β 100%');
+  await en.fill('Протеин');
+  await expect(en).toHaveValue('Protein β 100%');
+  await expect(badges.nth(2)).toHaveAttribute('data-pg-tone', 'danger');
+  await ru.evaluate(input => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'Protein; протеїн');
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true, bubbles: true }));
+  });
+  await expect(ru).toHaveValue('Протеин 100%');
+  await expect(badges.nth(1)).toHaveAttribute('data-pg-tone', 'danger');
+});

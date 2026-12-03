@@ -12,6 +12,7 @@
 import { getGlossarySource, setGlossary, FORM_COLUMNS } from '../../core/glossary.js';
 import { createBilingualField, createFieldStack, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { createInput } from '../../ui/input/input.js';
+import { createLanguageCharm } from '../../ui/compound-field/language-charm.js';
 import { createBadge } from '../../ui/badge/badge.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -41,9 +42,8 @@ export async function openServingFormDialog({row,signal,onChange}){
     controls.push(block);keys.forEach((key,i)=>fields.set(indices[i],block.fields[key]));
     inflectionFields.append(block.element);
   }
-  const plural=createBadge({variant:'text',value:'Множина',decorative:true});
-  const englishPlural=createInput({label:'Англійська — множина',value:row[10],required:true,trailing:plural.element});
-  englishPlural.input.lang='en';
+  const plural=createLanguageCharm({language:'en',marker:'Множина'});
+  const englishPlural=plural.mount(createInput({label:'Англійська — множина',value:row[10],required:true,trailing:plural.element}));
   controls.push(englishPlural);fields.set(10,englishPlural);inflectionFields.append(englishPlural.element);
   synonyms.append(createFieldStack(languages('Синоніми',[12,13,14])));
   for(const i of [12,13,14])mountListSeparators(fields.get(i));
@@ -55,7 +55,7 @@ export async function openServingFormDialog({row,signal,onChange}){
     await showFormDialog({title:'Редагувати',entityName:row[1],headerEnd:badge.element,content,layout:'workspace',
       sections:[{id:'general',label:'Основне',icon:'pencil',element:general},{id:'inflections',label:'Відмінювання',icon:'translate',element:inflections},{id:'aliases',label:'Синоніми',icon:'layers',element:synonyms}],
       isDirty:()=>JSON.stringify(values())!==baseline,
-      validate(){let valid=true;for(let i=1;i<=10;i++){const field=fields.get(i),missing=!field.getValue().trim();field.setError(missing?'Заповніть форму.':'');if(missing)valid=false;}return valid;},
+      validate(){let valid=true;for(const [i,field] of fields){const error=i<=10&&!field.getValue().trim()?'Заповніть форму.':field.languageError();field.setError(error);if(error)valid=false;}return valid;},
       async save(){
         if(signal.aborted)return false;
         try{

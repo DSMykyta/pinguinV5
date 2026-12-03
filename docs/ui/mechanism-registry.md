@@ -267,7 +267,8 @@
 
 - `src/ui/compound-field/compound-field.css`
 - `src/ui/compound-field/compound-field.js`
-- [Контракт](compound-field.md)
+- `src/ui/compound-field/language-charm.js`
+- [Контракт](compound-field.md): Language Charm — обмеження кириличного алфавіту наявного мовного Badge; латиниця дозволена, споживачі CompoundField, Глосарій, Форми випуску та демо.
 - `pg-compound-field-stack` є опційною одноколонковою розкладкою форми в Workspace: 50% ширини області вмісту, 100% на екранах ≤720px. `createFieldStack()` використовується для полів редакторів Глосарію, Форм випуску, Е-добавок і записів у «Макетах даних». Медіасекції, зокрема «Фото» в Е-добавках, монтуються окремо на повну ширину. Розмір і навігація спільного Dialog не змінюються.
 
 ### src/ui/combobox — Поле з пошуком і варіантами
