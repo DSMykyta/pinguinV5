@@ -10,7 +10,7 @@
  */
 
 
-import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access.js';
+import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv,glossaryReadOperations,assembleGlossarySnapshot } from './sheet-access.js';
 import { createMorphology } from './morphology.js';
 import { createCompositionGrammar } from './composition-grammar.js';
 import { readMorphologySheet, createRuleIndexes } from './glossary-rules.js';
@@ -361,9 +361,8 @@ export function loadGlossary({force=false,fetcher=globalThis.fetch}={}){
       if(SHEETS_ACCESS_MODE!=='public')return active;
       const transient=res.status===503&&res.headers?.get('content-type')?.includes('application/json')&&(await res.json().catch(()=>null))?.retryable===true;
       if(res.status!==404&&!transient)return active;
-      const [terms,forms,corrections,units,invariants]=await Promise.all(['translationTerms','translationForms','translationCorrections','translationUnits','translationInvariants'].map(op=>readPublicSheet(op,{fetcher})));
-      if([terms,forms,corrections,units,invariants].some(s=>s.potentiallyTruncated))return active;
-      return started===revision?setGlossary({terms:terms.rows,servingForms:forms.rows,corrections:corrections.rows,units:units.rows,invariants:invariants.rows},'sheets'):active;
+      const parts=await Promise.all(Object.values(glossaryReadOperations).map(op=>readPublicSheet(op,{fetcher})));
+      return started===revision?setGlossary(assembleGlossarySnapshot(parts),'sheets'):active;
     }catch{return active;}
     finally{pending=null;if(status==='loading')setStatus('unavailable');}
   });
