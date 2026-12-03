@@ -58,6 +58,14 @@
 - `src/features/text-editor/text-editor.css`
 - [Контракт перевірки описів](claim-rules.md): чинні Tabs і Rich Text Editor; чернетка в поточній вкладці, джерело BannedClaims; стандартний Aside з Disclosure та лічильниками різних збігів; круглі кнопки очищення, оновлення правил і довідки у шапці, спільні Dialog і Toast, спільна поверхня Tooltip при наведенні на підсвічену фразу.
 
+### src/features/catalog-review — Тимчасова черга редакторського аудиту (OPEN)
+
+- `src/features/catalog-review/index.js`
+- `src/features/catalog-review/manifest.js`
+- `src/features/catalog-review/catalog.json`
+- `src/features/catalog-review/reviews.json`
+- [Контракт](catalog-review.md): існуючі Page, Tabs, Checkbox, Textarea, Link, Pagination, Clipboard та Preferences; ізоляція даних і статусів, без окремого UI/CSS.
+
 ### src/features/table-generator — Незалежний документ складу
 
 - `src/features/table-generator/index.js`

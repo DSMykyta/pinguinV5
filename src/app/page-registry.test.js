@@ -46,7 +46,8 @@ test('registry resolves real pages and excludes unshipped features', () => {
   assert.equal(pageRegistry.resolve('/instruments')?.id, 'instruments');
   assert.equal(pageRegistry.resolve('/text-editor')?.title, 'Текстовий редактор');
   assert.equal(pageRegistry.resolve('/glossary'), null);
-  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments', 'text-editor', 'tools', 'login-demo']);
+  assert.equal(pageRegistry.resolve('/catalog-review')?.title, 'Перевірка описів');
+  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments', 'text-editor', 'catalog-review', 'tools', 'login-demo']);
 });
 
 test('registry rejects invalid and duplicate manifests', () => {
