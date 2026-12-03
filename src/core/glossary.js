@@ -20,7 +20,7 @@ export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_
 export const CORRECTION_COLUMNS = Object.freeze(['correction_id','source_lang','wrong','target_sheet','target_id','scope','status','source','protein_offers','amino_offers','source_url']);
 export const INVARIANT_COLUMNS = Object.freeze(['local_id','kind','notation','aliases','source_url']);
 const languages = ['ua','ru','en'];
-export const NOTATION_CATEGORIES=Object.freeze(['brand','botanical','microorganism','formula','strain','identifier']);
+export const NOTATION_CATEGORIES=Object.freeze(['brand','botanical','microorganism','formula','strain','identifier','taxon']);
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','unit','ingredient']);
 const groups = new Set(['nutrition','vitamins','aminos']);
 const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase();
@@ -150,7 +150,7 @@ function combineRegistries(terms,units,invariants,scientificNames,brandedIngredi
     if(r.param_type!=='unit'||r.template_group||r.template_order)throw new Error('Invalid unit registry row');
     add(r);
   }
-  for(const [registry,notationRows,allowed] of [['Invariants',invariants,NOTATION_CATEGORIES],['ScientificNames',scientificNames,['botanical','microorganism','strain']],['BrandedIngredients',brandedIngredients,['brand']]])if(notationRows!==null){
+  for(const [registry,notationRows,allowed] of [['Invariants',invariants,NOTATION_CATEGORIES],['ScientificNames',scientificNames,['botanical','microorganism','strain','taxon']],['BrandedIngredients',brandedIngredients,['brand']]])if(notationRows!==null){
     const invariants=notationRows,seen=new Set();
     if(!Array.isArray(invariants)||invariants.length>10000||!INVARIANT_COLUMNS.every((c,i)=>invariants[0]?.[i]===c)||invariants[0].slice(5).some(Boolean))throw new Error('Invalid invariant headers');
     for(const raw of invariants.slice(1)){

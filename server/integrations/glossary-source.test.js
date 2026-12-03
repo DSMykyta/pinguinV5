@@ -32,10 +32,10 @@ test('private dictionary reads fixed ranges, rechecks permission on cache hits',
  assert.deepEqual(calls,[]);
  const snapshot=await load({allowed:true});
  assert.equal(snapshot.terms[1][4],'milk');
- assert.deepEqual(calls.sort(),["BrandedIngredients'!A1:E10000","Connectors'!A1:L10000","Corrections'!A1:K10000","Invariants'!A1:E10000","Morphology'!A1:L20000","Normalization'!A1:F10000","ScientificNames'!A1:E10000","ServingForms'!A1:O10000","Terms'!A1:K10000","Units'!A1:K10000"].map(s=>"/v4/spreadsheets/private-book/values/'"+s));
+ assert.deepEqual(calls.sort(),["BrandedIngredients'!A1:E10000","Connectors'!A1:L10000","Corrections'!A1:K10000","Morphology'!A1:L20000","Normalization'!A1:F10000","ScientificNames'!A1:E10000","ServingForms'!A1:O10000","Terms'!A1:K10000","Units'!A1:K10000"].map(s=>"/v4/spreadsheets/private-book/values/'"+s));
  await assert.rejects(load({allowed:false}),/forbidden/);
  assert.equal(await load({allowed:true}),snapshot);
- assert.equal(calls.length,10);
+ assert.equal(calls.length,9);
 });
 
 test('public glossary reads both actual tab GIDs, validates snapshot, and refresh bypasses cache',async()=>{
@@ -52,5 +52,5 @@ test('public glossary reads both actual tab GIDs, validates snapshot, and refres
  assert.equal(first.terms[1][4],'cocoa powder');
  assert.equal(await load(principal),first);
  const second=await load(principal,{force:true});assert.notEqual(second,first);
- assert.deepEqual(calls.sort(),['1001','1001','1004','1004','1005','1005','1006','1006','1010','1010','1011','1011','1012','1012','1013','1013','1014','1014','965192279','965192279']);
+ assert.deepEqual(calls.sort(),['1001','1001','1004','1004','1006','1006','1010','1010','1011','1011','1012','1012','1013','1013','1014','1014','965192279','965192279']);
 });

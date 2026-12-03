@@ -13,8 +13,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {publicSheetBooks,readPublicSheet,readSheet,resolveSheetOperation} from './sheet-access.js';
-test('verified public catalog contains 43 sheet sources and never exposes private users or price',async()=>{
- assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),43);
+test('verified public catalog contains 42 sheet sources and never exposes private users or price',async()=>{
+ assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),42);
  for(const key of ['users.Users','price.Price','tasks','__proto__','main.NotExists'])
   assert.throws(()=>resolveSheetOperation(key),/Unsupported/);
  const data=await readPublicSheet('main.Brands',{fetcher:async(url,options)=>{
@@ -34,7 +34,7 @@ test('authenticated client never falls back to public or sends a token to Google
 });
 
 test('translation CSV requests the actual tab without an out-of-grid range',async()=>{
- for(const [operation,gid] of [['translationTerms','965192279'],['translationForms','1001'],['translationUnits','1004'],['translationInvariants','1005'],['translationCorrections','1006'],['translationEAdditives','1007'],['translationBannedClaims','208671340']]){
+ for(const [operation,gid] of [['translationTerms','965192279'],['translationForms','1001'],['translationUnits','1004'],['translationCorrections','1006'],['translationEAdditives','1007'],['translationBannedClaims','208671340']]){
   const result=await readPublicSheet(operation,{fetcher:async(url,opts)=>{
    assert.equal(url.searchParams.get('gid'),gid);
    assert.equal(url.searchParams.has('range'),false);

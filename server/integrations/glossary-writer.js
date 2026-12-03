@@ -13,7 +13,8 @@ import { E_ADDITIVE_COLUMNS, parseEAdditives } from '../../src/core/e-additives.
 import { createGlossary, TERM_COLUMNS, FORM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
-const registries = Object.freeze({Terms:'terms',Units:'units',Invariants:'invariants',ServingForms:'servingForms',Corrections:'corrections',ScientificNames:'scientificNames',BrandedIngredients:'brandedIngredients',Morphology:'morphologySheet',Connectors:'connectors',Normalization:'normalization'});
+const registries = Object.freeze({Terms:'terms',Units:'units',ServingForms:'servingForms',Corrections:'corrections',ScientificNames:'scientificNames',BrandedIngredients:'brandedIngredients',Morphology:'morphologySheet',Connectors:'connectors',Normalization:'normalization'});
+const registryKey=name=>name==='Invariants'?'invariants':registries[name];
 const notationRegistry=name=>['Invariants','ScientificNames','BrandedIngredients'].includes(name);
 const termRegistries=['Terms','Units','Invariants','ScientificNames','BrandedIngredients'];
 const types = new Set(['section','nutrient','vitamin','amino_acid','phrase','ingredient','unit']);
@@ -23,8 +24,9 @@ function destinationFor(d,snapshot){
   if(d?.category==='unit')return 'Units';
   if(kinds.has(d?.category)&&langs.every(lang=>norm(d.names?.[lang])===norm(d.names?.ua)&&norm(d.aliases?.[lang])===norm(d.aliases?.ua))){
     if(d.category==='brand'&&Array.isArray(snapshot.brandedIngredients))return 'BrandedIngredients';
-    if(['botanical','microorganism','strain'].includes(d.category)&&Array.isArray(snapshot.scientificNames))return 'ScientificNames';
-    return 'Invariants';
+    if(['botanical','microorganism','strain','taxon'].includes(d.category)&&Array.isArray(snapshot.scientificNames))return 'ScientificNames';
+    if(Array.isArray(snapshot.invariants))return 'Invariants';
+    return 'Terms';
   }
   return 'Terms';
 }
@@ -50,7 +52,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     if(!entry||fingerprint(entry)!==fingerprint(request.expected))throw fail('Запис змінився. Оновіть глосарій і відкрийте його знову.',409);
     id=entry.id;
     const locations=termRegistries.flatMap(name=>
-      (snapshot[registries[name]]??[]).flatMap((r,i)=>i>0&&norm(r[0])===id?[{name,index:i}]:[]));
+      (snapshot[registryKey(name)]??[]).flatMap((r,i)=>i>0&&norm(r[0])===id?[{name,index:i}]:[]));
     if(locations.length!==1)throw fail('Перехідна копія запису. Спочатку узгодьте реєстри.',409);
     registry=locations[0].name;index=locations[0].index;
     previousLocation={registry,index};
@@ -59,7 +61,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
     if(maxId>=Number.MAX_SAFE_INTEGER)throw fail('Вичерпано ID.',409);
     id=String(maxId+1);
     registry=destinationFor(request.draft,snapshot);
-    index=snapshot[registries[registry]]?.length;
+    index=snapshot[registryKey(registry)]?.length;
   }
   if(action!=='delete'){
     const category=request.draft?.category;
@@ -72,12 +74,12 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
       if(destination!=='Terms'&&(snapshot.corrections??[]).slice(1).some(r=>norm(r[3])==='Terms'&&norm(r[4])===id)&&destination!==registry)
         throw fail('Запис має залежні виправлення в Corrections.',409);
       if(destination!==registry&&(category!==oldCategory||kinds.has(category))){
-        registry=destination;index=snapshot[registries[registry]]?.length;
+        registry=destination;index=snapshot[registryKey(registry)]?.length;
       }
     }
   }
   const moved=Boolean(previousLocation&&previousLocation.registry!==registry);
-  const key=registries[registry],original=snapshot[key];
+  const key=registryKey(registry),original=snapshot[key];
   if(!Array.isArray(original)||!Number.isInteger(index))throw fail('Реєстр недоступний.',409);
   const columns=notationRegistry(registry)?INVARIANT_COLUMNS:TERM_COLUMNS;
   if(action==='delete')row=Array(columns.length).fill('');
@@ -104,7 +106,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
   rows[index]=row;
   const next={...snapshot,[key]:rows};
   if(moved){
-    const oldKey=registries[previousLocation.registry];
+    const oldKey=registryKey(previousLocation.registry);
     next[oldKey]=snapshot[oldKey].map((r,i)=>i===previousLocation.index?Array(notationRegistry(previousLocation.registry)?INVARIANT_COLUMNS.length:TERM_COLUMNS.length).fill(''):[...r]);
   }
   let validated;
