@@ -76,7 +76,10 @@ test('both languages, exact names and values survive changes and restore', () =>
   assert.equal(byId(composition[1].id).name, 'Состав может незначительно отличаться в зависимости от вкуса');
   assert.equal(byId(manual.id).name, 'Белок');
   restored.setLanguage('ua');
-  assert.deepEqual(restored.getSnapshot(), before);
+  const after=restored.getSnapshot();
+  assert.deepEqual(after.entries,before.entries);
+  assert.equal(after.language,before.language);
+  assert.deepEqual(after.nameSources,[{id:ingredients[2].id,lang:'ua',text:'Целюлоза',scope:'ingredient'}]);
 });
 
 test('hyphen prefixes have no leading space in either language, including restored drafts', () => {

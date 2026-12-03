@@ -19,6 +19,8 @@
 - `src/core/clipboard.js`
 - `src/core/e-additives.js`
 - `src/core/glossary.js`
+- `src/core/morphology.js`
+- [Граматика складів](../research/composition-grammar.md): ізольований індекс затверджених форм (OPEN, ще без runtime інтеграції).
 - `src/core/sheet-access.js`
 - `src/core/preferences.js`
 - `src/core/theme.js`
