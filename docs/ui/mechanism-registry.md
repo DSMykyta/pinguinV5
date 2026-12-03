@@ -20,7 +20,8 @@
 - `src/core/e-additives.js`
 - `src/core/glossary.js`
 - `src/core/morphology.js`
-- [Граматика складів](../research/composition-grammar.md): ізольований індекс затверджених форм (OPEN, ще без runtime інтеграції).
+- `src/core/composition-grammar.js`
+- [Граматика складів](../research/composition-grammar.md): індекс і обмежені ботанічні конструкції, опційний snapshot, OPEN до live даних.
 - `src/core/sheet-access.js`
 - `src/core/preferences.js`
 - `src/core/theme.js`

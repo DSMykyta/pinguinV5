@@ -11,6 +11,8 @@
 
 
 import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access.js';
+import { createMorphology } from './morphology.js';
+import { createCompositionGrammar } from './composition-grammar.js';
 export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
 export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key','aliases_uk','aliases_ru','aliases_en']);
@@ -163,7 +165,7 @@ function combineRegistries(terms,units,invariants){
   if(new Set(semantic).size!==semantic.length)throw new Error('Duplicate registry system key');
   return {all,kinds,sources};
 }
-export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null}={}){
+export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null,morphology=null,compositionRoles=null}={}){
   const {all,kinds,sources}=combineRegistries(terms,units,invariants);
   const entries=all.map(r=>{
     const localizedKind=NOTATION_CATEGORIES.includes(r.param_type)?r.param_type:'';
@@ -263,7 +265,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     const pattern=alternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+alternatives.join('|')+')(?![\\p{L}\\p{N}])','giu'):null;
     const result={map,pattern};matchers.set(target,result);return result;
   }
-  return Object.freeze({
+  const glossary=Object.freeze({
     entries:Object.freeze(entries),
     servingForms:formRecords===null?null:Object.freeze(formRecords.map(r=>Object.freeze(FORM_COLUMNS.map(c=>r[c])))),
     correctionCount:correctionRules.size,
@@ -294,6 +296,10 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       return detailSegments(String(text),pattern,map,protectedPattern).text;
     }
   });
+  if(morphology===null&&compositionRoles===null)return glossary;
+  if(morphology===null||compositionRoles===null)throw new TypeError('Incomplete composition grammar snapshot');
+  const index=createMorphology({glossary,rows:morphology});
+  return Object.freeze({...glossary,compositionGrammar:createCompositionGrammar({glossary,morphology:index,roles:compositionRoles})});
 }
 let active=null,source='none',pending=null,status='idle',revision=0;
 const statusListeners=new Set();
@@ -315,6 +321,7 @@ export function localizedTermLabel(term,source,language){return active?.labelNam
 export function translateGlossaryDetailed(text,lang){
   return active?.translateDetailed(text,lang)??detailSegments(String(text),null,null);
 }
+export function translateCompositionName(text,from,to){return active?.compositionGrammar?.translate(text,from,to)??null;}
 export function translateGlossaryText(text,lang){return translateGlossaryDetailed(text,lang).text;}
 export function isIngredientTitle(name){
   const term=findTerm(name,['section']);

@@ -14,7 +14,7 @@ import { isServingHeader, isBasisHeader, isAminoProfileBasis, translateAminoProf
 import { isQuantityCell, translateQuantity } from './nutrition-quantity.js';
 import { resolveTableCapabilities } from './capabilities.js';
 import { getNutrientKey } from './nutrition-labels.js';
-import { termName, findTerm, translateGlossaryText } from '../../core/glossary.js';
+import { termName, findTerm, translateGlossaryText, translateCompositionName } from '../../core/glossary.js';
 
 const NUTRITION_TITLE = Object.freeze({ ua: 'Харчова цінність', ru: 'Пищевая ценность', en: 'Nutrition facts' });
 const nutritionTitle = lang => termName('section.nutrition',lang,NUTRITION_TITLE[lang]);
@@ -249,7 +249,9 @@ export function createTableModel(overrides) {
         nameSources.set(entry.id, source);
       }
       const basis = source ? { ...entry, name: source.text } : entry;
+      const grammatical=source&&source.lang!==next?translateCompositionName(source.text,source.lang,next):null;
       const name = source?.lang === next ? source.text
+        : grammatical ? grammatical.text
         : isAminoProfileBasis(entry) ? translateAminoProfileTitle(entry.name, next)
         : entry.kind === 'header' && isNutritionTitle(entry.name)
         ? nutritionTitle(next) : ingredientRows.has(entry.id)
