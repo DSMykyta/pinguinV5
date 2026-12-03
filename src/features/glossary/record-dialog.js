@@ -19,7 +19,7 @@ import { getGlossary,getGlossarySource,getGlossaryStatus,loadGlossary,setGlossar
 
 const categories=[['ingredient','Інгредієнт'],['nutrient','Нутрієнт'],['vitamin','Вітамін'],['amino_acid','Амінокислота'],
   ['section','Розділ'],['phrase','Фраза'],['unit','Одиниця'],['brand','Торгова назва'],['botanical','Ботанічна назва'],
-  ['microorganism','Мікроорганізм'],['formula','Формула'],['strain','Штам'],['identifier','Ідентифікатор']];
+  ['microorganism','Мікроорганізм'],['taxon','Наукова назва тварини або іншого таксона'],['formula','Формула'],['strain','Штам'],['identifier','Ідентифікатор']];
 const notation=value=>NOTATION_CATEGORIES.includes(value);
 const languages=[['ua','Українська'],['ru','Російська'],['en','Англійська']];
 

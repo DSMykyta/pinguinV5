@@ -209,3 +209,13 @@ test('split notation registries and normalization retain stable IDs',()=>{
  assert.equal(g.translate('PepForm® Withania somnifera','ru'),'PepForm® Withania somnifera');
  assert.throws(()=>createGlossary({terms,normalization:[normalization[0],[1,'ua','20 мг',1,'approved','fixture']]}),/Unsafe normalization/);
 });
+
+
+test('retired invariant records stay protected in Terms and ScientificNames without a legacy sheet',()=>{
+ const terms=[TERM_COLUMNS,[526,'formula','NaCl','NaCl','NaCl'],[741,'ingredient','коензим Q10','коэнзим Q10','coenzyme Q10','Q10; CoQ10','Q10; CoQ10','Q10; CoQ10'],[421,'ingredient','5-гідрокситриптофан','5-гидрокситриптофан','5-hydroxytryptophan','5-HTP','5-HTP','5-HTP']];
+ const scientificNames=[['local_id','kind','notation','aliases','source_url'],[2045,'taxon','Perna canaliculus','','']];
+ const g=createGlossary({terms,scientificNames});
+ assert.equal(g.get(526).registry,'Terms');assert.equal(g.get(2045).registry,'ScientificNames');
+ assert.equal(g.find('Q10').id,'741');assert.equal(g.find('5-HTP').id,'421');
+ assert.equal(g.translate('NaCl, Perna canaliculus, Q10, 5-HTP','ru'),'NaCl, Perna canaliculus, Q10, 5-HTP');
+});
