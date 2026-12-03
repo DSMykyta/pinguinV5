@@ -14,7 +14,7 @@ const normalize=text=>text.normalize('NFC').trim().replace(/\s+/gu,' ').toLowerC
 const nominalGroup=/^[\p{L}\p{M}]+(?:['’ʼ-][\p{L}\p{M}]+)*(?:[ \u00a0]+[\p{L}\p{M}]+(?:['’ʼ-][\p{L}\p{M}]+)*)*$/u;
 const capitalize=text=>text.charAt(0).toUpperCase()+text.slice(1);
 
-export function createCompositionGrammar({glossary,morphology,roles}={}){
+export function createCompositionGrammar({glossary,morphology,roles,connectors=[]}={}){
   if(!Array.isArray(glossary?.entries)||!morphology||!Array.isArray(roles))throw new TypeError('Invalid composition grammar inputs');
   const roleById=new Map(),owners=new Map();
   for(const term of glossary.entries){
@@ -41,6 +41,38 @@ export function createCompositionGrammar({glossary,morphology,roles}={}){
         (lang!=='en'||a.number===rule.englishNumber)&&
         (!surfaceOwners||[...surfaceOwners].every(id=>id===a.termId));
     }).map(a=>({termId:a.termId,role,number:lang==='en'?(roleById.get(a.termId).slavicNumber??null):a.number}));
+  }
+  // Context distinguishes source (Gen) from accompaniment (Ins).
+  function translateRelation(body,from,to){
+    const words=body.split(/[ \u00a0]+/u),out=new Map();
+    if(!connectors.length||words.length>20)return null;
+    let recognized=false,missing=false;
+    const headCase=from==='en'?'':'Nom';
+    const getNouns=(surface,lang,c)=>morphology.analyze(surface,lang).filter(a=>a.pos==='NOUN'&&a.case===c&&
+      (!owners.get(JSON.stringify([lang,normalize(surface)]))||[...owners.get(JSON.stringify([lang,normalize(surface)]))].every(id=>id===a.termId)));
+    for(let i=1;i<words.length-1;i++)for(let j=i+1;j<words.length;j++){
+      const connector=normalize(words.slice(i,j).join(' '));
+      const candidates=connectors.filter(r=>r.spellings[from].includes(connector));
+      if(!candidates.length)continue;
+      const heads=getNouns(words.slice(0,i).join(' '),from,headCase);
+      if(!heads.length)continue;
+      recognized=true;
+      for(const rule of candidates)for(const h of heads)for(const dep of getNouns(words.slice(j).join(' '),from,rule.cases[from])){
+        const form=(node,c)=>{
+          const n=from==='en'&&to!=='en'?(roleById.get(node.termId)?.slavicNumber??(node.number==='Mass'?null:node.number)):
+            to==='en'?(roleById.get(node.termId)?.englishNumber??node.number):node.number;
+          if(!n||n==='Mass'&&to!=='en')return null;
+          const value=morphology.inflect(node.termId,to,{pos:'NOUN',number:n,case:c});
+          return value.status==='known'?value.form:null;
+        };
+        const left=form(h,to==='en'?'':'Nom'),right=form(dep,rule.cases[to]);
+        if(!left||!right){missing=true;continue;}
+        out.set(JSON.stringify([rule.role,h.termId,h.number,dep.termId,dep.number]),left+' '+rule.names[to]+' '+right);
+      }
+    }
+    if(out.size===1&&!missing)return {status:'known',text:[...out.values()][0]};
+    if(out.size>1||out.size&&missing)return {status:'ambiguous'};
+    return recognized?{status:missing?'missing-form':'unresolved'}:null;
   }
   function parse(text,lang){
     const words=text.split(/[ \u00a0]+/u);
@@ -93,6 +125,12 @@ export function createCompositionGrammar({glossary,morphology,roles}={}){
       const detail=glossary.translateDetailed(body,to);
       if(detail.segments.some(s=>s.status==='correction')||
           (detail.segments.length===1&&['translated','known','ambiguous'].includes(detail.segments[0].status)))return null;
+      const relation=translateRelation(body,from,to);
+      if(relation){
+        if(relation.status!=='known')return {status:relation.status,text};
+        const value=/^\p{Lu}/u.test(body)?capitalize(relation.text):relation.text;
+        return {status:value===body?'known':'translated',text:text.replace(body,value)};
+      }
       const analysis=parse(body,from);
       if(analysis.status==='unhandled')return null;
       if(analysis.status!=='known')return {status:analysis.status,text};

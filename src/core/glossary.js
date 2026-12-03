@@ -13,6 +13,7 @@
 import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv } from './sheet-access.js';
 import { createMorphology } from './morphology.js';
 import { createCompositionGrammar } from './composition-grammar.js';
+import { readMorphologySheet, createRuleIndexes } from './glossary-rules.js';
 export { parseSheetCsv as parseGlossaryCsv };
 export const TERM_COLUMNS = Object.freeze(['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key']);
 export const FORM_COLUMNS = Object.freeze(['local_id','name_uk','name_ru','name_en','uk_2_4','uk_5_plus','uk_fraction','ru_2_4','ru_5_plus','ru_fraction','en_plural','system_key','aliases_uk','aliases_ru','aliases_en']);
@@ -136,9 +137,9 @@ function detailSegments(text,pattern,map,protectedPattern){
 }
 // One internal index, with separate authoring registries. During migration
 // an exact duplicate is accepted only across registries, never within one.
-function combineRegistries(terms,units,invariants){
+function combineRegistries(terms,units,invariants,scientificNames,brandedIngredients){
   const all=records(terms,TERM_COLUMNS,true),byId=new Map(all.map(r=>[r.local_id,r]));
-  const kinds=new Map(),sources=new Map();
+  const kinds=new Map(),sources=new Map(),registries=new Map();
   function add(row){
     const old=byId.get(row.local_id);
     if(old){
@@ -149,24 +150,27 @@ function combineRegistries(terms,units,invariants){
     if(r.param_type!=='unit'||r.template_group||r.template_order)throw new Error('Invalid unit registry row');
     add(r);
   }
-  if(invariants!==null){
+  for(const [registry,notationRows,allowed] of [['Invariants',invariants,NOTATION_CATEGORIES],['ScientificNames',scientificNames,['botanical','microorganism','strain']],['BrandedIngredients',brandedIngredients,['brand']]])if(notationRows!==null){
+    const invariants=notationRows,seen=new Set();
     if(!Array.isArray(invariants)||invariants.length>10000||!INVARIANT_COLUMNS.every((c,i)=>invariants[0]?.[i]===c)||invariants[0].slice(5).some(Boolean))throw new Error('Invalid invariant headers');
     for(const raw of invariants.slice(1)){
       if(!Array.isArray(raw)||raw.slice(5).some(Boolean))throw new Error('Invalid invariant row');
       const [id,kind,name,aliases,url]=INVARIANT_COLUMNS.map((_,i)=>String(raw[i]??'').trim());
       if(!id&&!kind&&!name&&!aliases&&!url)continue;
-      if(!NOTATION_CATEGORIES.includes(kind)||kinds.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
+      if(!allowed.includes(kind)||seen.has(id))throw new Error('Invalid invariant kind or duplicate ID: '+id);
+      seen.add(id);
+      if(kinds.has(id)&&(kinds.get(id)!==kind||sources.get(id)!==url))throw new Error('Conflicting invariant metadata: '+id);
       const [r]=records([TERM_COLUMNS,[id,'ingredient',name,name,name,aliases,aliases,aliases]],TERM_COLUMNS);
-      kinds.set(id,kind);sources.set(id,url);add(r);
+      kinds.set(id,kind);sources.set(id,url);registries.set(id,registry);add(r);
     }
   }
   // Cross-registry semantic keys must also remain globally unique.
   const semantic=all.map(r=>r.system_key).filter(Boolean);
   if(new Set(semantic).size!==semantic.length)throw new Error('Duplicate registry system key');
-  return {all,kinds,sources};
+  return {all,kinds,sources,registries};
 }
-export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null,morphology=null,compositionRoles=null}={}){
-  const {all,kinds,sources}=combineRegistries(terms,units,invariants);
+export function createGlossary({terms,servingForms=null,corrections=null,units=null,invariants=null,morphology=null,compositionRoles=null,morphologySheet=null,scientificNames=null,brandedIngredients=null,connectors=null,normalization=null}={}){
+  const {all,kinds,sources,registries}=combineRegistries(terms,units,invariants,scientificNames,brandedIngredients);
   const entries=all.map(r=>{
     const localizedKind=NOTATION_CATEGORIES.includes(r.param_type)?r.param_type:'';
     if(!types.has(r.param_type)&&!localizedKind)throw new Error('Invalid term category: '+r.local_id);
@@ -176,7 +180,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       !(r.param_type==='amino_acid'&&r.system_key.startsWith('amino.')))throw new Error('Invalid system key: '+r.system_key);
     if(r.template_group ? !groups.has(r.template_group)||!/^[1-9]\d{0,3}$/.test(r.template_order) : Boolean(r.template_order))
       throw new Error('Invalid template order: '+r.local_id);
-    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:localizedKind?'ingredient':r.param_type,...(localizedKind?{localizedKind}:{}),registry:kinds.has(r.local_id)?'Invariants':r.param_type==='unit'?'Units':'Terms',invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
+    return Object.freeze({id:r.local_id,systemKey:r.system_key,type:localizedKind?'ingredient':r.param_type,...(localizedKind?{localizedKind}:{}),registry:registries.get(r.local_id)??(r.param_type==='unit'?'Units':'Terms'),invariantKind:kinds.get(r.local_id)??'',names:Object.freeze({ua:r.name_uk,ru:r.name_ru,en:r.name_en}),
       aliases:Object.freeze({ua:Object.freeze(aliasList(r.aliases_uk)),ru:Object.freeze(aliasList(r.aliases_ru)),en:Object.freeze(aliasList(r.aliases_en))}),
       group:r.template_group,order:Number(r.template_order)||0,...(kinds.has(r.local_id)?{sourceUrl:sources.get(r.local_id)}:{})});
   });
@@ -223,7 +227,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       const [id,lang,wrong,sheet,targetId,scope,status]=raw.map(v=>String(v??'').trim());
       if(!id&&!wrong)continue;
       const target=byId.get(targetId);
-      if(!/^[1-9]\d*$/u.test(id)||correctionIds.has(id)||!languages.includes(lang)||!wrong||wrong.length>250||/[\u0000-\u001f\u007f]/u.test(wrong)||sheet!=='Terms'||!target||!textTypes.has(target.type)||scope!=='label_or_ingredient'||!['approved','pending','rejected'].includes(status))throw new Error('Invalid glossary correction: '+id);
+      if(!/^[1-9]\d*$/u.test(id)||correctionIds.has(id)||!languages.includes(lang)||!wrong||wrong.length>250||/[\u0000-\u001f\u007f]/u.test(wrong)||!['Terms','Invariants','ScientificNames','BrandedIngredients'].includes(sheet)||!target||(sheet!=='Terms'&&sheet!==target.registry&&!(sheet==='Invariants'&&target.invariantKind))||!textTypes.has(target.type)||scope!=='label_or_ingredient'||!['approved','pending','rejected'].includes(status))throw new Error('Invalid glossary correction: '+id);
       correctionIds.add(id);
       if(status!=='approved')continue;
       const k=key(wrong),existing=correctionRules.get(k);
@@ -241,6 +245,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       correctionRules.set(k,{id,wrong,target});
     }
   }
+  let ruleIndexes;
   const matchers=new Map();
   function matcher(target){
     if(matchers.has(target))return matchers.get(target);
@@ -259,6 +264,10 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     // Match ambiguous phrases as a whole but leave them unchanged. Identical
     // spellings and aliases of a single concept do not create false conflicts.
     for(const hit of map.values())hit.value=hit.values.size===1&&!hit.targetSpelling?[...hit.values.values()][0]:null;
+    for(const rule of ruleIndexes?.normalizations??[]){
+      const term=byId.get(rule.termId),k=key(rule.variant),value=term.names[target];
+      map.set(k,{literal:rule.variant,values:new Map([[key(value),value]]),value});
+    }
     for(const [k,rule] of correctionRules)map.set(k,{literal:rule.wrong,correction:{id:rule.id,suggestion:rule.target.names[target]}});
     const alternatives=[...map.values()].sort((a,b)=>b.literal.length-a.literal.length)
       .map(o=>escape(o.literal).replace(/\s+/gu,'\\s+'));
@@ -296,10 +305,15 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       return detailSegments(String(text),pattern,map,protectedPattern).text;
     }
   });
+  ruleIndexes=createRuleIndexes({glossary,connectors,normalization});
+  if(morphologySheet!==null){
+    if(morphology!==null||compositionRoles!==null)throw new TypeError('Duplicate morphology source');
+    const parsed=readMorphologySheet(morphologySheet);morphology=parsed.forms;compositionRoles=parsed.roles;
+  }
   if(morphology===null&&compositionRoles===null)return glossary;
   if(morphology===null||compositionRoles===null)throw new TypeError('Incomplete composition grammar snapshot');
   const index=createMorphology({glossary,rows:morphology});
-  return Object.freeze({...glossary,compositionGrammar:createCompositionGrammar({glossary,morphology:index,roles:compositionRoles})});
+  return Object.freeze({...glossary,compositionGrammar:createCompositionGrammar({glossary,morphology:index,roles:compositionRoles,connectors:ruleIndexes.connectors})});
 }
 let active=null,source='none',pending=null,status='idle',revision=0;
 const statusListeners=new Set();

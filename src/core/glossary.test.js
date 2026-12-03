@@ -196,3 +196,16 @@ test('canonical names of the same concept are not typos and never disable the gl
  assert.equal(g.translateDetailed('ксантановва камедь','ua').segments[0].status,'correction');
  assert.throws(()=>createGlossary({terms,corrections:[columns,[475,'ua','соль','Terms',198,'label_or_ingredient','approved']]}),/Correction collides with valid term/);
 });
+
+
+test('split notation registries and normalization retain stable IDs',()=>{
+ const terms=[TERM_COLUMNS,[1,'ingredient','інулін','инулин','inulin','інулін порошок']];
+ const hdr=['local_id','kind','notation','aliases','source_url'];
+ const brand=[2,'brand','PepForm®','','source'],taxon=[3,'botanical','Withania somnifera','','source'];
+ const normalization=[['normalization_id','source_lang','variant','target_id','status','source'],[1,'ua','інулін порошок',1,'approved','fixture']];
+ const g=createGlossary({terms,invariants:[hdr,brand,taxon],scientificNames:[hdr,taxon],brandedIngredients:[hdr,brand],normalization});
+ assert.equal(g.entries.length,3);assert.equal(g.get(2).registry,'BrandedIngredients');assert.equal(g.get(3).registry,'ScientificNames');
+ assert.equal(g.translate('інулін порошок','ua'),'інулін');
+ assert.equal(g.translate('PepForm® Withania somnifera','ru'),'PepForm® Withania somnifera');
+ assert.throws(()=>createGlossary({terms,normalization:[normalization[0],[1,'ua','20 мг',1,'approved','fixture']]}),/Unsafe normalization/);
+});

@@ -72,3 +72,15 @@ test('opt-in glossary snapshot connects grammar to reversible model names',()=>{
   model.setLanguage('ru');assert.equal(current().name,'Экстракт плодов горького апельсина');
   model.setLanguage('ua');assert.equal(current().name,'Екстракт плодів гіркого апельсина');assert.equal(current().value,'20 мг');
 });
+
+
+test('connector registry selects from or with by grammatical case',()=>{
+  const columns=['connector_id','role','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','uk_case','ru_case','status','source'];
+  const connectors=[columns,['1','source','з','из','from','із; зі','','','Gen','Gen','approved','fixture'],
+    ['2','accompaniment','з','с','with','із; зі','со','','Ins','Ins','approved','fixture']];
+  const grammar=build({connectors,morphology:[...morphology,row(6,'ua','Sing','Ins','імбиром'),row(6,'ru','Sing','Ins','имбирём')]});
+  assert.equal(grammar.translate('Екстракт із імбиру','ua','en').text,'Extract from ginger');
+  assert.equal(grammar.translate('Екстракт з імбиром','ua','en').text,'Extract with ginger');
+  assert.equal(grammar.translate('Extract with ginger','en','ru').text,'Экстракт с имбирём');
+  assert.equal(grammar.translate('Екстракт з невідомим','ua','en').status,'unresolved');
+});
