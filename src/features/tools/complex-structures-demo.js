@@ -3,9 +3,9 @@
  * ║ PINGUIN NEXT — COMPLEX STRUCTURES DEMO                                                                 ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Три робочі композиції полів з референсів.                                                 ║
- * ║ ЗАЛЕЖНОСТІ: CompoundField, Input, Select, Button, Dialog.                                              ║
+ * ║ ЗАЛЕЖНОСТІ: CompoundField, Input, Select, Button, Dialog, Glossary.                                    ║
  * ║ ПУБЛІЧНИЙ API: createComplexStructuresDemo().                                                          ║
- * ║ ПРИНЦИП: Дані лише демонстраційні; жодного нового popup або API перекладу.                             ║
+ * ║ ПРИНЦИП: Демо перекладу автономне. Перевірка термінів використовує спільний глосарій.                  ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -14,6 +14,7 @@ import { createInput } from '../../ui/input/input.js';
 import { createSelect } from '../../ui/select/select.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
+import { loadGlossary } from '../../core/glossary.js';
 import { createPagination } from '../../ui/pagination/pagination.js';
 
 const phrases = [
@@ -80,6 +81,7 @@ export function createComplexStructuresDemo() {
   const paginationTitle = document.createElement('p');
   paginationTitle.textContent = 'Демо пагінації: 1249 сторінок — createPagination()';
   const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });
+  void loadGlossary();
   const triple=createBilingualField({label:'Тримовне поле',english:true});
   // Keep the original accessible field names; annotate only the demo headings.
   for (const [control, name] of [[bilingual, 'createBilingualField()'], [triple, 'createBilingualField({ english: true })'], [portion, 'createSelect() + showDialog()'], [split, 'createSplitInput()']]) {

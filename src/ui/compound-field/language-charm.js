@@ -2,14 +2,15 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — LANGUAGE CHARM                                                                      ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Контроль кириличного алфавіту для мовного поля.                                       ║
- * ║ ЗАЛЕЖНОСТІ: Badge, native Input.                                                                   ║
+ * ║ ПРИЗНАЧЕННЯ: Перевірка алфавіту і термінів для мовного поля.                                       ║
+ * ║ ЗАЛЕЖНОСТІ: Badge, native Input, Glossary.                                                         ║
  * ║ ПУБЛІЧНИЙ API: createLanguageCharm(), countForeignLetters().                                       ║
  * ║ ПРИНЦИП: Один Badge; латиниця та нейтральні символи дозволені.                                     ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createBadge } from '../badge/badge.js';
+import { getGlossary, subscribeGlossaryStatus } from '../../core/glossary.js';
 
 const alphabets = {
   uk: 'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя',
@@ -35,6 +36,7 @@ export function createLanguageCharm({ language, marker } = {}) {
   const lang = normalizeLanguage(language);
   const { element } = createBadge({ variant: 'text', value: marker ?? names[lang], decorative: true });
   const message = 'Недопустимі кириличні літери для поля ' + names[lang] + '.';
+  const termMessage = 'Глосарій відносить цей термін до іншої мови, ніж ' + names[lang] + '.';
   function mount(field) {
     const input = field.input;
     const controller = new AbortController();
@@ -48,7 +50,8 @@ export function createLanguageCharm({ language, marker } = {}) {
     let selection = [input.selectionStart, input.selectionEnd];
     let composing = false;
     const count = value => countForeignLetters(value, lang);
-    const languageError = () => count(input.value) ? message : '';
+    const languageError = () => count(input.value) ? message :
+      getGlossary()?.hasForeignTerm(input.value, lang === 'uk' ? 'ua' : lang) ? termMessage : '';
     function remember() {
       previous = input.value;
       selection = [input.selectionStart, input.selectionEnd];
@@ -56,10 +59,10 @@ export function createLanguageCharm({ language, marker } = {}) {
     function sync(rejected = false) {
       const error = languageError();
       input.setCustomValidity(error);
-      const warning = rejected || Boolean(error);
+      const warning = rejected ? message : error;
       element.dataset.pgTone = warning ? 'danger' : 'neutral';
-      element.title = warning ? message : '';
-      live.textContent = warning ? message : '';
+      element.title = warning;
+      live.textContent = warning;
     }
     function reject(event) {
       event.preventDefault();
@@ -104,12 +107,13 @@ export function createLanguageCharm({ language, marker } = {}) {
       if (composing || event.isComposing || !reconcile()) event.stopImmediatePropagation();
     }, capture);
     input.addEventListener('blur', () => { if (!composing) sync(); }, capture);
+    const unsubscribe = subscribeGlossaryStatus(() => { if (!composing) sync(); });
     sync();
     return Object.freeze({
       ...field,
       languageError,
       setValue(value) { field.setValue(value); remember(); sync(); },
-      destroy() { controller.abort(); field.destroy(); },
+      destroy() { controller.abort(); unsubscribe(); field.destroy(); },
     });
   }
   return Object.freeze({ element, mount });

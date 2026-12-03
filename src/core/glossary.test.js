@@ -12,7 +12,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGlossary,TERM_COLUMNS,FORM_COLUMNS,parseGlossaryCsv,setGlossary,getGlossary,loadGlossary,getGlossaryStatus,subscribeGlossaryStatus} from './glossary.js';
+import {createGlossary,TERM_COLUMNS,FORM_COLUMNS,CORRECTION_COLUMNS,parseGlossaryCsv,setGlossary,getGlossary,loadGlossary,getGlossaryStatus,subscribeGlossaryStatus} from './glossary.js';
 const terms=[TERM_COLUMNS,
  ['ingredient.blend','ingredient','суміш молочних білків','смесь молочных белков','milk protein blend'],
  ['ingredient.whey','ingredient','концентрат сироваткового білка','концентрат сывороточного белка','whey protein concentrate'],
@@ -218,4 +218,33 @@ test('retired invariant records stay protected in Terms and ScientificNames with
  assert.equal(g.get(526).registry,'Terms');assert.equal(g.get(2045).registry,'ScientificNames');
  assert.equal(g.find('Q10').id,'741');assert.equal(g.find('5-HTP').id,'421');
  assert.equal(g.translate('NaCl, Perna canaliculus, Q10, 5-HTP','ru'),'NaCl, Perna canaliculus, Q10, 5-HTP');
+});
+
+test('flags only unambiguous glossary spellings exclusive to the other Cyrillic language',()=>{
+ const g=createGlossary({terms:[TERM_COLUMNS,
+ [1,'phrase','смак','вкус','Taste','ароматизатор; присмак','ароматизатор','Flavor'],
+ [2,'ingredient','какао','какао','cocoa'],
+ [3,'phrase','вид','тип','kind'],
+ [4,'phrase','вигляд','вид','appearance'],
+ [5,'phrase','смак шоколаду','смак шоколаду','chocolate flavor'],
+ [6,'phrase','назва','название','Protein'],
+ [7,'phrase','запах','дух','odor'],
+ [8,'phrase','дух','духовность','spirit']]});
+ assert.equal(g.hasForeignTerm('Protein: СМАК, присмак', 'ru'),true);
+ assert.equal(g.hasForeignTerm('вкус', 'ua'),true);
+ assert.equal(g.hasForeignTerm('смак', 'ua'),false);
+ assert.equal(g.hasForeignTerm('Protein Flavor, какао, ароматизатор, вид, невідоме, смакота', 'ru'),false);
+ assert.equal(g.hasForeignTerm('смак  шоколаду', 'ru'),false);
+ assert.equal(g.hasForeignTerm('дух', 'ru'),false);
+ assert.equal(g.hasForeignTerm('смак', 'en'),false);
+});
+
+test('an approved label correction may reference a section title',()=>{
+ const g=createGlossary({
+  terms:[TERM_COLUMNS,[3,'section','Амінокислотна матриця','Аминокислотная матрица','Amino acid profile']],
+  corrections:[CORRECTION_COLUMNS,[571,'ua','аміннокислотний профіль','Terms',3,'label_or_ingredient','approved']],
+ });
+ const [segment]=g.translateDetailed('аміннокислотний профіль','ua').segments;
+ assert.equal(segment.status,'correction');
+ assert.equal(segment.suggestion,'амінокислотна матриця');
 });

@@ -227,7 +227,7 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       const [id,lang,wrong,sheet,targetId,scope,status]=raw.map(v=>String(v??'').trim());
       if(!id&&!wrong)continue;
       const target=byId.get(targetId);
-      if(!/^[1-9]\d*$/u.test(id)||correctionIds.has(id)||!languages.includes(lang)||!wrong||wrong.length>250||/[\u0000-\u001f\u007f]/u.test(wrong)||!['Terms','Invariants','ScientificNames','BrandedIngredients'].includes(sheet)||!target||(sheet!=='Terms'&&sheet!==target.registry&&!(sheet==='Invariants'&&target.invariantKind))||!textTypes.has(target.type)||scope!=='label_or_ingredient'||!['approved','pending','rejected'].includes(status))throw new Error('Invalid glossary correction: '+id);
+      if(!/^[1-9]\d*$/u.test(id)||correctionIds.has(id)||!languages.includes(lang)||!wrong||wrong.length>250||/[\u0000-\u001f\u007f]/u.test(wrong)||!['Terms','Invariants','ScientificNames','BrandedIngredients'].includes(sheet)||!target||(sheet!=='Terms'&&sheet!==target.registry&&!(sheet==='Invariants'&&target.invariantKind))||(!textTypes.has(target.type)&&target.type!=='section')||scope!=='label_or_ingredient'||!['approved','pending','rejected'].includes(status))throw new Error('Invalid glossary correction: '+id);
       correctionIds.add(id);
       if(status!=='approved')continue;
       const k=key(wrong),existing=correctionRules.get(k);
@@ -253,10 +253,11 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
     for(const term of entries)if(textTypes.has(term.type)){
       const result=term.names[target].replace(/^[-–—•]\s*/u,'');
       for(const source of languages)for(const spelling of [term.names[source],...term.aliases[source]]){
-        const clean=spelling.replace(/^[-–—•]\s*/u,'').trim(),k=key(clean);
+        const clean=spelling.normalize('NFC').replace(/^[-–—•]\s*/u,'').trim(),k=key(clean);
         if(!k||clean.length>250)continue;
-        const hit=map.get(k)??{literal:clean,values:new Map(),targetSpelling:false};
+        const hit=map.get(k)??{literal:clean,values:new Map(),targetSpelling:false,sources:new Set()};
         hit.values.set(key(result),result);
+        hit.sources.add(source);
         if(source===target)hit.targetSpelling=true;
         map.set(k,hit);
       }
@@ -293,6 +294,20 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
       if(term.type==='ingredient'||/^\p{Lu}/u.test(source.trim())&&/^\p{Ll}/u.test(value))
         return caseLike(source.trim(),value,protectedPattern);
       return value;
+    },
+    hasForeignTerm(text,target){
+      if(target!=='ua'&&target!=='ru')return false;
+      const input=String(text).normalize('NFC');
+      if(!/\p{Script=Cyrillic}/u.test(input))return false;
+      const {map,pattern}=matcher(target);
+      if(!pattern)return false;
+      const other=target==='ua'?'ru':'ua';
+      for(const [spelling] of input.matchAll(pattern)){
+        const hit=map.get(key(spelling));
+        if(/\p{Script=Cyrillic}/u.test(spelling)&&hit?.sources?.size===1&&
+           hit.sources.has(other)&&hit.values.size===1&&!hit.targetSpelling)return true;
+      }
+      return false;
     },
     translateDetailed(text,target){
       if(!languages.includes(target))throw new TypeError('Invalid glossary language');

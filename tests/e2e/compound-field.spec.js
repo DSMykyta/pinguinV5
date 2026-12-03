@@ -173,3 +173,23 @@ test('language charm rejects foreign Cyrillic and preserves Latin and neutral sy
   await expect(ru).toHaveValue('Протеин 100%');
   await expect(badges.nth(1)).toHaveAttribute('data-pg-tone', 'danger');
 });
+
+test('dictionary mismatch marks RU invalid while preserving editing and Latin', async ({ page }) => {
+  const group = page.getByRole('group', { name: 'Тримовне поле' });
+  const ru = group.getByRole('textbox', { name: 'Тримовне поле (рус)' });
+  const badge = group.locator('.pg-badge--text').nth(1);
+  await page.evaluate(async () => {
+    const { setGlossary, TERM_COLUMNS } = await import('/src/core/glossary.js');
+    setGlossary({ terms: [TERM_COLUMNS, [1, 'phrase', 'смак', 'вкус', 'flavour']] });
+  });
+  await ru.fill('Смак');
+  await expect(badge).toHaveAttribute('data-pg-tone', 'danger');
+  expect(await ru.evaluate(input => input.checkValidity())).toBe(false);
+  await ru.press('End');
+  await ru.pressSequentially('ота');
+  await expect(ru).toHaveValue('Смакота');
+  await expect(badge).toHaveAttribute('data-pg-tone', 'neutral');
+  await ru.fill('Protein, вкус');
+  await expect(ru).toHaveValue('Protein, вкус');
+  expect(await ru.evaluate(input => input.checkValidity())).toBe(true);
+});
