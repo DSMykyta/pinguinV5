@@ -32,3 +32,7 @@ Production збирається через існуючий `npm run build`. З�
 ### Підготовка запису
 
 287/287 unit/integration і production build пройшли. Додано integration перевірку відмови для viewer, cross-origin, непідтвердженої сесії, вимкненого прапорця, невідомої операції та oversized body; успішний editor POST виконує справжній writer із підставним Google transport, зберігає стабільний E-код. Це не є live-прийманням.
+
+## Рішення власника 05.12.2026 — паритет work/main
+
+Обидві збірки запускають mountReleaseApp, реальний Users login, cookie-сесію і авторизовані Sheets API. RELEASE_MODE керує лише включенням демонстрацій та тимчасової приватної черги Catalog Review. Локальний Vite передає дозволені same-origin API до чинного production backend без локальних ключів. `ui-test` є окремим тестовим режимом, недоступним у build або Vercel; старі браузерні демо-тести використовують його. Збережено приватність черги Catalog Review.

@@ -51,3 +51,7 @@ Vite dev читає спільний `sheet-transport.js` через наявн�
 ## Vercel Preview-приймання — OPEN (04.12.2026)
 
 SPREADSHEET_ID_TRANSLATIONS додано у чинному Vercel project; наявний Service Account отримав явний Editor доступ лише до книги Глосарій. Ні приватні Users, ні інші книги не відкрито. За рішенням власника загальний доступ Глосарію змінено з anyone/writer на anyone/reader, прямий Editor Service Account збережено; перевірено фактичні permission metadata, як у legacy. Preview коміту 2fc18c00 READY, обидва read endpoints без сесії повертають 401. Hosted POST підключено до спільного writer через роль admin/editor, same-origin та GLOSSARY_WRITE_ENABLED; прапорець вимкнено до приймання. Черга writer per-instance, перед активним serverless записом потрібна координація конкурентних мутацій. Реальний вхід та запис ще OPEN.
+
+## Паритет 05.12.2026
+
+Попередній work public режим скасовано для звичайних збірок. Work і main використовують ті самі cookie-сесію та hosted Sheets handlers. Локальний Vite проксує тільки /api/auth, /api/glossary і /api/sheets-read до чинного production backend, лише з loopback. Публічні CSV залишаються для окремих тестів/службових скриптів, не як fallback реального застосунку.

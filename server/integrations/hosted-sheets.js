@@ -12,7 +12,6 @@ import { createServiceAccountToken, createGlossarySource } from './glossary-sour
 import { createSheetTransport } from './sheet-transport.js';
 import { createGlossaryWriter } from './glossary-writer.js';
 import { resolveSheetOperation } from '../../src/core/sheet-access.js';
-import { isWorkPreview } from './release-mode.js';
 
 export function createHostedSheetsHandler(kind,{environment=process.env,session=accountSession,
   getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,
@@ -24,9 +23,6 @@ export function createHostedSheetsHandler(kind,{environment=process.env,session=
   const authorizeWrite = account => ['admin','editor'].includes(account?.role);
   const writer = kind==='glossary'?createGlossaryWriter({environment,authorize:authorizeWrite,getAccessToken:getWriteAccessToken,fetcher}):null;
   return async (req,res) => {
-    // Work preview keeps its existing public CSV fallback. Production is always authenticated.
-    if (isWorkPreview(environment))
-      return sendJson(res,404,{error:'Not available in work preview'});
     const writing = req.method === 'POST' && kind === 'glossary';
     if (req.method !== 'GET' && !writing) return sendJson(res,405,{error:'Method not allowed'});
     if (writing && (!sameOrigin(req) || !/^application\/json(?:;|$)/i.test(req.headers['content-type']??'')))
