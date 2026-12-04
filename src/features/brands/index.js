@@ -21,6 +21,7 @@ export function createBrandsView({onAvailabilityChange}={}){
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
     {key:'id',label:'ID',width:96},
+    {key:'parentId',label:'ID батька',width:112},
     {key:'name',label:'Бренд',primary:true},
     {key:'aliases',label:'Альтернативні написання',mobileSummary:true},
     {key:'countryUk',label:'Країна виробника',filterable:true,mobileSummary:true},

@@ -12,13 +12,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BRAND_COLUMNS, parseBrands, loadBrands } from './brands.js';
-const row=['1','Example','EX; Example Nutrition','https://example.org','США','Короткий опис','Краткое описание'];
+const row=['1','','Example','EX; Example Nutrition','https://example.org','США','Короткий опис','Краткое описание'];
 test('empty registry and valid records',()=>{
   assert.deepEqual(parseBrands([BRAND_COLUMNS]),[]);
-  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org',countryUk:'США',descriptionShortUk:'Короткий опис',descriptionShortRu:'Краткое описание'});
+  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',parentId:'',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org',countryUk:'США',descriptionShortUk:'Короткий опис',descriptionShortRu:'Краткое описание'});
   assert.throws(()=>parseBrands([BRAND_COLUMNS,row,row]),/повторний/);
   assert.throws(()=>parseBrands([['bad'],row]),/структура/);
-  assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row.slice(0,3),'javascript:alert(1)']]),/джерело/);
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row.slice(0,4),'javascript:alert(1)']]),/джерело/);
 });
 test('reads new glossary tab using shared local endpoint',async()=>{
   const records=await loadBrands({fetcher:async url=>{
@@ -26,4 +26,14 @@ test('reads new glossary tab using shared local endpoint',async()=>{
     return {ok:true,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({rows:[BRAND_COLUMNS,row],potentiallyTruncated:false})};
   }});
   assert.equal(records.length,1);
+});
+
+test('brand lines resolve parent IDs independently of row order',()=>{
+  const line=['2','1','Example Line'];
+  const records=parseBrands([BRAND_COLUMNS,line,row]);
+  assert.equal(records[0].parentId,'1');
+  assert.equal(records[1].parentId,'');
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,line]),/Невідомий parent_id/);
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,['1','1','Example']]),/Циклічний parent_id/);
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,['1','2','Example'],line]),/Циклічний parent_id/);
 });

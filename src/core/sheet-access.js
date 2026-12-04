@@ -32,7 +32,7 @@ export const publicSheetBooks=Object.freeze({
   translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,ScientificNames:1010,BrandedIngredients:1011,Morphology:1012,Connectors:1013,Normalization:1014,EAdditives:1007,BannedClaims:208671340,Brands:1015}),
 });
 const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,maxRows:sheet==='Morphology'?20000:10000});
-const translationColumns=sheet=>sheet==='Brands'?'A:G':['ScientificNames','BrandedIngredients'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
+const translationColumns=sheet=>sheet==='Brands'?'A:H':['ScientificNames','BrandedIngredients'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
 export const sheetReadOperations=Object.freeze({
   ...Object.fromEntries(Object.entries(publicSheetBooks).flatMap(([name,entry])=>
     Object.keys(entry.sheets).map(sheet=>[name+'.'+sheet,operation(name,sheet,
@@ -50,7 +50,7 @@ export const sheetReadOperations=Object.freeze({
   translationNormalization:operation('translations','Normalization','A:F'),
   translationEAdditives:operation('translations','EAdditives','A:L'),
   translationBannedClaims:operation('translations','BannedClaims','A:J'),
-  translationBrands:operation('translations','Brands','A:G'),
+  translationBrands:operation('translations','Brands','A:H'),
 });
 export const glossaryReadOperations=Object.freeze({terms:'translationTerms',servingForms:'translationForms',corrections:'translationCorrections',units:'translationUnits',scientificNames:'translationScientificNames',brandedIngredients:'translationBrandedIngredients',morphologySheet:'translationMorphology',connectors:'translationConnectors',normalization:'translationNormalization'});
 export function assembleGlossarySnapshot(parts){
