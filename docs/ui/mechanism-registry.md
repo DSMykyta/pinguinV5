@@ -34,7 +34,7 @@
 
 - `src/features/brands/manifest.js`
 - `src/features/brands/index.js`
-- [Контракт Brands](brands.md): окремий аркуш, спільний транспорт, CollectionView та CollectionPageControls, без нового CSS.
+- [Контракт Brands](brands.md): окремий аркуш, спільний транспорт, CollectionView та CollectionPageControls, таблиця і плитки, спільний PhotoCharm; без локальних стилів.
 
 ### src/features/e-additives — Незалежний перегляд E-добавок
 
