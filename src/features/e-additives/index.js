@@ -34,14 +34,14 @@ function renderType(row,{onPhoto=false}={}){
 
 function renderPhoto(row,{charm=false,fallbackSrc,size=charm?'tile':'thumbnail'}={}){
   if(!charm&&!row.photoUrl)return document.createDocumentFragment();
-  const frame=document.createElement('div');frame.className='pg-e-additives__photo';
   const options={src:row.photoUrl,alt:row.ua,key:'e-additives:'+row.code,allowFallback:charm,fallbackSrc,size};
-  if(charm)frame.append(createDisplayPhoto({...options,fit:size==='original'?'contain':'cover'}).element);
-  else{
+  if(!charm){
     const image=createDisplayImage(options);
-    image.addEventListener('error',()=>{if(!image.hasAttribute('src'))frame.remove();});
-    frame.append(image);
+    image.width=56;image.height=42;
+    return image;
   }
+  const frame=document.createElement('div');frame.className='pg-e-additives__photo';
+  frame.append(createDisplayPhoto({...options,fit:size==='original'?'contain':'cover'}).element);
   return frame;
 }
 

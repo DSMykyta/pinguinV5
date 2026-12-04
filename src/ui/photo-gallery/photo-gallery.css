@@ -18,8 +18,7 @@
 .pg-photo-gallery__layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:var(--pg-space-5); align-items:stretch; min-block-size:0; }
 .pg-photo-gallery__main,.pg-photo-gallery__side { display:grid; gap:var(--pg-space-3); min-inline-size:0; min-block-size:0; }
 .pg-photo-gallery__main { display:flex; flex-direction:column; }
-.pg-photo-gallery__stage { display:grid; place-items:center; grid-template-rows:minmax(0,1fr); min-block-size:0; min-inline-size:0; flex:1 1 auto; }
-.pg-photo-gallery__stage:has(> .pg-empty-state) { min-block-size:220px; }
+.pg-photo-gallery__stage { display:grid; place-items:center; grid-template-rows:minmax(0,1fr); min-block-size:220px; min-inline-size:0; flex:1 1 auto; }
 .pg-photo-gallery__dropzone[hidden] { display:none; }
 .pg-photo-gallery__dropzone { min-inline-size:0; }
 .pg-photo-gallery__side { align-content:start; grid-template-rows:auto minmax(0,1fr); }

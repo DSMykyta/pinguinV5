@@ -60,3 +60,6 @@ body[data-pg-overlay='open'] { overflow: hidden; }
     animation-duration: 0.01ms;
   }
 }
+
+/* Intrinsic-size image thumbnails share one aspect-preserving fit. */
+img[data-pg-image-thumbnail] { object-fit: contain; max-inline-size: 100%; }

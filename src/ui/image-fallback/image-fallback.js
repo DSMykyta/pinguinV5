@@ -34,6 +34,7 @@ export function createDisplayImage({src='',alt='',key,loading='lazy',allowFallba
   const image=document.createElement('img');
   image.loading=loading;
   image.decoding='async';
+  if(size==='thumbnail')image.dataset.pgImageThumbnail='';
   image.referrerPolicy='no-referrer';
   const original=typeof src==='string'?src.trim():'';
   const preview=original?imagePreviewUrl(original,size):'';

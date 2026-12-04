@@ -34,7 +34,5 @@
   flex:none;aspect-ratio:3 / 2;overflow:hidden;
   background:var(--pg-color-surface-soft);color:var(--pg-color-text-muted);font-size:14px;
 }
-.pg-e-additives__photo > img {
-  position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;object-fit:contain;
-}
-.pg-collection-view__table .pg-e-additives__photo {inline-size:56px;block-size:42px;aspect-ratio:auto;font-size:12px;white-space:normal;text-align:center;}
+
+
