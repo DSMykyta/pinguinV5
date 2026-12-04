@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createLink } from '../../ui/link/link.js';
+import { createLink, createLinkGroup } from '../../ui/link/link.js';
 
 export function createLinkDemo() {
   const element = document.createElement('section');
@@ -31,6 +31,13 @@ export function createLinkDemo() {
     href: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/link.md',
     variant: 'row', icon: 'file-text', newTab: true,
   });
-  element.append(title, paragraph, row);
+  const groupTitle = document.createElement('h3');
+  groupTitle.textContent = 'Мультипосилання — createLinkGroup()';
+  const group = createLinkGroup({ label: 'Демо мультипосилань', links: [
+    { group: 'укр', label: 'Link', href: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/link.md' },
+    { group: 'укр', label: 'Badge', href: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/badge.md' },
+    { group: 'рос', label: 'Tooltip', href: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/tooltip.md' },
+  ] });
+  element.append(title, paragraph, row, groupTitle, group);
   return element;
 }

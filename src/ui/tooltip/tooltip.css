@@ -60,6 +60,6 @@ button.pg-tooltip { pointer-events: auto; cursor: pointer; }
 
 /* Interactive content uses the same tooltip surface; its owner controls dismissal. */
 .pg-tooltip[data-pg-tooltip-interactive]:not([hidden]) {
-  display: grid; gap: var(--pg-space-2); pointer-events: auto;
+  display: grid; gap: var(--pg-space-4); pointer-events: auto;
   overflow: auto; white-space: normal;
 }

@@ -92,3 +92,13 @@ a:where([href]:not([class])):active, .pg-link:active {
 }
 
 .pg-link__group { display: inline-flex; align-items: center; gap: var(--pg-space-1); white-space: nowrap; }
+
+.pg-link__group-section, .pg-link__group-item { display: grid; min-inline-size: 0; }
+.pg-link__group-section { gap: var(--pg-space-3); }
+.pg-link__group-item { gap: var(--pg-space-1); }
+.pg-link__group-heading { font-weight: 600; }
+.pg-link__group-label { font-size: .92em; }
+[data-pg-tooltip-interactive] .pg-link { display: flex; align-items: start; justify-content: space-between; gap: var(--pg-space-2); min-inline-size: 0; }
+[data-pg-tooltip-interactive] .pg-link__label { min-inline-size: 0; overflow-wrap: anywhere; }
+[data-pg-tooltip-interactive] .pg-link__indicator { flex: 0 0 1em; margin-inline-start: 0; }
+[data-pg-tooltip-interactive] .pg-link:is(:hover, :focus-visible) { color: inherit; text-decoration-color: currentColor; text-decoration-thickness: .13em; }

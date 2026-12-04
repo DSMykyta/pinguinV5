@@ -31,3 +31,5 @@ Verification: tooltip inside large Workspace Dialog is visible above the modal a
 ## Єдина поверхня підказки виправлення
 
 `createTooltipSurface({doc,text,action})` створює ту саму `.pg-tooltip` для пасивної підказки (`div[role=tooltip]`) і явної дії (`button[type=button]`). Відмінність лише в семантиці та pointer-events; фон, текст, шрифт, padding, radius, shadow і motion спільні. Corrections використовує цю фабрику і positionPopup для прив’язки до Range Badge, не `pg-button--pill` і не власний skin. Дія лишається доступною через Alt+ArrowDown/Enter/Escape та touch.
+
+Глобальний `createLinkGroup()` споживає `createTooltipSurface()` з інтерактивним вмістом (role=dialog, `data-pg-tooltip-interactive`). Та сама палітра, шрифт, тінь і радіус; інтерактивність і scroll дозволені лише цій явно позначеній поверхні. Пасивний Tooltip залишається незмінним. Власник Link керує фокусом, наведенням і життєвим циклом. Див. [Link](link.md).

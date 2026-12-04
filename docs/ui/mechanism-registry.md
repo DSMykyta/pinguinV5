@@ -356,11 +356,11 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/input/rotating-placeholder.js`
 - [Контракт Input](input.md): opt-in `inlineStatus`, `setStatus`, нейтралізація native autofill через shared Field.
 
-### src/ui/link — Крапкові текстові посилання, зовнішня стрілка, контекстний рядок і URL-провайдер Tooltip
+### src/ui/link — Крапкові посилання, контекстний рядок, URL-провайдер Tooltip та глобальні мультипосилання
 
 - `src/ui/link/link.css`
 - `src/ui/link/link.js`
-- [Контракт і дослідження](link.md)
+- [Контракт і дослідження](link.md): `createLink()`, `externalLinkHint`, `createLinkGroup({links,label,signal})` — числовий Badge, інтерактивна спільна TooltipSurface, групи й підписи, нативні посилання. Демо «Мультипосилання» в «Елементи»; споживач catalog-review. Не дублювати механізм у feature.
 
 ### src/ui/listbox — Вибір зі списку, chips
 

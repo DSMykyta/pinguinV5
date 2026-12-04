@@ -81,12 +81,13 @@ test('catalog review uses the shared table, badges, four copy actions and footer
   const sourceRow = multi.locator('xpath=ancestor::tr');
   const id = await sourceRow.getAttribute('data-pg-row-id');
   const sources = JSON.parse(readFileSync(new URL('../../src/features/catalog-review/reviews.json', import.meta.url), 'utf8'))[id].sources;
-  await expect(multi).toHaveText('+' + (sources.length - 1));
+  await expect(multi).toHaveText(String(sources.length));
   await multi.hover();
   const linksPanel = sourceCell.getByRole('dialog', { name: 'Джерела' });
   await expect(linksPanel).toBeVisible();
   const hiddenLink = linksPanel.getByRole('link').first();
-  await expect(hiddenLink).toHaveAttribute('href', sources[1]);
+  await expect(linksPanel.getByRole('link')).toHaveCount(sources.length);
+  await expect(hiddenLink).toHaveAttribute('href', sources[0]);
   await hiddenLink.hover();
   await expect(linksPanel).toBeVisible();
   await expect(hiddenLink).toHaveAttribute('target', '_blank');

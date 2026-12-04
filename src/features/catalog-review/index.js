@@ -150,8 +150,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   function sourceCell(row, { signal }) {
     const urls = reviewOf(row)?.sources ?? [];
-    return urls.length ? createLinkGroup({ links: urls.map((href, index) => ({
-      href, label: String(index + 1),
+    return urls.length ? createLinkGroup({ links: urls.map(href => ({
+      href, label: new URL(href).hostname,
     })), label: 'Джерела', signal }) : '—';
   }
   const columns = [

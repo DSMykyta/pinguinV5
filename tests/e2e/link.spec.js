@@ -76,3 +76,35 @@ test('aside uses shared link rows; sidebar remains navigation', async ({ page })
   await expect(page.locator('#pg-global-tooltip')).toHaveText(await row.getAttribute('href'));
   await expect(page.locator('.pg-sidebar__link').first()).not.toHaveClass(/(?:^|\s)pg-link(?:\s|$)/);
 });
+
+test('global link group exposes all grouped native links on a shared interactive tooltip', async ({ page, context }) => {
+  await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи' }).click();
+  const trigger = page.getByRole('button', { name: 'Демо мультипосилань: 3', exact: true });
+  await expect(trigger).toHaveText('3');
+  const panel = page.getByRole('dialog', { name: 'Демо мультипосилань' });
+  await expect(panel).toHaveCount(0);
+  await trigger.hover();
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveClass(/pg-tooltip/);
+  await expect(panel.getByRole('link')).toHaveCount(3);
+  await expect(panel.locator('.pg-link__group-heading')).toHaveText(['укр', 'рос']);
+  const link = panel.getByRole('link').last();
+  await link.hover();
+  await expect(panel).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  const href = await link.getAttribute('href');
+  await context.route('https://github.com/DSMykyta/pinguinV5/blob/work/docs/ui/**', route => route.fulfill({ status: 200, body: 'link target' }));
+  const popupPromise = page.waitForEvent('popup');
+  await link.click();
+  const popup = await popupPromise;
+  await popup.waitForURL(href);
+  await popup.close();
+  await expect(panel).toHaveCount(0);
+  await trigger.focus();
+  await trigger.press('Enter');
+  await expect(panel.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});

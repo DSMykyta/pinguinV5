@@ -2,9 +2,9 @@
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — LINK FACTORY                                                                            ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Створює нативні посилання з опційною іконкою та новою вкладкою.                           ║
+ * ║ ПРИЗНАЧЕННЯ: Створює нативні посилання та глобальні групи посилань.                           ║
  * ║ ЗАЛЕЖНОСТІ: ../icon/icon.js; DOM URL.                                                                  ║
- * ║ ПУБЛІЧНИЙ API: createLink(), externalLinkHint.                                     ║
+ * ║ ПУБЛІЧНИЙ API: createLink(), createLinkGroup(), externalLinkHint.                                     ║
  * ║ ПРИНЦИП: Зберігає браузерну навігацію та відхиляє небезпечні URL.                                      ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -65,27 +65,54 @@ export function createLink({ label, href, variant = 'inline', icon, newTab = fal
   return link;
 }
 
-/** First numbered link and the existing Text Badge +N. Hidden links retain native navigation. */
+/** One count badge, all native links in the shared interactive Tooltip. */
+let groupSequence = 0;
 export function createLinkGroup({ links, label = 'Джерела', signal } = {}) {
   if (!Array.isArray(links) || !links.length) throw new TypeError('Link group needs links');
   const element = document.createElement('span');
   element.className = 'pg-link__group';
-  const first = createLink({ ...links[0], label: links[0].label ?? '1', newTab: true });
-  element.append(first);
-  if (links.length === 1) return element;
-  const more = createBadge({ variant: 'text', value: '+' + (links.length - 1), action: true }).element;
-  more.setAttribute('aria-label', label + ': ще ' + (links.length - 1));
+  const more = createBadge({ variant: 'text', value: String(links.length), tone: 'secondary', action: true }).element;
+  more.setAttribute('aria-label', label + ': ' + links.length);
   more.setAttribute('aria-expanded', 'false');
   more.setAttribute('aria-haspopup', 'dialog');
   const panel = createTooltipSurface({ text: '' });
+  panel.id = 'pg-link-group-' + (++groupSequence);
+  more.setAttribute('aria-controls', panel.id);
   panel.dataset.pgTooltipInteractive = '';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', label);
   panel.hidden = true;
   const supportsPopover = typeof panel.showPopover === 'function';
-  if (supportsPopover) panel.setAttribute('popover', 'manual');
-  for (const link of links.slice(1)) {
-    panel.append(createLink({ ...link, label: link.href, newTab: true }));
+  if (supportsPopover) panel.setAttribute('popover', 'auto');
+  let currentGroup = null;
+  let section = null;
+  for (const entry of links) {
+    const group = entry.group ?? '';
+    if (!section || group !== currentGroup) {
+      currentGroup = group;
+      section = document.createElement('section');
+      section.className = 'pg-link__group-section';
+      if (group) {
+        const heading = document.createElement('span');
+        heading.className = 'pg-link__group-heading';
+        heading.textContent = group;
+        section.setAttribute('aria-label', group);
+        section.append(heading);
+      }
+      panel.append(section);
+    }
+    const item = document.createElement('div');
+    item.className = 'pg-link__group-item';
+    if (entry.label && entry.label !== entry.href) {
+      const caption = document.createElement('span');
+      caption.className = 'pg-link__group-label';
+      caption.textContent = entry.label;
+      item.append(caption);
+    }
+    const link = createLink({ href: entry.href, label: entry.href, newTab: true });
+    if (entry.label && entry.label !== entry.href) link.setAttribute('aria-label', entry.label + ': ' + entry.href + ' (відкриється у новій вкладці)');
+    item.append(link);
+    section.append(item);
   }
   element.append(more, panel);
   let openEvents = null, timer = null, scrollDismiss = null;
@@ -122,7 +149,7 @@ export function createLinkGroup({ links, label = 'Джерела', signal } = {}
       panel.classList.add('pg-tooltip--visible');
       more.setAttribute('aria-expanded', 'true');
       const position = () => positionPopup({ anchor: more, popup: panel, align: 'end',
-        matchWidth: false, minWidth: 170, maxWidth: 420, preferredWidth: 360, maxHeight: 320, gap: 4 });
+        matchWidth: false, minWidth: 170, maxWidth: 420, preferredWidth: 320, maxHeight: 420, gap: 4 });
       position();
       scrollDismiss = dismissOnOutsideScroll({ popup: panel, isOpen: () => !!openEvents,
         dismiss: () => close(), signal: openEvents.signal });
@@ -134,21 +161,26 @@ export function createLinkGroup({ links, label = 'Джерела', signal } = {}
       }, options);
       doc.addEventListener('pg:modal-change', () => close(), options);
       win.addEventListener('resize', position, options);
+      const observer = new MutationObserver(() => {
+        if (!element.isConnected || element.closest('[hidden], [inert]')) close();
+      });
+      observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'inert'] });
+      openEvents.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     }
     if (keyboard) panel.querySelector('a')?.focus({ preventScroll: true });
   }
   const hover = event => event.pointerType === 'mouse' || event.pointerType === 'pen';
   more.addEventListener('pointerenter', event => { if (hover(event)) open(); });
   more.addEventListener('pointerleave', event => { if (hover(event)) leave(); });
+  panel.addEventListener('toggle', event => { if (event.newState === 'closed' && openEvents && !panel.matches(':popover-open')) close(); });
   panel.addEventListener('pointerenter', cancelLeave);
   panel.addEventListener('pointerleave', leave);
   more.addEventListener('click', event => {
     if (event.detail === 0) open(true);
-    else if (openEvents && !more.matches(':hover')) close();
     else open();
   });
   panel.addEventListener('click', event => {
-    if (event.target.closest('a[href]')) close();
+    if (event.target.closest('a[href]')) win.setTimeout(() => close(), 0);
   });
   signal?.addEventListener('abort', () => close(), { once: true });
   return element;
