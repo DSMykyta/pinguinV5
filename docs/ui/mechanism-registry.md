@@ -588,3 +588,6 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 - `src/features/images/image-editor.js`
 - `src/features/images/image-comparison.js`
 - `src/features/images/images.css`
+
+## Глобальна ідентичність колонок
+[Контракт ідентичності колонок](sheet-columns.md): спільний resolver заголовків та канонічна проєкція для реєстрів, CSV, writer; UI column.key незалежний від порядку. [Аудит і статус міграції](../research/sheet-column-identity.md).

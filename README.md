@@ -64,3 +64,6 @@ npm run test:e2e
 ## Локальне редагування Google Sheets
 
 Якщо Service Account вже налаштований, виконайте `npm run glossary:connect -- --write`, потім перезапустіть `npm run dev`. Для першого підключення: `npm run glossary:connect -- --write "абсолютний шлях до JSON ключа" "ID або URL чинної книги Глосарій"`. Ключ зберігати поза Git; надати саме Service Account роль Редактор у книзі. Читання за посиланням лишається Reader. Команда перевіряє авторизоване читання, не змінює дані Sheets і записує локальний прапорець тільки після успіху. [Деталі](docs/ui/glossary.md).
+
+## Єдиний стандарт колонок реєстрів
+[Стабільні ключі колонок, правила читання та запису](docs/ui/sheet-columns.md) · [дослідження і аудит](docs/research/sheet-column-identity.md).
