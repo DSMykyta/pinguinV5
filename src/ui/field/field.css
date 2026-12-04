@@ -69,8 +69,23 @@
 }
 /* Opt-in dropzone: reuse the existing outline and expand only while dragging. */
 .pg-field[data-pg-dropzone] .pg-field__surface {
+  --pg-dropzone-accessory-inset: max(0px, calc((var(--pg-field-control-size) - var(--pg-compact-control-size)) / 2 - 1px));
+  align-items: flex-start;
   transition: block-size var(--pg-motion-spatial-normal-duration) var(--pg-motion-spatial-ease),
     border-color var(--pg-duration-fast) ease, box-shadow var(--pg-duration-fast) ease;
+}
+/* Expansion adds space below the original control row. */
+.pg-field[data-pg-dropzone] .pg-field__surface > :is(.pg-field__leading, .pg-field__edit, .pg-field__trailing) {
+  block-size: calc(var(--pg-field-control-size) - 2px);
+}
+.pg-field[data-pg-dropzone] .pg-field__leading {
+  padding-inline-start: var(--pg-dropzone-accessory-inset);
+}
+.pg-field[data-pg-dropzone] .pg-field__trailing {
+  padding-inline-end: var(--pg-dropzone-accessory-inset);
+}
+.pg-field[data-pg-dropzone] .pg-field__surface:has(> .pg-field__leading:not([hidden])) .pg-field__control {
+  padding-inline-start: calc(var(--pg-dropzone-accessory-inset) + 1px);
 }
 .pg-field[data-pg-dropzone][data-pg-active='true'] .pg-field__surface {
   block-size: calc(3 * var(--pg-field-control-size));

@@ -118,3 +118,36 @@ test('file name uses InlineInput and the edited text is exported',async({page})=
   await page.getByRole('button',{name:'Зберегти результат',exact:true}).click();
   expect((await result).suggestedFilename()).toBe('renamed_120x60.jpg');
 });
+
+
+test('batch checkbox has equal edge insets and upload controls stay at the top on drag',async({page})=>{
+  await page.goto('/images');
+  const panel=page.locator('#pg-images-panel-processing');
+  await panel.locator('input[type=file]').setInputFiles(image);
+  const zone=panel.locator('.pg-photo-gallery__dropzone');
+  const field=zone.locator('.pg-field__surface');
+  const geometry=()=>field.evaluate(el=>{
+    const frame=el.getBoundingClientRect();
+    const rect=selector=>el.querySelector(selector).getBoundingClientRect();
+    const box=rect('.pg-checkbox__box'), input=el.querySelector('.pg-field__control');
+    return {height:frame.height,left:box.left-frame.left,top:box.top-frame.top,
+      bottom:frame.bottom-box.bottom,
+      textGap:input.getBoundingClientRect().left+parseFloat(getComputedStyle(input).paddingInlineStart)-box.right,
+      inputTop:input.getBoundingClientRect().top-frame.top,
+      actionTop:rect('.pg-field__trailing button').top-frame.top};
+  });
+  const normal=await geometry();
+  expect(normal.left).toBeCloseTo(normal.top,0);
+  expect(normal.bottom).toBeCloseTo(normal.top,0);
+  expect(normal.textGap).toBeCloseTo(normal.left,0);
+  const dataTransfer=await page.evaluateHandle(()=>{
+    const data=new DataTransfer();
+    data.items.add(new File(['x'],'a.png',{type:'image/png'}));return data;
+  });
+  await zone.dispatchEvent('dragenter',{dataTransfer});
+  await expect.poll(async()=>Math.abs((await geometry()).height-normal.height*3)).toBeLessThan(1);
+  const expanded=await geometry();
+  for(const key of ['left','top','textGap','inputTop','actionTop'])expect(expanded[key]).toBeCloseTo(normal[key],0);
+  await zone.dispatchEvent('dragleave',{dataTransfer,clientX:-10,clientY:-10});
+  await expect.poll(async()=>Math.abs((await geometry()).height-normal.height)).toBeLessThan(1);
+});

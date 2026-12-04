@@ -78,3 +78,7 @@ Regression checks: shared height on all six form controls; both screen sizes and
 ## Дія підпису та вбудований Select (2026-11-28)
 
 Field приймає `labelAction` — готову нативну кнопку зі спільного Button; вона замінює info, не вкладається в label. Input, Select та Listbox передають цей параметр; disabled вимикає дію. `embedded: true` — компактний однозначний Select для leading-слота Input. У нього немає власної поверхні Field: лише чинний mini IconButton з Material Symbol sliders без caret (звичайні Select/Listbox зберігають стрілку), з поточним значенням у доступному імені та Tooltip, прихований доступний label і спільний Listbox popup. Ширина кнопки визначається вмістом, а popup має власну мінімальну ширину через positionPopup. Єдина зовнішня рамка належить Input. Попередній segment API та split-радіуси видалено. Select/Listbox підтримують `labelPresentation: 'sr-only'` для складеної групи. Див. [CompoundField](compound-field.md).
+
+### Геометрія Dropzone (05.12.2026)
+
+Спільний `data-pg-dropzone` розширює рамку вниз до трьох стандартних висот. Верхній рядок (`leading`, `edit`, `trailing`) зберігає початкову висоту та координати відносно верхньої межі рамки. Відступ компактних аксесуарів обчислюється з половини різниці стандартної висоти Field і розміру hit target з урахуванням рамки. Видимий чекбокс має рівні відступи зліва, зверху і знизу від початкового поля, а також до тексту. Для touch діє та сама формула з 44px токеном. Без локальних стилів.
