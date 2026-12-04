@@ -30,6 +30,32 @@ export function createMaterialLoader({label='Завантаження'}={}){
   return Object.freeze({element,destroy(){element.remove();}});
 }
 
+// Non-modal loading of an empty region (route or initial session).
+// Own only the indicator and ARIA state; never delay the real operation.
+let regionSequence=0;
+export function mountMaterialLoading(region,{label='Завантаження'}={}){
+  const loader=createMaterialLoader({label});
+  const indicator=loader.element.firstElementChild;
+  indicator.id='pg-material-loading-'+(++regionSequence);
+  const previousBusy=region.getAttribute('aria-busy');
+  const previousDescription=region.getAttribute('aria-describedby');
+  const description=[previousDescription,indicator.id].filter(Boolean).join(' ');
+  region.setAttribute('aria-busy','true');
+  region.setAttribute('aria-describedby',description);
+  region.replaceChildren(loader.element);
+  let disposed=false;
+  return Object.freeze({destroy(){
+    if(disposed)return;
+    disposed=true;
+    loader.destroy();
+    if(region.getAttribute('aria-describedby')!==description)return;
+    if(previousDescription===null)region.removeAttribute('aria-describedby');
+    else region.setAttribute('aria-describedby',previousDescription);
+    if(previousBusy===null)region.removeAttribute('aria-busy');
+    else region.setAttribute('aria-busy',previousBusy);
+  }});
+}
+
 export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200, variant = 'material' } = {}) {
   if (typeof task !== 'function' || typeof label !== 'string' || !label.trim() ||
       !Number.isFinite(delay) || delay < 0 || !['material','thinking'].includes(variant))

@@ -236,3 +236,54 @@ for (const config of [
     }
   });
 }
+
+
+test('slow table route shows the shared Material loader and navigation stays usable',async({page})=>{
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/glossary',async route=>{
+    await gate;
+    await route.fulfill({json:{terms:[TERM_COLUMNS],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]}});
+  });
+  try{
+    await page.goto('/instruments',{waitUntil:'domcontentloaded'});
+    const main=page.locator('#pg-main-content');
+    const loader=main.getByRole('progressbar',{name:'Завантаження: Таблиці'});
+    await expect(loader).toBeVisible();
+    await expect(main).toHaveAttribute('aria-busy','true');
+    await expect(loader).toHaveCSS('animation-name','pg-button-loading-turn, pg-button-loading-morph');
+    const boxes=await Promise.all([main.boundingBox(),loader.boundingBox()]);
+    for(const axis of ['x','y']){
+      const dimension=axis==='x'?'width':'height';
+      expect(Math.abs(boxes[0][axis]+boxes[0][dimension]/2-boxes[1][axis]-boxes[1][dimension]/2)).toBeLessThan(2);
+    }
+    await page.locator('.pg-sidebar').getByText('Зображення',{exact:true}).click();
+    await expect(main.locator('.pg-photo-gallery')).toBeVisible();
+    await expect(main).not.toHaveAttribute('aria-busy','true');
+    await expect(main.locator('.pg-material-loader')).toHaveCount(0);
+    release();
+    await page.waitForURL('**/images');
+    await expect(main.locator('.pg-photo-gallery')).toBeVisible();
+  }finally{release();}
+});
+
+test('route loader is removed on success and failed module load without stale busy state',async({page})=>{
+  await page.goto('/tools');
+  const result=await page.evaluate(async()=>{
+    const {createPageOutlet}=await import('/src/shell/page-outlet.js');
+    const content=document.createElement('main'),pageName=document.createElement('h1'),localNavigation=document.createElement('div');
+    document.body.append(content);
+    const noop=()=>{};
+    const outlet=createPageOutlet({content,pageName,localNavigation,sidebar:{setActiveRoute:noop},onNavigate:noop,onRouteChange:noop,onAsideContext:noop,onSearchEntries:noop});
+    const manifest={id:'test',title:'Тест',route:'/test',type:'tool'};
+    let resolve;
+    const pending=outlet.displayPage({...manifest,load:()=>new Promise(r=>resolve=r)});
+    const busy=content.getAttribute('aria-busy')==='true'&&!!content.querySelector('.pg-material-loader');
+    resolve({mount(host){host.textContent='Готово';}});await pending;
+    const success=content.textContent==='Готово'&&!content.hasAttribute('aria-busy');
+    await outlet.displayPage({...manifest,load:async()=>{throw Error('test failure');}});
+    const failure=!!content.querySelector('.pg-route-message')&&!content.hasAttribute('aria-busy')&&!content.querySelector('.pg-material-loader');
+    outlet.dispose();content.remove();return {busy,success,failure};
+  });
+  expect(result).toEqual({busy:true,success:true,failure:true});
+});
