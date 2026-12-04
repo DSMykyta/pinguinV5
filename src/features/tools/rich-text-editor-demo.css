@@ -1,0 +1,24 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — RICH TEXT EDITOR DEMO                                                                ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Tools gallery positioning only. All editor visuals live in its UI CSS.                 ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-tools-rich-text-editor-demo, .pg-tools-rich-text-editor-demo__heading,           ║
+ * ║ .pg-tools-rich-text-editor-demo__hint                                                               ║
+ * ║ ПРИНЦИП: Лише приклад; оформлення спільних компонентів не дублюється.                               ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-rich-text-editor-demo {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  box-sizing: border-box;
+  /* The editor fills the panel from local navigation to the Shell footer. */
+  overflow: hidden;
+}

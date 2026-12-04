@@ -1,0 +1,196 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SIDEBAR STYLES                                                                      ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Оформлює ліве меню, згортання та анімацію.                                            ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: pg-sidebar.                                                                         ║
+ * ║ ПРИНЦИП: Фон збігається з основною областю.                                                        ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 10px 8px 12px;
+  background: transparent;
+}
+
+.pg-sidebar__top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding-bottom: 16px;
+}
+
+.pg-sidebar__toggle { flex: 0 0 var(--pg-control-size); }
+
+.pg-sidebar__brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--pg-control-size);
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 15px;
+  letter-spacing: -.03em;
+  font-weight: 620;
+  transition: opacity var(--pg-duration-normal) ease,
+    transform var(--pg-duration-layout) var(--pg-ease-layout);
+}
+
+.pg-sidebar__nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  gap: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pg-sidebar__link-text {
+  opacity: 1;
+  transition: opacity var(--pg-duration-fast) ease;
+}
+
+.pg-sidebar__bottom {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 8px 0 0;
+}
+
+.pg-sidebar__theme-button > .pg-icon {
+  animation: pg-theme-icon-enter var(--pg-duration-normal) var(--pg-ease-layout) both;
+}
+
+@keyframes pg-theme-icon-enter {
+  from { opacity: .2; transform: translateY(4px) rotate(-45deg) scale(.85); }
+  to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+
+.pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar { padding-inline: 8px; }
+
+.pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__top {
+  gap: 0;
+}
+
+.pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__brand {
+  flex: 0 1 0;
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-8px);
+}
+
+.pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__link {
+  justify-content: flex-start;
+  gap: 0;
+  width: var(--pg-control-size);
+  padding: 0 11px;
+}
+
+.pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__link-text {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 1080px) {
+  .pg-sidebar,
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 101;
+    width: min(266px, calc(100vw - 48px));
+    height: 100dvh;
+    padding: 10px 12px 12px;
+    background: var(--pg-color-page);
+    box-shadow: 12px 0 30px var(--pg-color-shadow);
+    visibility: hidden;
+    transform: translateX(-104%);
+    transition: transform var(--pg-duration-layout) var(--pg-ease-layout),
+      visibility 0s linear var(--pg-duration-layout);
+  }
+
+  /* Keep the solid theme background on browsers without frosted glass. */
+  @supports (background: color-mix(in srgb, white 78%, transparent)) and
+    ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .pg-sidebar,
+    .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar {
+      background: color-mix(in srgb, var(--pg-color-page) var(--pg-mobile-drawer-tint), transparent);
+      -webkit-backdrop-filter: blur(var(--pg-mobile-drawer-blur));
+      backdrop-filter: blur(var(--pg-mobile-drawer-blur));
+    }
+  }
+
+  .pg-shell[data-pg-mobile-nav='open'] .pg-sidebar {
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform var(--pg-duration-layout) var(--pg-ease-layout);
+  }
+
+  .pg-sidebar {
+    --pg-nav-item-font-weight: 400;
+    --pg-nav-item-selected: color-mix(in srgb, var(--pg-color-text-primary) 11%, transparent);
+  }
+  :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) {
+    --pg-nav-item-ink: var(--pg-color-text-secondary);
+    --pg-nav-item-font-size: var(--pg-font-size-row);
+  }
+  @media (hover: hover) {
+    .pg-sidebar { --pg-nav-item-hover: color-mix(in srgb, var(--pg-color-text-primary) 7%, transparent); }
+    :is(.pg-sidebar__local-nav, .pg-sidebar__shortcuts) {
+      --pg-nav-item-hover: color-mix(in srgb, var(--pg-color-text-primary) 16%, transparent);
+      --pg-nav-item-selected-hover: var(--pg-nav-item-hover);
+    }
+  }
+
+  .pg-sidebar .pg-sidebar__group-link { display: none; }
+  .pg-sidebar .pg-sidebar__group { display: block; }
+  .pg-sidebar__group:has(.pg-sidebar__local-outlet:not(:empty)) .pg-sidebar__shortcuts { display: none; }
+  .pg-sidebar__shortcuts { display: flex; flex-direction: column; gap: 2px; }
+  .pg-sidebar a.pg-sidebar__link:not(.pg-sidebar__group-link) {
+    min-block-size: 32px;
+    color: var(--pg-color-text-secondary);
+    font-size: var(--pg-font-size-row);
+  }
+  .pg-sidebar__link:not(.pg-sidebar__group-link) .pg-icon { display: none; }
+
+  .pg-sidebar__top { padding-left: 0; }
+  .pg-sidebar__link { padding-inline: 11px; }
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__top { gap: 9px; }
+
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__brand {
+    flex: 1 1 auto;
+    width: auto;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__link {
+    gap: 12px;
+    width: auto;
+    padding: 0 11px;
+  }
+
+  .pg-shell[data-pg-sidebar-state='collapsed'] .pg-sidebar__link-text {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-sidebar, .pg-sidebar__brand, .pg-sidebar__link-text {
+    transition: none;
+  }
+  .pg-sidebar__theme-button > .pg-icon { animation: none; }
+}
+
+.pg-sidebar__group,
+.pg-sidebar__local-nav:empty { display: none; }
+.pg-sidebar__local-nav { flex: 0 0 auto; min-width: 0; }

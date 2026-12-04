@@ -1,0 +1,33 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — MEDIA LIBRARY DEMO                                                                   ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Media Library demo — real image-like previews, only sample-specific content.           ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-media-library__root, .pg-collection-view__table, .pg-media-library__card,        ║
+ * ║ .pg-media-library__image, .pg-media-library__caption                                                ║
+ * ║ ПРИНЦИП: Лише приклад; оформлення спільних компонентів не дублюється.                               ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-media-library__root {width:100%;height:100%;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);}
+.pg-media-library__component-title {margin:0 0 var(--pg-space-2);color:var(--pg-color-text-secondary);font-size:12px;overflow-wrap:anywhere;}
+.pg-media-library__caption {
+  display:flex;flex-direction:column;min-width:0;
+  gap:4px;padding:var(--pg-collection-tile-content-padding, 12px);
+}
+.pg-media-library__name {
+  font-size:13px;font-weight:600;line-height:1.4;
+  color:var(--pg-color-text-primary);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pg-media-library__meta {font-size:11px;color:var(--pg-color-text-muted);}
+
+/* Compact media preview inside the native table cell; same image as the tile. */
+.pg-media-library__table-thumb {
+  display:block;
+  inline-size:72px;
+  block-size:45px;
+  object-fit:cover;
+  border-radius:var(--pg-radius-sm);
+}

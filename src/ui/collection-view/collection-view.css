@@ -1,0 +1,719 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COLLECTION VIEW                                                                      ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Shared dense native table + optional tiles, inside a feature's content area.           ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-collection-view, .pg-collection-view__table-scroll, .pg-collection-view__tiles,  ║
+ * ║ .pg-collection-view__empty, .pg-collection-view__table                                              ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+/* Density is strictly collection-local. Default compact repeats approved geometry. */
+.pg-table-surface {
+  --pg-collection-row-height: 46px;
+  --pg-collection-row-padding-block: 8px;
+  --pg-collection-cell-padding-inline: 16px;
+  --pg-collection-mobile-cell-padding-inline: 12px;
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+.pg-collection-view {
+  --pg-collection-tile-gap: 14px;
+  --pg-collection-tile-gap-narrow: 10px;
+  --pg-collection-tile-padding: 18px;
+  --pg-collection-tile-content-padding: 12px;
+  --pg-collection-preview-padding-block: 6px;
+  --pg-collection-tile-min: 185px;
+  --pg-collection-tile-min-narrow: 145px;
+  --pg-collection-tile-columns: auto-fill;
+  position: relative;
+  display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0;
+  width: 100%; height: 100%; container-type: inline-size;
+}
+.pg-collection-view[data-pg-density='comfortable'] {
+  --pg-collection-row-height: 56px;
+  --pg-collection-row-padding-block: 12px;
+  --pg-collection-cell-padding-inline: 20px;
+  --pg-collection-mobile-cell-padding-inline: 16px;
+  --pg-collection-tile-gap: 20px;
+  --pg-collection-tile-gap-narrow: 16px;
+  --pg-collection-tile-padding: 24px;
+  --pg-collection-tile-content-padding: 16px;
+  --pg-collection-preview-padding-block: 10px;
+  --pg-collection-tile-min: 210px;
+  --pg-collection-tile-min-narrow: 165px;
+}
+.pg-collection-view__table-scroll {
+  flex: 1 1 auto; min-block-size: 0; min-inline-size: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border: 0; border-radius: 0;
+  /* The table scrollport is part of the page, not a second surface. */
+  background: transparent;
+}
+.pg-collection-view__table-scroll:focus-visible {
+  outline: 2px solid var(--pg-color-focus); outline-offset: 2px;
+}
+.pg-collection-view__table-scroll[hidden], .pg-collection-view__tiles[hidden],
+.pg-collection-view__empty[hidden] { display: none; }
+.pg-table {
+  width: 100%;
+  border-collapse: separate; border-spacing: 0;
+  border-radius: var(--pg-radius-lg);
+  /* Radius is rendered by edge cells; no overflow clip on the native table. */
+  /* Stable column widths across pages and sort directions; no content-driven jumps. */
+  table-layout: fixed;
+  color: var(--pg-color-text-primary);
+  font-size: var(--pg-font-size-row); line-height: var(--pg-line-height-row);
+}
+.pg-collection-view__table { min-width: 1050px; }
+.pg-table__caption, .pg-table__column-labels--sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.pg-collection-view__table thead th {
+  position: sticky; top: 0; z-index: 2;
+  height: var(--pg-collection-row-height); padding: 0 var(--pg-collection-cell-padding-inline);
+  border-block-end: 1px solid var(--pg-color-border-strong);
+  background: var(--pg-color-surface-soft);
+  color: var(--pg-color-text-secondary);
+  font-size: 12px; font-weight: 540; text-align: start;
+  white-space: nowrap;
+}
+.pg-collection-view__table thead th[data-pg-align='end'],
+.pg-table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
+.pg-collection-view__table :is(th,td)[data-pg-align='center'] { text-align: center; vertical-align: middle; }
+.pg-collection-view__table td[data-pg-align='center'] > .pg-collection-view__cell-content { max-inline-size: 100%; }
+.pg-table tbody :is(td, th) {
+  height: var(--pg-collection-row-height);
+  padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
+  border-bottom: 1px solid var(--pg-color-border);
+  /* Match the page while keeping sticky cells opaque during horizontal scroll. */
+  background-color: var(--pg-table-row-background, var(--pg-color-page));
+  white-space: nowrap;
+}
+.pg-table[data-pg-table-wrap] tbody :is(td, th) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pg-table[data-pg-table-wrap] tbody tr[data-pg-table-separator] > td {
+  height: var(--pg-space-2);
+  padding-block: 0;
+  background: transparent;
+}
+.pg-collection-view__table tbody tr:last-child :is(td, th) { border-block-end: 0; }
+/* A structural separator is only whitespace. Preserve the allocated border
+ * pixel for stable row geometry, but never draw a line across the next group's
+ * rounded top corners. Ordinary document rows keep their bottom dividers. */
+.pg-table tbody tr[data-pg-table-separator] > :is(td, th) {
+  --pg-table-row-background: var(--pg-color-page);
+  border-block-end-color: transparent;
+}
+.pg-table tbody tr[data-pg-table-separator] [contenteditable][hidden] { display: none; }
+/* The table owns its corners. Shell stays square and never clips scrollbar
+ * tracks, sticky headers or the last action column. Logical corners work in RTL. */
+.pg-table__control-column { width: 44px; }
+.pg-table__control-column[data-pg-actions-count='2'] {
+  width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+}
+.pg-table > thead > tr:first-child > :is(th, td):first-child,
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type:not([data-pg-grouped]) > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
+.pg-table tbody:not([data-pg-grouped]) tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):first-child {
+  border-start-start-radius: var(--pg-radius-lg);
+}
+.pg-table > thead > tr:first-child > :is(th, td):last-child,
+.pg-table:not(:has(> thead > tr)) > tbody:first-of-type:not([data-pg-grouped]) > tr:first-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
+.pg-table tbody:not([data-pg-grouped]) tr:is([data-pg-table-separator], [data-pg-table-heading]) + tr:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):last-child {
+  border-start-end-radius: var(--pg-radius-lg);
+}
+.pg-table tbody:not([data-pg-grouped]) tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):first-child,
+.pg-table tbody:not([data-pg-grouped]) tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):first-child,
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):first-child {
+  border-end-start-radius: var(--pg-radius-lg);
+}
+.pg-table tbody:not([data-pg-grouped]) tr:last-child:not([data-pg-table-separator], [data-pg-table-heading]) > :is(td, th):last-child,
+.pg-table tbody:not([data-pg-grouped]) tr:not([data-pg-table-separator], [data-pg-table-heading]):has(+ tr:is([data-pg-table-separator], [data-pg-table-heading])) > :is(td, th):last-child,
+.pg-table:not([data-pg-control-rails='outside']) tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):last-child {
+  border-end-end-radius: var(--pg-radius-lg);
+}
+/* Optional external control rails for grouped document tables.
+ * Keep native cells, drag geometry and hit targets; only the data cells paint
+ * the rounded surface. A colspan row has one visible data cell on both edges. */
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-start] > :is(td, th):nth-child(2) {
+  border-start-start-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-start] > :nth-last-child(2 of :is(td, th):not([data-pg-cell-collapsed])) {
+  border-start-end-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-end] > :is(td, th):nth-child(2) {
+  border-end-start-radius: var(--pg-radius-lg);
+}
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr[data-pg-group-end] > :nth-last-child(2 of :is(td, th):not([data-pg-cell-collapsed])) {
+  border-end-end-radius: var(--pg-radius-lg);
+}
+/* A row owns its tone; data and internal action cells paint the same surface. */
+.pg-table tbody tr:has(> th) {
+  --pg-table-row-background: var(--pg-color-surface-soft);
+}
+.pg-table tbody tr[data-pg-entry-kind='header'] {
+  --pg-table-row-background: var(--pg-color-selected);
+}
+.pg-table tbody th {
+  text-align: start;
+  font-weight: 700;
+  color: var(--pg-color-text-secondary);
+}
+.pg-table tbody tr[data-pg-entry-kind='header'] th {
+  color: var(--pg-color-text-primary);
+}
+.pg-table tbody tr[data-pg-entry-kind='header'] th > strong { font-weight: 900; }
+/* A single translucent state layer over each row's own opaque base.
+ * Hover, focus, menu and drag do not stack or erase the row's semantic tone. */
+/* External control rails are excluded from the state layer itself. */
+.pg-table tbody tr:is(
+  :hover,
+  :has(.pg-collection-view__row-menu[data-pg-open='true']),
+  [data-pg-drag-item='active'],
+  [data-pg-drag-item='settling'],
+  :has([data-pg-action='cell-edit-inline'] [contenteditable]:focus)
+) > :is(td, th):not(:where(
+  .pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr >
+    :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell)
+)) {
+  background-color: color-mix(in srgb, var(--pg-table-row-background, var(--pg-color-page)), var(--pg-color-text-primary) 3%);
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable]:focus {
+  outline: none;
+}
+/* Same semantic error state and token as the shared Field. No new border or skin. */
+.pg-table tbody [data-pg-action='cell-edit-inline'][data-pg-state='error'] {
+  color: var(--pg-color-input-error);
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable] {
+  display: block;
+  min-block-size: 1.4em;
+  /* Single-line plaintext editors retain intentional leading spaces exactly
+   * as their animated text slots do. Multiline mode overrides with pre-wrap. */
+  white-space: pre;
+  cursor: text;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] [contenteditable][aria-multiline='true'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] h3 {
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 700;
+}
+.pg-table tbody [data-pg-cell-collapsed] { display: none; }
+
+/* Growing document rows retain their initial first-line/action baseline.
+ * Ordinary data collections keep the existing vertical alignment. */
+.pg-table tbody[data-pg-grouped] > tr > :is(td, th) {
+  vertical-align: top;
+}
+.pg-table tbody[data-pg-grouped] > tr > [data-pg-action='cell-edit-inline'] {
+  padding-block-start: calc(var(--pg-collection-row-padding-block) + (var(--pg-compact-control-size) - 1.4em) / 2);
+}
+
+/* Optional trailing content in a document cell, on the existing first-line
+ * baseline. The native cell, column width, Badge skin and control rails stay
+ * unchanged. A narrow cell may wrap rather than overlap its editable text. */
+.pg-table tbody[data-pg-grouped] > tr > [data-pg-action='cell-edit-inline']:has(> .pg-table__cell-layout) {
+  padding-block-start: var(--pg-collection-row-padding-block);
+}
+.pg-table__cell-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--pg-space-1);
+  min-inline-size: 0;
+  min-block-size: var(--pg-compact-control-size);
+}
+.pg-table__cell-layout > :first-child {
+  flex: 1 1 4ch;
+  min-inline-size: 0;
+  padding-block-start: calc((var(--pg-compact-control-size) - 1.4em) / 2);
+}
+.pg-table__cell-trailing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pg-space-1);
+  min-block-size: var(--pg-compact-control-size);
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+.pg-table__cell-trailing[hidden] { display: none; }
+/* Inline reveals include their spacing in the collapsing track. */
+.pg-table__cell-trailing:has(> .pg-reveal-panel__flow) {
+  column-gap: 0;
+  --pg-reveal-flow-gap: var(--pg-space-1);
+}
+.pg-table tbody[data-pg-grouped] > tr > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell) > .pg-collection-view__row-controls {
+  vertical-align: top;
+}
+
+/* External rails stay unpainted during hover, focus, open menus and drag.
+ * A transparent border preserves the same row height. */
+.pg-table[data-pg-control-rails='outside'] tbody[data-pg-grouped] > tr > :is(.pg-collection-view__selection-cell, .pg-collection-view__actions-cell) {
+  background-color: transparent;
+  border-block-end-color: transparent;
+}
+
+/* Only adjacent editable data cells have an inset vertical divider.
+ * Ordinary internal-rail tables retain full-width row borders. */
+.pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline'] {
+  position: relative;
+}
+.pg-table tbody [data-pg-action='cell-edit-inline'] + [data-pg-action='cell-edit-inline']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: var(--pg-space-3);
+  inline-size: 1px;
+  background-color: var(--pg-color-border-strong);
+  pointer-events: none;
+}
+.pg-collection-view__table th:first-child, .pg-collection-view__table td:first-child {
+  position: sticky; left: 0; z-index: 1;
+  min-width: 168px; max-width: 245px;
+}
+.pg-collection-view__table thead th:first-child { z-index: 3; }
+.pg-collection-view__cell-content {
+  display: inline-block; max-inline-size: 100%;
+  overflow: hidden; vertical-align: middle;
+  text-overflow: ellipsis;
+}
+.pg-collection-view__table .pg-collection-view__cell-content { max-inline-size: min(100%, 260px); }
+.pg-collection-view__table tbody td[data-pg-wrap] { white-space: normal; overflow-wrap: anywhere; }
+.pg-collection-view__table td[data-pg-wrap] .pg-collection-view__cell-content {
+  max-inline-size: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere;
+}
+/* Name is editable on click while retaining native drag/double-click
+ * text selection. No pencil button, overlay or reserved trailing slot. */
+.pg-collection-view__editable-name {
+  max-inline-size: 100%;
+  user-select: text;
+  cursor: pointer;
+}
+.pg-collection-view__editable-name:focus-visible {
+  outline: 2px solid var(--pg-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--pg-radius-sm);
+}
+.pg-table [data-pg-primary='true'] { font-weight: 600; color: var(--pg-color-text-primary); }
+.pg-table [data-pg-muted='true'] { color: var(--pg-color-text-secondary); }
+.pg-collection-view__sort { flex: 1 1 auto; min-inline-size: 0; }
+.pg-collection-view__column-header { position:relative;display:flex;align-items:center;gap:4px;block-size:100%;min-inline-size:0; }
+.pg-collection-view__column-name { overflow:hidden;text-overflow:ellipsis;min-inline-size:0; }
+.pg-collection-view__table th[data-pg-align='center'] .pg-collection-view__column-header { justify-content:center; }
+.pg-collection-view__table th[data-pg-align='center'] .pg-collection-view__sort { flex:0 1 auto; }
+/* A right-aligned trailing direction mark occupies the existing cell gutter. */
+.pg-collection-view__table th[data-pg-align='end'][data-pg-filterable='true'] .pg-collection-view__column-header { gap:16px; }
+.pg-collection-view__filter-trigger { opacity:0; }
+.pg-collection-view__table th:is(:hover,:focus-within,[data-pg-filtered='true'],[data-pg-filter-open='true']) .pg-collection-view__filter-trigger { opacity:1; }
+.pg-collection-view__filter-panel {
+  position:fixed; z-index:60; gap:4px; padding:8px;
+  font-size:13px; white-space:normal; overflow:auto; overflow-wrap:anywhere;
+}
+.pg-collection-view__filter-panel > [hidden] { display:none; }
+.pg-collection-view__filter-toolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-block-size:36px; padding-inline:4px;
+}
+.pg-collection-view__filter-separator { block-size:1px; background:var(--pg-color-border); }
+.pg-collection-view__filter-values { overflow:auto; max-block-size:240px; min-block-size:0; }
+.pg-collection-view__filter-option { border-radius:var(--pg-radius-sm); }
+.pg-collection-view__filter-option[hidden] { display:none; }
+.pg-collection-view__filter-option > :first-child { inline-size:100%; align-items:stretch; }
+.pg-collection-view__filter-option label { min-block-size:36px; padding-inline:4px; }
+.pg-collection-view__filter-option:is(:hover,:focus-within) { background:var(--pg-color-hover); }
+.pg-collection-view__filter-count {
+  margin-inline-start:auto; padding-inline-end:4px; flex:0 0 auto;
+  color:var(--pg-color-text-muted); font-size:12px; font-variant-numeric:tabular-nums;
+}
+.pg-collection-view__filter-empty { margin:0;padding:8px;color:var(--pg-color-text-muted); }
+.pg-collection-view__filter-empty[hidden] { display:none; }
+@media (hover:none), (pointer:coarse) {
+  .pg-collection-view__filter-trigger { opacity:1; }
+}
+.pg-collection-view__tiles {
+  flex: 1 1 auto; min-block-size: 0; overflow: auto;
+  display: grid; grid-template-columns: repeat(var(--pg-collection-tile-columns),minmax(min(var(--pg-collection-tile-min),100%),1fr));
+  gap: var(--pg-collection-tile-gap); align-content: start; align-items: start; min-inline-size: 0;
+  padding: var(--pg-collection-tile-padding);
+}
+/* Fixed grids retain their column count and intrinsic readable tile width.
+ * The existing scrollport handles overflow on narrow screens. */
+.pg-collection-view[data-pg-fixed-tile-columns] .pg-collection-view__tiles {
+  grid-template-columns: repeat(var(--pg-collection-tile-columns),minmax(var(--pg-collection-tile-min),1fr));
+}
+.pg-collection-view__tile {
+  position:relative;min-inline-size:0;
+  /* The outer tile is the stable hover boundary; do not transform it. */
+}
+/* Shared card chrome; features render only content/preview/caption. */
+.pg-collection-view__card {
+  display: flex; flex-direction: column; min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--pg-color-border);
+  border-radius: var(--pg-radius-md);
+  background: var(--pg-color-surface);
+  transition: border-color var(--pg-duration-fast) ease,
+    box-shadow var(--pg-duration-fast) ease;
+}
+.pg-collection-view__card-photo {
+  position:relative;inline-size:100%;min-inline-size:0;min-block-size:0;
+  flex:none;aspect-ratio:3 / 2;overflow:hidden;
+  background:var(--pg-color-surface-soft);color:var(--pg-color-text-muted);font-size:14px;
+}
+.pg-collection-view__card-photo > .pg-collection-view__card-id {inset-block:auto var(--pg-space-2);}
+.pg-collection-view__card-id > * {pointer-events:none;}
+.pg-collection-view__card-content {
+  display:grid;gap:var(--pg-space-2);min-inline-size:0;
+  padding:var(--pg-collection-tile-content-padding, 12px);
+  overflow-wrap:anywhere;
+}
+.pg-collection-view__card-content :is(h3,p) {margin:0;}
+.pg-collection-view__card-content h3 {
+  font-size:16px;line-height:1.5;min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pg-collection-view__card-content p {
+  font-size:var(--pg-font-size-row);line-height:var(--pg-line-height-row);
+  color:var(--pg-color-text-secondary);min-inline-size:0;min-block-size:3lh;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
+}
+.pg-collection-view__card:hover {
+  border-color: var(--pg-color-border-strong);
+  box-shadow: 0 6px 22px var(--pg-color-shadow);
+}
+/* Header selection actions must never push the persistent view switch. */
+.pg-collection-view__header-actions {
+  position: relative; display: inline-flex; align-items: center;
+  flex: 0 0 auto; gap: 0; min-inline-size: 0;
+}
+.pg-collection-view__aside-controls {
+  display: grid; gap: 14px; min-inline-size: 0;
+}
+/* Aside hosts the existing SegmentSwitch for per-collection density. */
+.pg-collection-view__density-control {
+  display: grid; gap: var(--pg-space-2); min-inline-size: 0;
+}
+.pg-collection-view__density-label {
+  color: var(--pg-color-text-secondary);
+  font-size: 12px; font-weight: 540; line-height: 1.35;
+}
+.pg-collection-view__aside-detail {
+  margin: 0; font-size: 12px; line-height: 1.5;
+  color: var(--pg-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.pg-collection-view__tile-surface {
+  position:relative;min-inline-size:0;isolation:isolate;
+  transform-origin:center;
+  transition:transform var(--pg-duration-layout) cubic-bezier(.34,1.56,.64,1);
+}
+.pg-collection-view__tile:is(:hover,
+  :has(.pg-collection-view__tile-menu[data-pg-open='true'])) > .pg-collection-view__tile-surface {
+  /* Preserve the stable hit area: only the inner surface grows. */
+  transform:translateY(-1px) scale(1.025);
+}
+.pg-collection-view__tile:is(:hover, :has(.pg-collection-view__tile-menu[data-pg-open='true'])) {z-index:1;}
+@media (hover:hover) and (pointer:fine) {
+  .pg-collection-view__tile:hover .pg-collection-view__card:has([data-pg-photo-variant='slot']) {box-shadow:none;}
+}
+@media (hover:none), (pointer:coarse) {
+  .pg-collection-view__tile:hover:not(:has(.pg-collection-view__tile-menu[data-pg-open='true'])) > .pg-collection-view__tile-surface {transform:none;}
+}
+.pg-collection-view__tile[data-pg-selected='true'] > .pg-collection-view__tile-surface::after {
+  /* One uninterrupted selection stroke overlays the card's regular 1px border. */
+  content:'';
+  position:absolute;inset:0;z-index:3;
+  box-sizing:border-box;pointer-events:none;
+  border:2px solid var(--pg-color-accent);
+  border-radius:var(--pg-radius-md);
+}
+.pg-collection-view__tile-open-target {position:relative;}
+.pg-collection-view__tile-open {
+  position:absolute;inset:0;z-index:1;
+  width:100%;height:100%;padding:0;
+  border:0;border-radius:var(--pg-radius-md);
+  background:transparent;cursor:pointer;
+}
+.pg-collection-view__tile-open:focus-visible {
+  outline:2px solid var(--pg-color-focus);
+  outline-offset:2px;
+}
+.pg-collection-view__tile-open-target:has(> [data-pg-photo-variant='slot']) > .pg-collection-view__tile-open:focus-visible {
+  outline-offset: -2px;
+}
+.pg-collection-view__tile-controls {
+  position:absolute;z-index:2;inset:8px 8px auto;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:8px;pointer-events:none;
+}
+.pg-collection-view__tile-controls > * {pointer-events:auto;}
+.pg-collection-view__tile-check {
+  display:flex;align-items:center;justify-content:center;
+  min-inline-size:var(--pg-compact-control-size);min-block-size:var(--pg-compact-control-size);
+  /* The existing checkbox already has its own surface and focus styling. */
+}
+.pg-collection-view__tile-menu {margin-inline-start:auto;}
+@media (prefers-reduced-motion:reduce) {
+  .pg-collection-view__card { transition: none; }
+  .pg-collection-view__tile-surface { transition:none; }
+  .pg-collection-view__tile:is(:hover,
+    :has(.pg-collection-view__tile-menu[data-pg-open='true'])) > .pg-collection-view__tile-surface {
+    transform:none;
+  }
+}
+.pg-collection-view__body-exit {
+  position: absolute; z-index: 1; overflow: hidden;
+  pointer-events: none; user-select: none;
+}
+.pg-collection-view__body-exit .pg-collection-view__tiles { height: 100%; }
+.pg-collection-view__empty {
+  padding: 48px 20px; margin: 0;
+  text-align: center; color: var(--pg-color-text-secondary);
+}
+.pg-collection-view__empty[data-pg-centered]:not([hidden]) {
+  position: relative; isolation: isolate;
+  flex: 1 1 0; min-block-size: 0; min-inline-size: 0;
+  display: grid; place-items: center;
+  padding: 0; overflow: hidden;
+}
+/* Only an empty filtered table gets a header + remaining-body grid.
+   The normal native table scrollport and all Shell/Tabs dimensions are unchanged. */
+.pg-collection-view__table-scroll[data-pg-no-results]:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr);
+}
+.pg-collection-view__empty > .pg-collection-view__status-message {
+  position: relative; z-index: 1; grid-area: 1 / 1;
+  display: grid; justify-items: center; gap: var(--pg-space-2);
+  max-inline-size: 100%; padding: var(--pg-space-4);
+}
+@container (max-width: 640px) {
+  .pg-collection-view__table { min-width: 980px; }
+  .pg-collection-view__table thead th, .pg-table tbody :is(td, th) {
+    padding-inline: var(--pg-collection-mobile-cell-padding-inline);
+  }
+  .pg-collection-view__tiles {
+    gap: var(--pg-collection-tile-gap-narrow);
+    grid-template-columns: repeat(var(--pg-collection-tile-columns),minmax(min(var(--pg-collection-tile-min-narrow),100%),1fr));
+  }
+  .pg-collection-view[data-pg-fixed-tile-columns] .pg-collection-view__tiles {
+    grid-template-columns: repeat(var(--pg-collection-tile-columns),minmax(var(--pg-collection-tile-min-narrow),1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-collection-view__table-scroll { scroll-behavior: auto; }
+}
+
+/* Compact unchanged hit targets: 32px checkbox/menu within 44px columns.
+ * No empty pencil slot at the start and no vertical end-column separator. */
+.pg-collection-view__selection-cell {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  padding-inline: 6px !important;
+  text-align: center !important;
+}
+.pg-collection-view__row-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  white-space: nowrap;
+}
+.pg-collection-view__row-menu { display: inline-flex; }
+.pg-collection-view__actions-cell {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  padding-inline: 6px !important;
+  text-align: center !important;
+}
+.pg-collection-view__actions-cell[data-pg-actions-count='2'] {
+  width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+  min-width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+  max-width: calc(2 * var(--pg-compact-control-size) + var(--pg-space-3));
+}
+.pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table th:first-child,
+.pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table td:first-child {
+  min-width: 44px;
+  max-width: 44px;
+}
+.pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table th:nth-child(2),
+.pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table td:nth-child(2) {
+  position: sticky;
+  left: 44px;
+  z-index: 1;
+  /* This may be an image preview, not always the name column. */
+  min-width: 0;
+  max-width: none;
+}
+.pg-collection-view[data-pg-selectable='true'] .pg-collection-view__table thead th:nth-child(2) {
+  z-index: 3;
+}
+.pg-collection-view[data-pg-row-actions='true'] .pg-collection-view__table th:last-child,
+.pg-collection-view[data-pg-row-actions='true'] .pg-collection-view__table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+}
+.pg-collection-view[data-pg-row-actions='true'] .pg-collection-view__table thead th:last-child {
+  z-index: 4;
+}
+.pg-collection-view__table tbody tr[data-pg-selected='true'] {
+  --pg-table-row-background: var(--pg-color-selected);
+}
+
+/* Hover disclosure never changes a column's geometry. Keyboard focus opens
+ * the same controls; touch/no-hover devices keep them fully visible. */
+@media (hover: hover) and (pointer: fine) {
+  .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table .pg-collection-view__selection-cell .pg-checkbox {
+    opacity: 0;
+  }
+  /* Hover exposes the row checkbox. Keyboard focus exposes ONLY the
+   * checkbox's own cell; focus restored to an edited name must not latch it. */
+  .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table thead th:is(:hover, :focus-within) .pg-checkbox,
+  .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table tbody tr:hover .pg-checkbox,
+  .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table tbody tr:has(.pg-collection-view__row-menu[data-pg-open='true']) .pg-checkbox,
+  .pg-collection-view[data-pg-selected-count='0'] .pg-collection-view__table tbody .pg-collection-view__selection-cell:focus-within .pg-checkbox {
+    opacity: 1;
+  }
+
+  /* Animate one wrapper per control group, not the nested buttons/menu.
+   * Opacity preserves the fixed hit targets, anchors and column widths. */
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--pg-motion-effects-fast-duration) var(--pg-motion-effects-ease);
+  }
+  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]:focus-visible),
+  .pg-table tbody tr:is(:hover, [data-pg-drag-item='active'], :has(.pg-collection-view__row-menu[data-pg-open='true'])) .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu),
+  /* A click restores DOM focus to the menu trigger. Only keyboard-visible
+   * focus, not ordinary pointer focus, should keep closed actions revealed. */
+  .pg-table tbody .pg-collection-view__actions-cell:has(:focus-visible) > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-table tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls:has([data-pg-drag-handle]),
+  .pg-table tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls, .pg-collection-view__row-menu) {
+    transition: none;
+  }
+}
+
+/* The editable cell remains an ordinary table cell, without layout changes. */
+.pg-table td[data-pg-action='cell-edit'] { cursor: text; }
+.pg-table td[data-pg-action='cell-edit']:focus-visible {
+  outline: 2px solid var(--pg-color-focus);
+  outline-offset: -2px;
+}
+
+/* Compact records retain the native data cells, controls and source order.
+ * Desktop comparison stays a table; only presentation changes on phones. */
+.pg-collection-view__columns-toggle, .pg-table [data-pg-action='mobile-record-details'] { display: none; }
+@media (max-width: 640px) {
+  .pg-collection-view__columns-toggle:not([hidden]) { display: inline-flex; min-block-size: 44px; }
+  .pg-collection-view__table-scroll { overflow-x: hidden; scrollbar-gutter: auto; }
+  .pg-table[data-pg-mobile-records] {
+    display: block; width: 100%; min-width: 0; max-width: 100%;
+    --pg-mobile-leading: 0px; --pg-mobile-trailing: 0px;
+  }
+  .pg-collection-view[data-pg-selectable='true'] .pg-table[data-pg-mobile-records] { --pg-mobile-leading: 44px; }
+  .pg-collection-view[data-pg-row-actions='true'] .pg-table[data-pg-mobile-records] { --pg-mobile-trailing: 44px; }
+  .pg-table[data-pg-mobile-records] > colgroup { display: none; }
+  .pg-table[data-pg-mobile-records] > thead { display: none; }
+  .pg-table[data-pg-mobile-records][data-pg-mobile-columns-open] > thead {
+    display: block; background: var(--pg-color-surface-soft);
+    border-radius: var(--pg-radius-lg); margin-block-end: var(--pg-space-2);
+  }
+  .pg-table[data-pg-mobile-records] > thead > tr { display: flex; flex-wrap: wrap; align-items: center; }
+  .pg-table[data-pg-mobile-records] > thead > tr > th {
+    position: static !important; inset: auto !important; height: auto; min-height: 44px; min-width: 0 !important;
+    max-width: none !important; width: auto !important; padding: var(--pg-space-1) var(--pg-space-2);
+    background: transparent; border: 0; border-radius: 0;
+  }
+  .pg-table[data-pg-mobile-records] > thead > tr > th[data-pg-column] { flex: 1 1 130px; }
+  .pg-table[data-pg-mobile-records] > thead .pg-collection-view__filter-trigger { opacity: 1; }
+  .pg-table[data-pg-mobile-records] > tbody { display: block; }
+  .pg-table[data-pg-mobile-records] > tbody > tr {
+    display: grid; grid-template-columns: var(--pg-mobile-leading) minmax(0,1fr) var(--pg-mobile-trailing);
+    align-items: start; min-inline-size: 0;
+    padding-block: var(--pg-space-2);
+    border-block-end: 1px solid var(--pg-color-border);
+    background: var(--pg-table-row-background, var(--pg-color-page));
+  }
+  .pg-table[data-pg-mobile-records] > tbody > tr:last-child { border-block-end: 0; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td {
+    position: static !important; inset: auto !important; height: auto; min-width: 0 !important;
+    max-width: none !important; width: auto !important; padding: var(--pg-space-1) var(--pg-space-3);
+    border: 0; border-radius: 0; background: transparent;
+    white-space: normal; overflow-wrap: anywhere; text-align: start;
+  }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-column] {
+    grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0,3fr);
+    gap: var(--pg-space-2); align-items: start;
+  }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-column]::before {
+    content: attr(data-pg-column-label);
+    color: var(--pg-color-text-secondary); font-size: 12px; font-weight: 400;
+  }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary] {
+    grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: var(--pg-space-1); min-block-size: 44px;
+    padding-block: var(--pg-space-1); font-size: 14px; font-weight: 600;
+  }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary]::before { content: none; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > td[data-pg-mobile-primary] > .pg-collection-view__cell-content { flex: 1 1 auto; min-inline-size: 0; }
+  .pg-table[data-pg-mobile-records] [data-pg-action='mobile-record-details'] { display: inline-grid; }
+  .pg-table[data-pg-mobile-records] > tbody > tr:not([data-pg-mobile-expanded]) > td[data-pg-mobile-detail] { display: none; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > .pg-collection-view__selection-cell { grid-column: 1; grid-row: 1; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > .pg-collection-view__actions-cell { grid-column: 3; grid-row: 1; }
+  .pg-table[data-pg-mobile-records] > tbody > tr > :is(.pg-collection-view__selection-cell,.pg-collection-view__actions-cell) {
+    min-block-size: 44px; display: grid; place-items: center; padding-inline: 0;
+  }
+  .pg-table[data-pg-mobile-records] .pg-collection-view__cell-content { max-inline-size: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .pg-collection-view[data-pg-selectable='true'] .pg-table[data-pg-mobile-records] .pg-checkbox,
+  .pg-table[data-pg-mobile-records] tbody .pg-collection-view__actions-cell > .pg-collection-view__row-menu { opacity: 1; pointer-events: auto; }
+  .pg-collection-view[data-pg-fixed-tile-columns] .pg-collection-view__tiles {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--pg-collection-tile-min-narrow)),1fr));
+  }
+  /* Small document tables keep two editable data columns, not record cards. */
+  .pg-table[data-pg-control-rails='outside'] { width:100%; min-width:0; }
+  .pg-table[data-pg-control-rails='outside'] { --pg-compact-control-size: var(--pg-control-size); }
+  .pg-table[data-pg-control-rails='outside'] .pg-table__control-column,
+  .pg-table[data-pg-control-rails='outside'] .pg-table__control-column[data-pg-actions-count='2'] { width:var(--pg-control-size); }
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__selection-cell {
+    width:var(--pg-control-size); min-width:var(--pg-control-size); max-width:var(--pg-control-size); padding-inline:0 !important;
+  }
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__actions-cell {
+    width:var(--pg-control-size); min-width:var(--pg-control-size); max-width:var(--pg-control-size); padding-inline:0 !important;
+  }
+  .pg-table[data-pg-control-rails='outside'] tbody [data-pg-action='cell-edit-inline'] {
+    padding-inline: var(--pg-space-2); overflow-wrap:anywhere;
+  }
+  .pg-table[data-pg-control-rails='outside'] tbody [data-pg-action='cell-edit-inline'] [contenteditable] {
+    white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .pg-table[data-pg-control-rails='outside'] .pg-table__cell-trailing { justify-content:flex-start; }
+  /* A resized desktop window must not require hover for document commands. */
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__selection-cell > .pg-collection-view__row-controls,
+  .pg-table[data-pg-control-rails='outside'] tbody .pg-collection-view__actions-cell > :is(.pg-collection-view__row-controls,.pg-collection-view__row-menu) {
+    opacity:1; pointer-events:auto;
+  }
+}

@@ -1,0 +1,28 @@
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CLAIM DIAGNOSTICS STYLES                                  ║
+ * ╠═══════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Підсвітка та responsive розкладка результатів перевірки.       ║
+ * ║ ЗАЛЕЖНОСТІ: Спільні кольори, Badge, Button і CSS Custom Highlight.          ║
+ * ║ ПУБЛІЧНИЙ API: pg-claim-diagnostics та ::highlight(pg-claims-*).            ║
+ * ║ ПРИНЦИП: Спільні компоненти зберігають свою геометрію й поведінку.           ║
+ * ╚═══════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-claim-diagnostics { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
+.pg-claim-diagnostics__status { margin: 0; }
+.pg-claim-diagnostics .pg-claim-diagnostics__actions {
+  flex-wrap: wrap;
+  align-items: center;
+  max-inline-size: 100%;
+}
+
+::highlight(pg-claims-prohibited) {
+  color: var(--pg-tone-danger-on-soft);
+  background-color: var(--pg-tone-danger-soft);
+  text-decoration: underline solid var(--pg-tone-danger-on-soft);
+}
+::highlight(pg-claims-review) {
+  color: var(--pg-tone-warning-on-soft);
+  background-color: var(--pg-tone-warning-soft);
+  text-decoration: underline dotted var(--pg-tone-warning-on-soft);
+}

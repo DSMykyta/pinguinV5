@@ -1,0 +1,73 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — REVEAL PANEL                                                                         ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Purpose: four-direction reversible motion for arbitrary contextual UI, not Toast stacks.   ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-reveal-panel                                                                     ║
+ * ║ ПРИНЦИП: Transform/opacity; optional horizontal flow uses intrinsic grid tracks.       ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-reveal-panel {
+  --pg-reveal-panel-offset: 14px;
+  opacity: 0;
+  transform: translate3d(0, calc(-100% - var(--pg-reveal-panel-offset)), 0);
+  transform-origin: center top;
+  pointer-events: none;
+  transition:
+    transform var(--pg-duration-layout) var(--pg-ease-layout),
+    opacity var(--pg-duration-normal) ease;
+}
+.pg-reveal-panel[data-pg-reveal-direction='bottom'] {
+  transform: translate3d(0, calc(100% + var(--pg-reveal-panel-offset)), 0);
+  transform-origin: center bottom;
+}
+.pg-reveal-panel[data-pg-reveal-direction='left'] {
+  transform: translate3d(calc(-100% - var(--pg-reveal-panel-offset)), 0, 0);
+  transform-origin: left center;
+}
+.pg-reveal-panel[data-pg-reveal-direction='right'] {
+  transform: translate3d(calc(100% + var(--pg-reveal-panel-offset)), 0, 0);
+  transform-origin: right center;
+}
+.pg-reveal-panel[data-pg-state='visible'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+.pg-reveal-panel[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-reveal-panel,
+  .pg-reveal-panel[data-pg-state='visible'] {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Opt-in inline layout participation, using the same spatial motion as
+ * the panel itself. The clip keeps the moving content at its natural width. */
+.pg-reveal-panel__flow {
+  display: grid;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns var(--pg-duration-layout) var(--pg-ease-layout);
+}
+.pg-reveal-panel__flow:has(> .pg-reveal-panel__clip > [data-pg-state='visible']) {
+  grid-template-columns: 1fr;
+}
+.pg-reveal-panel__clip {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.pg-reveal-panel__clip > .pg-reveal-panel {
+  flex: 0 0 auto;
+  margin-inline-start: var(--pg-reveal-flow-gap, 0px);
+}
+.pg-reveal-panel__flow[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pg-reveal-panel__flow { transition: none; }
+}

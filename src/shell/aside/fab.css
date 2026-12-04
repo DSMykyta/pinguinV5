@@ -1,0 +1,202 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PERSISTENT LOWER-RIGHT FAB / LEGACY-STYLE SPEED DIAL.                                ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Exactly the same corner button geometry and right inset as the top-right               ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-fab, .pg-fab__trigger, .pg-fab__face, .pg-icon, .pg-fab__actions                 ║
+ * ║ ПРИНЦИП: shell context control. It is never a child of the hidden/inert aside panel.                ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-fab {
+  position: fixed;
+  right: 12px;
+  /* Same vertical centerline as the 56px footer's 40px controls. */
+  bottom: 12px; /* Align with the permanent lower-left theme control. */
+  z-index: 95;
+  width: var(--pg-control-size);
+  height: var(--pg-control-size);
+}
+
+.pg-fab__trigger {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * Keep the previously approved corner FAB motion for both instances.
+ * Both icons and numeric values share ONE face and the original transforms:
+ * -12deg on hover and 45deg on open; never invent a different scale motion.
+ */
+.pg-fab__face {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  transform-origin: center;
+  transition: transform var(--pg-duration-layout) cubic-bezier(.34, 1.56, .64, 1);
+}
+.pg-fab__face > .pg-icon { display: block; }
+.pg-fab__trigger:not([aria-expanded='true']):hover > .pg-fab__face {
+  transform: translateY(-1px) rotate(-12deg);
+}
+.pg-fab__trigger[aria-expanded='true'] > .pg-fab__face,
+.pg-fab__trigger[aria-expanded='true']:hover > .pg-fab__face {
+  transform: rotate(45deg);
+}
+
+.pg-fab__actions {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pg-fab__item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 100%;
+  gap: 10px;
+  color: var(--pg-color-text-primary);
+  text-decoration: none;
+  opacity: 0;
+  transform: translateY(12px) scale(.95);
+  transition: transform var(--pg-duration-normal) var(--pg-ease-layout),
+    opacity var(--pg-duration-normal) ease;
+}
+
+.pg-fab__label {
+  max-width: min(240px, calc(100vw - 84px));
+  padding: 8px 12px;
+  border: 1px solid var(--pg-color-fab-action-border);
+  border-radius: var(--pg-radius-sm);
+  background: var(--pg-color-fab-action-surface);
+  color: var(--pg-color-fab-action-text);
+  box-shadow: 0 4px 14px var(--pg-color-shadow);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.pg-fab__symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--pg-control-size);
+  width: var(--pg-control-size);
+  height: var(--pg-control-size);
+  border: 1px solid var(--pg-color-fab-action-border);
+  border-radius: var(--pg-radius-md);
+  background: var(--pg-color-fab-action-surface);
+  box-shadow: 0 4px 14px var(--pg-color-shadow);
+  color: var(--pg-color-fab-action-text);
+}
+
+.pg-fab__symbol .pg-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pg-fab[data-pg-fab-state='open'] .pg-fab__actions {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.pg-fab[data-pg-fab-state='open'] .pg-fab__item {
+  opacity: 1;
+  transform: none;
+  transition-delay: var(--pg-fab-delay);
+}
+
+/* Hover/focus must win over the pressed state on BOTH FAB instances. */
+
+/* Optional page controls share this same FAB implementation inside the footer. */
+.pg-fab[data-pg-fab-position='footer'] {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  flex: 0 0 var(--pg-control-size);
+  /* Footer content ends before the 56px right rail. Shift this instance only,
+   * retaining the shared FAB trigger geometry, to leave an 8px gap to the
+   * global corner FAB and align both vertical centers. */
+  translate: 8px -4px;
+}
+/* Below 1080px the desktop 56px right rail is absent. Reserve the global
+   corner FAB's 40px target plus the common 8px inter-button gap instead. */
+@media (max-width: 1080px) {
+  .pg-fab[data-pg-fab-position='footer'] {
+    margin-inline-end: calc(var(--pg-control-size) + 8px);
+    translate: 0 -4px;
+  }
+}
+/* Keep existing positioning available to other consumers. */
+.pg-fab[data-pg-fab-position='adjacent'] {
+  right: calc(12px + var(--pg-control-size) + 8px);
+}
+.pg-fab[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-fab__face,
+  .pg-fab__item {
+    transition: none;
+  }
+  /* The original hover selector has greater specificity; neutralize both
+     hover and open states for users requesting reduced motion. */
+  .pg-fab__trigger > .pg-fab__face,
+  .pg-fab__trigger:not([aria-expanded='true']):hover > .pg-fab__face,
+  .pg-fab__trigger[aria-expanded='true'] > .pg-fab__face,
+  .pg-fab__trigger[aria-expanded='true']:hover > .pg-fab__face {
+    transform: none;
+  }
+}
+
+/* Action buttons reuse the same FAB item/symbol geometry as navigation links. */
+.pg-fab__item:is(button) { border:0; padding:0; background:transparent; font:inherit; cursor:pointer; text-align:right; }
+.pg-fab__item:focus-visible { outline:2px solid var(--pg-color-focus); outline-offset:3px; border-radius:var(--pg-radius-sm); }
+.pg-fab__item[aria-pressed='true'] :is(.pg-fab__label, .pg-fab__symbol) {
+  color:var(--pg-color-fab-action-selected-text);
+  background:var(--pg-color-fab-action-selected);
+  border-color:var(--pg-color-fab-action-selected-border);
+  font-weight:700;
+}
+.pg-fab__item:is(:hover, :focus-visible) {
+  transform: translateY(-2px) scale(1);
+}
+.pg-fab__item:is(:hover, :focus-visible) :is(.pg-fab__label, .pg-fab__symbol) {
+  background:var(--pg-color-fab-action-hover);
+  color:var(--pg-color-fab-action-text);
+  border-color:var(--pg-color-fab-action-border);
+}
+.pg-fab__symbol { font-size:12px; font-variant-numeric:tabular-nums; }
+
+/* The same semantic action colors cover both the global and page-size FAB. */
+.pg-fab__item :is(.pg-fab__label, .pg-fab__symbol) {
+  transition: background-color var(--pg-duration-fast) ease, border-color var(--pg-duration-fast) ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-fab__item :is(.pg-fab__label, .pg-fab__symbol) { transition: none; }
+}
+
+/* One shared FAB trigger: selected pagination size instead of an icon. */
+.pg-fab__trigger-value {
+  display:grid;place-items:center;
+  min-width:0;
+  line-height:1;
+  font-size:12px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.015em;
+}
+.pg-fab__trigger--value {
+  color:var(--pg-color-text-primary);
+}
+
+/* Numeric updates keep their short entrance; hover/open use the shared face. */

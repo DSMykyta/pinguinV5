@@ -1,0 +1,34 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — TAG FIELD                                                                            ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Tag Field shares the outlined label and border; only chips and token layout are local. ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-tag-field, .pg-tag-field__composite, .pg-field__control, .pg-tag-field__tokens,  ║
+ * ║ .pg-tag-field__tag                                                                                  ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tag-field { display: grid; gap: 6px; min-inline-size: 0; }
+.pg-tag-field__composite.pg-field__control {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  block-size: auto; min-block-size: calc(var(--pg-field-control-size) - 2px); padding: 3px 8px;
+}
+.pg-tag-field__tokens { display: contents; }
+.pg-tag-field__tag {
+  display: inline-flex; align-items: center; gap: 4px; max-inline-size: 100%;
+  min-block-size: 30px; padding-inline-start: 9px; border-radius: var(--pg-radius-sm);
+  background: var(--pg-color-selected); color: var(--pg-color-text-primary); font-size: 13px;
+}
+.pg-tag-field__tag[data-pg-armed='true'] { outline: 2px solid var(--pg-color-focus); }
+.pg-tag-field__tag-text { min-inline-size: 0; overflow-wrap: anywhere; }
+.pg-tag-field__input {
+  flex: 1 1 110px; min-inline-size: 70px; min-block-size: 32px; padding: 3px 6px;
+  border: 0; outline: 0; background: transparent; color: var(--pg-color-text-primary); font: inherit;
+}
+.pg-tag-field__input::placeholder { color: var(--pg-color-text-muted); opacity: 1; }
+.pg-tag-field__input:disabled { opacity: .62; }
+.pg-tag-field__support { font-size: 12px; color: var(--pg-color-text-secondary); }
+.pg-tag-field__support[hidden] { display: none; }
+.pg-tag-field__error { color: var(--pg-color-input-error); }

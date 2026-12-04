@@ -1,0 +1,42 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — LOCAL TABS STYLES                                                                  ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Layout незалежних tabpanels; вигляд кнопок належить Button Group.                             ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени Pinguin.                                                            ║
+ * ║ ПУБЛІЧНИЙ API: pg-tabs.                                                                            ║
+ * ║ ПРИНЦИП: Немає дублювання button skin; одна анімація панелей.                                  ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+.pg-tabs__nav { flex: 0 0 auto; }
+.pg-tabs__content { min-width: 0; }
+.pg-tabs__panel[hidden] { display: none; }
+.pg-tabs__panel { min-height: 1px; }
+@media (prefers-reduced-motion: reduce) { .pg-tabs__tab { transition: none; } }
+
+
+/* Every tab has identical workspace sizing and enter animation. */
+.pg-tabs { display:flex; flex-direction:column; width:100%;height:100%;min-height:0;min-width:0; }
+.pg-tabs__content { display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0; }
+.pg-tabs__panel:not([hidden]) {
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;
+  overflow-y:auto;overflow-x:hidden;
+  animation:pg-page-enter 320ms var(--pg-ease-layout) both;
+}
+.pg-tabs__panel:not([hidden]) > :first-child { flex:1 1 auto;min-height:0;min-width:0; }
+@media (prefers-reduced-motion:reduce) { .pg-tabs__panel:not([hidden]) {animation:none;} }
+
+/* Optional: the panel delegates scrolling to its own editor. */
+.pg-tabs__panel:not([hidden])[data-pg-scroll='contained'] { overflow: hidden; }
+
+/* The host may opt into an overlap; Tabs owns its own scrollport geometry.
+ * Without the optional inherited token, the original layout is unchanged. */
+.pg-tabs__panel[data-pg-scrollbar-primary]:not([hidden]) {
+  margin-block-start: calc(-1 * var(--pg-page-scroll-overlap, 0px));
+  padding-block-start: var(--pg-page-scroll-overlap, 0px);
+  scroll-padding-block-start: var(--pg-page-scroll-overlap, 0px);
+}
+
+/* The existing setNavigationHost API marks vertical navigation explicitly. */
+.pg-tabs__nav[aria-orientation='vertical'] {display:flex;flex-direction:column;gap:2px;min-width:0;}
+.pg-tabs__nav[aria-orientation='vertical'] .pg-tabs__label {min-width:0;overflow:hidden;text-overflow:ellipsis;}

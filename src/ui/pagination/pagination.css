@@ -1,0 +1,59 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PAGINATION                                                                           ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: PINGUIN PAGINATION — quiet, modern navigation within the shared footer.                ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-pagination, .pg-pagination__status, .pg-pagination__pages, .pg-fab,              ║
+ * ║ .pg-pagination__button                                                                              ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+/* Page-size FAB sits at the far right of the footer; the original aside FAB remains separate. */
+.pg-pagination {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;column-gap:16px;width:100%;height:100%;
+  min-inline-size:0;box-sizing:border-box;
+  /* Symmetric padding preserves exact centering; the shared FAB footer
+     position accounts for the 8px gap to the fixed corner control. */
+  padding:4px var(--pg-space-3);
+  background:transparent;color:var(--pg-color-text-secondary);font-size:12px;
+}
+.pg-pagination__status {
+  grid-column:1;justify-self:start;min-inline-size:0;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.pg-pagination__pages {
+  grid-column:2;display:flex;align-items:center;justify-content:center;
+  gap:2px;min-inline-size:0;padding:3px;
+  border:1px solid var(--pg-color-border);
+  border-radius:var(--pg-radius-full);
+  background:var(--pg-color-surface);
+}
+/* Placement only: the FAB component owns all its shared visual styles. */
+.pg-pagination > .pg-fab[data-pg-fab-position='footer'] {
+  grid-column:3;
+  justify-self:end;
+  align-self:center;
+  margin-left:0;
+}
+
+.pg-pagination__jump {
+  position:fixed;
+  z-index:70;
+  padding:var(--pg-space-2);
+  overflow:auto;
+  min-inline-size:0;
+}
+@media(max-width:640px){
+  .pg-pagination {
+    display:flex; justify-content:center; gap:var(--pg-space-2);
+    padding:var(--pg-space-1) var(--pg-space-4);
+    --pg-page-button-width:44px; --pg-page-button-height:44px;
+  }
+  .pg-pagination__status {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);}
+  .pg-pagination__pages{gap:var(--pg-space-1);padding:2px;}
+  .pg-pagination__dots {min-inline-size:88px;white-space:nowrap;}
+  .pg-pagination > .pg-fab[data-pg-fab-position='footer'] {margin:0;translate:none;}
+}

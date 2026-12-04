@@ -1,0 +1,401 @@
+{
+  "legacyCommit": "718aad5d7a1524cff7162061ead766f46f3985b5",
+  "purpose": "Observed legacy baseline, not approved V6 outputs. Strings include known legacy defects. Do not render raw HTML.",
+  "method": "Executed original function bodies with imports/exports adapted for isolated harness, mock DOM rows and explicit Magic plugin dependency injection. No browser or clipboard.",
+  "exports": [
+    {
+      "id": "user-composition-excerpt",
+      "source": "Уривок наданого користувачем HTML від 26.11.2026, перші два рядки; не повна етикетка",
+      "rows": [
+        {
+          "left": "Харчова цінність",
+          "right": "1 вегакапсула",
+          "classes": [
+            "th-strong"
+          ]
+        },
+        {
+          "left": "Фірмова рослинна суміш",
+          "right": "400 мг",
+          "classes": [
+            "th"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><th><strong>Харчова цінність</strong></th><th><strong>1 вегакапсула</strong></th></tr><tr><th>Фірмова рослинна суміш</th><th>400 мг</th></tr></tbody></table>",
+      "br": "<strong>1 вегакапсула</strong><br><strong>Фірмова рослинна суміш 400 мг</strong><br>"
+    },
+    {
+      "id": "missing-serving",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "Пищевая ценность",
+          "right": "",
+          "classes": [
+            "th-strong"
+          ]
+        }
+      ],
+      "blocked": true,
+      "html": "<table><tbody><tr><th><strong>Пищевая ценность</strong></th><th><strong></strong></th></tr></tbody></table>",
+      "br": ""
+    },
+    {
+      "id": "template-zero-and-empty",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "Протеїн",
+          "right": "0",
+          "classes": [
+            "td",
+            "added"
+          ]
+        },
+        {
+          "left": "Жири",
+          "right": "",
+          "classes": [
+            "td",
+            "added"
+          ]
+        },
+        {
+          "left": "Примітка",
+          "right": "",
+          "classes": [
+            "td"
+          ]
+        },
+        {
+          "left": "",
+          "right": "",
+          "classes": [
+            "td"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><td>Протеїн</td><td>0</td></tr><tr><td>Примітка</td><td></td></tr></tbody></table>",
+      "br": "Протеїн 0<br>Примітка<br>"
+    },
+    {
+      "id": "separators-and-heading",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "",
+          "right": "",
+          "classes": [
+            "new-table"
+          ]
+        },
+        {
+          "left": "Білки",
+          "right": "25 г",
+          "classes": [
+            "td"
+          ]
+        },
+        {
+          "left": "",
+          "right": "",
+          "classes": [
+            "new-table"
+          ]
+        },
+        {
+          "left": "",
+          "right": "",
+          "classes": [
+            "new-table"
+          ]
+        },
+        {
+          "left": "Інгредієнти",
+          "right": "",
+          "classes": [
+            "h3"
+          ]
+        },
+        {
+          "left": "Суміш (рослинна)",
+          "right": "",
+          "classes": [
+            "td",
+            "colspan2",
+            "italic"
+          ]
+        },
+        {
+          "left": "",
+          "right": "",
+          "classes": [
+            "new-table"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><td>Білки</td><td>25 г</td></tr></tbody></table><h3>Інгредієнти</h3><table><tbody><tr><td colspan=\"2\"><em>Суміш <em>(рослинна)</em></em></td></tr></tbody></table>",
+      "br": "<br>Білки 25 г<br><br><br><strong>Інгредієнти</strong><br>Суміш (рослинна)<br><br>"
+    },
+    {
+      "id": "row-layout-and-format",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "Підзаголовок",
+          "right": "2 г",
+          "classes": [
+            "th"
+          ]
+        },
+        {
+          "left": "Назва (форма)",
+          "right": "3,5 мг",
+          "classes": [
+            "td",
+            "bold",
+            "italic"
+          ]
+        },
+        {
+          "left": "Лише ліва",
+          "right": "приховане",
+          "classes": [
+            "td",
+            "single"
+          ]
+        },
+        {
+          "left": "Об’єднано",
+          "right": "приховане",
+          "classes": [
+            "td",
+            "single",
+            "colspan2"
+          ]
+        },
+        {
+          "left": "МСМ",
+          "right": "1,250 мг",
+          "classes": [
+            "td"
+          ]
+        },
+        {
+          "left": "рядок 1\nрядок 2",
+          "right": "",
+          "classes": [
+            "td",
+            "single"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><th>Підзаголовок</th><th>2 г</th></tr><tr><td><strong><em>Назва <em>(форма)</em></em></strong></td><td><strong><em>3.5 мг</em></strong></td></tr><tr><td>Лише ліва</td></tr><tr><td colspan=\"2\">Об’єднано</td></tr><tr><td>MSM</td><td>1.250 мг</td></tr><tr><td>рядок 1\nрядок 2</td></tr></tbody></table>",
+      "br": "<strong>Підзаголовок 2 г</strong><br><strong>Назва (форма) 3.5 мг</strong><br>Лише ліва<br>Об’єднано<br>MSM 1.250 мг<br>рядок 1\nрядок 2<br>"
+    },
+    {
+      "id": "escaping-defect",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "A & B < C",
+          "right": "> 2 мг",
+          "classes": [
+            "td"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><td>A & B < C</td><td>> 2 мг</td></tr></tbody></table>",
+      "br": "A & B < C > 2 мг<br>"
+    },
+    {
+      "id": "ingredients-only",
+      "source": "synthetic regression",
+      "rows": [
+        {
+          "left": "Ингредиенты",
+          "right": "",
+          "classes": [
+            "th-strong",
+            "single"
+          ]
+        },
+        {
+          "left": "целюлоза",
+          "right": "",
+          "classes": [
+            "td",
+            "single"
+          ]
+        }
+      ],
+      "blocked": false,
+      "html": "<table><tbody><tr><th><strong>Ингредиенты</strong></th></tr><tr><td>целюлоза</td></tr></tbody></table>",
+      "br": "<strong>Ингредиенты</strong><br>целюлоза<br>"
+    }
+  ],
+  "parses": [
+    {
+      "id": "serving-ua",
+      "source": "Синтетична вставка на основі двох наданих рядків, доданий умовний інгредієнт",
+      "input": "Розмір порції: 1 вегакапсула\nФірмова рослинна суміш 400 мг\nІнгредієнти: целюлоза",
+      "entries": [
+        {
+          "left": "Пищевая ценность",
+          "right": "1 вегакапсула",
+          "isHeader": true
+        },
+        {
+          "left": "Фірмова рослинна суміш",
+          "right": "400 мг"
+        },
+        {
+          "left": "",
+          "right": "",
+          "isSeparator": true
+        },
+        {
+          "left": "Інгредієнти",
+          "right": "",
+          "isHeader": true,
+          "isSingle": true
+        },
+        {
+          "left": "целюлоза",
+          "right": "",
+          "isSingle": true,
+          "isField": true
+        }
+      ]
+    },
+    {
+      "id": "tsv-dv",
+      "source": "synthetic regression",
+      "input": "Serving size: 2 capsules\nAmount per serving\nVitamin C\t90 mg\t100%\nProtein\t5 g\t10%",
+      "entries": [
+        {
+          "left": "Пищевая ценность",
+          "right": "2 capsules",
+          "isHeader": true
+        },
+        {
+          "left": "Vitamin C",
+          "right": "90 mg"
+        },
+        {
+          "left": "Protein",
+          "right": "5 g"
+        }
+      ]
+    },
+    {
+      "id": "units",
+      "source": "synthetic regression",
+      "input": "Lactase 1000 ALU\nEnzyme 200 HUT / 50 mg\nVitamin A 900 mcg RAE\nVitamin D 25 mcg (1000 IU)\nProbiotic 10 billion CFU\nEnergy 25 kcal / 105 kJ\nCalories 25",
+      "entries": [
+        {
+          "left": "Lactase",
+          "right": "1000 ALU"
+        },
+        {
+          "left": "Enzyme",
+          "right": "200 HUT / 50 mg"
+        },
+        {
+          "left": "Vitamin A",
+          "right": "900 mcg RAE"
+        },
+        {
+          "left": "Vitamin D",
+          "right": "25 mcg (1000 IU)"
+        },
+        {
+          "left": "Probiotic",
+          "right": "10 billion CFU"
+        },
+        {
+          "left": "Energy",
+          "right": "25 kcal / 105 kJ"
+        },
+        {
+          "left": "Calories",
+          "right": "25 ккал"
+        }
+      ]
+    },
+    {
+      "id": "orphan-and-unparsed",
+      "source": "synthetic regression",
+      "input": "Білки\n25 г\nНевідомий текст",
+      "entries": [
+        {
+          "left": "Білки",
+          "right": "25 г"
+        },
+        {
+          "left": "Невідомий текст",
+          "right": ""
+        }
+      ]
+    },
+    {
+      "id": "no-normalization",
+      "source": "synthetic regression",
+      "input": "Білок 25 г\nЖири 2 г\nКалорії 150",
+      "entries": [
+        {
+          "left": "Білок",
+          "right": "25 г"
+        },
+        {
+          "left": "Жири",
+          "right": "2 г"
+        },
+        {
+          "left": "Калорії",
+          "right": "150 ккал"
+        }
+      ]
+    },
+    {
+      "id": "ambiguity",
+      "source": "synthetic regression",
+      "input": "Суміш 1,250 мг\nНутрієнт < 1 г\nНутрієнт > 2 г\nСклад: A & B",
+      "entries": [
+        {
+          "left": "Суміш",
+          "right": "1250 мг"
+        },
+        {
+          "left": "Нутрієнт",
+          "right": "< 1 г"
+        },
+        {
+          "left": "Нутрієнт",
+          "right": "> 2 г"
+        },
+        {
+          "left": "",
+          "right": "",
+          "isSeparator": true
+        },
+        {
+          "left": "Склад",
+          "right": "",
+          "isSingle": true,
+          "isBold": true
+        },
+        {
+          "left": "A & B",
+          "right": ""
+        }
+      ]
+    }
+  ]
+}

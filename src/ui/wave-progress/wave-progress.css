@@ -1,0 +1,91 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — WAVE PROGRESS STYLES                                                 ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Безшовна хвиля-маска 20px, доріжка з крапкою та стан відсотка.        ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css (семантичні кольори та motion).                  ║
+ * ║ ПУБЛІЧНИЙ API: .pg-wave-progress та його BEM-елементи.                             ║
+ * ║ ПРИНЦИП: Лише власний індикатор, не замінює Material loading кнопок.              ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-wave-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--pg-wave-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--pg-wave-container-height);
+  overflow: hidden;
+}
+.pg-wave-progress__wave {
+  /* SVG viewBox coordinates are dimensionless; tile geometry comes from CSS tokens. */
+  --pg-wave-progress-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 5 Q5 0 10 5 T20 5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
+  flex: 0 0 var(--pg-wave-progress-width, 60%);
+  min-inline-size: 0;
+  block-size: var(--pg-wave-height);
+  background: var(--pg-color-progress-active);
+  -webkit-mask-image: var(--pg-wave-progress-mask);
+  mask-image: var(--pg-wave-progress-mask);
+  -webkit-mask-size: var(--pg-wave-period) 100%;
+  mask-size: var(--pg-wave-period) 100%;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  animation: pg-wave-progress-flow var(--pg-wave-duration) linear infinite;
+}
+.pg-wave-progress__rest {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: var(--pg-wave-rest-height);
+  border-radius: var(--pg-radius-full);
+  background: var(--pg-color-progress-inactive);
+}
+.pg-wave-progress__rest::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: var(--pg-progress-dot-inset);
+  inset-block-start: var(--pg-progress-dot-inset);
+  inline-size: var(--pg-wave-dot-size);
+  block-size: var(--pg-wave-dot-size);
+  border-radius: var(--pg-radius-full);
+  background: var(--pg-color-progress-active);
+}
+.pg-wave-progress[data-pg-state='empty'] .pg-wave-progress__wave { display: none; }
+.pg-wave-progress[data-pg-state='complete'] .pg-wave-progress__rest { display: none; }
+/* A finished determinate load is a solid, straight track, not a waveform. */
+.pg-wave-progress[data-pg-state='complete'] .pg-wave-progress__wave {
+  block-size: var(--pg-wave-rest-height);
+  border-radius: var(--pg-radius-full);
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: none;
+}
+.pg-wave-progress[data-pg-state='indeterminate'] .pg-wave-progress__wave {
+  animation: pg-wave-progress-flow var(--pg-wave-duration) linear infinite,
+    pg-wave-progress-unknown var(--pg-wave-indeterminate-duration) ease-in-out infinite alternate;
+}
+@keyframes pg-wave-progress-flow {
+  to {
+    -webkit-mask-position: var(--pg-wave-period) 0;
+    mask-position: var(--pg-wave-period) 0;
+  }
+}
+@keyframes pg-wave-progress-unknown {
+  0% { flex-basis: 30%; }
+  55% { flex-basis: 78%; }
+  100% { flex-basis: 48%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-wave-progress .pg-wave-progress__wave,
+  .pg-wave-progress[data-pg-state='indeterminate'] .pg-wave-progress__wave {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .pg-wave-progress__wave,
+  .pg-wave-progress__rest::after { background: CanvasText; }
+  .pg-wave-progress__rest { background: GrayText; }
+}

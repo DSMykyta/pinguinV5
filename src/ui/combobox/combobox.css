@@ -1,0 +1,18 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMBOBOX                                                                             ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Combobox owns only its listbox; field geometry is shared with Input/Select.            ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-combobox, спільні .pg-field__caret/.pg-field__popup/.pg-field__option,           ║
+ * ║ .pg-combobox__empty                                                                                 ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-combobox { position: relative; display: grid; gap: 6px; min-inline-size: 0; align-content: start; align-self: start; }
+/* Caret, popup and options use the shared Field skin. */
+.pg-combobox__support { font-size: 12px; color: var(--pg-color-text-secondary); }
+.pg-combobox__support[hidden] { display: none; }
+.pg-combobox__error { color: var(--pg-color-input-error); }
+

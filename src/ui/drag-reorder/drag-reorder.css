@@ -1,0 +1,33 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DRAG REORDER STYLES                                                                 ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Тимчасові зміщення реальних елементів, захоплення і шар.                              ║
+ * ║ ЗАЛЕЖНОСТІ: Motion tokens.                                                                         ║
+ * ║ ПУБЛІЧНИЙ API: data-pg-drag-handle/state/item, --pg-drag-y.                                        ║
+ * ║ ПРИНЦИП: Без власного skin, кольорів, розмірів або копії елементів.                                ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+[data-pg-drag-handle] {
+  touch-action: none;
+  cursor: grab;
+}
+[data-pg-drag-state='active'] { user-select: none; }
+[data-pg-drag-state='active'] [data-pg-drag-handle] { cursor: grabbing; }
+[data-pg-drag-item='active'],
+[data-pg-drag-item='shifting'] {
+  translate: 0 var(--pg-drag-y, 0px);
+}
+[data-pg-drag-item='active'],
+[data-pg-drag-item='settling'] {
+  position: relative;
+  z-index: 5;
+  opacity: 1;
+}
+[data-pg-drag-item='shifting'] {
+  transition: translate var(--pg-motion-spatial-fast-duration) var(--pg-motion-spatial-fast-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pg-drag-item='shifting'] { transition: none; }
+}

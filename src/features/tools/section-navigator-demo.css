@@ -1,0 +1,29 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DEMO SECTION CONTENT (NO EXTRA CONTAINERS).                                          ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Стилі section navigator demo з локальною відповідальністю.                             ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-tools-section-navigator-demo, .pg-tools-section-navigator-demo__fields,          ║
+ * ║ .pg-tools-section-navigator-demo__description, .pg-tools-section-navigator-demo__note,              ║
+ * ║ .pg-tools-section-navigator-demo__photos                                                            ║
+ * ║ ПРИНЦИП: Лише приклад; оформлення спільних компонентів не дублюється.                               ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-section-navigator-demo { inline-size: 100%; min-block-size: 0; min-inline-size: 0; }
+.pg-tools-section-navigator-demo__fields,
+.pg-tools-section-navigator-demo__description { display: grid; gap: var(--pg-space-5); }
+.pg-tools-section-navigator-demo__note { margin: 0; color: var(--pg-color-text-secondary); text-wrap: pretty; }
+.pg-tools-section-navigator-demo__photos { display: grid; gap: var(--pg-space-4); }
+.pg-tools-section-navigator-demo__photo {
+  display: grid;
+  place-content: center;
+  gap: var(--pg-space-2);
+  min-block-size: 128px;
+  border: 1px dashed var(--pg-color-border-strong);
+  border-radius: var(--pg-radius-md);
+  background: var(--pg-color-surface-soft);
+  text-align: center;
+}
+.pg-tools-section-navigator-demo__photo-symbol { color: var(--pg-color-text-muted); font-size: 24px; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,50 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — HOLOGRAPHIC FOIL DEMO
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Компонування інтерактивної картки.
+ * ║ ЗАЛЕЖНОСТІ: Спільні spacing tokens.
+ * ║ ПУБЛІЧНИЙ API: pg-tools-holographic-foil-demo.
+ * ║ ПРИНЦИП: Оптичні стилі належать глобальному HolographicFoil.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-holographic-foil-demo {
+  display: grid;
+  gap: var(--pg-space-4);
+  min-inline-size: 0;
+}
+.pg-tools-holographic-foil-demo h3,
+.pg-tools-holographic-foil-demo p { margin: 0; }
+.pg-tools-holographic-foil-demo p { color: var(--pg-color-text-secondary); }
+.pg-tools-holographic-foil-demo__stage {
+  inline-size: min(100%, calc(540px + 2 * var(--pg-space-8)));
+}
+.pg-tools-holographic-foil-demo__card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pg-space-4);
+  aspect-ratio: 2 / 1;
+  box-sizing: border-box;
+  padding: clamp(16px, 4vw, 32px);
+  color: var(--pg-color-foil-highlight);
+  text-shadow: 0 1px 2px var(--pg-color-foil-dark);
+  font-weight: 600;
+}
+.pg-tools-holographic-foil-demo__top,
+.pg-tools-holographic-foil-demo__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--pg-space-4);
+  font-size: .75rem;
+  letter-spacing: .06em;
+}
+.pg-tools-holographic-foil-demo__name {
+  display: block;
+  font-size: clamp(1.8rem, 6vw, 3.4rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -.055em;
+}

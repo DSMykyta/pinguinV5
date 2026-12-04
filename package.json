@@ -1,28 +1,36 @@
 {
-  "name": "pinguin-v5",
-  "version": "1.0.0",
-  "description": "Pinguin V5 - Custom Auth System",
+  "name": "pinguin-next",
+  "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host 0.0.0.0",
+    "glossary:connect": "node scripts/connect-glossary.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "vercel-dev": "vercel dev",
-    "functions:check": "node scripts/check-vercel-functions.js",
-    "test": "node --test tests/*.test.js",
-    "check": "npm run functions:check && npm test && npm run build"
-  },
-  "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "busboy": "^1.6.0",
-    "googleapis": "^128.0.0",
-    "jsonwebtoken": "^9.0.2",
-    "sharp": "^0.34.5"
-  },
-  "engines": {
-    "node": "24.x"
+    "check:naming": "node scripts/check-conventions.mjs",
+    "check:headers": "node scripts/check-file-headers.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
+    "check": "npm run check:naming && npm run check:headers && npm run check:icons && npm test && npm run build",
+    "test": "node --test",
+    "test:e2e": "playwright test",
+    "build:work": "vite build --mode work",
+    "test:release": "npm run build && playwright test --config playwright.release.config.js"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.0",
     "vite": "^7.3.1"
+  },
+  "overrides": {
+    "rollup": "4.67.5"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.3",
+    "@ui-sdk/web": "0.1.0-beta.3",
+    "bcryptjs": "2.4.3",
+    "jsonc-parser": "^3.3.1",
+    "jsonwebtoken": "9.0.2",
+    "marked": "18.3.0",
+    "turndown": "7.2.4"
   }
 }

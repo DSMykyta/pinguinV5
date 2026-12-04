@@ -1,0 +1,44 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — PAGE VIEW STYLES                                                                   ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Однакова позиція і типографіка вмісту на всіх сторінках.                             ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени Pinguin.                                                            ║
+ * ║ ПУБЛІЧНИЙ API: pg-page, pg-page__title, pg-page__body.                                              ║
+ * ║ ПРИНЦИП: Сторінка не створює власні відступи або h1-стилі.                                       ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-page {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  min-width: 0;
+  padding: 40px var(--pg-workspace-gutter, 0px) 72px;
+  box-sizing: border-box;
+}
+
+.pg-page__title {
+  margin: 0;
+  color: var(--pg-color-text-primary);
+  font-size: 19px;
+  font-weight: 550;
+  line-height: 1.35;
+  letter-spacing: -.026em;
+}
+
+.pg-page__body { min-width: 0; }
+
+.pg-page__body:not(:empty) { margin-top: var(--pg-space-6); }
+.pg-page__title[hidden] + .pg-page__body { margin-top: 0; }
+
+@keyframes pg-page-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-page { animation: none; }
+}
+
+@media (max-width: 640px) { .pg-page { padding-block: 32px 56px; } }

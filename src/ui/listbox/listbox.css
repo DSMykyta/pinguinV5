@@ -1,0 +1,132 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — LISTBOX                                                                              ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Multi-select listbox. Field outline/label come from shared field.                      ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-listbox, .pg-listbox__trigger, .pg-field__control, .pg-listbox__value,           ║
+ * ║ .pg-field__caret (спільний), .pg-listbox__selection-tray                                            ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-listbox {
+  --pg-listbox-chip-inset: calc((var(--pg-field-control-size) - 26px) / 2);
+  display:grid; gap:6px; position:relative; min-inline-size:0; align-content:start; align-self:start;
+}
+.pg-listbox__trigger.pg-field__control {
+  display:flex; align-items:center; text-align:start; font:inherit; font-size:14px;
+  cursor:pointer; overflow:hidden; white-space:nowrap;
+}
+.pg-listbox__value {
+  min-inline-size:0; flex:1; display:flex; gap:6px; align-items:center;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+/* One row for the existing shared Search Input and mini IconButton.
+ * Listbox owns their composition, never their individual visual skins. */
+.pg-listbox__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--pg-space-2);
+  min-inline-size: 0;
+}
+.pg-listbox__search-field { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
+.pg-listbox__select-all { flex: 0 0 auto; margin-inline-start: auto; }
+
+.pg-listbox__options {
+  min-inline-size:0; margin:0; padding:0; list-style:none;
+  overflow:auto; outline:0;
+  border-radius: var(--pg-radius-sm);
+}
+.pg-listbox__option-check {
+  inline-size: 16px; block-size: 16px;
+  flex: 0 0 16px; color: var(--pg-color-accent);
+  visibility: hidden;
+}
+.pg-listbox__option[aria-selected='true'] .pg-listbox__option-check { visibility: visible; }
+.pg-listbox__support {font-size:12px;color:var(--pg-color-text-secondary);}
+.pg-listbox__support[hidden] {display:none;}
+.pg-listbox__error {color:var(--pg-color-input-error);}
+
+
+
+/* A selected-value chip remains interactive without nesting a button in a button. */
+.pg-listbox__field--multi .pg-listbox__trigger { position: relative; z-index: 0; }
+.pg-listbox__value--interactive {
+  position: absolute; z-index: 1; inset-block: 0; inset-inline-start: var(--pg-listbox-chip-inset);
+  inset-inline-end: 44px; inline-size: auto;
+  pointer-events: none;
+}
+/* Keep the empty placeholder aligned with other shared field controls. */
+.pg-listbox__value--interactive.pg-listbox__value--placeholder {
+  inset-inline-start: 14px;
+}
+.pg-listbox__value--interactive .pg-listbox__chip-remove,
+.pg-listbox__value--interactive .pg-listbox__more { pointer-events: auto; }
+.pg-listbox__chip, .pg-listbox__selected-chip {
+  display: inline-flex; align-items: center; flex: 0 1 auto;
+  gap: 3px; max-inline-size: 100%; min-inline-size: 0;
+  padding: 2px 3px 2px 8px; border-radius: 6px;
+  background: var(--pg-color-accent-soft); color: var(--pg-color-accent);
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.pg-listbox__chip-text {
+  display: inline-block; max-inline-size: 112px; min-inline-size: 0;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.pg-listbox__sr {
+  position: absolute; inline-size: 1px; block-size: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* The expanded selected-values surface REPLACES the compact row. */
+.pg-listbox__selection-tray {
+  position: absolute; z-index: 59; box-sizing: border-box;
+  display: grid; align-content: start;
+  max-block-size: 240px; min-block-size: var(--pg-field-control-size); overflow: auto;
+  /* Match the compact row at 40px desktop and 44px touch Field sizes. */
+  padding-block: calc(var(--pg-listbox-chip-inset) - 1px);
+  padding-inline: calc(var(--pg-listbox-chip-inset) - 1px);
+  margin: 0;
+  border: 1px solid var(--pg-color-focus);
+  border-radius: 10px;
+  background: var(--pg-color-surface);
+  color: var(--pg-color-text-primary);
+  box-shadow: 0 10px 24px var(--pg-color-shadow);
+}
+.pg-listbox__selection-tray[hidden] { display: none; }
+.pg-listbox__selection-tray:popover-open { inset: auto; margin: 0; }
+.pg-listbox__selection-chips {
+  display: flex; flex-wrap: wrap; align-content: flex-start;
+  gap: 6px; min-inline-size: 0;
+}
+/* Upward growth adds lines ABOVE the compact row, retaining the position
+ * of the first visible chips near the original field. */
+.pg-listbox__selection-tray[data-pg-side='up'] .pg-listbox__selection-chips {
+  flex-wrap: wrap-reverse;
+}
+.pg-listbox__selected-chip { max-inline-size: 100%; }
+.pg-listbox__selected-chip .pg-listbox__chip-text { max-inline-size: 215px; }
+/* Hide the compact tags so the expanded surface shows the selection once. */
+.pg-listbox[data-pg-tray='true'] .pg-listbox__value--interactive {
+  visibility: hidden;
+}
+.pg-listbox[data-pg-tray='true'] .pg-field__surface {
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-listbox__selection-tray:popover-open {
+    animation: pg-listbox-tray-reveal 140ms var(--pg-ease) both;
+  }
+}
+@keyframes pg-listbox-tray-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A compact Select in the leading slot of Input has no independent field outline.
+ * Button owns the trigger skin; popup retains normal readable width. */
+.pg-listbox[data-pg-embedded='true'] { align-self: center; gap: 0; }
+.pg-listbox[data-pg-embedded='true'] > .pg-listbox__panel { min-inline-size: 170px; }

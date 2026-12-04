@@ -1,0 +1,74 @@
+/**
+ * ╔ PINGUIN NEXT — RELEASE BROWSER ACCEPTANCE
+ * ╠ ПРИЗНАЧЕННЯ: Вхід, відновлення, вихід, відсутність демо.
+ * ║ ЗАЛЕЖНОСТІ: Playwright, release bundle; HTTP fixtures.
+ * ║ ПУБЛІЧНИЙ API: npm run test:release.
+ * ║ ПРИНЦИП: Реальний UI; окремий integration test перевіряє server auth.
+ * ╚
+ */
+import {test,expect} from '@playwright/test';
+import {readdir,readFile} from 'node:fs/promises';
+
+test('release has no demo or temporary review chunks',async()=>{
+  const files=(await readdir('dist/assets')).filter(x=>x.endsWith('.js'));
+  const bundle=(await Promise.all(files.map(x=>readFile('dist/assets/'+x,'utf8')))).join('\n');
+  for (const marker of ['Демо входу','Демонстрації','Справжній вхід не виконується','/login-demo','/catalog-review','catalog-review-completion']) {
+    expect(bundle.includes(marker),marker).toBe(false);
+  }
+});
+test('release authenticates deep links, restores session and excludes demos',async({page})=>{
+  let signedIn=false;
+  await page.route('**/api/auth',async route=>{
+    const {action,username,password}=route.request().postDataJSON();
+    if(action==='logout'){signedIn=false;return route.fulfill({json:{success:true}});}
+    if(action==='login')signedIn=username==='test'&&password==='valid';
+    return route.fulfill(signedIn?{json:{user:{id:'1',username:'test',role:'editor'}}}:{status:401,json:{error:'Authentication required'}});
+  });
+  await page.route('**/api/glossary',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
+  await page.route('**/api/sheets-read?*',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
+  let directGoogle=0;
+  await page.route('https://docs.google.com/**',route=>{directGoogle++;return route.abort();});
+  await page.goto('/brands');
+  const form=page.getByRole('form',{name:'Вхід'});
+  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.pg-shell, .pg-sidebar, .pg-shell__header, .pg-shell__footer')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Вхід',exact:true})).toHaveCount(0);
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    const box=await form.boundingBox();
+    expect(Math.abs(box.y+box.height/2-viewport.height/2)).toBeLessThan(3);
+    expect(Math.abs(box.x+box.width/2-viewport.width/2)).toBeLessThan(3);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.getByLabel('Логін').fill('test');
+  await page.getByLabel('Пароль',{exact:true}).fill('invalid');
+  await page.getByRole('button',{name:'Увійти'}).click();
+  await expect(page.getByText('Невірний логін, пароль або завершена сесія.',{exact:true}).first()).toBeAttached();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('Пароль',{exact:true}).fill('valid');
+  await page.getByRole('button',{name:'Увійти'}).click();
+  await expect(page).toHaveURL(/\/brands$/);
+  await expect(page.locator('.pg-shell')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
+  await expect(page.locator('a[href="/tools"], a[href="/login-demo"], a[href="/catalog-review"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
+  await page.goto('/tools');
+  await expect(page).toHaveURL(/\/instruments$/);
+  await expect(page.getByRole('heading',{name:'Таблиці',exact:true}).first()).toBeVisible();
+  const links=page.locator('.pg-sidebar__nav a');
+  await expect(links.last()).toHaveAccessibleName('Глосарій');
+  await expect(page.locator('.pg-shell__local-nav [role=tablist]')).toHaveCount(0);
+  await links.last().click();
+  await expect(page).toHaveURL(/\/glossary$/);
+  await expect(page.getByRole('tablist',{name:'Глосарій'}).getByRole('tab')).toHaveText(['Глосарій','Форми випуску','E-добавки']);
+  await page.getByRole('button',{name:'Вийти'}).click();
+  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.pg-shell')).toHaveCount(0);
+  await page.goto('/login-demo');
+  await expect(form).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(directGoogle).toBe(0);
+});

@@ -1,0 +1,18 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — IMAGE SHOW LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Геометрія збільшеного фото біля курсора.
+ * ║ ЗАЛЕЖНОСТІ: PopupSurface, motion tokens.
+ * ║ ПУБЛІЧНИЙ API: pg-image-show.
+ * ║ ПРИНЦИП: Спільна поверхня, без нового skin.
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+.pg-image-show { position:fixed; inset:auto; margin:0; padding:0; overflow:hidden; pointer-events:none; z-index:10000; max-inline-size:50vw; max-block-size:50vh; }
+.pg-image-show > img { display:block; max-inline-size:50vw; max-block-size:50vh; object-fit:contain; }
+@media (prefers-reduced-motion:no-preference) {
+  .pg-image-show { animation:pg-image-show-in var(--pg-motion-effects-fast-duration) var(--pg-motion-effects-ease); }
+  @keyframes pg-image-show-in { from { opacity:0; } to { opacity:1; } }
+}

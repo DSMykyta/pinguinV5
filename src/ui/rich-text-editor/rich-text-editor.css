@@ -1,0 +1,254 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — RICH TEXT EDITOR. COMPONENT-OWNED, TOKEN-ONLY, ONE WORK SURFACE.                     ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Стилі rich text editor з локальною відповідальністю.                                   ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-rich-text-editor, .pg-rich-text-editor__main, .pg-rich-text-editor__header,      ║
+ * ║ .pg-rich-text-editor__tools-host, .pg-rich-text-editor__mode-host                                   ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-rich-text-editor { min-inline-size: 0; color: var(--pg-color-text-primary); }
+.pg-rich-text-editor__main {
+  /* Clip, unlike hidden, does not create a scrollport that defeats sticky. */
+  min-inline-size: 0; overflow: clip; border: 1px solid var(--pg-color-border-strong);
+  background: var(--pg-color-surface); border-radius: var(--pg-radius-md);
+}
+/* The disclosure stays beside the mode switch; formatting reveals to its RIGHT. */
+.pg-rich-text-editor__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  /* Covers the scrolled document in both visual and dark HTML modes. */
+  background: inherit;
+  border-radius: var(--pg-radius-md) var(--pg-radius-md) 0 0;
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+  /* Reserve toolbar height so the document/stats do not jump on disclosure. */
+  min-block-size: calc(40px + var(--pg-space-2));
+  gap: var(--pg-space-1); padding: var(--pg-space-2) var(--pg-space-3) 0;
+}
+.pg-rich-text-editor__mode-host,
+.pg-rich-text-editor__toolbar-toggle-host { flex: 0 0 auto; }
+.pg-rich-text-editor__header-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  min-block-size: calc(var(--pg-compact-control-size) + var(--pg-space-1));
+  padding-inline: var(--pg-space-3);
+  border-radius: var(--pg-radius-full);
+  background: var(--pg-color-selected);
+  color: var(--pg-color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: default;
+}
+.pg-rich-text-editor__tools-host {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.pg-rich-text-editor__tools-host::-webkit-scrollbar { display: none; }
+.pg-rich-text-editor__tools-host[hidden],
+.pg-rich-text-editor__toolbar-toggle-host[hidden] { display: none; }
+.pg-rich-text-editor__toolbar {
+  flex-wrap: nowrap;
+  max-inline-size: none;
+}
+.pg-rich-text-editor__mode-switch { max-inline-size: 100%; }
+.pg-rich-text-editor__input, .pg-rich-text-editor__source {
+  display: block; inline-size: 100%; min-inline-size: 0; min-block-size: 270px;
+  padding: var(--pg-space-4); border: 0; background: var(--pg-color-surface);
+  color: var(--pg-color-text-primary); outline: none;
+  line-height: 1.6; overflow-wrap: anywhere;
+}
+.pg-rich-text-editor__input { caret-color: var(--pg-color-focus); }
+.pg-rich-text-editor__source {
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* Both modes expand naturally with their document. No drag handle or inner scrolling. */
+  field-sizing: content;
+  resize: none; tab-size: 2;
+  overflow-x: auto; overflow-y: hidden; white-space: pre-wrap;
+}
+.pg-rich-text-editor__input[hidden], .pg-rich-text-editor__source[hidden] { display: none; }
+.pg-rich-text-editor__input[contenteditable='false'], .pg-rich-text-editor__source[readonly] {
+  background: var(--pg-color-surface-soft); cursor: default;
+}
+.pg-rich-text-editor__input:empty::before {
+  content: 'Почніть писати…'; color: var(--pg-color-text-muted); pointer-events: none;
+}
+.pg-rich-text-editor__notice {
+  padding: var(--pg-space-2) var(--pg-space-4); color: var(--pg-color-text-secondary);
+  font-size: 12px; border-block-start: 1px solid var(--pg-color-border);
+}
+.pg-rich-text-editor__notice[hidden] { display: none; }
+.pg-rich-text-editor__stats {
+  padding: var(--pg-space-2) var(--pg-space-4) var(--pg-space-3);
+  color: var(--pg-color-text-muted); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.pg-rich-text-editor .pg-rich-text-editor__input :is(p, div, blockquote, ul, ol, pre) { margin: 0 0 .85em; }
+.pg-rich-text-editor .pg-rich-text-editor__input :is(h1, h2, h3) {
+  font-weight: 650; line-height: 1.35; margin: .7em 0 .45em;
+}
+.pg-rich-text-editor .pg-rich-text-editor__input h1 { font-size: 1.7em; }
+.pg-rich-text-editor .pg-rich-text-editor__input h2 { font-size: 1.3em; }
+.pg-rich-text-editor .pg-rich-text-editor__input h3 { font-size: 1.1em; }
+.pg-rich-text-editor .pg-rich-text-editor__input :is(ul, ol) { padding-inline-start: var(--pg-space-6); }
+.pg-rich-text-editor .pg-rich-text-editor__input blockquote {
+  border-inline-start: 3px solid var(--pg-color-border-strong); padding-inline-start: var(--pg-space-4);
+  color: var(--pg-color-text-secondary);
+}
+.pg-rich-text-editor .pg-rich-text-editor__input pre {
+  border-radius: var(--pg-radius-sm); padding: var(--pg-space-3);
+  background: var(--pg-color-surface-soft); overflow: auto;
+}
+
+/* Optional contained workspace: the frame and controls stay still. Both the
+ * visual document and HTML source scroll inside their own identical viewport. */
+.pg-rich-text-editor[data-pg-layout='contained'] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  block-size: 100%;
+  min-block-size: 0;
+  --pg-rich-editor-glass-surface: var(--pg-color-surface);
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  flex: 1 1 auto;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.pg-rich-text-editor[data-pg-layout='contained'] :is(
+  .pg-rich-text-editor__input,
+  .pg-rich-text-editor__source
+) {
+  grid-area: 1 / 1 / -1 / 2;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  /* Scrolled content can clear both glass overlays, including the last line. */
+  padding-block-start: calc(40px + var(--pg-space-2) + var(--pg-space-4));
+  padding-block-end: calc(var(--pg-space-4) + 44px);
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__source {
+  field-sizing: fixed;
+  resize: none;
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__header {
+  grid-area: 1 / 1;
+  align-self: start;
+  position: relative;
+  inset-block-start: auto;
+  --pg-rich-editor-header-surface: var(--pg-rich-editor-glass-surface);
+  /* The translucent blur belongs to the fading overlay, not this hard-edged box. */
+  background: transparent;
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__header::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--pg-glass-edge-extent));
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--pg-radius-md) var(--pg-radius-md) 0 0;
+  background: color-mix(in srgb, var(--pg-rich-editor-header-surface) var(--pg-glass-edge-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
+  backdrop-filter: blur(var(--pg-glass-edge-blur));
+  /* Both tint and backdrop blur dissolve instead of ending at a straight edge. */
+  -webkit-mask-image: var(--pg-glass-edge-mask-top);
+  mask-image: var(--pg-glass-edge-mask-top);
+}
+.pg-rich-text-editor[data-pg-layout='contained'][data-pg-mode='html'] {
+  --pg-rich-editor-glass-surface: var(--pg-color-code-surface);
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__notice {
+  grid-area: 2 / 1;
+  z-index: 2;
+}
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__stats-host {
+  grid-area: 3 / 1;
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+}
+/* Same softened glass as the header, fading upward into the scrolled document.
+ * The footer is overlaid, not an opaque end to the document viewport. */
+.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__stats-host::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--pg-glass-edge-extent));
+  inset-block-end: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--pg-rich-editor-glass-surface) var(--pg-glass-edge-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
+  backdrop-filter: blur(var(--pg-glass-edge-blur));
+  -webkit-mask-image: var(--pg-glass-edge-mask-bottom);
+  mask-image: var(--pg-glass-edge-mask-bottom);
+}
+
+
+.pg-rich-text-editor__format-reel { inline-size: 17px; }
+.pg-rich-text-editor__format-md { font-size: 10px; font-weight: 650; line-height: 1; }
+.pg-rich-text-editor[data-pg-mode='markdown'][data-pg-layout='contained'] { --pg-rich-editor-glass-surface: var(--pg-color-selected); }
+.pg-rich-text-editor__stats-host { display: flex; align-items: center; justify-content: space-between; }
+.pg-rich-text-editor__format-menu { margin-inline-start: auto; margin-inline-end: var(--pg-space-4); }
+.pg-rich-text-editor__format-menu { --pg-button-quiet-ink: var(--pg-color-text-muted); }
+.pg-rich-text-editor__context-menu { position: absolute; inline-size: 0; block-size: 0; }
+.pg-rich-text-editor__context-menu .pg-menu__trigger[hidden] { display: none; }
+.pg-rich-text-editor__input table { border-collapse: collapse; max-inline-size: 100%; }
+.pg-rich-text-editor__input :is(td, th) { border: 1px solid var(--pg-color-border); padding: var(--pg-space-2); }
+
+
+/* Paint-only syntax layer; the native textarea keeps input, scrolling and caret. */
+.pg-rich-text-editor__main[data-pg-syntax-paint='true'] { position: relative; }
+.pg-rich-text-editor .pg-rich-text-editor__main[data-pg-syntax-paint='true'] .pg-rich-text-editor__source,
+.pg-rich-text-editor .pg-rich-text-editor__main[data-pg-syntax-paint='true'] .pg-rich-text-editor__source::selection {
+  color: transparent;
+}
+.pg-rich-text-editor__syntax {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--pg-color-code-text);
+  font-variant-ligatures: none;
+}
+.pg-rich-text-editor__syntax[hidden] { display: none; }
+.pg-rich-text-editor .pg-rich-text-editor__source { font-variant-ligatures: none; }
+.pg-rich-text-editor__syntax [data-pg-syntax-token='tag'] { color: var(--pg-tone-secondary-base); }
+.pg-rich-text-editor__syntax [data-pg-syntax-token='error'] {
+  color: var(--pg-tone-danger-base);
+  text-decoration: underline wavy;
+}
+
+.pg-rich-text-editor__syntax [data-pg-syntax-token='marker'] {
+  color: color-mix(in srgb, var(--pg-color-code-text) 60%, var(--pg-tone-main-base));
+}
+.pg-rich-text-editor__syntax [data-pg-syntax-token='attribute'] {
+  color: color-mix(in srgb, var(--pg-color-code-text) 55%, var(--pg-tone-warning-base));
+}
+.pg-rich-text-editor__syntax [data-pg-syntax-token='value'] {
+  color: color-mix(in srgb, var(--pg-color-code-text) 55%, var(--pg-tone-success-base));
+}
+.pg-rich-text-editor__syntax [data-pg-syntax-token='comment'] { color: var(--pg-color-code-muted); }
+
+.pg-rich-text-editor[data-pg-mode='markdown'] .pg-rich-text-editor__syntax [data-pg-syntax-token='marker'] {
+  color: var(--pg-tone-secondary-base);
+}

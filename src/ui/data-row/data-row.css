@@ -1,0 +1,69 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DATA ROW STYLES                                                                     ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Оформлює повторювані рядки списків.                                                   ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: pg-data-row.                                                                        ║
+ * ║ ПРИНЦИП: CSS не визначає тип даних.                                                                ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-data-list { display: flex; flex-direction: column; }
+
+.pg-data-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 67px;
+  padding: 12px 10px;
+  border-radius: var(--pg-radius-sm);
+  transition: background-color var(--pg-duration-fast) ease;
+}
+
+.pg-data-row + .pg-data-row:not([data-pg-separator='false']) { border-top: 1px solid var(--pg-color-border); border-radius: 0; }
+
+.pg-data-row:hover { background: var(--pg-color-hover); }
+.pg-data-row[aria-current='true'] { background: var(--pg-color-selected); }
+
+.pg-data-row__symbol {
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 32px;
+  place-items: center;
+  color: var(--pg-color-icon);
+}
+
+.pg-data-row__symbol .pg-icon { width: 18px; height: 18px; }
+
+.pg-data-row__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pg-data-row__title {
+  color: var(--pg-color-text-primary);
+  font-size: 14px;
+  font-weight: 520;
+}
+
+.pg-data-row__description {
+  color: var(--pg-color-text-secondary);
+  font-size: 12px;
+}
+
+.pg-data-row__trailing {
+  flex: 0 0 auto;
+  color: var(--pg-color-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .pg-data-row { gap: 11px; padding-inline: 3px; }
+  .pg-data-row__trailing { display: none; }
+}

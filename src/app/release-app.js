@@ -1,0 +1,89 @@
+/**
+ * ╔ PINGUIN NEXT — AUTHENTICATED RELEASE
+ * ╠ ПРИЗНАЧЕННЯ: Монтує робочий Shell лише після підтвердженої сесії.
+ * ║ ЗАЛЕЖНОСТІ: Page Registry, Shell, погоджена форма входу, Auth API.
+ * ║ ПУБЛІЧНИЙ API: mountReleaseApp().
+ * ║ ПРИНЦИП: Сервер перевіряє сесію, клієнт не зберігає токени.
+ * ╚
+ */
+import { pageRegistry } from './page-registry.js';
+import { loadPreferences } from '../core/preferences.js';
+import { applyTheme } from '../core/theme.js';
+import { mountShell } from '../shell/shell.js';
+import { mountLoginForm } from '../features/login-demo/index.js';
+import { showToast } from '../ui/toast/toast.js';
+
+async function request(action, payload = {}) {
+  const response = await fetch('/api/auth', {
+    method:'POST', credentials:'same-origin', cache:'no-store',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ action, ...payload }), signal:AbortSignal.timeout(25000),
+  });
+  if (!response.ok) {
+    const message = response.status === 401 ? 'Невірний логін, пароль або завершена сесія.' :
+      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.';
+    throw Object.assign(new Error(message),{status:response.status});
+  }
+  return response.json();
+}
+const LOG_IN = '/login';
+export function mountReleaseApp(host) {
+  let cleanup = () => {}, disposed = false, rechecking = false, loggedIn = false;
+  const home = pageRegistry.getNavigation()[0].route;
+  let destination = pageRegistry.resolve(location.pathname)?.route ?? home;
+  const replace = path => history.replaceState(null,'',path);
+  function showLogin() {
+    if (disposed) return;
+    loggedIn=false;
+    cleanup();
+    replace(LOG_IN);
+    document.title='Вхід · Pinguin';
+    let storage=null;
+    try { storage=window.localStorage; } catch { /* Theme still follows the system. */ }
+    const preferences=loadPreferences(storage);
+    const systemColor=window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme=()=>applyTheme(document.documentElement,preferences.theme,systemColor.matches);
+    syncTheme();
+    systemColor.addEventListener('change',syncTheme);
+    // Authentication has no workspace chrome. Mount the already approved
+    // form directly; the Shell is created only after successful login.
+    const disposeForm=mountLoginForm(host,{authenticate:async(username,password)=>{
+      const result=await request('login',{username,password});
+      if (!result.user?.id) throw new Error('Сервер не підтвердив вхід.');
+      showWorkspace();
+    }});
+    cleanup=()=>{
+      systemColor.removeEventListener('change',syncTheme);
+      disposeForm();
+    };
+  }
+  async function logout() {
+    try { await request('logout'); showLogin(); }
+    catch { showToast('Не вдалося завершити сесію. Повторіть дію.',{type:'error'}); }
+  }
+  function showWorkspace() {
+    if (disposed) return;
+    cleanup();
+    loggedIn=true;
+    replace(destination);
+    cleanup=mountShell(host,{onLogout:logout});
+  }
+  async function check() {
+    if (disposed||rechecking) return;
+    rechecking=true;
+    try {
+      const result=await request('verify');
+      if (!result.user?.id) throw new Error('Invalid session');
+      if (!loggedIn) showWorkspace();
+    } catch(error) {
+      if (loggedIn && error.status===401) { destination=pageRegistry.resolve(location.pathname)?.route??home; showLogin(); }
+      else if (!loggedIn) showLogin();
+    } finally { rechecking=false; }
+  }
+  const onFocus=()=>{if(loggedIn)void check();};
+  const onBack=()=>{if(!loggedIn&&location.pathname!==LOG_IN){replace(LOG_IN);showLogin();}};
+  window.addEventListener('focus',onFocus);
+  window.addEventListener('popstate',onBack);
+  void check();
+  return ()=>{disposed=true;cleanup();window.removeEventListener('focus',onFocus);window.removeEventListener('popstate',onBack);};
+}

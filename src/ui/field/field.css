@@ -1,0 +1,252 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SHARED FIELD                                                                         ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Plain outline and permanent real label above, on all backgrounds.                      ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-field, .pg-field__label, .pg-field__surface, .pg-field__control, .pg-field__edit ║
+ * ║ ПРИНЦИП: No floating text, fieldset/legend, notch, or opaque label patches.                         ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-field {
+  display: grid; gap: 6px;
+  inline-size: 100%; min-inline-size: 0;
+  align-content: start;
+}
+.pg-field__label {
+  position: static; display: block;
+  min-inline-size: 0; padding-inline: 2px;
+  color: var(--pg-color-text-secondary);
+  font-size: 13px; font-weight: 450; line-height: 1.4;
+  overflow-wrap: anywhere; cursor: text;
+}
+/* Optional helper on the label baseline: same type size, no button surface. */
+.pg-field__label-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--pg-space-2); min-inline-size: 0;
+  padding-inline-end: 2px;
+}
+.pg-field__label-row > .pg-field__label { flex: 1 1 auto; }
+.pg-field__info {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; font-size: 13px; line-height: 1;
+  color: var(--pg-color-text-secondary);
+  cursor: help;
+}
+.pg-field__info > .pg-icon { inline-size: 1em; block-size: 1em; }
+.pg-field__info:focus-visible { outline: 1px solid var(--pg-color-focus); outline-offset: 2px; }
+/* Only for compact embedded filters: label remains in the accessibility tree. */
+.pg-field__label--sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pg-field__surface {
+  --pg-field-surface-background: var(--pg-color-surface);
+  --pg-field-autofill-text: var(--pg-color-text-primary);
+  display: flex; align-items: stretch; position: relative;
+  box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
+  block-size: var(--pg-field-control-size); min-block-size: var(--pg-field-control-size);
+  border: 1px solid var(--pg-color-border-strong);
+  border-radius: 10px; background: var(--pg-field-surface-background);
+  color: var(--pg-color-text-primary);
+  transition: border-color var(--pg-duration-fast) ease,
+    box-shadow var(--pg-duration-fast) ease;
+}
+.pg-field:not([data-pg-disabled='true']):hover .pg-field__surface {
+  border-color: var(--pg-color-text-muted);
+}
+.pg-field:not([data-pg-disabled='true']):is(:focus-within, [data-pg-active='true']) .pg-field__surface {
+  border-color: var(--pg-color-focus);
+  box-shadow: 0 0 0 2px var(--pg-color-accent-soft);
+}
+/* Opt-in dropzone: reuse the existing outline and expand only while dragging. */
+.pg-field[data-pg-dropzone] .pg-field__surface {
+  transition: block-size var(--pg-motion-spatial-normal-duration) var(--pg-motion-spatial-ease),
+    border-color var(--pg-duration-fast) ease, box-shadow var(--pg-duration-fast) ease;
+}
+.pg-field[data-pg-dropzone][data-pg-active='true'] .pg-field__surface {
+  block-size: calc(3 * var(--pg-field-control-size));
+  border-style: dashed;
+}
+/* Invalid is one shared Field state, not a Select/Listbox-specific skin.
+ * Retain the error border on hover/focus and color the field value/placeholder.
+ */
+.pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__surface {
+  --pg-field-autofill-text: var(--pg-color-input-error);
+  border-color: var(--pg-color-input-error);
+}
+.pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__label,
+.pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__control,
+.pg-field[data-pg-state='error']:not([data-pg-disabled='true']) .pg-field__control::placeholder {
+  color: var(--pg-color-input-error);
+}
+.pg-field[data-pg-disabled='true'] .pg-field__surface {
+  --pg-field-surface-background: var(--pg-color-surface-soft);
+  --pg-field-autofill-text: var(--pg-color-text-muted);
+  border-color: var(--pg-color-border);
+  box-shadow: none; color: var(--pg-color-text-muted);
+}
+.pg-field[data-pg-disabled='true'] .pg-field__label { color: var(--pg-color-text-muted); }
+.pg-field[data-pg-disabled='true'] .pg-field__surface { cursor: not-allowed; }
+.pg-field[data-pg-disabled='true'] .pg-field__control {
+  pointer-events: none;
+  cursor: not-allowed;
+  user-select: none;
+}
+
+.pg-field__edit {
+  display: flex; align-items: center; flex: 1 1 auto;
+  min-inline-size: 0; min-block-size: 0;
+}
+.pg-field__control {
+  display: block; flex: 1 1 auto;
+  box-sizing: border-box;
+  inline-size: 100%; min-inline-size: 0;
+  block-size: calc(var(--pg-field-control-size) - 2px);
+  padding-inline: 14px; padding-block: 0;
+  border: 0; border-radius: inherit; outline: 0;
+  background: transparent; color: inherit; font: inherit;
+  font-size: 14px; line-height: 1.45; text-overflow: ellipsis;
+}
+.pg-field__control:focus-visible { outline: 0; }
+.pg-field__control::placeholder { color: var(--pg-color-text-muted); opacity: 1; }
+.pg-field__control:disabled { cursor: not-allowed; }
+
+/* Browser history/autofill must not paint a different rectangle between
+ * leading and trailing accessories. Keep native suggestions and editing.
+ * The UA's important autofill background is covered by an inset shadow. */
+@media (forced-colors: none) {
+  input.pg-field__control:is(:autofill, :-webkit-autofill) {
+    box-shadow: inset 0 0 0 100px var(--pg-field-surface-background);
+    -webkit-text-fill-color: var(--pg-field-autofill-text);
+    caret-color: var(--pg-field-autofill-text);
+  }
+}
+.pg-field__leading, .pg-field__trailing {
+  display: flex; align-items: center; flex: 0 0 auto;
+  gap: 4px; min-inline-size: 0; padding-inline: 6px;
+}
+.pg-field__leading[hidden], .pg-field__trailing[hidden] { display: none; }
+.pg-field__leading { padding-inline-start: 10px; padding-inline-end: 0; }
+.pg-field__trailing { padding-inline-start: 0; padding-inline-end: 6px; }
+
+/* One decorative caret for Select, Listbox and Combobox.
+ * Unlike ordinary trailing actions, it never owns a separate hit target.
+ * The underlying button or input spans the entire surface.
+ */
+.pg-field__trailing--decorative {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 44px;
+  justify-content: center;
+  padding: 0;
+  pointer-events: none;
+}
+.pg-field__surface:has(> .pg-field__trailing--decorative) .pg-field__control {
+  padding-inline-end: 44px;
+}
+.pg-field__caret {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  color: var(--pg-color-text-secondary);
+  transform: rotate(0deg);
+  transform-origin: center;
+  transition: transform var(--pg-duration-normal) var(--pg-ease);
+  pointer-events: none;
+}
+.pg-field[data-pg-active='true'] .pg-field__caret {
+  transform: rotate(180deg);
+}
+.pg-field[data-pg-state='error'] .pg-field__caret {
+  color: var(--pg-color-input-error);
+}
+.pg-field[data-pg-disabled='true'] .pg-field__caret {
+  color: var(--pg-color-text-muted);
+}
+
+/* Shared popup skin for value selection. Listbox and Combobox supply only
+ * their distinct selection logic; the geometry and item states live here.
+ */
+.pg-field__popup {
+  position: absolute;
+  z-index: 60;
+  inset: calc(100% + 4px) 0 auto;
+  gap: 5px;
+  min-inline-size: 0;
+  max-block-size: 320px;
+  overflow: auto;
+  padding: 6px;
+  list-style: none;
+}
+.pg-field__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 38px;
+  padding: 9px 12px;
+  /* One uninterrupted list surface; adjacent selected rows share their edge. */
+  border-radius: 0;
+  color: var(--pg-color-text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pg-field__option[hidden], .pg-field__empty[hidden] { display: none; }
+.pg-field__option:is(:hover, .pg-field__option--active) {
+  background: var(--pg-color-hover);
+}
+.pg-field__option[aria-selected='true'] {
+  background: var(--pg-color-selected);
+}
+.pg-field__option[aria-disabled='true'] {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.pg-field__empty {
+  padding: 10px;
+  color: var(--pg-color-text-muted);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-field__caret { transition: none; }
+  .pg-field__popup { scroll-behavior: auto; }
+}
+
+/* Only multiline and token collection surfaces may grow in block size. */
+.pg-textarea .pg-field__surface, .pg-tag-field .pg-field__surface {
+  block-size: auto; min-block-size: var(--pg-field-control-size);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-field__surface { transition: none !important; }
+}
+
+/* One Field-owned feedback layout used by all supporting controls.
+ * Consumers opt in with pg-field-layout, preserving CSS ownership.
+ * Search Inputs in popups intentionally remain compact.
+ * Short messages never change the label, control or adjacent row geometry;
+ * long messages may grow rather than get clipped. */
+.pg-field-layout {
+  --pg-field-feedback-space: 18px;
+  grid-template-rows: max-content minmax(var(--pg-field-feedback-space), max-content);
+  align-content: start;
+}
+
+.pg-field-layout:has(> :last-child [id$='-description']:not([hidden])) {
+  --pg-field-feedback-space: 39px;
+}
+
+/* Reusable field help and validation feedback. */
+.pg-field-support { display: grid; gap: 3px; padding-inline: 2px; font-size: 12px; line-height: 1.4; }
+.pg-field-support[hidden], .pg-field-support > [hidden] { display: none; }
+.pg-field-support__description { color: var(--pg-color-text-secondary); }
+.pg-field-support__error { color: var(--pg-color-input-error); }

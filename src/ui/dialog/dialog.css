@@ -1,0 +1,353 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DIALOG STYLES                                                         ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Native modal та атмосферне матове скло через ::backdrop.                        ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени, button.css.                                         ║
+ * ║ ПУБЛІЧНИЙ API: pg-dialog, pg-dialog__*, data-pg-state.                              ║
+ * ║ ПРИНЦИП: Ізольований CSS, не змінює Shell.                                          ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-dialog, .pg-dialog__decision-panel {
+  border: 1px solid var(--pg-color-border);
+  border-radius: 18px;
+  background: var(--pg-color-surface);
+  color: var(--pg-color-text-primary);
+  box-shadow: 0 24px 70px var(--pg-color-dialog-shadow);
+}
+
+.pg-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(7px) scale(.992);
+  transition: opacity 140ms ease, transform 140ms var(--pg-ease-layout);
+}
+
+.pg-dialog::backdrop,
+.pg-dialog__decision {
+  background-color: var(--pg-color-dialog-frost-base);
+  /* Static frost: one sparse baked grain tile and four overlapping cloud washes.
+   * No live filter, offscreen capture or extra DOM. */
+  background-image:
+    url('./frost-grain.svg'),
+    radial-gradient(ellipse 37% 35% at 31% 36%, var(--pg-color-dialog-frost-light), transparent 100%),
+    radial-gradient(ellipse 34% 40% at 71% 60%, var(--pg-color-dialog-frost-accent), transparent 100%),
+    radial-gradient(ellipse 35% 29% at 35% 76%, var(--pg-color-dialog-frost-accent), transparent 100%),
+    radial-gradient(ellipse 33% 28% at 72% 21%, var(--pg-color-dialog-frost-light), transparent 100%);
+  background-size: 64px 64px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* One native backdrop, double the viewport in each dimension. Only its
+ * transform and opacity move. Never animate gradient stops or background-position.
+ * Keep the interactive decision overlay stationary. */
+.pg-dialog[open]::backdrop {
+  opacity: 1;
+  transition: opacity var(--pg-motion-effects-normal-duration) var(--pg-motion-effects-ease);
+}
+.pg-dialog[data-pg-state='entering']::backdrop { opacity: 0; }
+.pg-dialog[data-pg-state='closing']::backdrop {
+  opacity: 0;
+  transition-duration: 120ms; /* Fit both existing Dialog exit lifecycles. */
+}
+@starting-style {
+  .pg-dialog[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pg-dialog[open]:not(.pg-dialog--workspace)::backdrop {
+    inset: -50%;
+    animation: pg-dialog-atmosphere var(--pg-motion-atmosphere-duration) ease-in-out infinite;
+  }
+  .pg-dialog[data-pg-state='closing']::backdrop { animation-play-state: paused; }
+  .pg-dialog__decision {
+    animation: pg-dialog-atmosphere-fade var(--pg-motion-effects-normal-duration) var(--pg-motion-effects-ease);
+  }
+}
+@keyframes pg-dialog-atmosphere {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-5%, -2%) rotate(-7deg); }
+  75% { transform: translate(5%, 4%) rotate(7deg); }
+}
+@keyframes pg-dialog-atmosphere-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-dialog[open]::backdrop,
+  .pg-dialog[data-pg-state='entering']::backdrop,
+  .pg-dialog[data-pg-state='closing']::backdrop {
+    inset: 0;
+    opacity: 1;
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The native modal blocks input beneath it. Pause CSS keyframes throughout
+ * the background Shell while a dialog is open: no behind-the-modal morphing,
+ * glow or other endless paint work. Dialog content is a body sibling of #app,
+ * so its own animation (e.g. the live gradient preview) is unaffected.
+ * Do not freeze async persistence, timers, or the main UI's layout state. */
+body:has(> .pg-dialog[open]) #app,
+body:has(> .pg-dialog[open]) #app *,
+body:has(> .pg-dialog[open]) #app *::before,
+body:has(> .pg-dialog[open]) #app *::after {
+  animation-play-state: paused !important;
+}
+
+.pg-dialog[data-pg-state='visible'] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.pg-dialog[data-pg-state='closing'] {
+  opacity: 0;
+  transform: translateY(6px) scale(.995);
+  pointer-events: none;
+}
+
+.pg-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100dvh - 34px);
+  overflow: hidden;
+  padding: 0;
+}
+
+/* Generic edge-to-edge presentation of the SAME Dialog: native showModal,
+ * backdrop, Escape, focus restoration and close control are unchanged.
+ * Only the content reaches the rounded outer edge; no header/footer chrome. */
+.pg-dialog[data-pg-presentation='edge-to-edge'] {
+  block-size: min(420px, calc(100dvh - 32px));
+}
+.pg-dialog[data-pg-chrome='none'] {
+  border: 0;
+}
+.pg-dialog[data-pg-chrome='none'] .pg-dialog__body:focus {
+  outline: none;
+}
+.pg-dialog[data-pg-presentation='edge-to-edge'] .pg-dialog__panel {
+  position: relative;
+  block-size: 100%;
+  max-block-size: 100%;
+}
+.pg-dialog[data-pg-presentation='edge-to-edge'] .pg-dialog__body {
+  block-size: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.pg-dialog[data-pg-presentation='edge-to-edge'] .pg-dialog__body > :first-child {
+  /* Preserve the consumer's grid/flex/canvas display semantics. */
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  border-radius: 0;
+}
+.pg-dialog[data-pg-presentation='edge-to-edge'] .pg-dialog__close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+}
+
+.pg-dialog--wide { width: min(680px, calc(100vw - 32px)); }
+
+.pg-dialog--editor { width: min(1100px, 90vw); max-width: 90vw; height: min(90dvh, 900px); max-height: 90dvh; }
+
+.pg-dialog__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px 10px; }
+.pg-dialog__status { margin: 0; padding: 8px 24px; font-size: 12px; color: var(--pg-color-text-secondary); }
+.pg-dialog__status[hidden] { display: none; }
+.pg-dialog__status[role='alert'] { color: var(--pg-color-input-error); }
+.pg-dialog__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pg-dialog__actions--right { margin-inline-start: auto; }
+.pg-dialog[aria-busy='true'] { cursor: progress; }
+
+
+.pg-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 20px 24px 0;
+}
+
+.pg-dialog__title {
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 620;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+}
+
+.pg-dialog__close { flex: 0 0 var(--pg-control-size); }
+
+.pg-dialog__message {
+  margin: 16px 0 26px;
+  color: var(--pg-color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pg-dialog__footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--pg-color-border);
+}
+
+@media (max-width: 480px) {
+  .pg-dialog__header { padding: 18px 18px 0; }
+  .pg-dialog__body { padding-inline: 18px; }
+  .pg-dialog__footer { padding: 14px 18px 18px; }
+  .pg-dialog--editor { width: calc(100vw - 16px); max-width: calc(100vw - 16px); }
+  .pg-dialog__button { flex: 1 1 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-dialog { transition: none; transform: none; }
+  .pg-dialog[data-pg-state='visible'],
+  .pg-dialog[data-pg-state='closing'] { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pg-dialog::backdrop,
+  .pg-dialog__decision { background: var(--pg-color-surface); }
+  .pg-dialog[open]::backdrop { inset: 0; animation: none; transform: none; }
+}
+
+/* Full-height editor keeps header/footer fixed; only its body scrolls. */
+.pg-dialog--editor .pg-dialog__panel { block-size: 100%; max-block-size: 100%; }
+.pg-dialog--editor .pg-dialog__header, .pg-dialog--editor .pg-dialog__footer { flex: 0 0 auto; }
+
+
+/* Workspace is a separate large-screen layout, not another modal manager.
+ * Small Dialog and the original editor size retain their existing geometry. */
+.pg-dialog--workspace {
+  width: min(1440px, calc(100dvw - 32px));
+  max-width: calc(100dvw - 32px);
+  height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px);
+  /* Avoid moving/scaling a full-screen composite over the backdrop.
+   * Fade this large surface; smaller dialogs retain the same entrance shape. */
+  transition: opacity 120ms ease;
+}
+.pg-dialog--workspace:is(
+  [data-pg-state='entering'], [data-pg-state='visible'], [data-pg-state='closing']
+) {
+  transform: none;
+}
+.pg-dialog--workspace .pg-dialog__panel--workspace {
+  display: block;
+  block-size: 100%;
+  max-block-size: 100%;
+  position: relative;
+}
+.pg-dialog--workspace .pg-dialog__title {
+  font-size: 19px;
+  font-weight: 620;
+}
+.pg-dialog--workspace .pg-dialog__status {
+  flex: 1 1 auto;
+  font-size: 12px;
+}
+.pg-dialog--workspace .pg-dialog__body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+/* The content host fills the canvas while SectionNavigator owns the
+ * sole scrollport between its always-visible top and bottom controls. */
+.pg-dialog--workspace .pg-dialog__body > :last-child {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.pg-dialog--workspace .pg-dialog__body > [hidden] { display: none; }
+.pg-dialog__decision {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+/* The nested decision covers the workspace content, not its outer border.
+ * Keep the border's geometry but suppress the inactive surface outline. */
+.pg-dialog--workspace:has(.pg-dialog__decision) {
+  border-color: transparent;
+  background-clip: padding-box;
+  box-shadow: none;
+}
+.pg-dialog__decision[hidden] { display: none; }
+.pg-dialog__decision-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  max-block-size: 100%;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pg-dialog__decision-message {
+  margin: 0;
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pg-dialog__decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 20px;
+  border-block-start: 1px solid var(--pg-color-border);
+}
+@media (max-width: 480px) {
+  .pg-dialog__decision-message { padding: 18px; }
+  .pg-dialog__decision-actions { padding: 14px 18px 18px; }
+}
+@media (max-width: 700px) {
+  .pg-dialog--workspace {
+    width: 100dvw;
+    max-width: 100dvw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .pg-dialog--workspace .pg-dialog__body { padding: 0; }
+}
+
+/* Workspace opacity override is declared after the shared reduced-motion rule.
+ * Keep this final override to ensure all modal sizes respect OS preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .pg-dialog--workspace {
+    transition: none;
+  }
+}

@@ -1,0 +1,130 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — ASIDE STYLES                                                                        ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Оформлює плаваюче контекстне меню.                                                    ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні токени.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: pg-aside.                                                                           ║
+ * ║ ПРИНЦИП: Незмінний вигляд popover у звичайному й закріпленому режимах.                                                               ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-aside {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 90;
+  width: min(302px, calc(100vw - 24px));
+  /* Grow with content until the viewport's bottom safe gap (12px). */
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  /* One content inset for all four edges; sticky header owns its top inset. */
+  --pg-aside-inset: var(--pg-space-4);
+  --pg-aside-header-gap: var(--pg-space-2);
+  scroll-padding-block-start: calc(var(--pg-aside-inset) + var(--pg-compact-control-size) + var(--pg-aside-header-gap) + var(--pg-glass-edge-extent));
+  scroll-padding-block-end: var(--pg-aside-inset);
+  padding: 0;
+  border: 1px solid var(--pg-color-border-strong);
+  border-radius: 18px;
+  background: var(--pg-color-surface);
+  box-shadow: 0 12px 32px var(--pg-color-shadow), 0 2px 6px var(--pg-color-shadow);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transform-origin: top right;
+  transition:
+    opacity var(--pg-duration-fast) ease,
+    transform var(--pg-duration-layout) var(--pg-ease-layout),
+    visibility 0s linear 0s;
+}
+
+.pg-shell[data-pg-aside-state='closed'] .pg-aside {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(.975);
+  pointer-events: none;
+  transition:
+    opacity var(--pg-duration-fast) ease,
+    transform var(--pg-duration-fast) ease,
+    visibility 0s linear var(--pg-duration-fast);
+}
+
+.pg-aside__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  /* Full-width sticky glass, with no negative margins or doubled insets. */
+  padding: var(--pg-aside-inset) var(--pg-aside-inset) var(--pg-aside-header-gap);
+}
+.pg-aside__header::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  inset-block-end: calc(-1 * var(--pg-glass-edge-extent));
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--pg-color-surface) var(--pg-glass-edge-tint), transparent);
+  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
+  backdrop-filter: blur(var(--pg-glass-edge-blur));
+  -webkit-mask-image: var(--pg-glass-edge-mask-top);
+  mask-image: var(--pg-glass-edge-mask-top);
+  opacity: 0;
+}
+.pg-aside[data-pg-scrolled='true'] .pg-aside__header::before { opacity: 1; }
+
+.pg-aside__heading {
+  margin: 0;
+  padding: 0;
+  color: var(--pg-color-text-muted);
+  font-size: 12px;
+  font-weight: 480;
+  line-height: 1.5;
+}
+
+.pg-aside__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 640px) {
+  .pg-aside { right: 8px; top: 64px; width: min(302px, calc(100vw - 16px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-aside, .pg-shell[data-pg-aside-state='closed'] .pg-aside { transition: none; }
+}
+
+/* One optional contextual content slot, owned and supplied by the active page. */
+.pg-aside > .pg-aside__list, .pg-aside > .pg-aside__controls {
+  padding: 0 var(--pg-aside-inset) var(--pg-aside-inset);
+}
+.pg-aside__controls { display: grid; gap: 14px; min-inline-size: 0; }
+.pg-aside__controls[hidden], .pg-aside__list[hidden] { display: none; }
+
+/* Size is animated by the shared size-transition controller, anchored at top. */
+.pg-aside {
+  transform-origin:top right;
+  contain:layout;
+}
+
+/* Shared contextual action groups, independent of the active feature. */
+.pg-aside__groups { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
+.pg-aside__actions { display: grid; gap: var(--pg-space-2); min-inline-size: 0; }
+.pg-aside__divider { margin: var(--pg-space-1) 0; border: 0; border-block-start: 1px solid var(--pg-color-border); }
+
+@media (max-width: 640px) {
+  .pg-aside {
+    top: auto; bottom: calc(var(--pg-mobile-footer-height, 56px) + var(--pg-space-2));
+    max-height: max(0px, calc(100dvh - var(--pg-mobile-footer-height, 56px) - var(--pg-header-height) - 16px));
+    transform-origin: bottom right;
+  }
+  .pg-shell[data-pg-aside-state='closed'] .pg-aside { transform: translateY(6px) scale(.975); }
+}

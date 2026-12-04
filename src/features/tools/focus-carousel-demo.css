@@ -1,0 +1,34 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — FOCUS CAROUSEL DEMO
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Композиція та пейзажі демонстрації.
+ * ║ ЗАЛЕЖНОСТІ: DOM, CSS і спільні токени.
+ * ║ ПУБЛІЧНИЙ API: pg-tools-focus-carousel-demo.
+ * ║ ПРИНЦИП: Незалежний екземпляр, без глобального стану.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tools-focus-carousel-demo {
+  display: grid;
+  gap: var(--pg-space-4);
+  min-inline-size: 0;
+}
+.pg-tools-focus-carousel-demo h3,
+.pg-tools-focus-carousel-demo p { margin: 0; }
+.pg-tools-focus-carousel-demo p { color: var(--pg-color-text-secondary); }
+.pg-tools-focus-carousel-demo__stage {
+  display: grid;
+  gap: var(--pg-space-3);
+  inline-size: min(100%, 540px);
+  min-inline-size: 0;
+}
+.pg-tools-focus-carousel-demo__card {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--pg-radius-lg);
+  background: var(--pg-color-surface-soft);
+  user-select: none;
+}

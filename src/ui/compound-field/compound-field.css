@@ -1,0 +1,41 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — COMPOUND FIELD                                                                          ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Групування двомовних і split-полів, без зміни скінів.                                     ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css, shared Field.                                                       ║
+ * ║ ПУБЛІЧНИЙ API: .pg-compound-field та частини.                                                          ║
+ * ║ ПРИНЦИП: Лише композиція; рамка та стани належать Field.                                               ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-compound-field { display: grid; gap: 6px; min-inline-size: 0; }
+.pg-compound-field__controls { display: grid; gap: var(--pg-space-1); min-inline-size: 0; }
+.pg-compound-field__status { margin: 0; }
+.pg-compound-field__status:empty { display: none; }
+
+.pg-compound-field-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--pg-space-5);
+}
+.pg-compound-field-layout > :first-child {
+  display:grid; align-self:stretch; align-content:space-between; gap:var(--pg-space-2);
+}
+@media (max-width: 720px) {
+  .pg-compound-field-layout { grid-template-columns: minmax(0, 1fr); }
+  .pg-compound-field-layout > :first-child { align-content:start; gap:var(--pg-space-3); }
+}
+
+/* Opt-in single column for shorter workspace forms; other forms keep their layout. */
+.pg-compound-field-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pg-space-3);
+  inline-size: 50%;
+  min-inline-size: 0;
+}
+@media (max-width: 720px) {
+  .pg-compound-field-stack { inline-size: 100%; }
+}

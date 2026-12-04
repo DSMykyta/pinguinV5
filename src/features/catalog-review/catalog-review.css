@@ -1,0 +1,15 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CATALOG REVIEW LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Композиція XML-бейджів і посилань у клітинці.
+ * ║ ЗАЛЕЖНОСТІ: Shared CollectionView, Badge, Link, design tokens.
+ * ║ ПУБЛІЧНИЙ API: pg-catalog-review__links.
+ * ║ ПРИНЦИП: Лише layout; оформлення контролів належить shared UI.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-catalog-review__links {
+  display: inline-flex; flex-wrap: wrap; align-items: center;
+  gap: var(--pg-space-1); min-inline-size: 0;
+}

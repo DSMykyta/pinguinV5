@@ -1,0 +1,57 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CELL EDITOR                                                                             ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Поверхня поза потоком, поле попереду правої панелі дій.                                   ║
+ * ║ ЗАЛЕЖНОСТІ: Shared Field, Button, PopupSurface, RevealPanel, motion tokens.                            ║
+ * ║ ПУБЛІЧНИЙ API: .pg-cell-editor та частини.                                                             ║
+ * ║ ПРИНЦИП: Таблиця не отримує нових розмірів або локальних скінів полів.                                 ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-cell-editor {
+  position: fixed;
+  z-index: 90;
+  inset: auto;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pg-color-text-primary);
+  overflow: visible;
+}
+.pg-cell-editor[hidden] { display: none; }
+.pg-cell-editor__field {
+  position: relative;
+  z-index: 2;
+  min-inline-size: 0;
+  transform-origin: left center;
+  animation: pg-cell-editor-enter var(--pg-motion-spatial-fast-duration) var(--pg-motion-spatial-fast-ease) both;
+}
+.pg-cell-editor__rail {
+  position: relative;
+  z-index: 1;
+  inline-size: calc(2 * var(--pg-compact-control-size) + var(--pg-space-2));
+  block-size: var(--pg-field-control-size);
+  display: flex;
+  align-items: center;
+}
+.pg-cell-editor__actions.pg-popup-surface {
+  --pg-reveal-panel-offset: 0px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 2px;
+}
+.pg-cell-editor__actions[hidden] { display: none; }
+@keyframes pg-cell-editor-enter {
+  from { scale: .94; opacity: .65; }
+  to { scale: 1; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-cell-editor__field { animation: none; }
+}

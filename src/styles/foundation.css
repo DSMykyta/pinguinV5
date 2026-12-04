@@ -1,0 +1,68 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — FOUNDATION STYLES                                                                   ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Задає глобальні відступи, шрифт і доступність.                                        ║
+ * ║ ЗАЛЕЖНОСТІ: styles/tokens.css.                                                                     ║
+ * ║ ПУБЛІЧНИЙ API: Глобальні правила.                                                                  ║
+ * ║ ПРИНЦИП: Не дублює CSS окремих компонентів.                                                        ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+@import './tokens.css';
+
+:root {
+  font-family: var(--pg-font-family-base);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { min-width: 320px; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100dvh;
+  background: var(--pg-color-page);
+  color: var(--pg-color-text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The app root fills the viewport for both the standalone entry and Shell. */
+#app { display: flex; min-height: 100dvh; }
+
+button, input, select, textarea { font: inherit; }
+
+button { cursor: pointer; }
+
+/* Navigation components own their skin; unclassed href anchors use shared Link CSS. */
+a { color: inherit; text-decoration: none; }
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--pg-color-focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--pg-color-selection-bg);
+  color: var(--pg-color-selection-text);
+}
+
+body[data-pg-overlay='open'] { overflow: hidden; }
+
+.pg-icon { flex: 0 0 auto; display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}
+
+/* Intrinsic-size image thumbnails share one aspect-preserving fit. */
+img[data-pg-image-thumbnail] { object-fit: contain; max-inline-size: 100%; }

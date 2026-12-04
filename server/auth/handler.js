@@ -1,0 +1,51 @@
+/**
+ * ╔ PINGUIN NEXT — AUTH HANDLER
+ * ╠ ПРИЗНАЧЕННЯ: Вхід, перевірка сесії, вихід.
+ * ║ ЗАЛЕЖНОСТІ: account session.
+ * ║ ПУБЛІЧНИЙ API: createAuthHandler().
+ * ║ ПРИНЦИП: Same-origin, обмежені запити, секрети не повертаються в клієнт.
+ * ╚
+ */
+import { session as defaultSession } from './session.js';
+
+export function sendJson(res, status, data) {
+  res.statusCode = status;
+  res.setHeader('Content-Type','application/json; charset=utf-8');
+  res.setHeader('Cache-Control','private, no-store');
+  res.end(JSON.stringify(data));
+}
+export function sameOrigin(req) {
+  return typeof req.headers?.host === 'string' && req.headers.origin === 'https://' + req.headers.host &&
+    (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin');
+}
+export function createAuthHandler({ session=defaultSession, now=Date.now }={}) {
+  const attempts = new Map();
+  return async function auth(req,res) {
+    if (req.method !== 'POST') return sendJson(res,405,{error:'Method not allowed'});
+    if (!sameOrigin(req) || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return sendJson(res,403,{error:'Forbidden'});
+    try {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res,400,{error:'Invalid request'});
+      if (body.action === 'logout') { session.clear(res); return sendJson(res,200,{success:true}); }
+      if (body.action === 'verify') {
+        const user = await session.read(req,res);
+        if (!user) { session.clear(res); return sendJson(res,401,{error:'Authentication required'}); }
+        return sendJson(res,200,{user});
+      }
+      if (body.action !== 'login' || typeof body.username !== 'string' || typeof body.password !== 'string' ||
+        !body.username.trim() || !body.password || body.username.length > 128 || body.password.length > 256) return sendJson(res,400,{error:'Invalid credentials'});
+      const time=now();
+      for (const [key,value] of attempts) if (value.until <= time) attempts.delete(key);
+      const ip = String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? 'unknown');
+      const key = ip + ':' + body.username.trim().toLowerCase();
+      const previous = attempts.get(key);
+      if (previous?.count >= 8 || (!previous && attempts.size >= 10000)) return sendJson(res,429,{error:'Too many attempts'});
+      const attempt = previous ?? {count:0,until:time+15*60*1000};
+      attempt.count++; attempts.set(key,attempt);
+      const user = await session.login(body.username,body.password,res);
+      if (!user) return sendJson(res,401,{error:'Invalid username or password'});
+      attempts.delete(key);
+      return sendJson(res,200,{user});
+    } catch { return sendJson(res,503,{error:'Authentication service unavailable'}); }
+  };
+}

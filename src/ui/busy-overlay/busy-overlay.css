@@ -1,0 +1,80 @@
+/*
+ * ╔═══════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BUSY OVERLAY                                                                       ║
+ * ╠═══════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Засвітлення всього viewport і центрований індикатор.                                 ║
+ * ║ ЗАЛЕЖНОСТІ: tokens.css, shared Material loading keyframes in button.css.                          ║
+ * ║ ПУБЛІЧНИЙ API: .pg-busy-overlay, .pg-busy-overlay__indicator.                                     ║
+ * ║ ПРИНЦИП: Native top layer; без власних keyframes морфінгу та live blur.                           ║
+ * ╚═══════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+:is(.pg-busy-overlay, .pg-material-loader) {
+  inline-size: calc(1.5 * var(--pg-compact-control-size));
+  block-size: calc(1.5 * var(--pg-compact-control-size));
+  color: var(--pg-color-accent);
+}
+.pg-material-loader { position: relative; flex: none; }
+.pg-busy-overlay {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  cursor: progress;
+}
+.pg-busy-overlay::backdrop { background: transparent; }
+.pg-busy-overlay[data-pg-state='visible']::backdrop {
+  background: color-mix(in srgb, var(--pg-color-surface) 72%, transparent);
+  cursor: progress;
+}
+.pg-busy-overlay__indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  inline-size: 100%;
+  block-size: 100%;
+  background: currentColor;
+  border-radius: 40%;
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+  outline: none;
+}
+:is(.pg-busy-overlay, .pg-material-loader)[data-pg-state='visible'] .pg-busy-overlay__indicator {
+  visibility: visible;
+  animation: pg-button-loading-turn 2600ms linear infinite,
+    pg-button-loading-morph 4200ms ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pg-busy-overlay, .pg-material-loader)[data-pg-state='visible'] .pg-busy-overlay__indicator { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pg-busy-overlay[data-pg-state='visible']::backdrop { background: var(--pg-color-surface); }
+}
+@media (forced-colors: active) {
+  .pg-busy-overlay__indicator { forced-color-adjust: none; background: Highlight; }
+}
+
+/* The same modal lock, with the existing Thinking indicator at the viewport edge. */
+.pg-busy-overlay[data-pg-variant='thinking'] {
+  inset: var(--pg-space-1) var(--pg-space-2) auto;
+  margin: 0;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: var(--pg-thinking-progress-height);
+  max-block-size: none;
+}
+.pg-busy-overlay[data-pg-variant='thinking'] > .pg-thinking-progress {
+  visibility: hidden;
+  outline: none;
+}
+.pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible'] > .pg-thinking-progress {
+  visibility: visible;
+}
+.pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible']::backdrop {
+  background: color-mix(in srgb, var(--pg-color-surface) 12%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pg-busy-overlay[data-pg-variant='thinking'][data-pg-state='visible']::backdrop { background: transparent; }
+}

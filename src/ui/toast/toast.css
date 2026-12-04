@@ -1,0 +1,160 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SHARED TOAST STYLES                                                   ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Компактний стек → hover-expand → плавний вихід униз.                    ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні змінні src/styles/tokens.css.                                ║
+ * ║ ПУБЛІЧНИЙ API: pg-toast, pg-toast__*, data-pg-state, data-pg-depth.                 ║
+ * ║ ПРИНЦИП: Усі кольори, відступи, рух та анімації задаються тут.                       ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-toast__host {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 150;
+  width: min(400px, calc(100vw - 40px));
+  height: var(--pg-toast-host-height, 0px);
+  max-height: calc(100dvh - 40px);
+  pointer-events: auto;
+  transition: height 240ms var(--pg-ease-layout);
+}
+
+.pg-toast__host[data-pg-empty='true'] {
+  pointer-events: none;
+}
+
+/* Only a viewport-height overflow needs clipping; the regular stack keeps
+   its approved unrestricted downward dismissal animation. */
+.pg-toast__host[data-pg-expanded='true'][data-pg-overflow='true'] {
+  overflow: hidden;
+}
+
+.pg-toast {
+  --pg-toast-offset: 0px;
+  --pg-toast-exit-distance: 96px;
+  --pg-toast-scale: 1;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: var(--pg-toast-stack-layer, 1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: var(--pg-radius-md);
+  background: var(--pg-color-toast-surface);
+  color: var(--pg-color-toast-text);
+  box-shadow: 0 8px 24px var(--pg-color-toast-shadow);
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translate3d(0, calc(24px - var(--pg-toast-offset)), 0)
+    scale(.985);
+  transform-origin: bottom left;
+  pointer-events: auto;
+  transition: transform 260ms var(--pg-ease-layout), opacity 180ms ease;
+  will-change: transform;
+}
+
+.pg-toast[data-pg-state='visible'] {
+  opacity: 1;
+  transform: translate3d(0, calc(-1 * var(--pg-toast-offset)), 0)
+    scale(var(--pg-toast-scale));
+}
+
+.pg-toast[data-pg-state='closing'] {
+  /* Exit entirely below the viewport while retaining full opacity. */
+  opacity: 1;
+  transform: translate3d(0,
+    calc(var(--pg-toast-exit-distance) - var(--pg-toast-offset)), 0)
+    scale(.975);
+  transition: transform 300ms cubic-bezier(.2, .75, .25, 1);
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* Queued cards keep their DOM identity and position for transition, but
+   remain visually hidden and non-interactive until hover/focus expands all. */
+.pg-toast__host[data-pg-expanded='false'] .pg-toast[data-pg-pending='true']:not([data-pg-state='closing']) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pg-toast__host[data-pg-expanded='false'] .pg-toast[data-pg-depth='1'] {
+  --pg-toast-scale: .975;
+}
+
+.pg-toast__host[data-pg-expanded='false'] .pg-toast[data-pg-depth='2'] {
+  --pg-toast-scale: .95;
+}
+
+.pg-toast__icon {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--pg-color-toast-info);
+}
+
+.pg-toast[data-pg-type='success'] .pg-toast__icon {
+  color: var(--pg-color-toast-success);
+}
+
+.pg-toast[data-pg-type='warning'] .pg-toast__icon {
+  color: var(--pg-color-toast-warning);
+}
+
+.pg-toast[data-pg-type='error'] .pg-toast__icon {
+  color: var(--pg-color-toast-error);
+}
+
+.pg-toast__message {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pg-toast {
+  --pg-button-quiet-ink: var(--pg-color-toast-action);
+  --pg-button-quiet-hover: var(--pg-color-toast-hover);
+}
+.pg-toast__close { --pg-button-quiet-ink: var(--pg-color-toast-muted); }
+
+.pg-toast__announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .pg-toast__host {
+    width: min(400px, calc(100vw - 40px));
+  }
+
+  .pg-toast__action {
+    max-width: 96px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-toast__host { transition: none; }
+  .pg-toast,
+  .pg-toast[data-pg-state='visible'],
+  .pg-toast[data-pg-state='closing'] {
+    transition: none;
+    transform: translate3d(0, calc(-1 * var(--pg-toast-offset)), 0);
+    will-change: auto;
+  }
+}

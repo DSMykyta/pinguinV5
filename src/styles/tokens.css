@@ -1,0 +1,370 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — DESIGN TOKENS                                                                       ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Єдині значення тем, кольорів і геометрії.                                             ║
+ * ║ ЗАЛЕЖНОСТІ: Немає.                                                                                 ║
+ * ║ ПУБЛІЧНИЙ API: CSS --pg-* variables.                                                               ║
+ * ║ ПРИНЦИП: Кольорові значення зберігаються лише тут.                                                 ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+:root {
+  color-scheme: light;
+  --pg-font-family-base: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --pg-font-family-code: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  /* Shared row/body text for data collections. */
+  --pg-font-size-row: 13px;
+  --pg-line-height-row: 1.4;
+  /* Shared dark code editing surface in both page themes. */
+  --pg-color-code-surface: #1e2025;
+  --pg-color-code-text: #e8eaf0;
+  --pg-color-code-muted: #b7bdca;
+  --pg-color-code-border: #383c47;
+
+  --pg-color-page: #ffffff;
+  --pg-color-nav: var(--pg-color-page);
+  --pg-color-panel: var(--pg-color-surface);
+  --pg-color-surface: #ffffff;
+  --pg-color-surface-soft: #f8f8f9;
+  --pg-color-text-primary: #242428;
+  --pg-color-text-secondary: #62626c;
+  --pg-color-text-muted: #85858e;
+  --pg-color-icon: #6b6b73;
+  --pg-color-border: #e9e9ec;
+  --pg-color-border-strong: #e3e3e6;
+  --pg-color-hover: #f1f1f2;
+  --pg-color-selected: #f4f4f5;
+  --pg-color-tab-idle: #f0f2f4;
+  --pg-color-tab-selected: #e9ecef;
+  --pg-color-tab-ink: #113855;
+  /* --pg-color-focus: #397f6c; */
+  --pg-color-focus: #245677;
+  /* --pg-color-accent: #326e5c; */
+  --pg-color-accent: #113855;
+  /* --pg-color-accent-soft: #e7f0eb; */
+  --pg-color-accent-soft: #e7eff5;
+  /* Opaque, contrast-safe native text selection (legacy palette). */
+  --pg-color-selection-bg: #113855;
+  --pg-color-selection-text: #ffffff;
+  /* --pg-color-mark: #d8eccd; */
+  --pg-color-mark: #d8e8f2;
+  /* --pg-color-mark-ink: #325e46; */
+  --pg-color-mark-ink: #294e68;
+  --pg-color-overlay: rgb(15 16 18 / 0.20);
+  --pg-color-shadow: rgb(26 29 36 / 0.09);
+  --pg-color-scrollbar-thumb: #b7b8bf;
+  --pg-color-scrollbar-thumb-hover: #90929b;
+  --pg-color-tooltip-bg: #242428;
+  --pg-color-tooltip-text: #ffffff;
+  --pg-color-tooltip-shadow: rgb(0 0 0 / 0.3);
+  /* Accessible inverse-surface Toast: colors live only in the token layer. */
+  --pg-color-toast-surface: #242428;
+  --pg-color-toast-text: #f1f1f1;
+  --pg-color-toast-muted: #c6c6cc;
+  --pg-color-toast-hover: rgb(255 255 255 / 0.12);
+  /* --pg-color-toast-action: #a9dfbd; */
+  --pg-color-toast-action: #a9d8e8;
+  /* --pg-color-toast-success: #a9dfbd; */
+  --pg-color-toast-success: #a9d8e8;
+  --pg-color-toast-info: #a8c9f6;
+  --pg-color-toast-warning: #f4ca88;
+  --pg-color-toast-error: #f6a4a6;
+  --pg-color-toast-shadow: rgb(0 0 0 / 0.24);
+  /* Shared FAB pop-out actions: dark buttons on light pages. */
+  --pg-color-fab-action-surface: #303943;
+  --pg-color-fab-action-text: #f3f7fa;
+  --pg-color-fab-action-border: #46555f;
+  --pg-color-fab-action-hover: #44515e;
+  /* --pg-color-fab-action-selected: #28483f; */
+  --pg-color-fab-action-selected: #28455c;
+  /* --pg-color-fab-action-selected-text: #e2f4ec; */
+  --pg-color-fab-action-selected-text: #e1eff7;
+  /* --pg-color-fab-action-selected-border: #6b9c89; */
+  --pg-color-fab-action-selected-border: #6f9eb8;
+  --pg-color-dialog-backdrop: rgb(12 14 18 / 0.44);
+  --pg-color-dialog-frost-base: rgb(21 27 33 / 0.76);
+  --pg-color-dialog-frost-light: rgb(112 145 164 / 0.63);
+  --pg-color-dialog-frost-accent: rgb(42 107 148 / 0.72);
+  --pg-color-dialog-shadow: rgb(0 0 0 / 0.22);
+  --pg-color-dialog-action-text: #ffffff;
+  --pg-color-dialog-danger: #bd4249;
+  --pg-color-dialog-danger-text: #ffffff;
+  --pg-color-input-error: #b1343b;
+
+  /* Semantic action colors: legacy base hues, accessible display pairs. */
+  --pg-tone-main-base: #113855;
+  /* Fixed brand canvas, independent of light/dark chrome. */
+  --pg-color-gradient-base: #113855;
+  --pg-color-gradient-on: #ffffff;
+  --pg-tone-main-soft: color-mix(in srgb, var(--pg-tone-main-base) 10%, transparent);
+  --pg-tone-main-on-soft: #113855;
+  --pg-tone-main-solid: #113855;
+  --pg-tone-main-on-solid: #ffffff;
+  --pg-tone-secondary-base: #007aff;
+  --pg-tone-secondary-soft: color-mix(in srgb, var(--pg-tone-secondary-base) 10%, transparent);
+  --pg-tone-secondary-on-soft: #0053a6;
+  --pg-tone-secondary-solid: #0056b6;
+  --pg-tone-secondary-on-solid: #ffffff;
+  --pg-tone-tertiary-base: #ff4d00;
+  --pg-tone-tertiary-soft: color-mix(in srgb, var(--pg-tone-tertiary-base) 10%, transparent);
+  --pg-tone-tertiary-on-soft: #aa3300;
+  --pg-tone-tertiary-solid: var(--pg-tone-tertiary-base);
+  --pg-tone-tertiary-on-solid: #000000;
+  --pg-tone-danger-base: #ef4444;
+  --pg-tone-danger-soft: color-mix(in srgb, var(--pg-tone-danger-base) 10%, transparent);
+  --pg-tone-danger-on-soft: #a32730;
+  --pg-tone-danger-solid: #b1343b;
+  --pg-tone-danger-on-solid: #ffffff;
+  --pg-tone-warning-base: #f59e0b;
+  --pg-tone-warning-soft: color-mix(in srgb, var(--pg-tone-warning-base) 10%, transparent);
+  --pg-tone-warning-on-soft: #815000;
+  --pg-tone-warning-solid: #8e5800;
+  --pg-tone-warning-on-solid: #ffffff;
+  /* Temporary blue preview: --pg-tone-success-base: #2b81b0; */
+  --pg-tone-success-base: #10b981;
+  --pg-tone-success-soft: color-mix(in srgb, var(--pg-tone-success-base) 10%, transparent);
+  /* Temporary blue preview: --pg-tone-success-on-soft: #164f76; */
+  --pg-tone-success-on-soft: #006b4a;
+  /* Temporary blue preview: --pg-tone-success-solid: #175d86; */
+  --pg-tone-success-solid: #08714c;
+  --pg-tone-success-on-solid: #ffffff;
+  --pg-tone-info-base: #3b82f6;
+  --pg-tone-info-soft: color-mix(in srgb, var(--pg-tone-info-base) 10%, transparent);
+  --pg-tone-info-on-soft: #1f539f;
+  --pg-tone-info-solid: #245fad;
+  --pg-tone-info-on-solid: #ffffff;
+
+
+  --pg-space-1: 4px;
+  --pg-space-2: 8px;
+  --pg-space-3: 12px;
+  --pg-space-4: 16px;
+  --pg-space-5: 20px;
+  --pg-space-6: 24px;
+  --pg-space-8: 32px;
+  --pg-space-10: 40px;
+  --pg-space-12: 48px;
+
+  --pg-radius-sm: 8px;
+  --pg-radius-md: 12px;
+  --pg-radius-lg: 16px;
+  --pg-radius-full: 9999px;
+  --pg-sidebar-width: 228px;
+  --pg-sidebar-compact-width: 56px;
+  --pg-aside-width: 302px;
+  --pg-control-size: 40px;
+  /* One shared Field height: compact desktop, full-sized touch hit area. */
+  --pg-field-control-size: var(--pg-control-size);
+  --pg-compact-control-size: 32px;
+  --pg-checkbox-box-size: 24px;
+  --pg-header-height: 60px;
+
+  /* Shared progress colors: Wave Progress and Slider use the same theme-aware ink. */
+  --pg-color-progress-active: var(--pg-color-accent);
+  --pg-color-progress-inactive: var(--pg-color-accent-soft);
+
+  /* Control scale: Slider's visible handle equals Checkbox / Mini Button (32px).
+     Keep a separate native 48px range hit target. All component geometry
+     below is consumed through var(...) and never repeated as local pixels. */
+  --pg-track-compact-height: 10px;
+  --pg-slider-hit-size: var(--pg-space-12);
+  --pg-slider-handle-height: var(--pg-compact-control-size);
+  --pg-slider-handle-width: var(--pg-space-1);
+  --pg-slider-handle-pressed-width: 2px;
+  --pg-slider-handle-half-width: calc(var(--pg-slider-handle-width) / 2);
+  --pg-slider-handle-pressed-half-width: calc(var(--pg-slider-handle-pressed-width) / 2);
+  --pg-slider-handle-gap: 6px;
+  --pg-slider-track-active-height: var(--pg-space-4);
+  --pg-slider-track-inactive-height: var(--pg-track-compact-height);
+  --pg-slider-track-active-outer-radius: calc(var(--pg-slider-track-active-height) / 2);
+  --pg-slider-track-inactive-outer-radius: calc(var(--pg-slider-track-inactive-height) / 2);
+  --pg-slider-track-inner-radius: calc(var(--pg-slider-handle-width) / 2);
+  --pg-progress-dot-size: var(--pg-space-1);
+  --pg-progress-dot-inset: calc((var(--pg-track-compact-height) - var(--pg-progress-dot-size)) / 2);
+  --pg-slider-dot-size: var(--pg-progress-dot-size);
+  --pg-slider-outline-size: var(--pg-slider-handle-pressed-width);
+  --pg-slider-outline-offset: 3px;
+  --pg-slider-pressed-scale: .5;
+
+  /* One text hierarchy for loading indicators and their Slider controls. */
+  --pg-progress-heading-size: 15px;
+  --pg-progress-label-size: 13px;
+  --pg-progress-body-size: 13px;
+  --pg-progress-label-weight: 400;
+  --pg-progress-value-weight: 600;
+  --pg-progress-demo-max-width: 560px;
+  --pg-slider-label-size: var(--pg-progress-label-size);
+  --pg-slider-description-size: 12px;
+
+  /* Seamless CSS mask: 20px is one complete SVG tile/animation period. */
+  --pg-wave-period: var(--pg-space-5);
+  --pg-wave-container-height: var(--pg-space-3);
+  --pg-wave-height: var(--pg-track-compact-height);
+  --pg-wave-rest-height: var(--pg-track-compact-height);
+  --pg-wave-dot-size: var(--pg-progress-dot-size);
+  --pg-wave-gap: var(--pg-space-1);
+  --pg-wave-duration: 600ms;
+  --pg-wave-indeterminate-duration: 2400ms;
+  /* Thin indeterminate flow shares the existing brand tone palette. */
+  --pg-thinking-progress-height: var(--pg-space-1);
+  --pg-thinking-progress-duration: 2s;
+  /* Shared feathered glass overlay. Same values as the approved editor. */
+  --pg-glass-edge-blur: 6px;
+  --pg-glass-edge-tint: 36%;
+  --pg-glass-edge-extent: 22px;
+  --pg-mobile-drawer-tint: 78%;
+  --pg-mobile-drawer-blur: calc(var(--pg-glass-edge-blur) * 2);
+  --pg-glass-edge-mask-top: linear-gradient(to bottom, black 0%, black 35%, transparent 100%);
+  --pg-glass-edge-mask-bottom: linear-gradient(to bottom, transparent 0%, black 65%, black 100%);
+  /* M3-inspired motion channels: spatial movement vs. color/opacity effects.
+     Functional/standard timing keeps approved FAB, Toast, RevealPanel intact. */
+  --pg-motion-atmosphere-duration: 80s;
+  --pg-motion-spatial-fast-duration: 150ms;
+  --pg-motion-spatial-normal-duration: 340ms;
+  --pg-motion-spatial-selection-duration: 280ms;
+  --pg-motion-spatial-slow-duration: 420ms;
+  --pg-motion-spatial-ease: cubic-bezier(.22, 1, .36, 1);
+  --pg-motion-effects-fast-duration: 150ms;
+  --pg-motion-effects-normal-duration: 210ms;
+  --pg-motion-effects-slow-duration: 300ms;
+  --pg-motion-effects-ease: cubic-bezier(.2, .7, .2, 1);
+  /* Small transforms retain the old easing instead of gaining new bounce. */
+  --pg-motion-spatial-fast-ease: var(--pg-motion-effects-ease);
+
+  /* Backward-compatible aliases: all existing transition values remain equal. */
+  --pg-duration-fast: var(--pg-motion-effects-fast-duration);
+  --pg-duration-normal: var(--pg-motion-effects-normal-duration);
+  --pg-ease: var(--pg-motion-effects-ease);
+  --pg-duration-layout: var(--pg-motion-spatial-normal-duration);
+  --pg-ease-layout: var(--pg-motion-spatial-ease);
+}
+
+@media (pointer: coarse) {
+  :root { --pg-field-control-size: 44px; }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --pg-color-code-surface: #17191d;
+  --pg-color-code-text: #f0f2f6;
+  --pg-color-code-muted: #b5becb;
+  --pg-color-code-border: #424650;
+  --pg-color-page: #212121;
+  --pg-color-surface: #282828;
+  --pg-color-surface-soft: #292929;
+  --pg-color-text-primary: #f1f1f1;
+  --pg-color-text-secondary: #b9b9bc;
+  --pg-color-text-muted: #98989e;
+  --pg-color-icon: #b9b9bc;
+  --pg-color-border: #363638;
+  --pg-color-border-strong: #414143;
+  --pg-color-hover: #303032;
+  --pg-color-selected: #303032;
+  --pg-color-tab-idle: #33383d;
+  --pg-color-tab-selected: #3a444c;
+  --pg-color-tab-ink: #d1e7f4;
+  /* --pg-color-focus: #79c1ab; */
+  --pg-color-focus: #5eabc9;
+  /* --pg-color-accent: #96d2b8; */
+  --pg-color-accent: #7bbad4;
+  /* --pg-color-accent-soft: #2c443c; */
+  --pg-color-accent-soft: #2a404e;
+  --pg-color-selection-bg: #7bbad4;
+  --pg-color-selection-text: #000000;
+  /* --pg-color-mark: #3d594a; */
+  --pg-color-mark: #2d4b60;
+  /* --pg-color-mark-ink: #c6e5cf; */
+  --pg-color-mark-ink: #cce8f5;
+  --pg-color-overlay: rgb(0 0 0 / 0.38);
+  --pg-color-shadow: rgb(0 0 0 / 0.3);
+  --pg-color-scrollbar-thumb: #68686f;
+  --pg-color-scrollbar-thumb-hover: #898991;
+  --pg-color-tooltip-bg: #f1f1f1;
+  --pg-color-tooltip-text: #212121;
+  --pg-color-tooltip-shadow: rgb(0 0 0 / 0.4);
+  --pg-color-toast-surface: #f1f1f1;
+  --pg-color-toast-text: #242428;
+  --pg-color-toast-muted: #5e5e66;
+  --pg-color-toast-hover: rgb(0 0 0 / 0.08);
+  /* --pg-color-toast-action: #326e5c; */
+  --pg-color-toast-action: #245575;
+  /* --pg-color-toast-success: #326e5c; */
+  --pg-color-toast-success: #245575;
+  --pg-color-toast-info: #386ea7;
+  --pg-color-toast-warning: #9a641a;
+  --pg-color-toast-error: #b1343b;
+  --pg-color-toast-shadow: rgb(0 0 0 / 0.32);
+  /* Slate action surfaces remain distinct from the dark page, never white. */
+  --pg-color-fab-action-surface: #60707b;
+  --pg-color-fab-action-text: #f6fafc;
+  --pg-color-fab-action-border: #8295a1;
+  --pg-color-fab-action-hover: #556572;
+  /* --pg-color-fab-action-selected: #426258; */
+  --pg-color-fab-action-selected: #426477;
+  /* --pg-color-fab-action-selected-text: #e2f4ec; */
+  --pg-color-fab-action-selected-text: #e1eff7;
+  /* --pg-color-fab-action-selected-border: #96d2b8; */
+  --pg-color-fab-action-selected-border: #7bbad4;
+  --pg-color-dialog-backdrop: rgb(0 0 0 / 0.60);
+  --pg-color-dialog-frost-base: rgb(17 22 27 / 0.82);
+  --pg-color-dialog-frost-light: rgb(99 137 161 / 0.66);
+  --pg-color-dialog-frost-accent: rgb(42 103 146 / 0.74);
+  --pg-color-dialog-shadow: rgb(0 0 0 / 0.42);
+  /* --pg-color-dialog-action-text: #15281f; */
+  --pg-color-dialog-action-text: #113855;
+  --pg-color-dialog-danger: #c34b54;
+  --pg-color-dialog-danger-text: #ffffff;
+  --pg-color-input-error: #ff999f;
+
+  /* Soft backgrounds are translucent over the current dark surface. */
+  --pg-tone-main-base: #7bbad4;
+  --pg-tone-main-soft: color-mix(in srgb, var(--pg-tone-main-base) 11%, transparent);
+  --pg-tone-main-on-soft: #a9d8e8;
+  --pg-tone-main-solid: var(--pg-tone-main-base);
+  --pg-tone-main-on-solid: #000000;
+  --pg-tone-secondary-base: #4da3ff;
+  --pg-tone-secondary-soft: color-mix(in srgb, var(--pg-tone-secondary-base) 11%, transparent);
+  --pg-tone-secondary-on-soft: #9ecaff;
+  --pg-tone-secondary-solid: var(--pg-tone-secondary-base);
+  --pg-tone-secondary-on-solid: #000000;
+  --pg-tone-tertiary-base: #ff4d00;
+  --pg-tone-tertiary-soft: color-mix(in srgb, var(--pg-tone-tertiary-base) 11%, transparent);
+  --pg-tone-tertiary-on-soft: #ff9161;
+  --pg-tone-tertiary-solid: var(--pg-tone-tertiary-base);
+  --pg-tone-tertiary-on-solid: #000000;
+  --pg-tone-danger-base: #f87171;
+  --pg-tone-danger-soft: color-mix(in srgb, var(--pg-tone-danger-base) 11%, transparent);
+  --pg-tone-danger-on-soft: #ffa3aa;
+  --pg-tone-danger-solid: var(--pg-tone-danger-base);
+  --pg-tone-danger-on-solid: #000000;
+  --pg-tone-warning-base: #fbbf24;
+  --pg-tone-warning-soft: color-mix(in srgb, var(--pg-tone-warning-base) 11%, transparent);
+  --pg-tone-warning-on-soft: #ffe09b;
+  --pg-tone-warning-solid: var(--pg-tone-warning-base);
+  --pg-tone-warning-on-solid: #000000;
+  /* Temporary blue preview: --pg-tone-success-base: #7bbad4; */
+  --pg-tone-success-base: #34d399;
+  --pg-tone-success-soft: color-mix(in srgb, var(--pg-tone-success-base) 11%, transparent);
+  /* Temporary blue preview: --pg-tone-success-on-soft: #a9d8e8; */
+  --pg-tone-success-on-soft: #8deac3;
+  --pg-tone-success-solid: var(--pg-tone-success-base);
+  --pg-tone-success-on-solid: #000000;
+  --pg-tone-info-base: #60a5fa;
+  --pg-tone-info-soft: color-mix(in srgb, var(--pg-tone-info-base) 11%, transparent);
+  --pg-tone-info-on-soft: #a6cbff;
+  --pg-tone-info-solid: var(--pg-tone-info-base);
+  --pg-tone-info-on-solid: #000000;
+}
+
+/* Holographic foil material samples: fixed neutral bases and reference spectrum. */
+:root {
+  --pg-color-foil-medium: #8a8d9a;
+  --pg-color-foil-highlight: #ffffff;
+  --pg-color-foil-dark: #17181f;
+  --pg-color-foil-pink: #b3306e;
+  --pg-color-foil-gold: #b89a2c;
+  --pg-color-foil-green: #2ea86c;
+  --pg-color-foil-blue: #2c78b8;
+  --pg-color-foil-violet: #7a3cb8;
+}

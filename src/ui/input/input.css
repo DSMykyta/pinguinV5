@@ -1,0 +1,119 @@
+/*
+ * ╔═════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — INPUT                                                                                ║
+ * ╠═════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Pinguin Input adds only variant-specific geometry on shared field.css.                 ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css і спільний UI.                                                    ║
+ * ║ ПУБЛІЧНИЙ API: .pg-input, .pg-input__label, .pg-input__leading-icon, .pg-icon, .pg-input--search    ║
+ * ║ ПРИНЦИП: Ізольована поведінка, без зв'язків між features.                                           ║
+ * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-input { display: grid; gap: 6px; inline-size: 100%; min-inline-size: 0; }
+.pg-input__label { color: var(--pg-color-text-secondary); }
+.pg-input__leading-icon {
+  display: grid; place-items: center; flex: 0 0 18px;
+  color: var(--pg-color-icon); pointer-events: none;
+}
+.pg-input__leading-icon > .pg-icon { inline-size: 18px; block-size: 18px; }
+.pg-input--search .pg-input__control { padding-inline-start: 10px; }
+.pg-input__control::-webkit-search-cancel-button { display: none; }
+.pg-input[data-pg-state='disabled'] .pg-input__field { cursor: not-allowed; }
+.pg-input__support { display: grid; gap: 3px; padding-inline: 2px; font-size: 12px; line-height: 1.4; }
+/* Opt-in: keep validation in the accessibility tree without printed hints.
+ * The shared grid no longer reserves a support row for this mode. */
+.pg-input--quiet-feedback { position: relative; }
+.pg-input__support--sr-only:not([hidden]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pg-input__support[hidden], .pg-input__support > [hidden] { display: none; }
+.pg-input__description { color: var(--pg-color-text-secondary); }
+.pg-input__error { color: var(--pg-color-input-error); }
+.pg-input[data-pg-state='error'] > .pg-input__label { color: var(--pg-color-input-error); }
+.pg-input[data-pg-state='disabled'] > .pg-input__label { color: var(--pg-color-text-muted); }
+
+/* Opt-in text overlay: no changes to the shared frame geometry. */
+.pg-input__rotating-host { position: relative; }
+.pg-input__rotating-native-host {
+  display: inline-grid;
+  position: relative;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.pg-input__rotating-native-host > input {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+.pg-input__rotating-placeholder {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 14px;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: var(--pg-color-text-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.pg-input__rotating-native-host > .pg-input__rotating-placeholder { inset-inline: 4px; }
+.pg-input__rotating-placeholder[hidden],
+.pg-input__rotating-host:focus-within > .pg-input__rotating-placeholder,
+.pg-input__rotating-host > input:not(:placeholder-shown) + .pg-input__rotating-placeholder { display: none; }
+.pg-input__rotating-word {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateY(-50%);
+}
+.pg-input__rotating-word[data-pg-state='entering'] {
+  animation: pg-input-placeholder-enter 840ms cubic-bezier(.22, 1, .36, 1) both;
+}
+.pg-input__rotating-word[data-pg-state='leaving'] {
+  animation: pg-input-placeholder-leave 840ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes pg-input-placeholder-enter {
+  from { opacity: 0; transform: translateY(-180%); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+@keyframes pg-input-placeholder-leave {
+  from { opacity: 1; transform: translateY(-50%); }
+  to { opacity: 0; transform: translateY(80%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-input__rotating-word[data-pg-state='entering'],
+  .pg-input__rotating-word[data-pg-state='leaving'] { animation: none; }
+}
+
+/* Optional live status: retain the exact Field height and keep both baselines readable. */
+.pg-input__inline-status-host { position: relative; }
+.pg-input__inline-status {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline: 14px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--pg-color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.pg-input--search .pg-input__inline-status { inset-inline-start: 10px; }
+.pg-input__inline-status-host:has(> .pg-input__inline-status:not(:empty)) > .pg-input__control {
+  padding-block-start: 12px;
+}
+.pg-input__inline-status-host:has(> .pg-input__inline-status:not(:empty)) > .pg-input__rotating-placeholder {
+  visibility: hidden;
+}

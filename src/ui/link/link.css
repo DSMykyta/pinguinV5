@@ -1,0 +1,104 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — LINK                                                                                    ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Єдине оформлення текстових посилань та рядків переходу.                                   ║
+ * ║ ЗАЛЕЖНОСТІ: src/styles/tokens.css, foundation focus.                                                   ║
+ * ║ ПУБЛІЧНИЙ API: a[href] без класу, .pg-link, .pg-link--row.                                             ║
+ * ║ ПРИНЦИП: Нативний anchor, без локальних скінів, без зміни геометрії при hover.                         ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+a:where([href]:not([class])), .pg-link {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 0.075em;
+  text-underline-offset: 0.18em;
+  text-decoration-skip-ink: auto;
+  overflow-wrap: anywhere;
+  border-radius: 2px;
+  transition: color var(--pg-duration-fast) var(--pg-ease),
+    text-decoration-color var(--pg-duration-fast) var(--pg-ease);
+}
+
+a:where([href]:not([class])):is(:hover, :focus-visible),
+.pg-link:is(:hover, :focus-visible) {
+  color: var(--pg-tone-secondary-solid);
+  text-decoration-color: var(--pg-tone-secondary-base);
+}
+
+a:where([href]:not([class])):active, .pg-link:active {
+  color: var(--pg-tone-secondary-solid);
+  text-decoration-thickness: 0.13em;
+}
+
+.pg-link__indicator {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: middle;
+  margin-inline-start: 0.2em;
+  color: currentColor;
+  transform: rotate(45deg);
+}
+
+.pg-link--row {
+  display: flex;
+  align-items: center;
+  min-block-size: 42px;
+  min-inline-size: 0;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--pg-color-text-primary);
+  text-decoration: none;
+  transition: background-color var(--pg-duration-fast) var(--pg-ease),
+    color var(--pg-duration-fast) var(--pg-ease);
+}
+
+.pg-link--row:is(:hover, :focus-visible) {
+  color: var(--pg-tone-secondary-solid);
+  background: var(--pg-color-hover);
+  text-decoration: none;
+}
+
+.pg-link--row:active {
+  color: var(--pg-tone-secondary-solid);
+  background: var(--pg-tone-secondary-soft);
+}
+
+.pg-link__leading {
+  inline-size: 17px;
+  block-size: 17px;
+  color: var(--pg-color-icon);
+}
+
+.pg-link--row .pg-link__label {
+  min-inline-size: 0;
+  flex: 1;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 0.075em;
+  text-underline-offset: 0.18em;
+}
+.pg-link--row:is(:hover, :focus-visible) .pg-link__label {
+  text-decoration-color: var(--pg-tone-secondary-base);
+}
+.pg-link--row .pg-link__indicator { margin-inline-start: auto; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  a:where([href]:not([class])), .pg-link { transition: none; }
+}
+
+.pg-link__group { display: inline-flex; align-items: center; gap: var(--pg-space-1); white-space: nowrap; }
+
+.pg-link__group-section, .pg-link__group-item { display: grid; min-inline-size: 0; }
+.pg-link__group-section { gap: var(--pg-space-3); }
+.pg-link__group-item { gap: var(--pg-space-1); }
+.pg-link__group-heading { font-weight: 600; }
+.pg-link__group-label { font-size: .92em; }
+[data-pg-tooltip-interactive] .pg-link { display: flex; align-items: start; justify-content: space-between; gap: var(--pg-space-2); min-inline-size: 0; }
+[data-pg-tooltip-interactive] .pg-link__label { min-inline-size: 0; overflow-wrap: anywhere; }
+[data-pg-tooltip-interactive] .pg-link__indicator { flex: 0 0 1em; margin-inline-start: 0; }
+[data-pg-tooltip-interactive] .pg-link:is(:hover, :focus-visible) { color: inherit; text-decoration-color: currentColor; text-decoration-thickness: .13em; }

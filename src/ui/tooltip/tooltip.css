@@ -1,0 +1,75 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — SHARED TOOLTIP STYLES                                                              ║
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Оформлює єдині контекстні підказки як у legacy.                                      ║
+ * ║ ЗАЛЕЖНОСТІ: Семантичні дизайн-токени.                                                              ║
+ * ║ ПУБЛІЧНИЙ API: pg-tooltip, pg-tooltip--visible.                                                      ║
+ * ║ ПРИНЦИП: Підказка не впливає на layout, не перекриває взаємодію, підтримує reduced motion.         ║
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-tooltip {
+  position: fixed;
+  border: 0;
+  margin: 0;
+  font-family: inherit;
+  font-weight: inherit;
+  text-align: start;
+  z-index: 10000;
+  max-width: min(500px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border-radius: var(--pg-radius-sm);
+  background: var(--pg-color-tooltip-bg);
+  color: var(--pg-color-tooltip-text);
+  box-shadow: 0 4px 12px var(--pg-color-tooltip-shadow);
+  pointer-events: none;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: scale(.95);
+  transform-origin: top left;
+  transition: opacity var(--pg-duration-fast) ease-out,
+    transform var(--pg-duration-fast) ease-out;
+}
+
+/* In an active native dialog, Popover is promoted above the modal in the
+ * browser top layer. A large numeric z-index by itself would stay behind. */
+.pg-tooltip:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.pg-tooltip--visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-tooltip { transition: none; transform: none; }
+}
+
+/* Native action semantics; exactly the same surface, typography and motion. */
+button.pg-tooltip { pointer-events: auto; cursor: pointer; }
+.pg-tooltip[hidden] { display: none; }
+
+/* Interactive content uses the same tooltip surface; its owner controls dismissal. */
+.pg-tooltip[data-pg-tooltip-interactive]:not([hidden]) {
+  display: grid; gap: var(--pg-space-4); pointer-events: auto;
+  overflow: auto; white-space: normal;
+}
+
+/* Delegated text hints stay in place and permit native text selection/copy. */
+#pg-global-tooltip.pg-tooltip--visible {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  max-block-size: min(420px, calc(100vh - 16px));
+  overflow: auto;
+}

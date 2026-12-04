@@ -1,76 +1,105 @@
-import { defineConfig } from 'vite';
-import { resolve } from 'path';
-import { cpSync, existsSync, mkdirSync } from 'fs';
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — LOCAL GLOSSARY DEVELOPMENT
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Локальна серверна інтеграція для dev/preview.
+ * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
+ * ║ ПУБЛІЧНИЙ API: Vite config.
+ * ║ ПРИНЦИП: Server only, fail closed.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
 
-// Сторінки додатку (entry points)
-const APP_PAGES = [
-    'index.html',
-    'ai.html',
-    'products.html',
-    'brands.html',
-    'entities.html',
-    'marketplaces.html',
-    'keywords.html',
-    'glossary.html',
-    'blog.html',
-    'banners.html',
-    'banned-words.html',
-    'images.html',
-    'price.html',
-    'tasks.html',
-    'account.html',
-    'users.html',
-    'design-system.html',
-    'redirect-target.html',
-    'MIGRATION-GUIDE.html',
-];
 
-const input = {};
-for (const file of APP_PAGES) {
-    input[file.replace('.html', '')] = resolve(__dirname, file);
-}
+import { defineConfig, loadEnv } from 'vite';
+import { createGlossarySource,createServiceAccountToken } from './server/integrations/glossary-source.js';
+import { createGlossaryWriter } from './server/integrations/glossary-writer.js';
+import { createSheetTransport } from './server/integrations/sheet-transport.js';
+import { createLocalReviewStore } from './server/integrations/catalog-review-store.js';
+import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
+import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
+import { isWorkPreview } from './server/integrations/release-mode.js';
 
-// Плагін: копіювання статичних файлів в dist
-function copyStaticPlugin() {
-    return {
-        name: 'copy-static',
-        closeBundle() {
-            const dirs = ['templates', 'icon', 'resources'];
-            for (const dir of dirs) {
-                if (existsSync(dir)) {
-                    cpSync(dir, resolve(__dirname, 'dist', dir), { recursive: true });
-                }
-            }
-            // theme-init.js — блокуючий скрипт в <head> (не модуль)
-            if (existsSync('js/theme-init.js')) {
-                const jsDir = resolve(__dirname, 'dist', 'js');
-                mkdirSync(jsDir, { recursive: true });
-                cpSync('js/theme-init.js', resolve(jsDir, 'theme-init.js'));
-            }
+const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
+const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
+function glossaryPlugin(environment){
+  const reviewStore=createLocalReviewStore();
+  const authorize=principal=>principal?.local===true;
+  const read=createGlossarySource({environment,authorize});
+  const write=createGlossaryWriter({environment,authorize,getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
+  const transportOptions={environment,authorize,getAccessToken:createServiceAccountToken(environment)};
+  const transport=createSheetTransport(transportOptions);
+  function install(server){
+    server.middlewares.use(async(req,res,next)=>{
+      const url=new URL(req.url??'/', 'http://localhost');
+      if (url.pathname === '/api/catalog-review-completion') {
+        const local = loopback(req.socket.remoteAddress) && localHost(req.headers.host);
+        return serveReviewCompletion(req, res, {
+          store: local ? reviewStore : null,
+          origin: local ? (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host : null,
+        });
+      }
+      if(!['/api/glossary','/api/sheets-read'].includes(url.pathname))return next();
+      res.setHeader('Content-Type','application/json; charset=utf-8');
+      res.setHeader('Cache-Control','no-store');
+      const send=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data));};
+      const writing=req.method==='POST'&&url.pathname==='/api/glossary';
+      if(req.method!=='GET'&&!writing)return send(405,{error:'method'});
+      if(!loopback(req.socket.remoteAddress)||!localHost(req.headers.host)||
+        (req.headers.origin&&req.headers.origin!=='http://'+req.headers.host&&req.headers.origin!=='https://'+req.headers.host)||
+        (req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site'])))
+        return send(403,{error:'forbidden'});
+      if(writing){
+        if(environment.GLOSSARY_WRITE_ENABLED!=='1')return send(403,{error:'Запис вимкнено. У терміналі проєкту виконайте npm run glossary:connect -- --write та перезапустіть сервер.'});
+        if(!req.headers.origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return send(403,{error:'forbidden'});
+        try{
+          const chunks=[];let size=0;
+          for await(const chunk of req){
+            size+=chunk.length;
+            if(size>64000)return send(413,{error:'Завеликий запит.'});
+            chunks.push(chunk);
+          }
+          const request=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          const result=await write({local:true},request);
+          if(result.snapshot)read.acceptSnapshot(result.snapshot);
+          return send(200,result);
+        }catch(error){
+          return send(error.status??400,{error:error.status?error.message:'Не вдалося виконати запис у Google Sheets.'});
         }
-    };
+      }
+      if(SHEETS_ACCESS_MODE==='authenticated'&&!environment.SPREADSHEET_ID_TRANSLATIONS&&url.pathname==='/api/glossary')return send(200,{available:false,reason:'not-configured'});
+      try{
+        if(url.pathname==='/api/sheets-read'){
+          // The dev client receives updated modules via HMR. Resolve the same
+          // transport through Vite's server module graph, not a frozen copy
+          // in its bundled config, so both sides share the current allowlist.
+          const reader=typeof server.ssrLoadModule==='function'
+            ?(await server.ssrLoadModule('/server/integrations/sheet-transport.js')).createSheetTransport(transportOptions)
+            :transport;
+          return send(200,await reader.read(url.searchParams.get('source'),{local:true}));
+        }
+        return send(200,await read({local:true},{force:req.headers['x-pg-refresh']==='1'}));
+      }
+      catch(error){
+        // Do not log credentials or downloaded data. The class of failure is
+        // needed to diagnose access, HTTP errors and invalid schema separately.
+        const message=String(error?.message??'');
+        // A stale Vite process may still have the previous allowlist after a pull.
+        // Report the specific condition; never disguise it as a network outage.
+        if(url.pathname==='/api/sheets-read'&&message==='Unsupported sheet read operation')
+          return send(404,{error:'unsupported-source',reason:'Локальний сервер не розпізнав джерело. Оновіть work та перезапустіть npm run dev.',retryable:false});
+        const reason=/Google Sheets public transport unavailable(?: \([A-Z_a-z0-9]+\))?/.exec(message)?.[0]??/Public Google Sheets read failed: \d+/.exec(message)?.[0]??
+          (/Expected public CSV/.test(message)?'Expected public CSV':/Invalid glossary|Conflicting serving|Duplicate template|Invalid template|Correction collides|Conflicting glossary correction|Invalid serving form|Invalid invariant|Conflicting registry|Duplicate registry/.test(message)?'Invalid glossary schema':/range|CSV/i.test(message)?'Invalid CSV or range':'Google Sheets network or configuration error');
+        const source=url.pathname==='/api/glossary'?'glossary':url.searchParams.get('source')==='translationEAdditives'?'EAdditives':'sheet';
+        console.warn(source+' unavailable:',reason);
+        return send(503,{error:'unavailable',reason,retryable:error.retryable===true});
+      }
+    });
+  }
+  return {name:'pg-local-glossary',configureServer:install,configurePreviewServer:install};
 }
-
-export default defineConfig({
-    plugins: [copyStaticPlugin()],
-    publicDir: false,
-
-    build: {
-        outDir: 'dist',
-        rollupOptions: {
-            input,
-            output: {
-                entryFileNames: 'assets/[name]-[hash].js',
-                chunkFileNames: 'assets/[name]-[hash].js',
-                assetFileNames: 'assets/[name]-[hash][extname]',
-            }
-        },
-        minify: 'esbuild',
-        cssMinify: true,
-    },
-
-    server: {
-        port: 3000,
-        open: true,
-    }
+export default defineConfig(({mode})=>{
+  const environment={...loadEnv(mode,process.cwd(),''),...process.env};
+  const workPreview=isWorkPreview(environment);
+  const release=mode==='release'||(mode==='production'&&!workPreview);
+  return {define:{__PG_RELEASE__:JSON.stringify(release)},plugins:release?[]:[glossaryPlugin(environment)]};
 });

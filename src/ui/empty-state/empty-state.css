@@ -1,0 +1,26 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — EMPTY STATE LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Центрує затверджену хмару і текст.
+ * ║ ЗАЛЕЖНОСТІ: CloudGradient, дизайн-токени.
+ * ║ ПУБЛІЧНИЙ API: pg-empty-state, __cloud, __message.
+ * ║ ПРИНЦИП: Однакова композиція для всіх порожніх робочих областей.
+ * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+.pg-empty-state {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  align-self:stretch;justify-self:stretch;min-inline-size:0;min-block-size:0;
+  text-align:center;overflow:hidden;color:var(--pg-color-text-secondary);
+}
+.pg-empty-state > .pg-empty-state__cloud {
+  position:absolute;z-index:0;inset:0;margin:auto;
+  inline-size:min(100%,740px);block-size:min(100%,520px);
+}
+.pg-empty-state > .pg-empty-state__message {
+  position:relative;z-index:1;grid-area:1 / 1;display:grid;justify-items:center;
+  gap:var(--pg-space-2);max-inline-size:100%;padding:var(--pg-space-4);
+}
+.pg-empty-state__message > strong {color:var(--pg-color-text-primary);font-weight:600;}

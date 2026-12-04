@@ -1,0 +1,19 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — E-ADDITIVES CONTENT
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Композиція фото, назв і типів добавки.
+ * ║ ЗАЛЕЖНОСТІ: Спільні CollectionView, Badge і токени.
+ * ║ ПУБЛІЧНИЙ API: .pg-e-additives__content, __head, __types, __photo.
+ * ║ ПРИНЦИП: Лише контент; без власних кнопок, карток і пагінації.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+/* The existing photo open target remains clickable under passive labels. */
+.pg-e-additives__photo .pg-e-additives__types {pointer-events:none;}
+.pg-e-additives__photo .pg-e-additives__types [tabindex='0'] {pointer-events:auto;}
+.pg-e-additives__types {display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--pg-space-1);max-inline-size:100%;}
+
+
+

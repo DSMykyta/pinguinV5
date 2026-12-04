@@ -1,0 +1,42 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — IMAGES LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщує існуючі компоненти двох редакторів.
+ * ║ ЗАЛЕЖНОСТІ: Токени V6.
+ * ║ ПУБЛІЧНИЙ API: pg-images__controls, pg-images__comparison, pg-images__canvas, pg-images__dimensions.
+ * ║ ПРИНЦИП: Виключно геометрія, без нових скінів.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+.pg-images__controls {display:grid;gap:var(--pg-space-3);min-inline-size:0;align-content:start;}
+.pg-images__dimensions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pg-space-2);}
+.pg-images__comparison { position:relative; container-type:inline-size; max-inline-size:700px; margin-inline:auto; min-inline-size:0; }
+.pg-images__canvas { display:block; inline-size:100%; block-size:auto; aspect-ratio:1; }
+.pg-images__artwork-controls { position:absolute; inset:0; display:grid; grid-template-rows:27.5% 45% 5.1% 22.4%; }
+.pg-images__title-area,.pg-images__label-area,.pg-images__footer-area { display:grid; place-items:center; min-inline-size:0; min-block-size:0; }
+.pg-images__photos,.pg-images__labels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); min-block-size:0; min-inline-size:0; }
+.pg-images__photos[data-pg-slots='3'],.pg-images__labels[data-pg-slots='3'] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.pg-images__photos { position:relative; }
+.pg-images__slot { position:relative; display:grid; place-items:end stretch; min-inline-size:0; min-block-size:0; }
+.pg-images__slot-upload { padding:var(--pg-space-2); min-inline-size:0; }
+.pg-images__slot-tools { position:absolute; inset:0; pointer-events:none; }
+.pg-images__slot-remove { position:absolute; inset-block-start:var(--pg-space-2); inset-inline-end:var(--pg-space-2); pointer-events:auto; }
+.pg-images__slot-scale { position:absolute; inset-block-end:var(--pg-space-2); inset-inline:var(--pg-space-2); pointer-events:auto; }
+@media (hover:hover) {
+  .pg-images__slot:not(:hover):not(:focus-within) .pg-images__slot-tools { opacity:0; }
+}
+.pg-images__arrow { position:absolute; inset-block-start:50%; transform:translate(-50%,-50%); }
+.pg-images__arrow[data-pg-boundary='1'] { inset-inline-start:50%; }
+.pg-images__photos[data-pg-slots='3'] .pg-images__arrow[data-pg-boundary='1'] { inset-inline-start:33.333%; }
+.pg-images__photos[data-pg-slots='3'] .pg-images__arrow[data-pg-boundary='2'] { inset-inline-start:66.666%; }
+.pg-images__arrow[data-pg-enabled='true']:not(:hover):not(:focus-within) { opacity:0; }
+/* These native controls are artwork text, not an alternate skin of the UI Input.
+   Their typography follows the 1000px export, and they occupy its text zones. */
+.pg-images__artwork-text { display:block; box-sizing:border-box; min-inline-size:0; max-block-size:100%; padding:0; margin:0; border:0; background:transparent; color:transparent; text-align:center; font-family:Geologica,sans-serif; font-weight:400; }
+.pg-images__artwork-text:focus { color:black; caret-color:black; }
+.pg-images__artwork-text[data-pg-text-kind='title'] { inline-size:94%; font-size:5cqw; line-height:1.2; }
+.pg-images__artwork-text[data-pg-text-kind='label'] { inline-size:calc(100% - 2cqw); font-size:2.5cqw; line-height:1.2; }
+.pg-images__artwork-text[data-pg-text-kind='footer'] { inline-size:80%; field-sizing:content; min-block-size:1lh; font-size:3.5cqw; line-height:1.257; resize:none; overflow:auto; }
+.pg-images__slot[hidden],.pg-images__label-area[hidden],.pg-images__slot-upload[hidden],.pg-images__slot-tools[hidden],.pg-images__arrow[hidden],.pg-images__controls[hidden] { display:none; }
