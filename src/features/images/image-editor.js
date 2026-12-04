@@ -22,7 +22,7 @@ import { buildDownloadFileName, createDownloadNameRegistry, getOutputExtension }
 import { downloadImage, writeImage, pickImageDirectory } from './image-export.js';
 
 export function createImageEditor() {
-  const page=createPageView({title:'Обробка зображень',showTitle:false});
+  const page=createPageView({title:'Обробка зображень',showTitle:false,contained:true});
   const controls=document.createElement('div');controls.className='pg-images__controls';
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});

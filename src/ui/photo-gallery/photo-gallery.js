@@ -122,7 +122,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     onFiles:addFiles,onUrl:addUrl,onError:text=>message(text,'error'),
     onReferenceFile:()=>message('Для цього запису потрібен HTTPS URL фото.','warning')});
   const {fileInput,url,action,syncAction,setDragging,urlError}=upload;
-  const list = node('div','list'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
+  const list = node('div','list'); list.classList.add('pg-scrollbar'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
   side.append(zone,list); layout.append(main,side); element.append(heading,layout);
 
   const saved = () => entries.filter(e => !e.file).map(e => e.url);

@@ -183,3 +183,48 @@ test('active and checked photos share persistent DataRow highlight without redun
   await expect.poll(()=>background(other)).toBe(normalColor);
   await expect.poll(()=>background(active)).toBe(selectedColor);
 });
+
+
+test('large photos and long thumbnail lists stay within the processing workspace',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/images');
+  const panel=page.locator('#pg-images-panel-processing');
+  const gallery=panel.locator('.pg-photo-gallery');
+  const stage=gallery.locator('.pg-photo-gallery__stage');
+  const list=gallery.locator('.pg-photo-gallery__list');
+  const upload=gallery.locator('.pg-photo-gallery__dropzone');
+  const footer=page.locator('.pg-shell__footer');
+  const geometry=()=>panel.evaluate(el=>{
+    const rect=selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,width:r.width,left:r.left,right:r.right};};
+    return {page:rect('.pg-page'),body:rect('.pg-page__body'),gallery:rect('.pg-photo-gallery'),stage:rect('.pg-photo-gallery__stage'),scroll:el.scrollHeight-el.clientHeight};
+  });
+  const before=await geometry();
+  const tall={name:'portrait.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="5000"><rect width="1500" height="5000" fill="red"/></svg>')};
+  await gallery.locator('input[type=file]').setInputFiles([tall,...Array.from({length:24},(_,i)=>({...image,name:'thumb-'+i+'.svg'}))]);
+  await expect(gallery.locator('.pg-photo-gallery__count')).toHaveText('25 / 50');
+  const photo=stage.locator('.pg-photo-charm__image');
+  await expect.poll(()=>photo.evaluate(el=>el.naturalHeight)).toBe(5000);
+  for(const size of [{width:1440,height:900},{width:1200,height:650},{width:390,height:844}]){
+    await page.setViewportSize(size);
+    const after=await geometry();
+    expect(after.scroll).toBeLessThanOrEqual(1);
+    expect(after.gallery.bottom).toBeLessThanOrEqual(after.body.bottom+1);
+    expect(after.gallery.height).toBeLessThanOrEqual(after.body.height+1);
+    expect(after.stage.height).toBeGreaterThan(0);
+    if(size.width===1440)expect(after.gallery.height).toBeCloseTo(before.gallery.height,0);
+    const bounds=await stage.boundingBox(), img=await photo.boundingBox();
+    expect(img.height).toBeLessThanOrEqual(bounds.height+1);
+    expect(img.width).toBeLessThanOrEqual(bounds.width+1);
+    expect(img.height/img.width).toBeCloseTo(5000/1500,1);
+    expect(img.y+img.height).toBeLessThanOrEqual(bounds.y+bounds.height+1);
+    expect(after.gallery.bottom).toBeLessThanOrEqual((await footer.boundingBox()).y+1);
+    const inputBefore=await upload.boundingBox();
+    expect(await list.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+    await list.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    expect(await list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    expect((await upload.boundingBox()).y).toBeCloseTo(inputBefore.y,0);
+    expect(await panel.evaluate(el=>el.scrollTop)).toBe(0);
+    await list.evaluate(el=>{el.scrollTop=0;});
+  }
+});

@@ -394,6 +394,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/page/page.css`
 - `src/ui/page/page.js`
+- `createPageView({contained:true})` передає точну залишкову висоту body як size container для компонентів із власною прокруткою; використовувати разом із чинним `Tabs` scroll:contained. Без зміни геометрії Shell.
 
 ### src/ui/pagination — Пагінація, прямий перехід через трикрапку, спільний Footer
 

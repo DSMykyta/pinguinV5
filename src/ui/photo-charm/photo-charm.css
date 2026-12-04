@@ -79,7 +79,7 @@
 .pg-photo-charm[data-pg-photo-fit='contain'] .pg-photo-charm__image,
 .pg-photo-charm[data-pg-photo-fit='contain'] .pg-photo-charm__aura {object-fit:contain;}
 .pg-photo-charm[data-pg-photo-variant='default'][data-pg-photo-fit='contain'] {
-  min-block-size:0;max-block-size:100%;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);
+  min-block-size:0;max-block-size:100%;align-self:stretch;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);
 }
 .pg-photo-charm[data-pg-photo-variant='default'][data-pg-photo-fit='contain'] .pg-photo-charm__image {
   inline-size:auto;block-size:auto;max-inline-size:100%;max-block-size:100%;min-block-size:0;aspect-ratio:auto;
