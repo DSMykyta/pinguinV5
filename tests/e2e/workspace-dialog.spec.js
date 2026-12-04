@@ -290,3 +290,16 @@ test('mobile workspace opens a drawer with the same accessible section shortcuts
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(label).toHaveCSS('opacity', '1');
 });
+
+
+test('workspace canvas and surrounding layout have the same background in both themes', async ({page}) => {
+  const modal=await openEditor(page);
+  for(const theme of ['light','dark']){
+    await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+    const colors=await modal.locator('.pg-workspace-layout').evaluate(root=>({
+      layout:getComputedStyle(root).backgroundColor,
+      canvas:getComputedStyle(root.querySelector('.pg-workspace-layout__canvas')).backgroundColor,
+    }));
+    expect(colors.canvas).toBe(colors.layout);
+  }
+});
