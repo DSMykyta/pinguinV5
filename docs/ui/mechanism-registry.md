@@ -364,6 +364,7 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/input/placeholder-history.js`
 - `src/ui/input/rotating-placeholder.js`
 - [Контракт Input](input.md): opt-in `inlineStatus`, `setStatus`, нейтралізація native autofill через shared Field.
+- `createInlineInput()` — однорядковий редагований текст без рамки, відступів, фону або зміни геометрії у focus/hover. Нативне введення, успадкована типографіка; демо «Елементи», назви файлів PhotoGallery. [Контракт InlineInput](input.md#inlineinput--текст-без-видимого-режиму-редагування).
 
 ### src/ui/link — Крапкові посилання, контекстний рядок, URL-провайдер Tooltip та глобальні мультипосилання
 

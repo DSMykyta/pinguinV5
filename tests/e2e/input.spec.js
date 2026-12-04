@@ -98,3 +98,32 @@ test('mobile, dark theme, reduced motion and keyboard navigation are preserved',
   await name.press('Tab');
   await expect(page.locator('input[name="demo-email"]')).toBeFocused();
 });
+
+
+test('InlineInput preserves ordinary text typography and geometry through editing', async ({page}) => {
+  const field = page.getByRole('textbox', {name:'Редагований текст',exact:true});
+  await expect(field).toBeVisible();
+  const metrics = () => field.evaluate(el => {
+    const css = getComputedStyle(el), rect = el.getBoundingClientRect();
+    return {width:rect.width,height:rect.height,x:rect.x,y:rect.y,
+      font:css.fontFamily,size:css.fontSize,weight:css.fontWeight,line:css.lineHeight,
+      color:css.color,background:css.backgroundColor,border:css.borderWidth,
+      padding:css.padding,outline:css.outlineStyle,shadow:css.boxShadow};
+  });
+  const initial = await metrics();
+  const reference = await field.evaluate(el => {
+    const css = getComputedStyle(el.previousElementSibling);
+    return {font:css.fontFamily,size:css.fontSize,weight:css.fontWeight,line:css.lineHeight,color:css.color};
+  });
+  expect(initial).toMatchObject({...reference,border:'0px',padding:'0px',outline:'none',shadow:'none'});
+  await field.hover();
+  expect(await metrics()).toEqual(initial);
+  await field.click();
+  expect(await metrics()).toEqual(initial);
+  await field.fill('Нова назва без рамки');
+  expect(await metrics()).toEqual(initial);
+  await field.press('Enter');
+  await expect(field).not.toBeFocused();
+  await expect(field).toHaveValue('Нова назва без рамки');
+  expect(await metrics()).toEqual(initial);
+});

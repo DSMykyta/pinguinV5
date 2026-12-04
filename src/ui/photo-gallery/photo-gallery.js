@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createInput } from '../input/input.js';
+import { createInput, createInlineInput } from '../input/input.js';
 import { createCheckbox } from '../checkbox/checkbox.js';
 import { fetchImageFile } from '../../core/image-files.js';
 import { createIconButton, withButtonLoading } from '../button/button.js';
@@ -219,7 +219,8 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
         if(checked)selected.add(entry.id);else selected.delete(entry.id);updateLabels();
       }});
       if(entry.name===undefined)entry.name=(entry.file?.name||'image').replace(/\.[^.]+$/,'');
-      nameField=createInput({label:'Назва файла '+entry.id,labelPresentation:'sr-only',errorPresentation:'sr-only',value:entry.name,readOnly,onInput:value=>{entry.name=value;}});
+      nameField=createInlineInput({label:'Назва файла '+entry.id,value:entry.name,readOnly,onInput:value=>{entry.name=value;}});
+      nameField.element.classList.add(...title.classList);
       title.replaceWith(nameField.element);
       row.prepend(checkbox.element);
       row.addEventListener('click',event=>{if(!event.target.closest('button,input,label,textarea,a'))setActive(entry.id);},{signal});

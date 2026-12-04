@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createInput } from '../../ui/input/input.js';
+import { createInput, createInlineInput } from '../../ui/input/input.js';
 
 export function createInputDemo() {
   const section = document.createElement('section');
@@ -57,6 +57,15 @@ export function createInputDemo() {
   ];
 
   for (const field of fields) grid.append(field.element);
-  section.append(heading, introduction, grid);
+  const inlineHeading = document.createElement('h3');
+  inlineHeading.className = 'pg-tools-input-demo__heading';
+  inlineHeading.textContent = 'Редагований текст — createInlineInput()';
+  const inlineExample = document.createElement('div');
+  const sample = 'Звичайний текст без рамки';
+  const reference = document.createElement('p');
+  reference.textContent = sample;
+  const inline = createInlineInput({ label: 'Редагований текст', value: sample });
+  inlineExample.append(reference, inline.element);
+  section.append(heading, introduction, grid, inlineHeading, inlineExample);
   return section;
 }

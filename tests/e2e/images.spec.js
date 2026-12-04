@@ -97,3 +97,24 @@ test('image batch selection is a compact checkbox inside the upload Input',async
   await leading.locator('.pg-checkbox__row').click();
   await expect(selectAll).toBeChecked();
 });
+
+
+test('file name uses InlineInput and the edited text is exported',async({page})=>{
+  await page.goto('/images');
+  const panel=page.locator('#pg-images-panel-processing');
+  await panel.locator('input[type=file]').setInputFiles(image);
+  const row=panel.locator('.pg-photo-gallery__row').first();
+  const name=row.getByRole('textbox',{name:/Назва файла/});
+  await expect(name).toHaveClass(/pg-input--inline/);
+  await expect(name).toHaveClass(/pg-data-row__title/);
+  await expect(name).toHaveValue('product');
+  const before=await row.boundingBox();
+  await name.fill('renamed');
+  await name.press('Enter');
+  const after=await row.boundingBox();
+  expect(after.height).toBeCloseTo(before.height,0);
+  expect(after.width).toBeCloseTo(before.width,0);
+  const result=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Зберегти результат',exact:true}).click();
+  expect((await result).suggestedFilename()).toBe('renamed_120x60.jpg');
+});
