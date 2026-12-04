@@ -32,7 +32,7 @@ function normalizeOptions(options, group = '') {
 export function createSelect({
   label, name, id, options = [], value, placeholder = 'Оберіть значення',
   required = false, disabled = false, description = '', error = '', onChange,
-  labelPresentation = 'visible', info, labelAction, embedded = false,
+  labelPresentation = 'visible', info, labelAction, embedded = false, compact = false,
 } = {}) {
   let items = normalizeOptions(options);
   const resolve = next => {
@@ -57,7 +57,7 @@ export function createSelect({
   const listbox = createListbox({
     label, id, options: items, value: initial, multiple: false, searchable: false,
     placeholder: placeholder ?? '', required, disabled, description, error,
-    labelPresentation, info, labelAction, embedded,
+    labelPresentation, info, labelAction, embedded, compact,
     onChange(values, event) {
       proxy.value = values[0] ?? '';
       onChange?.(proxy.value, event);

@@ -22,11 +22,10 @@
 .pg-images__slot { position:relative; display:grid; place-items:end stretch; min-inline-size:0; min-block-size:0; }
 .pg-images__slot-upload { padding:var(--pg-space-2); min-inline-size:0; }
 .pg-images__slot-tools { position:absolute; inset:0; pointer-events:none; }
-.pg-images__slot-remove { position:absolute; inset-block-start:var(--pg-space-2); inset-inline-end:var(--pg-space-2); pointer-events:auto; }
-.pg-images__slot-scale { position:absolute; inset-block-end:var(--pg-space-2); inset-inline:var(--pg-space-2); pointer-events:auto; }
-@media (hover:hover) {
-  .pg-images__slot:not(:hover):not(:focus-within) .pg-images__slot-tools { opacity:0; }
-}
+.pg-images__slot-remove { position:absolute; inset-block-start:var(--pg-space-2); inset-inline-end:var(--pg-space-2); }
+.pg-images__slot-scale { position:absolute; inset-block-end:var(--pg-space-2); inset-inline:var(--pg-space-2); }
+/* Contextual controls use the shared RevealPanel lifecycle. Clip only the overlay's travel. */
+.pg-images__slot-tools { overflow:hidden; }
 .pg-images__arrow { position:absolute; inset-block-start:50%; transform:translate(-50%,-50%); }
 .pg-images__arrow[data-pg-boundary='1'] { inset-inline-start:50%; }
 .pg-images__photos[data-pg-slots='3'] .pg-images__arrow[data-pg-boundary='1'] { inset-inline-start:33.333%; }

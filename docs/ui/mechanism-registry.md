@@ -599,3 +599,9 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 [Контракт ідентичності колонок](sheet-columns.md): спільний resolver заголовків та канонічна проєкція для реєстрів, CSV, writer; UI column.key незалежний від порядку. [Аудит і статус міграції](../research/sheet-column-identity.md).
 
 - [Спільна картка](collection-view.md): `.pg-collection-view__card-content` для E-добавок та Brands, одна геометрія і типографіка.
+
+### Контекстні дії зображень
+
+- `createAsideFab`: `fabAccessory` — готовий штатний corner IconButton над прямою дією; Shell володіє позицією, без окремого FAB у feature.
+- Select/Listbox `compact:true` (як NumberField) не резервує порожній рядок feedback; реальне повідомлення залишається доступним.
+- PhotoGallery `reset()` очищає фото, вибір, URL, помилки, undo та скасовує поточний URL-запит. Порівняння використовує `createRevealPanel()` для верхнього видалення та нижнього масштабу з чинними motion tokens.

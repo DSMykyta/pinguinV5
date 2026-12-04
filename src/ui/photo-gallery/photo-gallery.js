@@ -86,7 +86,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   const referenceOnly=urlMode==='reference';
   if (!Number.isSafeInteger(maxPhotos) || maxPhotos < 1 || !Number.isFinite(maxBytes) || maxBytes <= 0) throw new RangeError('Invalid gallery limits');
   const controller = new AbortController(), { signal } = controller;
-  let disposed = false, busy = false, sequence = 0, preview = null, previewUrl = null, empty = null;
+  let disposed = false, busy = false, sequence = 0, preview = null, previewUrl = null, empty = null, urlRequest = null;
   let entries = [], name = baseName, activeId = null;
   const selected = new Set();
   const activeEntry = () => entries.find(entry=>entry.id===activeId) ?? null;
@@ -272,17 +272,18 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       entries.push({id:++sequence,url:address.href,file:null,owned:false});
       url.setValue('');url.setError('');render();publish();return true;
     }
+    const request=new AbortController();urlRequest=request;
     busy = true; reorder.cancel(); updateLabels(); url.setError('');
     try {
       const file = await withButtonLoading(action, async()=>{
-        if (fetchFile) return fetchFile(address.href,{signal,maxBytes});
-        return fetchImageFile(address.href,{signal,maxBytes});
+        if (fetchFile) return fetchFile(address.href,{signal:request.signal,maxBytes});
+        return fetchImageFile(address.href,{signal:request.signal,maxBytes});
       });
-      if (disposed) return;
+      if (disposed||request.signal.aborted) return;
       busy = false;
       if (addFiles([file])) url.setValue('');
-    } catch {if (!disposed) urlError('Не вдалося завантажити фото з URL.');}
-    finally {busy=false;if (!disposed) updateLabels();}
+    } catch {if (!disposed&&!request.signal.aborted) urlError('Не вдалося завантажити фото з URL.');}
+    finally {urlRequest=null;busy=false;if (!disposed) updateLabels();}
   }
   function removePhoto(id) {
     if (readOnly || disposed || busy) return false;
@@ -339,9 +340,10 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     addFiles,removePhoto,commitPending,replaceFile,
     getActive:()=>{const entry=selectable?activeEntry():entries[0];return entry?{...entry}:null;},
     getSelectedIds:()=>[...selected],clearSelection,getDraftUrl:()=>url.getValue().trim(),commitUrl:addUrl,
+    reset(){if(disposed||readOnly||(busy&&!urlRequest))return false;urlRequest?.abort();reorder.cancel();clearRemoved();entries.forEach(release);entries=[];selected.clear();activeId=null;url.setValue('');url.setError('');fileInput.value='';setDragging(false);render();publish();return true;},
     setBaseName(next){name=next;updateLabels();},
     setValue(next){if(disposed||busy)return false;reorder.cancel();clearRemoved();entries.forEach(release);selected.clear();activeId=null;entries=initial(next);render();return true;},
     move(from,to){if(readOnly)return false;const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
-    destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
+    destroy(){if(disposed)return;disposed=true;urlRequest?.abort();controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
   });
 }

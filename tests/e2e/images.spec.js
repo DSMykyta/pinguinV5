@@ -228,3 +228,37 @@ test('large photos and long thumbnail lists stay within the processing workspace
     await list.evaluate(el=>{el.scrollTop=0;});
   }
 });
+
+
+test('image corner folder action and reset use shared controls',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/images');
+  const panel=page.locator('#pg-images-panel-processing');
+  const folder=page.getByRole('button',{name:'Зберегти в обрану папку'});
+  const save=page.getByRole('button',{name:'Зберегти результат',exact:true});
+  const reset=page.getByRole('button',{name:'Оновити — очистити все'});
+  await expect(folder).toBeDisabled();
+  const a=await folder.boundingBox(),b=await save.boundingBox();
+  expect(a.x).toBeCloseTo(b.x,0);expect(a.y+a.height).toBeLessThan(b.y);
+  await panel.locator('input[type=file]').setInputFiles(image);
+  await expect(folder).toBeEnabled();
+  await panel.getByRole('textbox',{name:'URL зображення'}).fill('https://example.com/photo.png');
+  await reset.click();
+  await expect(panel.locator('.pg-photo-gallery__count')).toHaveText('0 / 50');
+  await expect(panel.getByRole('textbox',{name:'URL зображення'})).toHaveValue('');
+  await expect(folder).toBeDisabled();
+  await page.getByRole('tab',{name:'Порівняння'}).click();
+  const comparison=page.locator('#pg-images-panel-comparison');
+  await comparison.getByRole('textbox',{name:'Заголовок'}).fill('Змінений заголовок');
+  const slot=comparison.locator('.pg-images__slot').first();
+  await slot.locator('input[type=file]').setInputFiles(image);
+  await slot.hover();
+  await expect(slot.locator('.pg-images__slot-scale')).toHaveAttribute('data-pg-state','visible');
+  await expect(slot.locator('.pg-images__slot-remove')).toHaveAttribute('data-pg-state','visible');
+  await page.mouse.move(1,1);
+  await expect(slot.locator('.pg-images__slot-scale')).toBeHidden();
+  await reset.click();
+  await expect(comparison.getByRole('textbox',{name:'Заголовок'})).toHaveValue('НОВИЙ ДИЗАЙН ТОВАРУ');
+  await expect(slot.locator('.pg-images__slot-upload')).toBeVisible();
+  await expect(folder).toHaveCount(0);
+});

@@ -38,7 +38,7 @@ export function createListbox({
   label, id, name, options = [], value = [], multiple = false, searchable = false,
   selectAll = false, placeholder = 'Оберіть значення',
   description = '', error = '', disabled = false, required = false, onChange,
-  labelPresentation = 'visible', info, labelAction, embedded = false,
+  labelPresentation = 'visible', info, labelAction, embedded = false, compact = false,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Listbox label is required');
   if (embedded && (multiple || searchable || selectAll || required || description || error || info || labelAction)) {
@@ -49,7 +49,7 @@ export function createListbox({
   element.className = 'pg-listbox';
   // Shared feedback geometry is owned by Field rather than this component.
   if (embedded) element.dataset.pgEmbedded = 'true';
-  else element.classList.add('pg-field-layout');
+  else if (!compact) element.classList.add('pg-field-layout');
   const trigger = embedded
     ? createIconButton({ label, icon: 'sliders', variant: 'mini', tooltip: true })
     : document.createElement('button');
