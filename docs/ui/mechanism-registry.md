@@ -603,5 +603,5 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 ### Контекстні дії зображень
 
 - `createAsideFab`: `fabAccessory` — готовий штатний corner IconButton над прямою дією; Shell володіє позицією, без окремого FAB у feature.
-- Select/Listbox `compact:true` (як NumberField) не резервує порожній рядок feedback; реальне повідомлення залишається доступним.
+- Глобальний Field не резервує порожній рядок feedback; реальні видимі повідомлення залишаються у потоці. Select/Listbox не мають нового compact-параметра; усі поля редактора використовують стандартну геометрію.
 - PhotoGallery `reset()` очищає фото, вибір, URL, помилки, undo та скасовує поточний URL-запит. Порівняння використовує `createRevealPanel()` для верхнього видалення та нижнього масштабу з чинними motion tokens.

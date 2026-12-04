@@ -262,3 +262,23 @@ test('image corner folder action and reset use shared controls',async({page})=>{
   await expect(slot.locator('.pg-images__slot-upload')).toBeVisible();
   await expect(folder).toHaveCount(0);
 });
+
+
+test('standard Field geometry gives equal visible gaps in image processing controls',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/images');
+  await page.locator('[data-pg-action="aside-toggle"]').click();
+  const controls=page.locator('#pg-aside-panel .pg-images__controls');
+  await expect(controls).toBeVisible();
+  const gaps=await controls.evaluate(el=>{
+    const [format,square,mode,dimensions,apply]=el.children;
+    const rect=n=>n.getBoundingClientRect();
+    return [
+      rect(square).top-rect(format.querySelector('.pg-field__surface')).bottom,
+      rect(mode).top-rect(square).bottom,
+      rect(apply).top-Math.max(...Array.from(dimensions.querySelectorAll('.pg-field__surface'),n=>rect(n).bottom)),
+    ];
+  });
+  expect(gaps[0]).toBeCloseTo(gaps[1],0);
+  expect(gaps[2]).toBeCloseTo(gaps[1],0);
+});

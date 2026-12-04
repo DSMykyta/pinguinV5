@@ -257,19 +257,13 @@
   .pg-field__surface { transition: none !important; }
 }
 
-/* One Field-owned feedback layout used by all supporting controls.
- * Consumers opt in with pg-field-layout, preserving CSS ownership.
- * Search Inputs in popups intentionally remain compact.
- * Short messages never change the label, control or adjacent row geometry;
- * long messages may grow rather than get clipped. */
+/* One Field-owned feedback layout for every supporting control.
+ * Empty feedback is hidden by the existing support lifecycle; it must
+ * occupy no grid track or gap. Actual messages remain in normal flow. */
 .pg-field-layout {
-  --pg-field-feedback-space: 18px;
-  grid-template-rows: max-content minmax(var(--pg-field-feedback-space), max-content);
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
   align-content: start;
-}
-
-.pg-field-layout:has(> :last-child [id$='-description']:not([hidden])) {
-  --pg-field-feedback-space: 39px;
 }
 
 /* Reusable field help and validation feedback. */

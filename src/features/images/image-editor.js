@@ -30,14 +30,14 @@ export function createImageEditor() {
   const notify=(message,type='info')=>{if(!disposed)showToast(message,{type});};
   const mode=createSegmentSwitch({label:'Режим обробки',options:[
     {value:'resize',label:'Зображення'},{value:'canvas',label:'Полотно'}],variant:'outline',onChange:syncMode});
-  const format=createSelect({label:'Вихідний формат',options:IMAGE_FORMATS,value:'image/jpeg',placeholder:null,compact:true});
+  const format=createSelect({label:'Вихідний формат',options:IMAGE_FORMATS,value:'image/jpeg',placeholder:null});
   function linkDimensions(value,axis){
     if(mode.getValue()!=='resize'||!currentSize||!value||!Number.isInteger(value)||value<1)return;
     const ratio=currentSize.width/currentSize.height;
     (axis==='width'?height:width).setValue(Math.max(1,Math.round(axis==='width'?value/ratio:value*ratio)));
   }
-  const width=createNumberField({label:'Ширина',min:1,max:MAX_SIDE,unit:'px',showSteppers:false,compact:true,onInput:value=>linkDimensions(value,'width')});
-  const height=createNumberField({label:'Висота',min:1,max:MAX_SIDE,unit:'px',showSteppers:false,compact:true,onInput:value=>linkDimensions(value,'height')});
+  const width=createNumberField({label:'Ширина',min:1,max:MAX_SIDE,unit:'px',showSteppers:false,onInput:value=>linkDimensions(value,'width')});
+  const height=createNumberField({label:'Висота',min:1,max:MAX_SIDE,unit:'px',showSteppers:false,onInput:value=>linkDimensions(value,'height')});
   const row=document.createElement('div');row.className='pg-images__dimensions';row.append(width.element,height.element);
   const apply=document.createElement('button');apply.type='button';apply.className='pg-button pg-button--outline';
   const square=document.createElement('button');square.type='button';square.className='pg-button pg-button--outline';square.textContent='Квадратизувати';

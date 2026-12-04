@@ -27,7 +27,7 @@ function compareRects(actual, expected) {
   });
 }
 
-test('seven shared Field owners retain input/label/next-field coordinates across errors', async ({ page }) => {
+test('seven shared Field owners reserve no empty feedback and restore geometry after errors', async ({ page }) => {
   await page.goto('/tools');
   await page.evaluate(async () => {
     const modules = await Promise.all([
@@ -59,23 +59,28 @@ test('seven shared Field owners retain input/label/next-field coordinates across
     const fields = factories.map((create, index) => create({
       id: 'pg-feedback-' + index,
       label: 'Поле ' + index,
-      description: 'Постійний підпис',
+      description: '',
       options, autoResize: false,
     }));
-    const noHint = modules[0].createInput({ label: 'Без підказки', id: 'pg-feedback-plain' });
-    fields.push(noHint);
+    const withHint = modules[0].createInput({ label: 'З підказкою', id: 'pg-feedback-plain', description:'Постійний підпис' });
+    fields.push(withHint);
     fields.forEach(field => root.append(field.element));
     document.body.append(root);
     window.pgFeedbackTest = { fields };
   });
   const selector = '#pg-feedback-test > div, #pg-feedback-test > div .pg-field__label, #pg-feedback-test > div .pg-field__surface';
   const initial = await stableRects(page, selector);
+  const emptyGaps=await page.locator('#pg-feedback-test > div').evaluateAll(nodes=>nodes.slice(0,7).map(el=>el.getBoundingClientRect().bottom-el.querySelector('.pg-field__surface').getBoundingClientRect().bottom));
+  emptyGaps.forEach(gap=>expect(Math.abs(gap)).toBeLessThan(1));
+  const surfaces='#pg-feedback-test .pg-field__label, #pg-feedback-test .pg-field__surface';
+  const sizes=async()=> (await stableRects(page,surfaces)).map(({width,height})=>({width,height}));
+  const initialSizes=await sizes();
   await page.evaluate(() => {
     for (const field of window.pgFeedbackTest.fields) {
       field.setError('Обов’язкове поле');
     }
   });
-  compareRects(await stableRects(page, selector), initial);
+  expect(await sizes()).toEqual(initialSizes);
   const errors = page.locator('#pg-feedback-test [id$="-error"]:visible');
   await expect(errors).toHaveCount(8);
   for (let i = 0; i < 8; i++) {
