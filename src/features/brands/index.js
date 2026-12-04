@@ -17,6 +17,7 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { createDisplayImage,createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { createBadge } from '../../ui/badge/badge.js';
+import { createLinkGroup } from '../../ui/link/link.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { createInput } from '../../ui/input/input.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
@@ -55,11 +56,11 @@ export function createBrandsView({kind='brands',read=async()=>splitBrands(await 
   const controller=new AbortController(),{signal}=controller;
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
-    {key:'id',label:'ID',width:104},
+    {key:'id',label:'ID',width:104,render:row=>createBadge({variant:'text',tone:'secondary',appearance:'soft',value:row.id}).element},
     ...(lines?[{key:'parentName',label:'Бренд',filterable:true,mobileSummary:true,width:184}]:[]),
-    {key:'countryUk',label:'Країна виробника',filterable:true,mobileSummary:true,width:184},
     {key:'photoUrl',label:'Фото',width:88,sortable:false,render:renderLogo},
-    {key:'name',label:lines?'Лінійка':'Назва',primary:true,searchValue:row=>[row.name,row.aliases].join(' ')}
+    {key:'name',label:lines?'Лінійка':'Назва',primary:true,searchValue:row=>[row.name,row.aliases].join(' ')},
+    {key:'sourceUrl',label:'Офіційний сайт',width:128,sortable:false,filterable:false,render:(row,{signal})=>row.sourceUrl?createLinkGroup({links:[{href:row.sourceUrl,label:new URL(row.sourceUrl).hostname}],label:'Офіційний сайт',signal}):document.createDocumentFragment()}
   ];
   const pageControls=createCollectionPageControls({
     storageKey:'pg:v1:brands:'+kind+':view',defaultMode:'tiles',modes:['tiles','table'],columns,details:status,fixedDensity:'compact',

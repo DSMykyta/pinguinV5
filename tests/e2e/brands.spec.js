@@ -24,12 +24,15 @@ test('brands and lines use separate tabs, one source and the existing collection
   await page.getByRole('radio',{name:'Таблиця',exact:true}).click();
   await expect(brands.locator('tbody tr')).toHaveCount(1);
   await expect(brands.locator('thead th[data-pg-column]')).toHaveCount(4);
-  await expect(brands.getByRole('cell',{name:'США',exact:true})).toBeVisible();
+  await expect(brands.locator('th[data-pg-column="countryUk"]')).toHaveCount(0);
+  await expect(brands.locator('td[data-pg-column="id"] .pg-badge')).toHaveText('1');
+  await expect(brands.getByRole('button',{name:'Офіційний сайт: 1',exact:true})).toBeVisible();
   await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('EX Nutrition');
   await expect(brands.locator('tbody tr')).toHaveCount(1);
   await brands.getByText('Example',{exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Example',exact:true});
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('textbox',{name:'Країна виробника',exact:true})).toHaveValue('США');
   await expect(dialog.getByRole('textbox',{name:'Короткий опис UA',exact:true})).toHaveValue('Короткий опис');
   await dialog.getByRole('button',{name:'Закрити',exact:true}).last().click();
   await page.getByRole('tab',{name:'Лінійки',exact:true}).click();
