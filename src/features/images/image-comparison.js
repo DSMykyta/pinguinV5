@@ -69,6 +69,7 @@ export function createImageComparison() {
     const slot=slots[i];slot.revision++;slot.pending=false;slot.request?.abort();slot.request=null;
     if(slot.url)URL.revokeObjectURL(slot.url);
     Object.assign(slot,{image:null,url:null,file:null,scale:100});
+    slot.upload.url.setValue('');slot.upload.url.setError('');slot.upload.syncAction();
     slot.scaleControl.setValue(100);syncSlot(slot);render();
   }
   function syncSlot(slot){
@@ -103,7 +104,7 @@ export function createImageComparison() {
     try{
       const file=await withButtonLoading(slot.upload.action,()=>fetchImageFile(address,{signal:request.signal,maxBytes:MAX_FILE_BYTES}));
       if(disposed||request.signal.aborted||slot.request!==request)return;
-      if(await replacePhoto(i,file))slot.upload.url.setValue('');
+      if(await replacePhoto(i,file)){slot.upload.url.setValue('');slot.upload.syncAction();}
     }catch(error){if(!disposed&&!request.signal.aborted)slot.upload.urlError('Не вдалося завантажити фото з URL.');}
     finally{if(slot.request===request){slot.request=null;slot.pending=false;syncSlot(slot);}}
   }
