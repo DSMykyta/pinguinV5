@@ -70,3 +70,23 @@ test('known local operation missing on an older server can read the registered p
  }});
  assert.equal(calls.length,2);assert.equal(data.rows[1][1],'Example');
 });
+
+test('older local server generic unavailable uses the existing public reader for known sources',async()=>{
+ const calls=[];
+ const data=await readLocalSheet('translationBrands',{fetcher:async url=>{
+  calls.push(String(url));
+  if(calls.length===1)return {ok:false,status:503,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({error:'unavailable',reason:'Google Sheets network or configuration error',retryable:false})};
+  assert.equal(url.searchParams.get('gid'),'1015');
+  return {ok:true,headers:new Headers({'Content-Type':'text/csv'}),text:async()=> 'local_id,notation\n1,Example'};
+ }});
+ assert.equal(calls.length,2);assert.equal(data.rows[1][1],'Example');
+});
+test('local authorization and schema failures never fall back to public CSV',async()=>{
+ for(const [status,reason] of [[403,'forbidden'],[503,'Invalid CSV or range'],[503,'Public Google Sheets read failed: 403']]){
+  let calls=0;
+  await assert.rejects(readLocalSheet('translationBrands',{fetcher:async()=>{
+   calls++;return {ok:false,status,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({error:'unavailable',reason,retryable:false})};
+  }}),new RegExp(reason));
+  assert.equal(calls,1);
+ }
+});

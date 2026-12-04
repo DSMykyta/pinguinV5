@@ -25,7 +25,8 @@ function glossaryPlugin(environment){
   const authorize=principal=>principal?.local===true;
   const read=createGlossarySource({environment,authorize});
   const write=createGlossaryWriter({environment,authorize,getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
-  const transport=createSheetTransport({environment,authorize,getAccessToken:createServiceAccountToken(environment)});
+  const transportOptions={environment,authorize,getAccessToken:createServiceAccountToken(environment)};
+  const transport=createSheetTransport(transportOptions);
   function install(server){
     server.middlewares.use(async(req,res,next)=>{
       const url=new URL(req.url??'/', 'http://localhost');
@@ -66,7 +67,15 @@ function glossaryPlugin(environment){
       }
       if(SHEETS_ACCESS_MODE==='authenticated'&&!environment.SPREADSHEET_ID_TRANSLATIONS&&url.pathname==='/api/glossary')return send(200,{available:false,reason:'not-configured'});
       try{
-        if(url.pathname==='/api/sheets-read')return send(200,await transport.read(url.searchParams.get('source'),{local:true}));
+        if(url.pathname==='/api/sheets-read'){
+          // The dev client receives updated modules via HMR. Resolve the same
+          // transport through Vite's server module graph, not a frozen copy
+          // in its bundled config, so both sides share the current allowlist.
+          const reader=typeof server.ssrLoadModule==='function'
+            ?(await server.ssrLoadModule('/server/integrations/sheet-transport.js')).createSheetTransport(transportOptions)
+            :transport;
+          return send(200,await reader.read(url.searchParams.get('source'),{local:true}));
+        }
         return send(200,await read({local:true},{force:req.headers['x-pg-refresh']==='1'}));
       }
       catch(error){

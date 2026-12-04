@@ -41,6 +41,9 @@ jobs:
       - name: Live public Brands check (no credentials)
         run: >-
           node --input-type=module -e "import {readPublicSheet} from './src/core/sheet-access.js'; import {parseBrands} from './src/core/brands.js'; const result=await readPublicSheet('translationBrands'); const records=parseBrands(result.rows); if(result.potentiallyTruncated||!records.length)throw new Error('Brands unavailable'); console.log('Live public Brands validated: '+records.length+' records');"
+      - name: Live Brands through local Vite API (no credentials)
+        run: >-
+          node --input-type=module -e "import {createServer} from 'vite'; import {parseBrands} from './src/core/brands.js'; const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}}); try { await server.listen(); const response=await fetch('http://127.0.0.1:5173/api/sheets-read?source=translationBrands'); if(!response.ok)throw new Error('Local Brands API '+response.status+': '+await response.text()); const data=await response.json(); const records=parseBrands(data.rows); if(data.potentiallyTruncated||!records.length)throw new Error('Incomplete local Brands'); console.log('Local Brands API verified: '+records.length+' records'); } finally { await server.close(); }"
       - name: Install Chromium headless shell
         run: npx playwright install --only-shell chromium
       - name: Exercise shell in a browser

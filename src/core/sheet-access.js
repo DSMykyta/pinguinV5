@@ -129,9 +129,10 @@ export async function readLocalSheet(key,{fetcher=globalThis.fetch,label=key}={}
   }
   else{
     const failure=response.headers.get('content-type')?.includes('application/json')?await response.json().catch(()=>null):null;
-    if(SHEETS_ACCESS_MODE==='public'&&response.status===503&&failure?.retryable===true){
+    const legacyUnavailable=failure?.error==='unavailable'&&failure?.reason==='Google Sheets network or configuration error';
+    if(SHEETS_ACCESS_MODE==='public'&&response.status===503&&(failure?.retryable===true||legacyUnavailable)){
       try{data=await readPublicSheet(key,{fetcher});}
-      catch{throw new Error('Google Sheets недоступний через мережу. '+(failure.reason??'Спробуйте повторно.'));}
+      catch(error){throw new Error('Google Sheets: '+String(error?.message??failure?.reason??'Недоступно'));}
     }else throw new Error(failure?.reason??('Джерело '+label+' недоступне (HTTP '+response.status+')'));
   }
   if(data?.potentiallyTruncated)throw new Error('Перевищено ліміт '+label);
