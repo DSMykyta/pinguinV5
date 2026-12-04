@@ -12,9 +12,11 @@ import { createServiceAccountToken, createGlossarySource } from './glossary-sour
 import { createSheetTransport } from './sheet-transport.js';
 import { createGlossaryWriter } from './glossary-writer.js';
 import { resolveSheetOperation } from '../../src/core/sheet-access.js';
+import { E_ADDITIVE_GUIDE_ID } from '../../src/core/e-additives.js';
 
 export function createHostedSheetsHandler(kind,{environment=process.env,session=accountSession,
   getAccessToken=createServiceAccountToken(environment),fetcher=globalThis.fetch,
+  getDocumentAccessToken=createServiceAccountToken(environment,fetcher,{scope:'https://www.googleapis.com/auth/documents.readonly'}),
   getWriteAccessToken=createServiceAccountToken(environment,fetcher,{scope:'https://www.googleapis.com/auth/spreadsheets'})}={}) {
   const authorize = account => ['admin','editor','viewer'].includes(account?.role);
   const options = {mode:'authenticated',environment,authorize,getAccessToken,fetcher};
@@ -49,6 +51,25 @@ export function createHostedSheetsHandler(kind,{environment=process.env,session=
       }
       if (kind === 'glossary') return sendJson(res,200,await glossary(account,{force:req.headers['x-pg-refresh']==='1'}));
       const key = new URL(req.url,'https://localhost').searchParams.get('source');
+      // Fixed document identity; the existing session guard above applies.
+      // No arbitrary Drive document ID, HTML or public fallback.
+      if(key==='eAdditiveGuide'){
+        const token=await getDocumentAccessToken();
+        const response=await fetcher('https://docs.googleapis.com/v1/documents/'+E_ADDITIVE_GUIDE_ID,{
+          headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(15000),
+        });
+        if(!response.ok)throw new Error('Google Docs unavailable');
+        const doc=await response.json();
+        const paragraphs=(doc.body?.content??[]).flatMap(item=>{
+          const p=item.paragraph;
+          if(!p)return [];
+          const text=(p.elements??[]).map(e=>e.textRun?.content??'').join('').trim();
+          return text?[{text,heading:/^(TITLE|HEADING_[1-6])$/.test(p.paragraphStyle?.namedStyleType??'')}]:[];
+        });
+        if(!paragraphs.length||paragraphs.length>500||paragraphs.reduce((n,p)=>n+p.text.length,0)>50000)
+          throw new Error('Invalid guide');
+        return sendJson(res,200,{paragraphs});
+      }
       try { resolveSheetOperation(key); } catch { return sendJson(res,404,{error:'Unsupported sheet source'}); }
       return sendJson(res,200,await transport.read(key,account));
     } catch (error) {

@@ -42,25 +42,19 @@ export async function loadEAdditives({fetcher=globalThis.fetch}={}){
   return parseEAdditives(data?.rows);
 }
 
-
-export const E_ADDITIVE_GUIDE_COLUMNS=Object.freeze(['id','title_uk','description_uk','examples_uk','source_url']);
-export function parseEAdditiveGuide(rows){
-  if(!Array.isArray(rows)||rows.length>100)throw new Error('Некоректна структура довідки E-добавок');
-  const projected=projectSheetRows(rows,E_ADDITIVE_GUIDE_COLUMNS);
-  const seen=new Set(),result=[];
-  for(const row of projected.slice(1)){
-    const [id,title,description,examples,sourceUrl]=E_ADDITIVE_GUIDE_COLUMNS.map((_,i)=>String(row[i]??'').trim());
-    if(![id,title,description,examples,sourceUrl].some(Boolean))continue;
-    if(!id||seen.has(id)||!title||!description)throw new Error('Некоректний запис довідки E-добавок');
-    const url=new URL(sourceUrl);
-    if(url.protocol!=='https:'||url.username||url.password)throw new Error('Некоректне джерело довідки');
-    seen.add(id);
-    result.push(Object.freeze({id,title,description,examples,sourceUrl:url.href}));
-  }
-  if(!result.length)throw new Error('Довідка E-добавок порожня');
-  return Object.freeze(result);
-}
-export async function loadEAdditiveGuide({fetcher=globalThis.fetch}={}){
-  const data=await readLocalSheet('translationEAdditiveGuide',{fetcher,label:'EAdditiveGuide'});
-  return parseEAdditiveGuide(data?.rows);
+// The guide is an ordinary Google Doc, independent of the additive registry.
+export const E_ADDITIVE_GUIDE_ID='1BD4709CLFkX-tX3bznmzdd3te8Bp_KBOWGNFpL9hEfA';
+export const E_ADDITIVE_GUIDE_URL='https://docs.google.com/document/d/'+E_ADDITIVE_GUIDE_ID+'/edit';
+export async function loadEAdditiveGuide({fetcher=globalThis.fetch,signal}={}){
+  const response=await fetcher('/api/sheets-read?source=eAdditiveGuide',{
+    headers:{Accept:'application/json'},cache:'no-store',
+    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(35000)]):AbortSignal.timeout(35000),
+  });
+  if(!response.ok)throw new Error('Довідка недоступна');
+  const data=await response.json();
+  if(!Array.isArray(data?.paragraphs)||!data.paragraphs.length||data.paragraphs.length>500||
+    data.paragraphs.some(p=>!p||typeof p.text!=='string'||typeof p.heading!=='boolean')||
+    data.paragraphs.reduce((n,p)=>n+p.text.length,0)>50000)
+    throw new Error('Некоректна довідка');
+  return data.paragraphs;
 }

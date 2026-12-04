@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { E_ADDITIVE_COLUMNS, loadEAdditives, parseEAdditives, loadEAdditiveGuide } from '../../core/e-additives.js';
+import { E_ADDITIVE_COLUMNS, loadEAdditives, parseEAdditives, loadEAdditiveGuide, E_ADDITIVE_GUIDE_URL } from '../../core/e-additives.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
@@ -17,7 +17,6 @@ import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { mountMaterialLoading } from '../../ui/busy-overlay/busy-overlay.js';
 import { createLink } from '../../ui/link/link.js';
-import { publicSheetBooks } from '../../core/sheet-access.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createInput } from '../../ui/input/input.js';
 import { createListbox } from '../../ui/listbox/listbox.js';
@@ -108,37 +107,33 @@ export function createEAdditivesView({onAvailabilityChange}={}){
     const content=document.createElement('div');
     const loading=mountMaterialLoading(content,{label:'Завантаження довідки'});
     let closed=false;
-    const source=publicSheetBooks.translations;
-    const guideUrl='https://docs.google.com/spreadsheets/d/'+source.id+'/edit#gid='+source.sheets.EAdditiveGuide;
+    const request=new AbortController();
     const addSourceLink=()=>{
       const p=document.createElement('p');
-      p.append(createLink({label:'Відкрити довідку в Google Sheets',href:guideUrl,newTab:true}));
+      p.append(createLink({label:'Відкрити текст довідки в Google Docs',href:E_ADDITIVE_GUIDE_URL,newTab:true}));
       content.append(p);
     };
     const dialog=showDialog({title:'Харчові добавки: E-номери',content,size:'wide',confirmText:'Зрозуміло'});
     const read=async()=>{
       try{
-        const rows=await loadEAdditiveGuide();
+        const paragraphs=await loadEAdditiveGuide({signal:AbortSignal.any([signal,request.signal])});
         if(closed||signal.aborted)return;
         loading.destroy();
-        for(const row of rows){
-          const heading=document.createElement('h3');heading.textContent=row.title;
-          const description=document.createElement('p');description.textContent=row.description;
-          content.append(heading,description);
-          if(row.examples){const examples=document.createElement('p');examples.textContent=row.examples;content.append(examples);}
-          const sourceLink=document.createElement('p');
-          sourceLink.append(createLink({label:'Джерело',href:row.sourceUrl,newTab:true}));content.append(sourceLink);
+        for(const paragraph of paragraphs){
+          const node=document.createElement(paragraph.heading?'h3':'p');
+          node.textContent=paragraph.text;
+          content.append(node);
         }
         addSourceLink();
       }catch{
         if(closed||signal.aborted)return;
         loading.destroy();
-        const message=document.createElement('p');message.textContent='Не вдалося завантажити довідку. Її можна відкрити в Google Sheets.';
+        const message=document.createElement('p');message.textContent='Не вдалося завантажити довідку. Її можна відкрити в Google Docs.';
         content.append(message);addSourceLink();
       }
     };
     void read();
-    try{await dialog;}finally{closed=true;loading.destroy();guideOpen=false;}
+    try{await dialog;}finally{closed=true;request.abort();loading.destroy();guideOpen=false;}
   }
   retry.addEventListener('click',()=>void load(true),{signal});
   let snapshot=null,pending=null,detailsOpen=false;
