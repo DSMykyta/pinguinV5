@@ -21,23 +21,14 @@ import { createTextarea } from '../../ui/textarea/textarea.js';
 import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
 import { createBilingualField, createFieldStack, mountListSeparators, normalizeListSeparators } from '../../ui/compound-field/compound-field.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { createBadge } from '../../ui/badge/badge.js';
+import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createDisplayImage, createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import './e-additives.css';
 
 function renderType(row,{onPhoto=false}={}){
   const types=document.createElement('span');types.className='pg-e-additives__types';
   const values=row.types.length?row.types:['Не вказано'];
-  const badge=value=>createBadge({variant:'text',tone:onPhoto?'neutral':'secondary',appearance:'soft',wrap:true,value}).element;
-  types.append(badge(values[0]));
-  if(values.length>1){
-    const more=badge('+'+(values.length-1));
-    more.tabIndex=0;
-    more.setAttribute('aria-label','Типи: '+values.join(', '));
-    more.dataset.pgTooltip=values.join('\n');
-    more.dataset.pgTooltipAlways='';
-    types.append(more);
-  }
+  types.append(...createBadgeSummary({values,label:'Типи',tone:onPhoto?'neutral':'secondary'}));
   return types;
 }
 

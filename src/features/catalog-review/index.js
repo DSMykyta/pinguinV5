@@ -15,7 +15,7 @@ import { TABS } from './manifest.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCheckbox } from '../../ui/checkbox/checkbox.js';
-import { createBadge } from '../../ui/badge/badge.js';
+import { createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
@@ -106,13 +106,10 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       onChange(checked) { void saveCompletion(id, checked); },
     }).element;
   }
-  function badge(value) {
-    return createBadge({ variant: 'text', value: String(value), wrap: true }).element;
-  }
   function xmlCell(row) {
     const group = document.createElement('span');
     group.className = 'pg-catalog-review__links';
-    group.append(...row.ids.map(badge));
+    group.append(...createBadgeSummary({ values: row.ids, label: 'XML' }));
     return group;
   }
   function nameCell(row) {
@@ -156,7 +153,6 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
-    { key: 'cards', label: 'Картки', width: 72, align: 'center', sortValue: row => row.ids.length, filterValue: row => row.ids.length, render: row => badge(row.ids.length) },
     { key: 'ids', label: 'XML', width: 132, align: 'center', sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
     { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },

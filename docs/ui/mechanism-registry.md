@@ -210,6 +210,8 @@
 
 ### src/ui/badge — Пасивні індикатори Dot, Numeric, Text, Split; overlay та статуси
 
+- `createBadgeSummary()` — спільна композиція першого значення та `+N` з Tooltip; E-добавки та XML catalog-review. [Контракт](badge.md).
+
 - `src/ui/badge/badge.css`
 - `src/ui/badge/badge.js`
 - [Контракт і дослідження](badge.md): Corrections використовує декоративну підкладку чинного Text Badge `danger/soft` за Range; без нового skin, текст лишається editable.

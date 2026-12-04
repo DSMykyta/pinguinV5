@@ -55,12 +55,12 @@ test('catalog review uses the shared table, badges, four copy actions and footer
   const panel = page.getByRole('tabpanel');
   const row = rowFor(page);
   await expect(row).toBeVisible();
-  await expect(panel.locator('thead th')).toHaveCount(11);
+  await expect(panel.locator('thead th')).toHaveCount(10);
   await expect(panel.locator('thead th .pg-collection-view__column-name')).toHaveText([
-    'Виконано','Картки','XML','Назва','ID','extID','Назва UA','Назва RU','Опис UA','Опис RU','Джерела',
+    'Виконано','XML','Назва','ID','extID','Назва UA','Назва RU','Опис UA','Опис RU','Джерела',
   ]);
-  await expect(row.locator('[data-pg-column="cards"] .pg-badge')).toHaveText('1');
   await expect(row.locator('[data-pg-column="ids"] .pg-badge')).toHaveText('188');
+  await expect(row.locator('[data-pg-column="ids"] .pg-badge')).toHaveAttribute('data-pg-tone', 'secondary');
   for (const [label, key] of [
     ['Копіювати назву UA','beforeUa'], ['Копіювати назву RU','beforeRu'],
     ['Копіювати опис UA','ua'], ['Копіювати опис RU','ru'],
@@ -71,7 +71,7 @@ test('catalog review uses the shared table, badges, four copy actions and footer
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(review[key]);
   }
   await expect(row.locator('[data-pg-column="sources"] a')).toHaveCount(review.sources.length);
-  for (const key of ['completed','cards','ids','beforeUa','beforeRu','ua','ru','sources']) {
+  for (const key of ['completed','ids','beforeUa','beforeRu','ua','ru','sources']) {
     const cell = row.locator('[data-pg-column="'+key+'"]');
     await expect(cell).toHaveCSS('text-align', 'center');
     const bounds = await cell.boundingBox();
@@ -112,4 +112,26 @@ test('catalog review uses the shared table, badges, four copy actions and footer
   await page.getByRole('tab', { name: 'Виконані' }).click();
   await expect(panel.locator('.pg-empty-state')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Сторінки: Виконані' })).toBeVisible();
+});
+
+test('XML uses the E-additives first-value and overflow badge contract', async ({ page }) => {
+  await page.route('**/api/catalog-review-completion', route => route.fulfill({ json: { completed: [] } }));
+  await page.goto('/catalog-review');
+  const panel = page.getByRole('tabpanel');
+  const more = panel.locator('[data-pg-column="ids"] [data-pg-tooltip-always]').first();
+  await expect(more).toBeVisible();
+  const row = more.locator('xpath=ancestor::tr');
+  const id = await row.getAttribute('data-pg-row-id');
+  const catalog = JSON.parse(readFileSync(new URL('../../src/features/catalog-review/catalog.json', import.meta.url), 'utf8'));
+  const ids = catalog.find(item => String(item.ids[0]) === id).ids.map(String);
+  const badges = row.locator('[data-pg-column="ids"] .pg-badge');
+  await expect(badges).toHaveText([ids[0], '+' + (ids.length - 1)]);
+  for (const badge of await badges.all()) {
+    await expect(badge).toHaveAttribute('data-pg-tone', 'secondary');
+    await expect(badge).toHaveAttribute('data-pg-appearance', 'soft');
+  }
+  await expect(more).toHaveAttribute('data-pg-tooltip', ids.join('\n'));
+  await more.hover();
+  await expect(page.locator('#pg-global-tooltip')).toBeVisible();
+  await expect(page.locator('#pg-global-tooltip')).toHaveText(ids.join('\n'));
 });

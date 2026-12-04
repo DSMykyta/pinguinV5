@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Створює пасивні індикатори та оновлює значення.                                           ║
  * ║ ЗАЛЕЖНОСТІ: DOM, WAAPI, спільні motion і semantic tokens.                                              ║
- * ║ ПУБЛІЧНИЙ API: createBadge(), createSplitBadge(), formatBadgeCount().                                                      ║
+ * ║ ПУБЛІЧНИЙ API: createBadge(), createBadgeSummary(), createSplitBadge(), formatBadgeCount().                                                      ║
  * ║ ПРИНЦИП: Дані та доступне ім'я інтерактивного власника визначає викликач.                              ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -87,6 +87,23 @@ export function createBadge({
   }
   setValue(value ?? (variant === 'numeric' ? 0 : variant === 'dot' ? true : ''));
   return Object.freeze({ element, badge, setValue, getValue: () => current });
+}
+
+/** Existing E-additives first-value + overflow badges; caller owns layout. */
+export function createBadgeSummary({ values, label, tone = 'secondary', appearance = 'soft' } = {}) {
+  if (!Array.isArray(values) || !values.length) return [];
+  const text = values.map(String);
+  const badge = value => createBadge({ variant: 'text', tone, appearance, wrap: true, value }).element;
+  const result = [badge(text[0])];
+  if (text.length > 1) {
+    const more = badge('+' + (text.length - 1));
+    more.tabIndex = 0;
+    more.setAttribute('aria-label', label + ': ' + text.join(', '));
+    more.dataset.pgTooltip = text.join('\n');
+    more.dataset.pgTooltipAlways = '';
+    result.push(more);
+  }
+  return result;
 }
 
 /** Two existing Text badges with split geometry; neither segment is a button. */
