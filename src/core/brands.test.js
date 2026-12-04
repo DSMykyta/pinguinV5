@@ -15,7 +15,7 @@ import { BRAND_COLUMNS, parseBrands, loadBrands } from './brands.js';
 const row=['1','','Example','EX; Example Nutrition','https://example.org','США','Короткий опис','Краткое описание'];
 test('empty registry and valid records',()=>{
   assert.deepEqual(parseBrands([BRAND_COLUMNS]),[]);
-  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',parentId:'',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org',countryUk:'США',descriptionShortUk:'Короткий опис',descriptionShortRu:'Краткое описание'});
+  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',parentId:'',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org',countryUk:'США',descriptionShortUk:'Короткий опис',descriptionShortRu:'Краткое описание',photoUrl:''});
   assert.throws(()=>parseBrands([BRAND_COLUMNS,row,row]),/повторний/);
   assert.throws(()=>parseBrands([['bad'],row]),/структура/);
   assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row.slice(0,4),'javascript:alert(1)']]),/джерело/);
@@ -42,4 +42,10 @@ test('brand identity and parent link survive reordered physical columns',()=>{
   const reorder=values=>[...BRAND_COLUMNS].reverse().map(key=>values[BRAND_COLUMNS.indexOf(key)]??'');
   const line=['2','1','Example Line'];
   assert.deepEqual(parseBrands([reorder(BRAND_COLUMNS),reorder(line),reorder(row)]),parseBrands([BRAND_COLUMNS,line,row]));
+});
+
+test('Brands accepts optional HTTPS logo and the original eight-column schema',()=>{
+  assert.equal(parseBrands([BRAND_COLUMNS.slice(0,8),row])[0].photoUrl,'');
+  assert.equal(parseBrands([BRAND_COLUMNS,[...row,'https://example.org/logo.webp']])[0].photoUrl,'https://example.org/logo.webp');
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row,'javascript:alert(1)']]),/фото/);
 });

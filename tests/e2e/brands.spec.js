@@ -28,6 +28,11 @@ test('brands uses the existing collection and search',async({page})=>{
   await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('EX Nutrition');
   await expect(root.locator('tbody tr')).toHaveCount(1);
   await expect(root.locator('tbody tr')).toContainText('Example');
+  await page.getByRole('radio',{name:'Плитки',exact:true}).click();
+  await expect(root.locator('.pg-collection-view__card')).toHaveCount(1);
+  await expect(root.locator('.pg-collection-view__card h3')).toHaveText('Example');
+  await page.getByRole('radio',{name:'Таблиця',exact:true}).click();
+  await expect(root.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('');
   rows=[BRAND_COLUMNS];
   await page.getByRole('button',{name:'Оновити з Google Sheets',exact:true}).click();

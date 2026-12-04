@@ -12,23 +12,27 @@
 import { projectSheetRows } from './sheet-columns.js';
 import { readLocalSheet } from './sheet-access.js';
 
-export const BRAND_COLUMNS=Object.freeze(['local_id','parent_id','notation','aliases','source_url','country_uk','description_short_uk','description_short_ru']);
+export const BRAND_COLUMNS=Object.freeze(['local_id','parent_id','notation','aliases','source_url','country_uk','description_short_uk','description_short_ru','photo_url']);
 export function parseBrands(rows){
   if(!Array.isArray(rows)||rows.length>10000)throw new Error('Некоректна структура Brands');
-  try{rows=projectSheetRows(rows,BRAND_COLUMNS);}catch(error){throw new Error('Некоректна структура Brands: '+error.message);}
+  try{rows=projectSheetRows(rows,BRAND_COLUMNS,{widths:[8,9]});}catch(error){throw new Error('Некоректна структура Brands: '+error.message);}
   const ids=new Set(),result=[];
   for(const row of rows.slice(1)){
     if(!Array.isArray(row)||row.slice(BRAND_COLUMNS.length).some(value=>String(value??'').trim()))throw new Error('Некоректний рядок Brands');
-    const [id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu]=BRAND_COLUMNS.map((_,i)=>String(row[i]??'').trim());
-    if(![id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu].some(Boolean))continue;
+    const [id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu,photoUrl]=BRAND_COLUMNS.map((_,i)=>String(row[i]??'').trim());
+    if(![id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu,photoUrl].some(Boolean))continue;
     if(!/^[1-9]\d*$/.test(id)||!Number.isSafeInteger(Number(id))||ids.has(id)||!name)
       throw new Error('Некоректний або повторний ID Brands: '+id);
     if(sourceUrl){
       let url;try{url=new URL(sourceUrl);}catch{throw new Error('Некоректне джерело Brands');}
       if(url.protocol!=='https:'||url.username||url.password)throw new Error('Некоректне джерело Brands');
     }
+    if(photoUrl){
+      let url;try{url=new URL(photoUrl);}catch{throw new Error('Некоректне фото Brands');}
+      if(url.protocol!=='https:'||url.username||url.password)throw new Error('Некоректне фото Brands');
+    }
     ids.add(id);
-    result.push(Object.freeze({id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu}));
+    result.push(Object.freeze({id,parentId,name,aliases,sourceUrl,countryUk,descriptionShortUk,descriptionShortRu,photoUrl}));
   }
   // Resolve only after reading every record, so row order is immaterial.
   const byId=new Map(result.map(record=>[record.id,record]));

@@ -594,3 +594,5 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 
 ## Глобальна ідентичність колонок
 [Контракт ідентичності колонок](sheet-columns.md): спільний resolver заголовків та канонічна проєкція для реєстрів, CSV, writer; UI column.key незалежний від порядку. [Аудит і статус міграції](../research/sheet-column-identity.md).
+
+- [Спільна картка](collection-view.md): `.pg-collection-view__card-content` для E-добавок та Brands, одна геометрія і типографіка.

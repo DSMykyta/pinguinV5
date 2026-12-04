@@ -9,26 +9,12 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-.pg-e-additives__content {
-  display:grid;gap:var(--pg-space-2);min-inline-size:0;
-  padding:var(--pg-collection-tile-content-padding, 12px);
-  overflow-wrap:anywhere;
-}
 .pg-e-additives__photo > .pg-e-additives__head {inset-block:auto var(--pg-space-2);}
 .pg-e-additives__head > * {pointer-events:none;}
 /* The existing photo open target remains clickable under passive labels. */
 .pg-e-additives__photo .pg-e-additives__types {pointer-events:none;}
 .pg-e-additives__photo .pg-e-additives__types [tabindex='0'] {pointer-events:auto;}
 .pg-e-additives__types {display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--pg-space-1);max-inline-size:100%;}
-.pg-e-additives__content :is(h3,p) {margin:0;}
-.pg-e-additives__content h3 {
-  font-size:16px;line-height:1.5;min-inline-size:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.pg-e-additives__content p {
-  font-size:var(--pg-font-size-row);line-height:var(--pg-line-height-row);
-  color:var(--pg-color-text-secondary);min-inline-size:0;min-block-size:3lh;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
-}
 .pg-e-additives__photo {
   position:relative;inline-size:100%;min-inline-size:0;min-block-size:0;
   flex:none;aspect-ratio:3 / 2;overflow:hidden;

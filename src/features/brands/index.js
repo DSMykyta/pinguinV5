@@ -14,12 +14,30 @@ import { createCollectionView } from '../../ui/collection-view/collection-view.j
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { createDisplayImage,createDisplayPhoto } from '../../ui/image-fallback/image-fallback.js';
 import { showToast } from '../../ui/toast/toast.js';
+
+function renderLogo(row){
+  if(!row.photoUrl)return '';
+  const image=createDisplayImage({src:row.photoUrl,alt:row.name,key:'brands:'+row.id,allowFallback:false,size:'thumbnail'});
+  image.width=56;image.height=42;
+  return image;
+}
+function renderTile(row,{fallbackSrc}={}){
+  const card=document.createElement('article');card.className='pg-collection-view__card';
+  const photo=createDisplayPhoto({src:row.photoUrl,alt:row.name,key:'brands:'+row.id,fallbackSrc,fit:'contain'}).element;
+  const content=document.createElement('div');content.className='pg-collection-view__card-content';
+  const name=document.createElement('h3');name.textContent=row.name;
+  const description=document.createElement('p');description.lang='uk';description.textContent=[row.countryUk,row.descriptionShortUk].filter(Boolean).join(' · ');
+  content.append(name,description);
+  card.append(photo,content);return card;
+}
 
 export function createBrandsView({onAvailabilityChange}={}){
   const controller=new AbortController(),{signal}=controller;
   const status=document.createElement('p');status.setAttribute('role','status');
   const columns=[
+    {key:'photoUrl',label:'Фото',width:88,sortable:false,filterable:false,render:renderLogo},
     {key:'id',label:'ID',width:96},
     {key:'parentId',label:'ID батька',width:112},
     {key:'name',label:'Бренд',primary:true},
@@ -30,15 +48,16 @@ export function createBrandsView({onAvailabilityChange}={}){
     {key:'sourceUrl',label:'Джерело'}
   ];
   const pageControls=createCollectionPageControls({
-    storageKey:'pg:v1:brands:view',defaultMode:'table',modes:['table'],columns,details:status,
+    storageKey:'pg:v1:brands:view',defaultMode:'table',modes:['table','tiles'],columns,details:status,
     initialSort:{key:'name',direction:'asc'},searchPlaceholder:'Пошук брендів',
     searchLabel:'Шукати бренди',allPageLabel:'Усі бренди',pageUnit:'брендів'
   });
   const retry=document.createElement('button');retry.type='button';retry.className='pg-button pg-button--secondary pg-button--compact';retry.textContent='Повторити підключення';
   const collection=createCollectionView({label:'Бренди',columns,pageSize:25,
+    getRowId:row=>row.id,renderTile,modes:['table','tiles'],initialMode:pageControls.initialMode,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery:retry},
-    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onModeChange:pageControls.onModeChange,onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
     onPresentationChange:(_next,_previous,changed)=>{if(changed)onAvailabilityChange?.();}
   });
   pageControls.bind(collection);

@@ -57,7 +57,7 @@ function renderTile(row,{fallbackSrc}={}){
   idOverlay.className='pg-collection-view__tile-controls pg-e-additives__head';
   idOverlay.append(createBadge({variant:'text',tone:'neutral',appearance:'soft',value:row.code}).element);
   photo.append(overlay,idOverlay);
-  const content=document.createElement('div');content.className='pg-e-additives__content';
+  const content=document.createElement('div');content.className='pg-collection-view__card-content pg-e-additives__content';
   const name=document.createElement('h3');name.lang='uk';name.textContent=row.ua;
   const description=document.createElement('p');description.lang='uk';description.textContent=row.shortDescription;
   content.append(name,description);
