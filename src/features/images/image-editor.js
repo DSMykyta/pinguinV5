@@ -22,7 +22,7 @@ import { buildDownloadFileName, createDownloadNameRegistry, getOutputExtension }
 import { downloadImage, writeImage, pickImageDirectory } from './image-export.js';
 
 export function createImageEditor() {
-  const page=createPageView({title:'Обробка зображень'});
+  const page=createPageView({title:'Обробка зображень',showTitle:false});
   const controls=document.createElement('div');controls.className='pg-images__controls';
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
@@ -44,7 +44,7 @@ export function createImageEditor() {
   const folder=createIconButton({label:'Зберегти в обрану папку',icon:'folder-open',variant:'mini',tooltip:true,onClick:()=>void save(true)});
   headerActions.append(folder);
   const gallery=createPhotoGallery({
-    label:'Галерея',selectable:true,maxPhotos:50,maxBytes:MAX_FILE_BYTES,
+    label:'Галерея',sectionHeading:true,selectable:true,maxPhotos:50,maxBytes:MAX_FILE_BYTES,
     onChange:()=>void syncActive(),onActiveChange:()=>void syncActive(),
   });
   page.body.append(gallery.element);

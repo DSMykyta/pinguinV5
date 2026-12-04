@@ -148,7 +148,8 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       const isActive=selectable?entry.id===activeId:index===0;
       r.main.setValue(isActive?(selectable?'Активне':'Головне'):'');
       r.row.dataset.pgMain = String(isActive);
-      if(r.checkbox){r.checkbox.setChecked(selected.has(entry.id));r.checkbox.setDisabled(busy);r.row.setAttribute('aria-current',String(isActive));r.row.tabIndex=busy?-1:0;r.nameField.input.disabled=busy;}
+      r.row.setAttribute('aria-current',String(isActive));
+      if(r.checkbox){r.checkbox.setChecked(selected.has(entry.id));r.checkbox.setDisabled(busy);r.row.tabIndex=busy?-1:0;r.nameField.input.disabled=busy;}
       r.row.setAttribute('aria-label','Фото '+(index+1));
       r.handle.setAttribute('aria-label','Змінити порядок фото '+(index+1));
       r.handle.disabled = busy || entries.length < 2;

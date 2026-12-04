@@ -129,13 +129,8 @@ export function mountClaimDiagnostics({ editor, results, scan } = {}) {
     hideTooltip();
     active = entry;
     const { hit, rect } = entry;
-    tooltip = createTooltipSurface({ doc, text: '' });
+    tooltip = createTooltipSurface({ doc, text: levels[hit.level].label + '\n' + (hit.reason || 'Звірте формулювання з відповідним правилом.') });
     tooltip.dataset.pgClaimTooltip = '';
-    const title = doc.createElement('strong');
-    title.textContent = levels[hit.level].label;
-    const reason = doc.createElement('div');
-    reason.textContent = hit.reason || 'Звірте формулювання з відповідним правилом.';
-    tooltip.append(title, reason);
     doc.body.append(tooltip);
     const { offsetWidth: width, offsetHeight: height } = tooltip;
     const gap = 6;

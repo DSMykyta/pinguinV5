@@ -15,10 +15,6 @@
   align-items: center;
   max-inline-size: 100%;
 }
-.pg-tooltip[data-pg-claim-tooltip] > strong {
-  display: block;
-  margin-block-end: var(--pg-space-1);
-}
 
 ::highlight(pg-claims-prohibited) {
   color: var(--pg-tone-danger-on-soft);

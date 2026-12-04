@@ -37,6 +37,4 @@
 .pg-e-additives__photo > img {
   position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;object-fit:contain;
 }
-.pg-e-additives__photo > [data-pg-photo-variant='slot'] {position:absolute;inset:0;block-size:100%;}
-.pg-e-additives__photo[data-pg-tile-open-target] {border-radius:var(--pg-radius-md) var(--pg-radius-md) 0 0;}
 .pg-collection-view__table .pg-e-additives__photo {inline-size:56px;block-size:42px;aspect-ratio:auto;font-size:12px;white-space:normal;text-align:center;}

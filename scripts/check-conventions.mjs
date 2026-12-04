@@ -128,6 +128,22 @@ async function checkCss(path, label) {
   const raw = await readFile(path, 'utf8');
   const css = raw.replace(/\/\*[\s\S]*?\*\//g, '');
 
+  // Shared components must not depend on a particular host. In particular,
+  // the gallery and navigator used to contain Workspace-only overrides.
+  if (label !== 'src/ui/workspace-layout/workspace-layout.css' && /\.pg-workspace-layout__navigator\b/.test(css)) {
+    errors.push(label + ': Workspace ancestor override is forbidden; fix the global component');
+  }
+  if (label.startsWith('src/features/')) {
+    for (const [, selector, declarations] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/\.pg-(?:photo-gallery|photo-charm|collection-view__table|section-navigator|tooltip|switch)(?:__|--|\b)/.test(selector)) {
+        errors.push(label + ': local shared-component selector is forbidden: ' + selector.trim());
+      }
+      if (/(?:^|;)\s*--pg-photo-charm-(?:ratio|gutter|blur|saturation)\s*:/.test(declarations)) {
+        errors.push(label + ': local PhotoCharm design token override is forbidden');
+      }
+    }
+  }
+
   // Button registry is deliberately finite: new CSS variants require a design
   // review, an approved entry here, and a per-variant header in button.css.
   if (label === 'src/ui/button/button.css') {

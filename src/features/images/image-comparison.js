@@ -25,7 +25,7 @@ import { getComparisonFilename } from './image-filenames.js';
 const DEFAULT_LABELS=['Старий дизайн','Новий дизайн','Новий дизайн 2'];
 const TYPES=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/bmp','image/tiff','image/svg+xml'];
 export function createImageComparison() {
-  const page=createPageView({title:'Порівняння дизайну'});
+  const page=createPageView({title:'Порівняння дизайну',showTitle:false});
   const layout=document.createElement('div');layout.className='pg-images__comparison';
   const canvas=document.createElement('canvas');canvas.width=canvas.height=1000;
   const photos=document.createElement('div');photos.className='pg-images__photos';

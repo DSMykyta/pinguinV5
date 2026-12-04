@@ -39,7 +39,7 @@ const EXAMPLES = NAMES.map((name,i)=>({
   motif:i%4,colors:PALETTE[i%PALETTE.length],
 }));
 const COLUMNS = Object.freeze([
-  {key:'preview',label:'Зображення',sortable:false,render:renderTableThumbnail},
+  {key:'preview',label:'Зображення',width:112,sortable:false,render:renderTableThumbnail},
   {key:'name',label:'Назва',primary:true},
   {key:'format',label:'Формат'},
   {key:'dimensions',label:'Розмір'},
