@@ -33,3 +33,7 @@
 Компактне завантаження винесено в `createPhotoUpload({zone,dropTarget,maxPhotos,maxBytes,referenceOnly,isBusy,onFiles,onUrl,onError,onReferenceFile})` у тому самому UI-модулі. Галерея та порівняння використовують спільні Input, іконку folder/download, підказки, drop/paste та Enter; транспорт і модель залишаються у власника. Слот порівняння може приймати drop на всю зону. Нового CSS-скіна не створено.
 
 `readOnly:true` для перегляду реєстрового запису без підключеного writer: та сама PhotoGallery, природна геометрія, metadata, PhotoCharm і EmptyState. Приховані наявні upload/remove/reorder дії, модель не приймає користувацькі зміни. Немає локальних стилів або окремого preview. Зовнішній setValue доступний для оновлення snapshot.
+
+### Пакетний вибір у полі завантаження
+
+У `selectable:true` штатний `createCheckbox({showLabel:false})` передається в `leading` спільного `createPhotoUpload` → `createInput`. Чекбокс знаходиться всередині рамки ліворуч, назва доступна через Tooltip та доступну мітку. Порожня галерея приховує весь leading slot без зайвого відступу, як у legacy `gim-selection.js`. Вибір усіх, частковий вибір та очищення зберігають поточну модель; при досягненні maxPhotos URL і додавання вимкнені, але чекбокс залишається активним. Звичайні галереї й порівняння без selectable не змінюють композицію. Без CSS-винятків.

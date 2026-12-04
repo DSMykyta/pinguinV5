@@ -24,7 +24,7 @@ import { MAX_PHOTOS, MAX_PHOTO_BYTES, parsePhotoUrls, photoFilename, validatePho
 
 // One compact upload control; the owner supplies data storage and URL transport.
 export function createPhotoUpload({zone,dropTarget=zone,maxPhotos=1,maxBytes=MAX_PHOTO_BYTES,
-  referenceOnly=false,isBusy=()=>false,onFiles,onUrl,onError,onReferenceFile=()=>{}}) {
+  referenceOnly=false,leading,isBusy=()=>false,onFiles,onUrl,onError,onReferenceFile=()=>{}}) {
   const controller=new AbortController(),{signal}=controller;
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = maxPhotos>1; fileInput.hidden = true;
@@ -35,7 +35,7 @@ export function createPhotoUpload({zone,dropTarget=zone,maxPhotos=1,maxBytes=MAX
   action.dataset.pgTooltip = referenceOnly?hint:'Вибрати файли · '+hint;
   const url = createInput({label:'URL зображення',type:'url',labelPresentation:'sr-only',
     placeholder:'URL зображення',description:hint,errorPresentation:'sr-only',
-    trailing:action,onInput:()=>{url.setError('');syncAction();}});
+    leading,trailing:action,onInput:()=>{url.setError('');syncAction();}});
   const urlField = url.element.querySelector('.pg-field');
   if(!referenceOnly)urlField.dataset.pgDropzone = '';
   function syncAction() {
@@ -90,9 +90,13 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   let entries = [], name = baseName, activeId = null;
   const selected = new Set();
   const activeEntry = () => entries.find(entry=>entry.id===activeId) ?? null;
-  const selectAll = selectable ? createCheckbox({label:'Вибрати всі фото',onChange:checked=>{
+  const selectAll = selectable ? createCheckbox({label:'Вибрати всі фото',showLabel:false,onChange:checked=>{
     selected.clear();if(checked)entries.forEach(entry=>selected.add(entry.id));updateLabels();
   }}) : null;
+  if(selectAll){
+    selectAll.element.dataset.pgTooltip='Вибрати всі фото';
+    selectAll.element.setAttribute('data-pg-tooltip-always','');
+  }
   const removed = new Map(), rows = new Map();
   const node = (tag, part, text) => {
     const el = document.createElement(tag);
@@ -106,7 +110,6 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   const title = node('h3','title',label), count = node('span','count');
   count.setAttribute('aria-live','polite');
   if(!sectionHeading)heading.append(title);
-  if(selectAll)heading.append(selectAll.element);
   heading.append(count);
   const layout = node('div','layout'), main = node('div','main'), side = node('div','side');
   const mainLabel = node('p','label',selectable?'Зображення':'Головне фото'), stage = node('div','stage');
@@ -114,7 +117,8 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   main.append(stage);
   const zone = node('div','dropzone');
   zone.setAttribute('role','group'); zone.setAttribute('aria-label','Додати фото');
-  const upload=createPhotoUpload({zone,maxPhotos,maxBytes,referenceOnly,isBusy:()=>busy||disposed,
+  const upload=createPhotoUpload({zone,maxPhotos,maxBytes,referenceOnly,leading:selectAll?.element,
+    isBusy:()=>busy||disposed||readOnly||entries.length>=maxPhotos,
     onFiles:addFiles,onUrl:addUrl,onError:text=>message(text,'error'),
     onReferenceFile:()=>message('Для цього запису потрібен HTTPS URL фото.','warning')});
   const {fileInput,url,action,syncAction,setDragging,urlError}=upload;
@@ -160,15 +164,17 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     if(selectable){
       if(!activeEntry())activeId=entries[0]?.id??null;
       for(const id of selected)if(!entries.some(entry=>entry.id===id))selected.delete(id);
-      selectAll.element.hidden=!entries.length;
+      url.leadingSlot.hidden=!entries.length;
       selectAll.setDisabled(busy||!entries.length);
       selectAll.setChecked(entries.length>0&&selected.size===entries.length);
       selectAll.setIndeterminate(selected.size>0&&selected.size<entries.length);
     }
     count.textContent = entries.length+' / '+maxPhotos;
-    zone.hidden = readOnly || entries.length >= maxPhotos;
-    action.disabled = busy; url.input.disabled = busy; fileInput.disabled = busy;
-    if (busy || zone.hidden) setDragging(false);
+    const uploadUnavailable = busy || readOnly || entries.length >= maxPhotos;
+    // At capacity the shared field must remain available for batch selection.
+    zone.hidden = (readOnly || entries.length >= maxPhotos) && !(selectable && entries.length);
+    action.disabled = uploadUnavailable; url.input.disabled = uploadUnavailable; fileInput.disabled = uploadUnavailable;
+    if (uploadUnavailable || zone.hidden) setDragging(false);
     syncAction();
     entries.forEach((entry,index)=>{
       const r = rows.get(entry.id); if (!r) return;

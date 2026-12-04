@@ -58,3 +58,42 @@ test('image processing and comparison use one Shell and independent tabs',async(
   await page.getByRole('tab',{name:'Обробка'}).click();
   await expect(processing.locator('.pg-photo-gallery__dimensions')).toHaveText('120×120');
 });
+
+
+test('image batch selection is a compact checkbox inside the upload Input',async({page})=>{
+  await page.goto('/images');
+  const panel=page.locator('#pg-images-panel-processing');
+  const field=panel.locator('.pg-photo-gallery__dropzone .pg-field__surface');
+  const leading=field.locator('.pg-field__leading');
+  const selectAll=leading.getByRole('checkbox',{name:'Вибрати всі фото',exact:true});
+  await expect(leading).toBeHidden();
+  await expect(panel.locator('.pg-photo-gallery__heading .pg-checkbox')).toHaveCount(0);
+  const file=panel.locator('input[type=file]');
+  await file.setInputFiles([image,{...image,name:'second.svg'}]);
+  await expect(leading).toBeVisible();
+  await expect(selectAll).toHaveCount(1);
+  await expect(leading.locator('.pg-checkbox__copy')).toHaveClass(/pg-checkbox__copy--sr-only/);
+  const bounds=await field.boundingBox(), checkbox=await leading.locator('.pg-checkbox__box').boundingBox();
+  expect(checkbox.x).toBeGreaterThan(bounds.x);
+  expect(checkbox.x+checkbox.width).toBeLessThan(bounds.x+bounds.width);
+  expect(checkbox.y).toBeGreaterThan(bounds.y);
+  expect(checkbox.y+checkbox.height).toBeLessThan(bounds.y+bounds.height);
+  await leading.locator('.pg-checkbox__row').click();
+  await expect(selectAll).toBeChecked();
+  const rows=panel.locator('.pg-photo-gallery__row');
+  await expect(rows.nth(0).getByRole('checkbox')).toBeChecked();
+  await expect(rows.nth(1).getByRole('checkbox')).toBeChecked();
+  await rows.nth(0).locator('.pg-checkbox__row').click();
+  await expect(selectAll).toHaveJSProperty('indeterminate',true);
+  await leading.locator('.pg-checkbox__row').click();
+  await expect(selectAll).toBeChecked();
+  await leading.locator('.pg-checkbox__row').click();
+  await expect(selectAll).not.toBeChecked();
+  await expect(rows.nth(1).getByRole('checkbox')).not.toBeChecked();
+  await file.setInputFiles(Array.from({length:48},(_,i)=>({...image,name:'extra-'+i+'.svg'})));
+  await expect(panel.locator('.pg-photo-gallery__count')).toHaveText('50 / 50');
+  await expect(panel.getByRole('textbox',{name:'URL зображення'})).toBeDisabled();
+  await expect(selectAll).toBeEnabled();
+  await leading.locator('.pg-checkbox__row').click();
+  await expect(selectAll).toBeChecked();
+});
