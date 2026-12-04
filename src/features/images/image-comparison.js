@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — IMAGE COMPARISON
  * ╠════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Генерує порівняння дизайну з підписами, як у legacy.
- * ║ ЗАЛЕЖНОСТІ: ImageField, Input, Slider, Checkbox, Canvas, Shell FAB.
+ * ║ ЗАЛЕЖНОСТІ: PhotoGallery, Input, Slider, FormDialog, Menu, Canvas, Shell FAB.
  * ║ ПУБЛІЧНИЙ API: createImageComparison().
  * ║ ПРИНЦИП: Власний стан, один Canvas для preview та JPEG.
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
@@ -134,7 +134,7 @@ export function createImageComparison() {
     else void editText(target.kind,target.index);
   },{signal});
   canvas.addEventListener('keydown',event=>{
-    if(event.key==='Enter'||event.key===' '){event.preventDefault();menu.open();}
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();menu.open({keyboard:true});}
   },{signal});
   canvas.addEventListener('dragover',event=>{
     if(!busy&&!editing&&hit(event).kind==='photo'&&Array.from(event.dataTransfer?.types||[]).includes('Files')){
