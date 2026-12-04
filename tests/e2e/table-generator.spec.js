@@ -57,7 +57,7 @@ test('real instruments page has a native table without framed fields or demo con
   await expect(page.locator('#pg-tools-panel-tables .pg-tools-toast-demo')).toBeVisible();
   await expect(page.locator('#pg-tools-panel-tables .pg-tools-wave-demo')).toBeVisible();
   await expect(page.locator('#pg-tools-panel-tables .pg-tools-thinking-progress-demo')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Вітання Pinguin V6' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Вітання Pinguin V6/ })).toHaveCount(0);
   await expect(page.locator('#pg-instruments-panel-tables')).toHaveCount(0);
 });
 
@@ -2173,3 +2173,9 @@ test('unavailable glossary hides language control and diagnostics; retry restore
   await remove.click();
   await expect(page.locator('#pg-instruments-panel-tables table.pg-table tbody tr')).toHaveCount(1);
  });
+
+test('root opens the workspace without the old welcome modal', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/instruments$/);
+  await expect(page.getByRole('dialog', { name: 'Pinguin V6' })).toHaveCount(0);
+});

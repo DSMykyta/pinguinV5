@@ -48,13 +48,14 @@
   white-space: nowrap;
 }
 .pg-field__surface {
+  --pg-field-radius: 10px;
   --pg-field-surface-background: var(--pg-color-surface);
   --pg-field-autofill-text: var(--pg-color-text-primary);
   display: flex; align-items: stretch; position: relative;
   box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
   block-size: var(--pg-field-control-size); min-block-size: var(--pg-field-control-size);
   border: 1px solid var(--pg-color-border-strong);
-  border-radius: 10px; background: var(--pg-field-surface-background);
+  border-radius: var(--pg-field-radius); background: var(--pg-field-surface-background);
   color: var(--pg-color-text-primary);
   transition: border-color var(--pg-duration-fast) ease,
     box-shadow var(--pg-duration-fast) ease;
@@ -104,6 +105,17 @@
 .pg-field__edit {
   display: flex; align-items: center; flex: 1 1 auto;
   min-inline-size: 0; min-block-size: 0;
+  /* The native control inherits the inner outline through this wrapper.
+   * Autofill paint must stay inside the one-pixel surface border. */
+  border-radius: calc(var(--pg-field-radius) - 1px);
+}
+.pg-field__surface:has(> .pg-field__leading:not([hidden])) > .pg-field__edit {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.pg-field__surface:has(> .pg-field__trailing:not([hidden], .pg-field__trailing--decorative)) > .pg-field__edit {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 .pg-field__control {
   display: block; flex: 1 1 auto;

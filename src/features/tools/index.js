@@ -9,7 +9,6 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { showWelcomeDialog } from '../../ui/welcome-dialog/welcome-dialog.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { TABS } from './manifest.js';
 import { createPageView } from '../../ui/page/page.js';
@@ -60,14 +59,8 @@ export function mount(host, { setAsideContext, setSearchEntries, setSearchContex
   const tablePage = createPageView({ title: 'Таблиці' });
   const waveProgressDemo = createWaveProgressDemo();
   const thinkingProgressDemo = createThinkingProgressDemo();
-  const welcome = document.createElement('button');
-  welcome.type = 'button';
-  welcome.className = 'pg-button pg-button--secondary';
-  welcome.dataset.pgAction = 'welcome-dialog';
-  welcome.textContent = 'Вітання Pinguin V6 — showWelcomeDialog()';
-  welcome.addEventListener('click', () => { void showWelcomeDialog(); });
   tablePage.body.append(createToastDemo(), waveProgressDemo.element,
-    thinkingProgressDemo.element, welcome);
+    thinkingProgressDemo.element);
   // The table itself is the page surface; there is no duplicate title or card.
   let activeCollectionId=null;
   const dataViewsDemo = createDataViewsDemo({onPresentationChange:()=>syncActiveCollection('data-views')});

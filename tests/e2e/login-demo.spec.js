@@ -186,3 +186,35 @@ test('placeholder errors keep the native labels, password toggle and stable layo
   await expect(password).toHaveAttribute('type', 'password');
   await expect(password).toHaveValue('sample');
 });
+
+test('shared login controls inherit the inner outline without rounding the accessory seam', async ({ page }) => {
+  await page.goto('/login-demo');
+  const login = page.getByLabel('Логін');
+  const password = page.locator('#pg-login-demo-password');
+  const radii = async control => control.evaluate(node => {
+    const surface = node.closest('.pg-field__surface');
+    const frame = getComputedStyle(surface);
+    const inner = getComputedStyle(node);
+    const keys = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'];
+    return {
+      outer: keys.map(key => parseFloat(frame['border' + key + 'Radius'])),
+      inner: keys.map(key => parseFloat(inner['border' + key + 'Radius'])),
+      border: parseFloat(frame.borderTopWidth),
+    };
+  });
+  const verify = async () => {
+    const plain = await radii(login);
+    const withAccessory = await radii(password);
+    expect(plain.outer.every(radius => radius > plain.border)).toBe(true);
+    expect(plain.inner).toEqual(plain.outer.map(radius => radius - plain.border));
+    expect(withAccessory.outer).toEqual(plain.outer);
+    expect(withAccessory.inner).toEqual([plain.inner[0], 0, 0, plain.inner[3]]);
+  };
+  await verify();
+  await login.fill('demo');
+  await password.fill('sample');
+  await verify();
+  await page.getByRole('button', { name: 'Показати пароль' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await verify();
+});
