@@ -27,3 +27,5 @@
 ## Опційний вибір для обробки
 
 `selectable:true` використовує наявні Checkbox, Input, DataRow та PhotoCharm. Активне фото незалежне від множини вибраних. `getActive()`, `getSelectedIds()`, `clearSelection()`, `replaceFile(id,file,expectedUrl)` і `onActiveChange` доступні редактору без залежності галереї від feature. Стандартний режим з головним фото, перетягуванням і варіантами не змінено. `fetchImageFile` — спільний транспорт HTTP(S) без credentials.
+
+Глобальна геометрія PhotoGallery: кореневий `.pg-photo-gallery` не задає `gap`. Правило діє для всіх екземплярів, включно з Workspace, демо та сторінкою «Зображення». Локальний виняток `row-gap:0` для Workspace більше не потрібний; внутрішні проміжки дочірніх елементів не змінено.

@@ -10,7 +10,7 @@
  */
 
 
-.pg-photo-gallery { display:grid; gap:var(--pg-space-4); min-inline-size:0; container-type:inline-size; }
+.pg-photo-gallery { display:grid; min-inline-size:0; container-type:inline-size; }
 .pg-photo-gallery__heading { display:flex; align-items:center; justify-content:space-between; gap:var(--pg-space-2); }
 .pg-photo-gallery__title,.pg-photo-gallery__label { margin:0; }
 .pg-photo-gallery__count,.pg-photo-gallery__label { color:var(--pg-color-text-secondary); font-size:12px; }
@@ -34,7 +34,6 @@
   box-sizing:border-box; block-size:100cqh; min-block-size:0;
   grid-template-rows:auto minmax(0,1fr);
 }
-.pg-workspace-layout__navigator .pg-photo-gallery[data-pg-section-heading] { row-gap:0; }
 .pg-workspace-layout__navigator .pg-photo-gallery__layout {
   min-block-size:0; align-items:stretch;
 }
