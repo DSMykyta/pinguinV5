@@ -121,20 +121,6 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   // retain direct access to their own tabs without adding a global route link.
   const localNavigation = document.createElement('div');
   localNavigation.className = 'pg-sidebar__local-nav pg-sidebar__local-outlet';
-  if (onLogout) {
-    const logout = document.createElement('button');
-    logout.type = 'button';
-    logout.className = 'pg-sidebar__link pg-button--nav-item';
-    logout.setAttribute('aria-label', 'Вийти');
-    logout.dataset.pgTooltipCollapsed = 'Вийти';
-    logout.append(createIcon('external-link'));
-    const text = document.createElement('span');
-    text.className = 'pg-sidebar__link-text';
-    text.textContent = 'Вийти';
-    logout.append(text);
-    logout.addEventListener('click', onLogout);
-    nav.append(logout);
-  }
   nav.append(localNavigation);
 
   const bottom = document.createElement('div');
@@ -143,11 +129,17 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   const themeButton = createIconButton({
     label: 'Змінити тему',
     icon: 'monitor',
-    action: 'theme-cycle', tooltip: true,
+    action: 'theme-cycle', variant: 'corner', tooltip: true,
     onClick: onCycleTheme,
   });
-  themeButton.classList.add('pg-sidebar__theme-button', 'pg-icon-button--corner');
+  themeButton.classList.add('pg-sidebar__theme-button');
   bottom.append(themeButton);
+  if (onLogout) {
+    bottom.append(createIconButton({
+      label: 'Вийти', icon: 'logout', action: 'logout',
+      variant: 'corner', tooltip: true, onClick: onLogout,
+    }));
+  }
   sidebar.append(top, nav, bottom);
 
   let displayedTheme = null;
