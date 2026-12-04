@@ -3,7 +3,7 @@
  * ║ PINGUIN NEXT — CATALOG REVIEW
  * ╠════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Тимчасова двомовна черга аудиту каталогу.
- * ║ ЗАЛЕЖНОСТІ: Shared Tabs, Page, Checkbox, BilingualField, Textarea, EmptyState, Pagination, Clipboard.
+ * ║ ЗАЛЕЖНОСТІ: Shared Tabs, CollectionView, Checkbox, Badge, Link, Pagination, Clipboard.
  * ║ ПУБЛІЧНИЙ API: mount(host, context).
  * ║ ПРИНЦИП: Відмітка виконання належить лише цій черзі; тексти є окремими редакторськими пакетами.
  * ╚════════════════════════════════════════════════════════════════════════════════════╝
@@ -13,13 +13,11 @@ import catalog from './catalog.json';
 import reviews from './reviews.json';
 import { TABS } from './manifest.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
-import { createPageView } from '../../ui/page/page.js';
+import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCheckbox } from '../../ui/checkbox/checkbox.js';
-import { createTextarea } from '../../ui/textarea/textarea.js';
-import { createBilingualField } from '../../ui/compound-field/compound-field.js';
-import { createEmptyState } from '../../ui/empty-state/empty-state.js';
+import { createBadge } from '../../ui/badge/badge.js';
 import { createLink } from '../../ui/link/link.js';
-import { createPagination, createPaginationFabContext } from '../../ui/pagination/pagination.js';
+import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -43,7 +41,7 @@ function getLink(row, kind) {
   return ids.length ? { href: etalonUrl(kind, ids), confirmed: row.ids.every(id => Object.hasOwn(CONFIRMED, id)) } : null;
 }
 
-export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setFooterContent, setPageFabContext }) {
+export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setFooterContent, setPageFabContext, setHeaderActions }) {
   const events = new AbortController();
   const view = host.ownerDocument.defaultView;
   let complete = new Set(Object.keys(reviews).filter(id => reviews[id].completed === true));
@@ -90,145 +88,130 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     }
   }
   const ordered = [...catalog].sort((a,b) => Number(Boolean(reviews[b.ids[0]])) - Number(Boolean(reviews[a.ids[0]])));
-  const pages = Object.fromEntries(TABS.map(tab => {
-    const page = createPageView({ title: tab.label, showTitle: false });
-    page.element.classList.add('pg-catalog-review__page');
-    page.body.classList.add('pg-catalog-review__body');
-    return [tab.id, page];
-  }));
-  let active = 'pending', query = '', controls = [];
+  let active = 'pending';
+  let pageSize = 10;
+  const reviewOf = row => reviews[row.ids[0]];
   function matching() {
-    const needle = query.trim().toLocaleLowerCase('uk');
-    return ordered.filter(row => complete.has(row.ids[0]) === (active === 'done') &&
-      (!needle || (row.name + ' ' + row.ids.join(' ')).toLocaleLowerCase('uk').includes(needle)));
+    return ordered.filter(row => complete.has(row.ids[0]) === (active === 'done'));
   }
-  const pagination = createPagination({
-    total: matching().length, pageSize: 10,
-    onChange() {
-      paint();
-      pages[active].element.parentElement?.scrollTo({ top: 0 });
-    },
-  });
-  const p = text => { const el = document.createElement('p'); el.textContent = text; return el; };
   async function copyValue(value) {
     try { await copyText(value); showToast('Скопійовано.', { type: 'success' }); }
     catch { showToast('Не вдалося скопіювати.', { type: 'error' }); }
   }
-  function field(label, value) {
-    let input;
-    const copy = createIconButton({
-      label: 'Копіювати ' + label, icon: 'copy', variant: 'mini', tooltip: true,
-      onClick: () => void copyValue(input.getValue()),
-    });
-    copy.disabled = !value;
-    input = createTextarea({ label, value: value || '', readOnly: true, rows: 10, maxRows: 10, trailing: copy, trailingAlign: 'start' });
-    controls.push(input);
-    return input.element;
-  }
-  function renderRecord(row) {
-    const id = row.ids[0], review = reviews[id];
-    const section = document.createElement('section');
-    section.className = 'pg-catalog-review__record';
-    section.dataset.catalogGroup = id;
-    const checkbox = createCheckbox({
-      label: row.name, showLabel: false, checked: complete.has(id), disabled: loading || saving || !review?.ua || !review?.ru,
+  function completionCell(row) {
+    const id = row.ids[0], review = reviewOf(row);
+    return createCheckbox({
+      label: row.name, showLabel: false, checked: complete.has(id),
+      disabled: loading || saving || !review?.ua || !review?.ru,
       onChange(checked) { void saveCompletion(id, checked); },
-    });
-    controls.push(checkbox);
-    const header = document.createElement('div');
-    header.className = 'pg-catalog-review__header';
-    const title = document.createElement('h3');
-    title.className = 'pg-page__title';
-    const titleLabel = document.createElement('label');
-    titleLabel.htmlFor = checkbox.input.id;
-    titleLabel.textContent = row.name;
-    title.append(titleLabel);
-    header.append(checkbox.element, title);
-    section.append(header, p('Картки: ' + row.ids.length + ' · XML: ' + row.ids.join(', ')));
-    const links = document.createElement('div');
-    links.className = 'pg-catalog-review__links';
-    for (const kind of ['ID', 'extID']) {
-      const link = getLink(row, kind);
-      if (link) links.append(createLink({ label: kind + (link.confirmed ? '' : ' (звірити назву перед зміною)'), href: link.href, newTab: true }));
-    }
-    if (links.childElementCount) section.append(links);
-    if (!review) {
-      section.append(p('Ще не перевірено. Опис не створено.'));
-      return section;
-    }
-    section.append(p(review.blocked ? (review.ua ? 'Підготовлено чернетку; потрібна додаткова звірка.' : 'Заблоковано: новий опис до перевірки не публікувати.') : 'Опис підготовлено.'), p(review.reason));
-    if (review.beforeUa || review.beforeRu) {
-      const prefix = createBilingualField({
-        label: 'Текст перед назвою',
-        labels: { uk: 'UA · Текст перед назвою', ru: 'RU · Текст перед назвою' },
-        value: { uk: review.beforeUa ?? '', ru: review.beforeRu ?? '' },
-        readOnly: true, translationControls: false,
-        leadingAction: {
-          icon: 'copy',
-          label: language => 'Копіювати ' + (language === 'uk' ? 'UA' : 'RU') + ' · Текст перед назвою',
-          onClick: ({ value }) => void copyValue(value),
-        },
-      });
-      controls.push(prefix);
-      section.append(prefix.element);
-    }
-    if (review.ua && review.ru) {
-      const descriptions = document.createElement('div');
-      descriptions.className = 'pg-catalog-review__descriptions';
-      descriptions.append(field('UA · Опис HTML', review.ua), field('RU · Опис HTML', review.ru));
-      section.append(descriptions);
-    }
-    const sources = document.createElement('div');
-    sources.className = 'pg-catalog-review__links';
-    for (const url of review.sources || []) sources.append(createLink({ label: 'Джерело складу та інструкції', href: url, newTab: true }));
-    if (sources.childElementCount) section.append(sources);
-    return section;
+    }).element;
   }
-  function paint() {
-    for (const control of controls) control.destroy();
-    controls = [];
-    const rows = matching();
-    pagination.setTotal(rows.length);
-    const state = pagination.getState();
-    for (const page of Object.values(pages)) page.body.replaceChildren();
-    const body = pages[active].body;
-    if (!rows.length) {
-      const empty = createEmptyState({ message: 'Немає записів' });
-      empty.element.classList.add('pg-catalog-review__empty');
-      body.append(empty.element);
-      controls.push(empty);
-      empty.mount();
-      return;
+  function badge(value) {
+    return createBadge({ variant: 'text', value: String(value), wrap: true }).element;
+  }
+  function xmlCell(row) {
+    const group = document.createElement('span');
+    group.className = 'pg-catalog-review__links';
+    group.append(...row.ids.map(badge));
+    return group;
+  }
+  function nameCell(row) {
+    const name = document.createElement('span');
+    name.textContent = row.name;
+    const review = reviewOf(row);
+    const status = !review ? 'Ще не перевірено. Опис не створено.' :
+      review.blocked ? 'Потрібна додаткова звірка.' : 'Опис підготовлено.';
+    name.title = [row.name, status, review?.reason].filter(Boolean).join('\n');
+    return name;
+  }
+  function linkCell(row, kind) {
+    const link = getLink(row, kind);
+    if (!link) return '—';
+    const element = createLink({ label: kind + (link.confirmed ? '' : ' ?'), href: link.href, newTab: true });
+    if (!link.confirmed) {
+      element.setAttribute('aria-label', kind + ' (звірити назву перед зміною; відкриється у новій вкладці)');
+      element.title = 'Звірити назву перед зміною';
     }
-    const fragment = document.createDocumentFragment();
-    for (const row of rows.slice(state.start, state.end)) fragment.append(renderRecord(row));
-    body.append(fragment);
+    return element;
+  }
+  function copyColumn(key, label, actionLabel) {
+    return {
+      key, label, width: 92, sortable: false, filterable: false,
+      render(row) {
+        const value = reviewOf(row)?.[key];
+        const button = createIconButton({
+          label: actionLabel, icon: 'copy', variant: 'mini', tooltip: true,
+          onClick: () => void copyValue(value),
+        });
+        button.disabled = typeof value !== 'string' || !value.trim();
+        return button;
+      },
+    };
+  }
+  function sourceCell(row) {
+    const urls = reviewOf(row)?.sources ?? [];
+    if (!urls.length) return '—';
+    const group = document.createElement('span');
+    group.className = 'pg-catalog-review__links';
+    urls.forEach((href, index) => {
+      const link = createLink({ label: String(index + 1), href, newTab: true });
+      link.setAttribute('aria-label', 'Джерело ' + (index + 1) + ' (відкриється у новій вкладці)');
+      group.append(link);
+    });
+    return group;
+  }
+  const columns = [
+    { key: 'completed', label: 'Виконано', width: 84, sortable: false, filterable: false, mobileSummary: true, render: completionCell },
+    { key: 'cards', label: 'Картки', width: 72, sortValue: row => row.ids.length, filterValue: row => row.ids.length, render: row => badge(row.ids.length) },
+    { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
+    { key: 'name', label: 'Назва', primary: true, render: nameCell },
+    { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
+    { key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') },
+    copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
+    copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU'),
+    copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
+    copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),
+    { key: 'sources', label: 'Джерела', width: 110, sortable: false, filterable: false, render: sourceCell },
+  ];
+  const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
+    label: tab.label, columns, getRowId: row => row.ids[0],
+    rows: null, pageSize, modes: ['table'],
+  })]));
+  function paint() {
+    if (!loading) collections[active].setRows(matching());
+  }
+  function syncContext() {
+    const collection = collections[active];
+    setHeaderActions?.(collection.headerActions);
+    setFooterContent(collection.footerContent);
+    setPageFabContext?.(createPaginationFabContext({
+      getState: collection.getPagination, setPageSize: value => {
+        pageSize = value;
+        collection.setPageSize(value);
+      },
+      unit: 'груп', allLabel: 'Усі групи',
+    }));
   }
   const tabs = createTabs({
     idPrefix: 'pg-catalog-review', label: 'Перевірка описів', navHost: localNavigation,
-    items: TABS.map(tab => ({ ...tab, content: pages[tab.id].element })),
+    items: TABS.map(tab => ({ ...tab, content: collections[tab.id].element, scroll: 'contained' })),
     onChange(id) {
       active = id;
-      const firstPage = pagination.getState().page === 1;
-      pagination.setPage(1);
-      if (firstPage) paint();
-      pages[active].element.parentElement?.scrollTo({ top: 0 });
+      const collection = collections[id];
+      collection.setPageSize(pageSize);
+      collection.setPage(1);
+      paint();
+      syncContext();
     },
   });
   host.replaceChildren(tabs.element);
   registerLocalTabs(tabs);
-  setFooterContent(pagination.element);
-  setPageFabContext?.(createPaginationFabContext({
-    getState: pagination.getState, setPageSize: pagination.setPageSize,
-    unit: 'груп', allLabel: 'Усі групи',
-  }));
   setSearchContext(false);
   view?.addEventListener('focus', () => void refreshCompletion(), { signal: events.signal });
   void refreshCompletion();
   return () => {
     events.abort();
-    controls.forEach(control => control.destroy());
-    pagination.destroy();
+    Object.values(collections).forEach(collection => collection.destroy());
     tabs.destroy();
   };
 }

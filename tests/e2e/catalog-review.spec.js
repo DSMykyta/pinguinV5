@@ -10,23 +10,19 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
+const review = JSON.parse(readFileSync(new URL('../../src/features/catalog-review/reviews.json', import.meta.url), 'utf8'))['188'];
+const rowFor = page => page.getByRole('tabpanel').locator('[data-pg-row-id="188"]');
 test.describe.configure({ mode: 'serial' });
 
 test('catalog review persists and clears checked group across independent browser contexts', async ({ page, browser }) => {
   await page.goto('/catalog-review');
-  const row = page.locator('[data-catalog-group="188"]');
+  const row = rowFor(page);
   await expect(row).toBeVisible();
-  await expect(row.getByRole('heading', { level: 3 })).toHaveText(/BioTech Ginkgo Biloba/);
-  await expect(page.getByRole('heading', { name: 'До виконання', exact: true })).toHaveCount(0);
-  await expect(page.getByText(/^Груп: .*Перевірено:/)).toHaveCount(0);
+  await expect(row.locator('[data-pg-column="name"]')).toHaveText(/BioTech Ginkgo Biloba/);
   await expect(row.getByRole('link', { name: /^ID / })).toHaveAttribute('href', /%5BID%5D=IN%7C147/);
   await expect(row.getByRole('link', { name: /^extID / })).toHaveAttribute('href', /%5BextID%5D=IN%7C188/);
-  await expect(row.getByRole('textbox', { name: 'UA · Опис HTML', exact: true })).not.toHaveValue('');
-  const copy = row.getByRole('button', { name: 'Копіювати UA · Опис HTML', exact: true });
-  await expect(copy).toBeVisible();
-  await expect(copy).toBeEnabled();
-  await expect(copy.locator('svg.pg-icon path')).toHaveCount(1);
   await row.getByRole('checkbox').press('Space');
   await expect(row).toHaveCount(0);
   await page.getByRole('tab', { name: 'Виконані' }).click();
@@ -36,7 +32,7 @@ test('catalog review persists and clears checked group across independent browse
     const other = await second.newPage();
     await other.goto(page.url());
     await other.getByRole('tab', { name: 'Виконані' }).click();
-    const otherRow = other.locator('[data-catalog-group="188"]');
+    const otherRow = rowFor(other);
     await expect(otherRow.getByRole('checkbox')).toBeChecked();
     await otherRow.getByRole('checkbox').press('Space');
     await expect(otherRow).toHaveCount(0);
@@ -44,12 +40,10 @@ test('catalog review persists and clears checked group across independent browse
   await page.reload();
   await page.getByRole('tab', { name: 'Виконані' }).click();
   await expect(row).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Виконані', exact: true })).toHaveCount(0);
-  await expect(page.locator('.pg-empty-state')).toBeVisible();
-  await expect(page.locator('.pg-empty-state__cloud')).toBeVisible();
+  await expect(page.getByRole('tabpanel').locator('.pg-empty-state')).toBeVisible();
 });
 
-test('catalog review reuses bilingual input, side-by-side textareas and footer pagination', async ({ page }) => {
+test('catalog review uses the shared table, badges, four copy actions and footer pagination', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     let clipboard = '';
@@ -58,38 +52,33 @@ test('catalog review reuses bilingual input, side-by-side textareas and footer p
     } });
   });
   await page.goto('/catalog-review');
-  const row = page.locator('[data-catalog-group="188"]');
-  const prefix = row.getByRole('group', { name: 'Текст перед назвою' });
-  await expect(prefix.locator('.pg-badge--text')).toHaveText(['UA', 'RU']);
-  await expect(prefix.locator('input[readonly]')).toHaveCount(2);
-  await expect(prefix.getByRole('button', { name: /Перекласти/ })).toHaveCount(0);
-  const uaPrefix = prefix.getByRole('textbox', { name: 'UA · Текст перед назвою' });
-  await prefix.getByRole('button', { name: 'Копіювати UA · Текст перед назвою' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await uaPrefix.inputValue());
-  const ua = row.getByRole('textbox', { name: 'UA · Опис HTML' });
-  const ru = row.getByRole('textbox', { name: 'RU · Опис HTML' });
-  const copy = row.getByRole('button', { name: 'Копіювати UA · Опис HTML' });
-  await expect(ua).toBeVisible();
-  await expect(ru).toBeVisible();
-  const a = await ua.boundingBox(), b = await ru.boundingBox(), c = await copy.boundingBox();
-  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
-  expect(b.x).toBeGreaterThan(a.x + a.width);
-  expect(c.y - a.y).toBeLessThan(20);
-  await copy.click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await ua.inputValue());
-  const pagination = page.getByRole('navigation', { name: 'Пагінація' });
-  await expect(pagination.locator('[aria-current="page"]')).toHaveText('1');
-  await expect(page.locator('[data-catalog-group]')).toHaveCount(10);
+  const panel = page.getByRole('tabpanel');
+  const row = rowFor(page);
+  await expect(row).toBeVisible();
+  await expect(panel.locator('thead th')).toHaveCount(11);
+  await expect(panel.locator('thead th .pg-collection-view__column-name')).toHaveText([
+    'Виконано','Картки','XML','Назва','ID','extID','Назва UA','Назва RU','Опис UA','Опис RU','Джерела',
+  ]);
+  await expect(row.locator('[data-pg-column="cards"] .pg-badge')).toHaveText('1');
+  await expect(row.locator('[data-pg-column="ids"] .pg-badge')).toHaveText('188');
+  for (const [label, key] of [
+    ['Копіювати назву UA','beforeUa'], ['Копіювати назву RU','beforeRu'],
+    ['Копіювати опис UA','ua'], ['Копіювати опис RU','ru'],
+  ]) {
+    const button = row.getByRole('button', { name: label, exact: true });
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(review[key]);
+  }
+  await expect(row.locator('[data-pg-column="sources"] a')).toHaveCount(review.sources.length);
+  const pagination = page.getByRole('navigation', { name: 'Сторінки: До виконання' });
+  await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(10);
   await pagination.getByRole('button', { name: 'Сторінка 2', exact: true }).click();
-  await expect(pagination.locator('[aria-current="page"]')).toHaveText('2');
   await expect(row).toHaveCount(0);
-  const pageSize = pagination.getByRole('button', { name: 'Відкрити вибір кількості рядків' });
-  await expect(pageSize).toBeVisible();
-  await pageSize.click();
+  await pagination.getByRole('button', { name: 'Відкрити вибір кількості рядків' }).click();
   await pagination.getByRole('button', { name: '25 груп', exact: true }).click();
-  await expect(pagination.locator('[aria-current="page"]')).toHaveText('1');
-  await expect(page.locator('[data-catalog-group]')).toHaveCount(25);
+  await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(25);
   await page.getByRole('tab', { name: 'Виконані' }).click();
-  await expect(pagination.locator('[aria-current="page"]')).toHaveText('1');
-  await expect(page.locator('.pg-empty-state')).toBeVisible();
+  await expect(panel.locator('.pg-empty-state')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Сторінки: Виконані' })).toBeVisible();
 });

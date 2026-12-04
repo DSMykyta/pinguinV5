@@ -65,7 +65,7 @@
 - `src/features/catalog-review/manifest.js`
 - `src/features/catalog-review/catalog.json`
 - `src/features/catalog-review/reviews.json`
-- [Контракт](catalog-review.md): існуючі Page, Tabs, Checkbox, BilingualField, Textarea, EmptyState, Link, Pagination, Clipboard та Preferences; feature CSS тільки для розташування груп і колонок, без нового UI.
+- [Контракт](catalog-review.md): існуючі Tabs, CollectionView, Checkbox, Badge, Link, Pagination, Clipboard; feature CSS лише для групування бейджів і посилань, без нового табличного UI.
 
 ### src/features/table-generator — Незалежний документ складу
 
