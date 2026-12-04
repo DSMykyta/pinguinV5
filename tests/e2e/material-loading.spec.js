@@ -278,12 +278,41 @@ test('route loader is removed on success and failed module load without stale bu
     const manifest={id:'test',title:'Тест',route:'/test',type:'tool'};
     let resolve;
     const pending=outlet.displayPage({...manifest,load:()=>new Promise(r=>resolve=r)});
-    const busy=content.getAttribute('aria-busy')==='true'&&!!content.querySelector('.pg-material-loader');
+    const busy=content.getAttribute('aria-busy')==='true'&&!content.querySelector('.pg-material-loader');
     resolve({mount(host){host.textContent='Готово';}});await pending;
-    const success=content.textContent==='Готово'&&!content.hasAttribute('aria-busy');
+    await new Promise(r=>setTimeout(r,250));
+    const success=content.textContent==='Готово'&&!content.hasAttribute('aria-busy')&&!content.querySelector('.pg-material-loader');
     await outlet.displayPage({...manifest,load:async()=>{throw Error('test failure');}});
     const failure=!!content.querySelector('.pg-route-message')&&!content.hasAttribute('aria-busy')&&!content.querySelector('.pg-material-loader');
     outlet.dispose();content.remove();return {busy,success,failure};
   });
   expect(result).toEqual({busy:true,success:true,failure:true});
+});
+
+
+test('shared region loader waits for the grace period and cancels fast operations',async({page})=>{
+  await page.goto('/tools');
+  const result=await page.evaluate(async()=>{
+    const {mountMaterialLoading}=await import('/src/ui/busy-overlay/busy-overlay.js');
+    const host=document.createElement('div');
+    document.body.append(host);
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const visible=()=>Boolean(host.querySelector('.pg-material-loader'));
+    const fast=mountMaterialLoading(host);
+    const immediate=visible();
+    const busy=host.getAttribute('aria-busy');
+    fast.destroy();
+    host.textContent='Готово';
+    await wait(250);
+    const fastClean=!visible()&&host.textContent==='Готово'&&!host.hasAttribute('aria-busy')&&!host.hasAttribute('aria-describedby');
+    const slow=mountMaterialLoading(host);
+    const beforeDelay=visible();
+    await wait(250);
+    const afterDelay=visible()&&slow.isVisible()&&host.hasAttribute('aria-describedby');
+    slow.destroy();
+    const slowClean=!visible()&&!host.hasAttribute('aria-busy')&&!host.hasAttribute('aria-describedby');
+    host.remove();
+    return {immediate,busy,fastClean,beforeDelay,afterDelay,slowClean};
+  });
+  expect(result).toEqual({immediate:false,busy:'true',fastClean:true,beforeDelay:false,afterDelay:true,slowClean:true});
 });

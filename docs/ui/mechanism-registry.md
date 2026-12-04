@@ -310,7 +310,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/busy-overlay/busy-overlay.css`
 - `src/ui/busy-overlay/busy-overlay.js`
-- `mountMaterialLoading(region,{label})` — спільний неблокувальний стан порожньої області на основі чинного `createMaterialLoader`: aria-busy, aria-describedby, очищення при успіху/помилці/скасуванні. PageOutlet для всіх маршрутів і початкова перевірка сесії. Без додаткових скінів.
+- `mountMaterialLoading(region,{label,delay})` — спільний неблокувальний стан порожньої області на основі чинного `createMaterialLoader`: aria-busy від початку, видимий індикатор та aria-describedby лише після спільної затримки 200ms, очищення таймера при успіху/помилці/скасуванні. PageOutlet для всіх маршрутів і початкова перевірка сесії. Без додаткових скінів.
 
 ### src/ui/dialog — Модалки, підтвердження, lifecycle, overlay
 

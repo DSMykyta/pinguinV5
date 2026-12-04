@@ -12,6 +12,8 @@
 import { yieldToPaint } from '../../core/yield-to-paint.js';
 import { createThinkingProgress } from '../thinking-progress/thinking-progress.js';
 
+const DEFAULT_LOADING_DELAY = 200;
+
 function createIndicator(doc,label){
   const indicator=doc.createElement('span');
   indicator.className='pg-busy-overlay__indicator';
@@ -33,30 +35,46 @@ export function createMaterialLoader({label='Завантаження'}={}){
 // Non-modal loading of an empty region (route or initial session).
 // Own only the indicator and ARIA state; never delay the real operation.
 let regionSequence=0;
-export function mountMaterialLoading(region,{label='Завантаження'}={}){
+export function mountMaterialLoading(region,{label='Завантаження',delay=DEFAULT_LOADING_DELAY}={}){
+  if(!Number.isFinite(delay)||delay<0)throw new TypeError('Invalid loading delay');
   const loader=createMaterialLoader({label});
   const indicator=loader.element.firstElementChild;
+  const view=region.ownerDocument.defaultView;
   indicator.id='pg-material-loading-'+(++regionSequence);
   const previousBusy=region.getAttribute('aria-busy');
   const previousDescription=region.getAttribute('aria-describedby');
   const description=[previousDescription,indicator.id].filter(Boolean).join(' ');
   region.setAttribute('aria-busy','true');
-  region.setAttribute('aria-describedby',description);
-  region.replaceChildren(loader.element);
-  let disposed=false;
-  return Object.freeze({destroy(){
+  region.replaceChildren();
+  let disposed=false,visible=false,timer=null;
+  function reveal(){
+    timer=null;
     if(disposed)return;
-    disposed=true;
-    loader.destroy();
-    if(region.getAttribute('aria-describedby')!==description)return;
-    if(previousDescription===null)region.removeAttribute('aria-describedby');
-    else region.setAttribute('aria-describedby',previousDescription);
-    if(previousBusy===null)region.removeAttribute('aria-busy');
-    else region.setAttribute('aria-busy',previousBusy);
-  }});
+    visible=true;
+    region.setAttribute('aria-describedby',description);
+    region.append(loader.element);
+  }
+  if(delay===0)reveal();
+  else timer=view.setTimeout(reveal,delay);
+  return Object.freeze({
+    isVisible:()=>visible&&!disposed,
+    destroy(){
+      if(disposed)return;
+      disposed=true;
+      if(timer!==null)view.clearTimeout(timer);
+      timer=null;
+      loader.destroy();
+      if(visible&&region.getAttribute('aria-describedby')===description){
+        if(previousDescription===null)region.removeAttribute('aria-describedby');
+        else region.setAttribute('aria-describedby',previousDescription);
+      }
+      if(previousBusy===null)region.removeAttribute('aria-busy');
+      else region.setAttribute('aria-busy',previousBusy);
+    },
+  });
 }
 
-export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = 200, variant = 'material' } = {}) {
+export async function runWithBusyOverlay(task, { label = 'Обробка', signal, delay = DEFAULT_LOADING_DELAY, variant = 'material' } = {}) {
   if (typeof task !== 'function' || typeof label !== 'string' || !label.trim() ||
       !Number.isFinite(delay) || delay < 0 || !['material','thinking'].includes(variant))
     throw new TypeError('Busy overlay requires task and label');

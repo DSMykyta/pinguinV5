@@ -62,8 +62,8 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       if (typeof pageModule.mount !== 'function') {
         throw new TypeError('Page is missing mount(): ' + page.id);
       }
-      // Give the existing indicator a paint opportunity before synchronous mount.
-      await yieldToPaint(content.ownerDocument.defaultView,controller.signal);
+      // Only a revealed loader needs a paint opportunity; fast routes mount immediately.
+      if (loading?.isVisible()) await yieldToPaint(content.ownerDocument.defaultView,controller.signal);
       if (revision !== pageRevision || controller.signal.aborted) return;
       const cleanup = pageModule.mount(content, {
         signal: controller.signal,
