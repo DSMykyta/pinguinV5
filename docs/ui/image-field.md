@@ -13,3 +13,5 @@ Native `input[type=file]` powers the picker; the dropzone supplies drag-and-drop
 - Test valid pick/drop, invalid MIME/size, replacement, remove, cleanup, disabled and two independent instances. No feature import or global listener registry.
 
 References: [MDN file input](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file); [MDN File Drag and Drop](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API/File_drag_and_drop).
+
+Для редактора, який вже виводить вибране фото на власному полотні, `showPreview:false` прибирає дубль мініатюри й назви, залишаючи штатні завантаження, заміну та видалення. За замовчуванням поведінка незмінна.

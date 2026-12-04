@@ -98,3 +98,66 @@ function sanitizeFileBaseName(value) {
         .replace(/[. ]+$/g, '')
         .trim();
 }
+
+const UA_TO_LAT = {
+    'А': 'A',   'а': 'a',
+    'Б': 'B',   'б': 'b',
+    'В': 'V',   'в': 'v',
+    'Г': 'H',   'г': 'h',
+    'Ґ': 'G',   'ґ': 'g',
+    'Д': 'D',   'д': 'd',
+    'Е': 'E',   'е': 'e',
+    'Є': 'Ye',  'є': 'ie',
+    'Ж': 'Zh',  'ж': 'zh',
+    'З': 'Z',   'з': 'z',
+    'И': 'Y',   'и': 'y',
+    'І': 'I',   'і': 'i',
+    'Ї': 'Yi',  'ї': 'i',
+    'Й': 'Y',   'й': 'i',
+    'К': 'K',   'к': 'k',
+    'Л': 'L',   'л': 'l',
+    'М': 'M',   'м': 'm',
+    'Н': 'N',   'н': 'n',
+    'О': 'O',   'о': 'o',
+    'П': 'P',   'п': 'p',
+    'Р': 'R',   'р': 'r',
+    'С': 'S',   'с': 's',
+    'Т': 'T',   'т': 't',
+    'У': 'U',   'у': 'u',
+    'Ф': 'F',   'ф': 'f',
+    'Х': 'Kh',  'х': 'kh',
+    'Ц': 'Ts',  'ц': 'ts',
+    'Ч': 'Ch',  'ч': 'ch',
+    'Ш': 'Sh',  'ш': 'sh',
+    'Щ': 'Shch','щ': 'shch',
+    'Ь': '',    'ь': '',
+    'Ю': 'Yu',  'ю': 'iu',
+    'Я': 'Ya',  'я': 'ia',
+    '\'': '',
+    '\u2019': '',
+    // RU fallback
+    'Ё': 'Yo',  'ё': 'yo',
+    'Ы': 'Y',   'ы': 'y',
+    'Э': 'E',   'э': 'e',
+};
+
+// Lowercase-only map для slugify/normalizeName
+const TRANSLIT_LOWER = {};
+for (const [k, v] of Object.entries(UA_TO_LAT)) {
+    const lk = k.toLowerCase();
+    if (!TRANSLIT_LOWER[lk]) TRANSLIT_LOWER[lk] = v.toLowerCase();
+}
+
+function slugify(text) {
+    if (!text) return '';
+    let result = text.toLowerCase();
+    result = result.replace(/./g, ch => TRANSLIT_LOWER[ch] || ch);
+    result = result.replace(/[^a-z0-9]+/g, '-');
+    result = result.replace(/^-+|-+$/g, '');
+    return result;
+}
+
+
+export function getComparisonFilename(title) {
+    return (slugify(String(title || 'compare')) || 'compare') + '.jpg';
+}

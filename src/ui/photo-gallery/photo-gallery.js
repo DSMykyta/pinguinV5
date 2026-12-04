@@ -148,7 +148,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       const isActive=selectable?entry.id===activeId:index===0;
       r.main.setValue(isActive?(selectable?'Активне':'Головне'):'');
       r.row.dataset.pgMain = String(isActive);
-      if(r.checkbox){r.checkbox.setChecked(selected.has(entry.id));r.checkbox.setDisabled(busy);r.activeButton.setAttribute('aria-pressed',String(isActive));r.activeButton.disabled=busy;r.nameField.input.disabled=busy;}
+      if(r.checkbox){r.checkbox.setChecked(selected.has(entry.id));r.checkbox.setDisabled(busy);r.row.setAttribute('aria-current',String(isActive));r.row.tabIndex=busy?-1:0;r.nameField.input.disabled=busy;}
       r.row.setAttribute('aria-label','Фото '+(index+1));
       r.handle.setAttribute('aria-label','Змінити порядок фото '+(index+1));
       r.handle.disabled = busy || entries.length < 2;
@@ -176,20 +176,20 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     handle.dataset.pgDragHandle = '';
     const ext = createBadge({variant:'text',value:'',tone:'tertiary'});
     const remove = createIconButton({label:'Видалити фото',icon:'x',variant:'mini',onClick:()=>removePhoto(entry.id)});
-    let checkbox=null,activeButton=null,nameField=null;
+    let checkbox=null,nameField=null;
     if(selectable){
       checkbox=createCheckbox({label:'Вибрати фото '+entry.id,showLabel:false,onChange:checked=>{
         if(checked)selected.add(entry.id);else selected.delete(entry.id);updateLabels();
       }});
-      activeButton=createIconButton({label:'Переглянути фото '+entry.id,icon:'visibility',variant:'mini',tooltip:true,onClick:()=>setActive(entry.id)});
       if(entry.name===undefined)entry.name=(entry.file?.name||'image').replace(/\.[^.]+$/,'');
-      nameField=createInput({label:'Назва файла '+entry.id,labelPresentation:'sr-only',value:entry.name,onInput:value=>{entry.name=value;}});
+      nameField=createInput({label:'Назва файла '+entry.id,labelPresentation:'sr-only',errorPresentation:'sr-only',value:entry.name,onInput:value=>{entry.name=value;}});
       title.replaceWith(nameField.element);
-      row.prepend(checkbox.element);row.append(activeButton);
-      image.addEventListener('click',()=>setActive(entry.id),{signal});
+      row.prepend(checkbox.element);
+      row.addEventListener('click',event=>{if(!event.target.closest('button,input,label,textarea,a'))setActive(entry.id);},{signal});
+      row.addEventListener('keydown',event=>{if(event.target===row&&['Enter',' '].includes(event.key)){event.preventDefault();setActive(entry.id);}},{signal});
     }else row.prepend(handle);
     row.append(ext.element,remove);
-    return {row,title,image,handle,remove,main,ext,checkbox,activeButton,nameField};
+    return {row,title,image,handle,remove,main,ext,checkbox,nameField};
   }
   function disposeRow(r){r.checkbox?.destroy();r.nameField?.destroy();r.row.remove();}
   function render() {

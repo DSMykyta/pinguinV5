@@ -17,13 +17,12 @@ import { createSegmentSwitch } from '../../ui/segment-switch/segment-switch.js';
 import { createIconButton, withButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { showConfirmDialog } from '../../ui/dialog/dialog.js';
 import { MAX_SIDE, MAX_FILE_BYTES, IMAGE_FORMATS, decodeImage, transformImage, exportCanvas, encodeImage } from './image-rendering.js';
 import { buildDownloadFileName, createDownloadNameRegistry, getOutputExtension } from './image-filenames.js';
 import { downloadImage, writeImage, pickImageDirectory } from './image-export.js';
 
 export function createImageEditor() {
-  const page=createPageView({title:'Обробка зображень',showTitle:false});
+  const page=createPageView({title:'Обробка зображень'});
   const controls=document.createElement('div');controls.className='pg-images__controls';
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
@@ -43,8 +42,7 @@ export function createImageEditor() {
   const apply=document.createElement('button');apply.type='button';apply.className='pg-button pg-button--outline';
   const square=document.createElement('button');square.type='button';square.className='pg-button pg-button--outline';square.textContent='Квадратизувати';
   const folder=createIconButton({label:'Зберегти в обрану папку',icon:'folder-open',variant:'mini',tooltip:true,onClick:()=>void save(true)});
-  const reset=createIconButton({label:'Очистити зображення',icon:'refresh',variant:'mini',tooltip:true,onClick:()=>void resetGallery()});
-  headerActions.append(reset,folder);
+  headerActions.append(folder);
   const gallery=createPhotoGallery({
     label:'Галерея',selectable:true,maxPhotos:50,maxBytes:MAX_FILE_BYTES,
     onChange:()=>void syncActive(),onActiveChange:()=>void syncActive(),
@@ -57,7 +55,7 @@ export function createImageEditor() {
   }
   function syncButtons(){
     const empty=!gallery.getValue().length;
-    for(const button of [apply,square,folder,reset])button.disabled=busy||empty;
+    for(const button of [apply,square,folder])button.disabled=busy||empty;
     mode.setDisabled(busy||empty);width.input.disabled=height.input.disabled=busy||empty;
     gallery.element.inert=busy;
   }
@@ -65,7 +63,7 @@ export function createImageEditor() {
     if(disposed)return;
     syncButtons();
     const entry=gallery.getActive();
-    if(entry?.url===currentUrl)return;
+    if((entry?.url??null)===currentUrl)return;
     currentUrl=entry?.url??null;
     const own=++revision;currentSize=null;syncMode();
     if(!entry)return;
@@ -123,11 +121,6 @@ export function createImageEditor() {
       if(!disposed){gallery.clearSelection();notify((directory?'Збережено: ':'Підготовлено до завантаження: ')+count,'success');}
     }catch(error){if(error?.name!=='AbortError')notify('Експортовано: '+count+'. '+error.message,'error');}
     finally{busy=false;if(!disposed)syncButtons();}
-  }
-  async function resetGallery(){
-    if(busy||disposed)return;
-    const accepted=await showConfirmDialog({title:'Очистити галерею?',message:'Завантажені зображення та зміни буде видалено.',confirmText:'Очистити',destructive:true});
-    if(accepted&&!disposed&&!busy){gallery.setValue([]);void syncActive();}
   }
   apply.addEventListener('click',()=>void transform(mode.getValue(),apply));
   square.addEventListener('click',()=>void transform('square',square));

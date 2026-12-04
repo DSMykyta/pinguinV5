@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { imageDimensions, fittedRect, wrapText, encodeImage } from './image-rendering.js';
-import { buildDownloadFileName, createDownloadNameRegistry } from './image-filenames.js';
+import { buildDownloadFileName, createDownloadNameRegistry, getComparisonFilename } from './image-filenames.js';
 test('resize, canvas, square and bounds',()=>{
   assert.deepEqual(imageDimensions(300,200,'resize',150,100),{width:150,height:100});
   assert.deepEqual(imageDimensions(300,200,'canvas',500,undefined),{width:500,height:200});
@@ -34,4 +34,8 @@ test('legacy output names include dimensions and unique suffix',()=>{
   const registry=createDownloadNameRegistry(),item={baseName:'product'};
   assert.equal(buildDownloadFileName(item,'jpg',registry,100,200),'product_100x200.jpg');
   assert.equal(buildDownloadFileName(item,'jpg',registry,100,200),'product-1_100x200.jpg');
+});
+
+test('comparison filename follows legacy transliteration',()=>{
+  assert.equal(getComparisonFilename('НОВИЙ ДИЗАЙН ТОВАРУ'),'novyi-dyzain-tovaru.jpg');
 });

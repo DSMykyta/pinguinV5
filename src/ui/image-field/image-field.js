@@ -14,7 +14,7 @@ const DEFAULT_TYPES=['image/png','image/jpeg','image/webp','image/gif','image/av
 
 export function createImageField({
   label,id,value=null,description='',error='',disabled=false,
-  maxBytes=2*1024*1024,acceptedTypes=DEFAULT_TYPES,onChange,
+  maxBytes=2*1024*1024,acceptedTypes=DEFAULT_TYPES,showPreview=true,onChange,
 }={}) {
   if(typeof label!=='string'||!label.trim())throw new TypeError('Image Field label is required');
   if(!Number.isFinite(maxBytes)||maxBytes<=0)throw new RangeError('maxBytes must be positive');
@@ -61,7 +61,8 @@ export function createImageField({
   replace.className='pg-image-field__replace pg-button pg-button--outline pg-button--compact';
   replace.textContent='Замінити';
   replace.disabled=Boolean(disabled);
-  preview.append(image,imageName,replace,remove);
+  if(showPreview)preview.append(image,imageName);
+  preview.append(replace,remove);
   const instruction=document.createElement('span');
   instruction.className='pg-image-field__instruction';
   instruction.textContent='Перетягніть зображення сюди або виберіть файл';
