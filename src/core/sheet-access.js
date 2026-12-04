@@ -30,10 +30,10 @@ export const publicSheetBooks=Object.freeze({
     'text-SM':327986443,'text-FS':559228099,'etalon-nameFormed':916076151,Glossary:2139266613}),
   products:book('1m4OfDUhdbqFKSVJJeWVYjGGTdCycshQeGRiYEulx8bE',{
     Products:0,ProductVariants:649136452,ProductGroups:1873654597,RedirectTarget:1641646787,Banners:1208466784,Blog:908847151}),
-  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,ScientificNames:1010,BrandedIngredients:1011,Morphology:1012,Connectors:1013,Normalization:1014,EAdditives:1007,BannedClaims:208671340,Brands:1015}),
+  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,ScientificNames:1010,BrandedIngredients:1011,Morphology:1012,Connectors:1013,Normalization:1014,EAdditives:1007,EAdditiveGuide:1016,BannedClaims:208671340,Brands:1015}),
 });
 const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,maxRows:sheet==='Morphology'?20000:10000});
-const translationColumns=sheet=>sheet==='Brands'?'A:I':['ScientificNames','BrandedIngredients'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
+const translationColumns=sheet=>sheet==='Brands'?'A:I':['ScientificNames','BrandedIngredients','EAdditiveGuide'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
 export const sheetReadOperations=Object.freeze({
   ...Object.fromEntries(Object.entries(publicSheetBooks).flatMap(([name,entry])=>
     Object.keys(entry.sheets).map(sheet=>[name+'.'+sheet,operation(name,sheet,
@@ -50,6 +50,7 @@ export const sheetReadOperations=Object.freeze({
   translationConnectors:operation('translations','Connectors','A:L'),
   translationNormalization:operation('translations','Normalization','A:F'),
   translationEAdditives:operation('translations','EAdditives','A:L'),
+  translationEAdditiveGuide:operation('translations','EAdditiveGuide','A:E'),
   translationBannedClaims:operation('translations','BannedClaims','A:J'),
   translationBrands:operation('translations','Brands','A:I'),
 });

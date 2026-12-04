@@ -611,3 +611,5 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 - PhotoGallery `reset()` очищає фото, вибір, URL, помилки, undo та скасовує поточний URL-запит. Порівняння використовує `createRevealPanel()` для верхнього видалення та нижнього масштабу з чинними motion tokens.
 
 **Глобальне правило Loader (05.12.2026):** жоден індикатор завантаження не супроводжується видимим текстом. MaterialLoader, ThinkingProgress, WaveProgress та Button loading зберігають доступні назви; CollectionView у стані loading вставляє тільки MaterialLoader. Повідомлення про помилки й порожні результати не змінюються. Назви демонстрацій компонентів не є текстом індикатора.
+
+- Довідка E-номерів: чинні `IconButton`, `showDialog`, `mountMaterialLoading`, `createLink`; окремий `EAdditiveGuide` у Google Sheets через `readLocalSheet` і `parseEAdditiveGuide`. Без локального CSS та вшитого тексту довідки.

@@ -11,7 +11,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { E_ADDITIVE_COLUMNS,parseEAdditives,loadEAdditives } from './e-additives.js';
+import { E_ADDITIVE_COLUMNS,parseEAdditives,loadEAdditives,E_ADDITIVE_GUIDE_COLUMNS,parseEAdditiveGuide,loadEAdditiveGuide } from './e-additives.js';
 const row=['E101(i)','Рибофлавін','Рибофлавин','Riboflavin','Вітамін B2','','','https://example.org'];
 test('existing eight-column and extended eleven-column additive records',()=>{
   const old=parseEAdditives([E_ADDITIVE_COLUMNS.slice(0,8),row]);
@@ -62,4 +62,19 @@ test('EAdditives reads rearranged columns without changing fields',()=>{
   const source=[E_ADDITIVE_COLUMNS,[...row,'Барвник','Коротко','Розлого','']];
   const reverse=source.map(values=>E_ADDITIVE_COLUMNS.map((_,i)=>values[E_ADDITIVE_COLUMNS.length-1-i]??''));
   assert.deepEqual(parseEAdditives(reverse),parseEAdditives(source));
+});
+
+
+test('E guide reads independent sheet, handles moved columns and rejects unsafe sources',async()=>{
+  const values=['example','Група','Опис','Приклад','https://example.org/guide'];
+  const source=[E_ADDITIVE_GUIDE_COLUMNS,values];
+  const result=await loadEAdditiveGuide({fetcher:async url=>{
+    assert.equal(url,'/api/sheets-read?source=translationEAdditiveGuide');
+    return {ok:true,headers:new Headers({'content-type':'application/json'}),json:async()=>({rows:source,potentiallyTruncated:false})};
+  }});
+  assert.equal(result[0].title,'Група');
+  assert.deepEqual(parseEAdditiveGuide(source.map(r=>[...r].reverse())),result);
+  assert.throws(()=>parseEAdditiveGuide([E_ADDITIVE_GUIDE_COLUMNS,[...values.slice(0,-1),'javascript:alert(1)']]));
+  assert.throws(()=>parseEAdditiveGuide([E_ADDITIVE_GUIDE_COLUMNS,values,values]));
+  assert.throws(()=>parseEAdditiveGuide([E_ADDITIVE_GUIDE_COLUMNS]));
 });

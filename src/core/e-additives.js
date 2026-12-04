@@ -41,3 +41,26 @@ export async function loadEAdditives({fetcher=globalThis.fetch}={}){
   const data=await readLocalSheet('translationEAdditives',{fetcher,label:'EAdditives'});
   return parseEAdditives(data?.rows);
 }
+
+
+export const E_ADDITIVE_GUIDE_COLUMNS=Object.freeze(['id','title_uk','description_uk','examples_uk','source_url']);
+export function parseEAdditiveGuide(rows){
+  if(!Array.isArray(rows)||rows.length>100)throw new Error('Некоректна структура довідки E-добавок');
+  const projected=projectSheetRows(rows,E_ADDITIVE_GUIDE_COLUMNS);
+  const seen=new Set(),result=[];
+  for(const row of projected.slice(1)){
+    const [id,title,description,examples,sourceUrl]=E_ADDITIVE_GUIDE_COLUMNS.map((_,i)=>String(row[i]??'').trim());
+    if(![id,title,description,examples,sourceUrl].some(Boolean))continue;
+    if(!id||seen.has(id)||!title||!description)throw new Error('Некоректний запис довідки E-добавок');
+    const url=new URL(sourceUrl);
+    if(url.protocol!=='https:'||url.username||url.password)throw new Error('Некоректне джерело довідки');
+    seen.add(id);
+    result.push(Object.freeze({id,title,description,examples,sourceUrl:url.href}));
+  }
+  if(!result.length)throw new Error('Довідка E-добавок порожня');
+  return Object.freeze(result);
+}
+export async function loadEAdditiveGuide({fetcher=globalThis.fetch}={}){
+  const data=await readLocalSheet('translationEAdditiveGuide',{fetcher,label:'EAdditiveGuide'});
+  return parseEAdditiveGuide(data?.rows);
+}

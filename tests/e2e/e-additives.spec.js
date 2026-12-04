@@ -352,3 +352,19 @@ test('E editor uses the global empty photo state, never decorative tiles, and sa
   await dialog.getByRole('button',{name:'Зберегти',exact:true}).click();
   await expect.poll(()=>written?.data?.at(-1)).toBe('https://example.org/photo.svg');
 });
+
+
+test('E-number information dialog reads external guide through the shared sheet transport',async({page})=>{
+  await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:[['e_code','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','source_url'],['E100','Куркумін','Куркумин','Curcumin','','','','https://example.org']],potentiallyTruncated:false}}));
+  await page.route('**/api/sheets-read?source=translationEAdditiveGuide',route=>route.fulfill({json:{rows:[['id','title_uk','description_uk','examples_uk','source_url'],['test','Тестова група','Опис із Google Sheets','Приклад','https://example.org/guide']],potentiallyTruncated:false}}));
+  await page.goto('/glossary');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await page.getByRole('button',{name:'Довідка про E-номери',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Харчові добавки: E-номери'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading',{name:'Тестова група'})).toBeVisible();
+  await expect(dialog.getByText('Опис із Google Sheets')).toBeVisible();
+  await expect(dialog.getByRole('link',{name:/Джерело/})).toHaveAttribute('href','https://example.org/guide');
+  await dialog.getByRole('button',{name:'Зрозуміло'}).click();
+  await expect(dialog).toHaveCount(0);
+});
