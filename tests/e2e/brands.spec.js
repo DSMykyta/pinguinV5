@@ -13,6 +13,7 @@ import { test,expect } from '@playwright/test';
 import { BRAND_COLUMNS } from '../../src/core/brands.js';
 test('brands uses the existing collection and search',async({page})=>{
   let rows=[BRAND_COLUMNS,['1','','Example','EX Nutrition','https://example.org','США','Короткий опис','Краткое описание'],['2','1','Other','','']];
+  rows=rows.map(row=>BRAND_COLUMNS.map((_,i)=>row[BRAND_COLUMNS.length-1-i]??''));
   await page.route('**/api/sheets-read?source=translationBrands',route=>route.fulfill({json:{rows,potentiallyTruncated:false}}));
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'Бренди',exact:true}).click();

@@ -17,7 +17,7 @@ import {TERM_COLUMNS,FORM_COLUMNS,CORRECTION_COLUMNS,INVARIANT_COLUMNS} from '..
 import {MORPHOLOGY_SHEET_COLUMNS,CONNECTOR_COLUMNS,NORMALIZATION_COLUMNS} from '../../src/core/glossary-rules.js';
 const extra={ScientificNames:INVARIANT_COLUMNS,BrandedIngredients:INVARIANT_COLUMNS,Morphology:MORPHOLOGY_SHEET_COLUMNS,Connectors:CONNECTOR_COLUMNS,Normalization:NORMALIZATION_COLUMNS};
 const byGid={'1010':extra.ScientificNames,'1011':extra.BrandedIngredients,'1012':extra.Morphology,'1013':extra.Connectors,'1014':extra.Normalization};
-test('private dictionary reads fixed ranges, rechecks permission on cache hits',async()=>{
+test('private dictionary reads allowlisted whole tabs, rechecks permission on cache hits',async()=>{
  const calls=[];
  const load=createGlossarySource({mode:'authenticated',environment:{SPREADSHEET_ID_TRANSLATIONS:'private-book'},
   authorize:p=>p?.allowed===true,getAccessToken:()=> 'token',
@@ -32,7 +32,7 @@ test('private dictionary reads fixed ranges, rechecks permission on cache hits',
  assert.deepEqual(calls,[]);
  const snapshot=await load({allowed:true});
  assert.equal(snapshot.terms[1][4],'milk');
- assert.deepEqual(calls.sort(),["BrandedIngredients'!A1:E10000","Connectors'!A1:L10000","Corrections'!A1:K10000","Morphology'!A1:L20000","Normalization'!A1:F10000","ScientificNames'!A1:E10000","ServingForms'!A1:O10000","Terms'!A1:K10000","Units'!A1:K10000"].map(s=>"/v4/spreadsheets/private-book/values/'"+s));
+ assert.deepEqual(calls.sort(),['BrandedIngredients','Connectors','Corrections','Morphology','Normalization','ScientificNames','ServingForms','Terms','Units'].map(s=>"/v4/spreadsheets/private-book/values/'"+s+"'"));
  await assert.rejects(load({allowed:false}),/forbidden/);
  assert.equal(await load({allowed:true}),snapshot);
  assert.equal(calls.length,9);

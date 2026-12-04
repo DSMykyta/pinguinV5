@@ -84,3 +84,9 @@ test('multiword claims match Ukrainian inflection changes and ignore neutral ins
   assert.deepEqual(scanClaimText('Не зменшує інтенсивність запальних процесів. При наявності протипоказань.', rules), []);
   assert.deepEqual(scanClaimText('Склад: незамінні амінокислоти, 90 мг вітаміну С. Состав: незаменимые аминокислоты.', rules), []);
 });
+
+test('claim rules are independent of physical column order',()=>{
+  const rows=[headers,rule('a','review','phrase','тест')];
+  const reverse=rows.map(row=>headers.map((_,i)=>row[headers.length-1-i]??''));
+  assert.deepEqual(parseClaimRules(reverse),parseClaimRules(rows));
+});

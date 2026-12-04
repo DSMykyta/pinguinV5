@@ -10,7 +10,8 @@
  */
 
 import { E_ADDITIVE_COLUMNS, parseEAdditives } from '../../src/core/e-additives.js';
-import { createGlossary, TERM_COLUMNS, FORM_COLUMNS, INVARIANT_COLUMNS, NOTATION_CATEGORIES } from '../../src/core/glossary.js';
+import { createGlossary, TERM_COLUMNS, FORM_COLUMNS, INVARIANT_COLUMNS, CORRECTION_COLUMNS, NOTATION_CATEGORIES, projectGlossaryRows } from '../../src/core/glossary.js';
+import { resolveSheetColumns, projectSheetRows } from '../../src/core/sheet-columns.js';
 import { publicSheetBooks } from '../../src/core/sheet-access.js';
 
 const registries = Object.freeze({Terms:'terms',Units:'units',ServingForms:'servingForms',Corrections:'corrections',ScientificNames:'scientificNames',BrandedIngredients:'brandedIngredients',Morphology:'morphologySheet',Connectors:'connectors',Normalization:'normalization'});
@@ -39,7 +40,29 @@ const clean = value => {
   return value.trim();
 };
 
+function canonicalSnapshot(snapshot){
+  const next={...snapshot};
+  for(const [key,columns] of [['terms',TERM_COLUMNS],['units',TERM_COLUMNS],['servingForms',FORM_COLUMNS],['corrections',CORRECTION_COLUMNS],['invariants',INVARIANT_COLUMNS],['scientificNames',INVARIANT_COLUMNS],['brandedIngredients',INVARIANT_COLUMNS]]){
+    if(next[key]!=null)next[key]=projectGlossaryRows(next[key],columns);
+  }
+  return next;
+}
+// The planner deals in canonical schema order; only the writer sees physical coordinates.
+function writeLayout(raw,columns){
+  try{return resolveSheetColumns(raw?.[0],columns);}catch(error){throw fail('Перевірте структуру реєстру: '+error.message,409);}
+}
+function rowWrites(sheetId,rowIndex,layout,columns,values,encode,skip=new Set()){
+  return columns.flatMap((key,i)=>skip.has(key)?[]:[{updateCells:{
+    start:{sheetId,rowIndex,columnIndex:layout.index(key)},rows:[{values:[encode(values[i],key)]}],fields:'userEnteredValue'
+  }}]);
+}
+function appendRow(sheetId,layout,columns,values,encode){
+  const cells=Array.from({length:Math.max(...columns.map(key=>layout.index(key)))+1},()=>({}));
+  columns.forEach((key,i)=>{cells[layout.index(key)]=encode(values[i],key);});
+  return {appendCells:{sheetId,rows:[{values:cells}],fields:'userEnteredValue'}};
+}
 export function planGlossaryMutation(snapshot, request, highWater=0) {
+  snapshot=canonicalSnapshot(snapshot);
   const glossary=createGlossary(snapshot);
   if(!request || !['add','edit','delete'].includes(request.action)) throw fail('Невідома операція.');
   if(!Number.isSafeInteger(highWater)||highWater<0)throw fail('Некоректний лічильник ID.',409);
@@ -119,6 +142,7 @@ export function planGlossaryMutation(snapshot, request, highWater=0) {
 }
 
 export function planServingFormEdit(snapshot,{expected,data}){
+  snapshot=canonicalSnapshot(snapshot);
   const valid=row=>Array.isArray(row)&&row.length===FORM_COLUMNS.length&&row.every(value=>typeof value==='string');
   if(!valid(expected)||!valid(data)||expected[0]!==data[0]||expected[11]!==data[11])throw fail('ID та системний ключ форми захищені.');
   const rows=snapshot.servingForms;
@@ -153,12 +177,13 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
       const {expected,data}=request;
       if(![expected,data].every(row=>Array.isArray(row)&&row.length===12&&row.every(value=>typeof value==='string'))||expected[0]!==data[0])throw fail('Некоректний запис.',400);
       parseEAdditives([E_ADDITIVE_COLUMNS,data]);
-      const {values=[]}=await google(base+'/values/EAdditives!A:L');
+      const {values:raw=[]}=await google(base+'/values/'+encodeURIComponent("'EAdditives'")+'?valueRenderOption=UNFORMATTED_VALUE');
+      const layout=writeLayout(raw,E_ADDITIVE_COLUMNS);
+      const values=projectSheetRows(raw,E_ADDITIVE_COLUMNS);
       if(!E_ADDITIVE_COLUMNS.every((column,i)=>values[0]?.[i]===column))throw fail('Перевірте структуру EAdditives.',409);
       const matches=values.map((row,index)=>row[0]===expected[0]?index:-1).filter(i=>i>0);
       if(matches.length!==1||expected.some((v,i)=>String(values[matches[0]][i]??'').trim()!==v))throw fail('Запис змінився. Оновіть довідник.',409);
-      await google(base+':batchUpdate',{requests:[{updateCells:{start:{sheetId:book.sheets.EAdditives,rowIndex:matches[0],columnIndex:0},
-        rows:[{values:data.map(value=>({userEnteredValue:{stringValue:value}}))}],fields:'userEnteredValue'}}]});
+      await google(base+':batchUpdate',{requests:rowWrites(book.sheets.EAdditives,matches[0],layout,E_ADDITIVE_COLUMNS,data,value=>({userEnteredValue:{stringValue:value}}),new Set(['e_code']))});
       return {saved:true};
     }
     const valuesUrl=new URL(base+'/values:batchGet');
@@ -170,8 +195,8 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     if(Object.entries(snapshot).some(([key,rows])=>!Array.isArray(rows)||rows.length>=(key==='morphologySheet'?20000:10000)))throw fail('Некоректний розмір реєстру.',409);
     if(request.action==='editServingForm'){
       const plan=planServingFormEdit(snapshot,request);
-      await google(base+':batchUpdate',{requests:[{updateCells:{start:{sheetId:book.sheets.ServingForms,rowIndex:plan.index,columnIndex:1},
-        rows:[{values:plan.row.slice(1).map((value,i)=>i===10?{userEnteredValue:{stringValue:plan.row[11]}}:value?{userEnteredValue:{stringValue:value}}:{})}],fields:'userEnteredValue'}}]});
+      const layout=writeLayout(snapshot.servingForms,FORM_COLUMNS);
+      await google(base+':batchUpdate',{requests:rowWrites(book.sheets.ServingForms,plan.index,layout,FORM_COLUMNS,plan.row,value=>value?{userEnteredValue:{stringValue:value}}:{},new Set(['local_id','system_key']))});
       return {snapshot:plan.snapshot};
     }
     const matches=(meta.developerMetadata??[]).filter(m=>m.metadataKey===metaKey&&m.location?.spreadsheet);
@@ -179,21 +204,24 @@ export function createGlossaryWriter({environment=process.env,authorize,getAcces
     const previous=matches[0],highWater=previous?Number(previous.metadataValue):0;
     const plan=planGlossaryMutation(snapshot,request,highWater);
     const sheetId=book.sheets[plan.registry];
-    const data={values:plan.row.map((value,column)=>{
+    const columns=notationRegistry(plan.registry)?INVARIANT_COLUMNS:TERM_COLUMNS;
+    const layout=writeLayout(snapshot[registryKey(plan.registry)],columns);
+    const encode=(value,key)=>{
       if(!value)return {};
-      const numeric=(column===0||!notationRegistry(plan.registry)&&column===9)&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value));
+      const numeric=['local_id','template_order'].includes(key)&&/^[1-9]\d*$/.test(value)&&Number.isSafeInteger(Number(value));
       return {userEnteredValue:numeric?{numberValue:Number(value)}:{stringValue:value}};
-    })};
-    const mutation=request.action==='add'||plan.movedFrom?{appendCells:{sheetId,rows:[data],fields:'userEnteredValue'}}:
-      {updateCells:{start:{sheetId,rowIndex:plan.index,columnIndex:0},rows:[data],fields:'userEnteredValue'}};
+    };
+    const mutations=request.action==='add'||plan.movedFrom?[appendRow(sheetId,layout,columns,plan.row,encode)]:
+      rowWrites(sheetId,plan.index,layout,columns,plan.row,encode,request.action==='edit'?new Set(['local_id']):new Set());
     const metadata=previous?{updateDeveloperMetadata:{dataFilters:[{developerMetadataLookup:{metadataId:previous.metadataId}}],
       developerMetadata:{metadataValue:String(plan.highWater)},fields:'metadataValue'}}:
       {createDeveloperMetadata:{developerMetadata:{metadataKey:metaKey,metadataValue:String(plan.highWater),location:{spreadsheet:true},visibility:'DOCUMENT'}}};
-    const requests=[mutation];
+    const requests=[...mutations];
     if(plan.movedFrom){
       const from=plan.movedFrom;
-      requests.push({updateCells:{start:{sheetId:book.sheets[from.registry],rowIndex:from.index,columnIndex:0},
-        rows:[{values:Array.from({length:notationRegistry(from.registry)?INVARIANT_COLUMNS.length:TERM_COLUMNS.length},()=>({}))}],fields:'userEnteredValue'}});
+      const fromColumns=notationRegistry(from.registry)?INVARIANT_COLUMNS:TERM_COLUMNS;
+      const fromLayout=writeLayout(snapshot[registryKey(from.registry)],fromColumns);
+      requests.push(...rowWrites(book.sheets[from.registry],from.index,fromLayout,fromColumns,fromColumns.map(()=>''),()=>({})));
     }
     await google(base+':batchUpdate',{requests:[...requests,metadata]});
     return {snapshot:plan.snapshot,entry:plan.entry};

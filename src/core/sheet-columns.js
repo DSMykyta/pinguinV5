@@ -47,5 +47,5 @@ export function projectSheetRows(rows,columns,options){
     const values=schema.project(row);
     return unchanged?row:values;
   });
-  return [schema.keys,...projected];
+  return unchanged?rows:[schema.keys,...projected];
 }
