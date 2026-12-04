@@ -15,6 +15,7 @@ import { createTableGenerator } from '../table-generator/index.js';
 import { createGlossaryView } from '../glossary/index.js';
 import { createEAdditivesView } from '../e-additives/index.js';
 import { createServingFormsView } from '../serving-forms/index.js';
+import { createBrandsView } from '../brands/index.js';
 
 export function mount(host, { localNavigation, registerLocalTabs, setAsideContext, setSearchEntries, setSearchContext, setHeaderActions, setFooterContent, setPageFabContext }) {
   const generator = createTableGenerator();
@@ -27,6 +28,9 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
   }});
   const additives = createEAdditivesView({onAvailabilityChange(){
     if(active==='e-additives')syncCollectionContext(additives);
+  }});
+  const brands = createBrandsView({onAvailabilityChange(){
+    if(active==='brands')syncCollectionContext(brands);
   }});
   function syncCollectionContext(collection){
     const available=collection.isAvailable();
@@ -47,6 +51,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
     glossary: glossary.element,
     'serving-forms': forms.element,
     'e-additives': additives.element,
+    brands: brands.element,
   };
   const tabs = createTabs({
     idPrefix: 'pg-instruments',
@@ -67,6 +72,10 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
         placeResultActions();
         syncCollectionContext(additives);
         void additives.load();
+      } else if (id === 'brands') {
+        placeResultActions();
+        syncCollectionContext(brands);
+        void brands.load();
       } else {
         setAsideContext(generator.getAsideContext());
         setHeaderActions(generator.headerActions);
@@ -89,6 +98,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setAsideContex
     glossary.destroy();
     additives.destroy();
     forms.destroy();
+    brands.destroy();
     generator.destroy();
     tabs.destroy();
     host.replaceChildren();

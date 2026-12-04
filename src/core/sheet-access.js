@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Єдиний режим читання відкритих книг і підготовка приватного транспорту.
  * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
- * ║ ПУБЛІЧНИЙ API: SHEETS_ACCESS_MODE, publicSheetBooks, readPublicSheet(), parseSheetCsv().
+ * ║ ПУБЛІЧНИЙ API: SHEETS_ACCESS_MODE, publicSheetBooks, readPublicSheet(), readLocalSheet(), parseSheetCsv().
  * ║ ПРИНЦИП: Єдина конфігурація, без секретів у клієнті.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
@@ -29,10 +29,10 @@ export const publicSheetBooks=Object.freeze({
     'text-SM':327986443,'text-FS':559228099,'etalon-nameFormed':916076151,Glossary:2139266613}),
   products:book('1m4OfDUhdbqFKSVJJeWVYjGGTdCycshQeGRiYEulx8bE',{
     Products:0,ProductVariants:649136452,ProductGroups:1873654597,RedirectTarget:1641646787,Banners:1208466784,Blog:908847151}),
-  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,ScientificNames:1010,BrandedIngredients:1011,Morphology:1012,Connectors:1013,Normalization:1014,EAdditives:1007,BannedClaims:208671340}),
+  translations:book('1WDVxIN6WYeZjYlcJNWQFeMh92NxymvqOVOKB5kuBtbQ',{Terms:965192279,ServingForms:1001,Corrections:1006,Units:1004,ScientificNames:1010,BrandedIngredients:1011,Morphology:1012,Connectors:1013,Normalization:1014,EAdditives:1007,BannedClaims:208671340,Brands:1015}),
 });
 const operation=(book,sheet,columns='A:Z')=>Object.freeze({book,sheet,columns,maxRows:sheet==='Morphology'?20000:10000});
-const translationColumns=sheet=>['ScientificNames','BrandedIngredients'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
+const translationColumns=sheet=>sheet==='Brands'?'A:D':['ScientificNames','BrandedIngredients'].includes(sheet)?'A:E':sheet==='ServingForms'?'A:O':['EAdditives','Morphology','Connectors'].includes(sheet)?'A:L':sheet==='Normalization'?'A:F':sheet==='BannedClaims'?'A:J':'A:K';
 export const sheetReadOperations=Object.freeze({
   ...Object.fromEntries(Object.entries(publicSheetBooks).flatMap(([name,entry])=>
     Object.keys(entry.sheets).map(sheet=>[name+'.'+sheet,operation(name,sheet,
@@ -50,6 +50,7 @@ export const sheetReadOperations=Object.freeze({
   translationNormalization:operation('translations','Normalization','A:F'),
   translationEAdditives:operation('translations','EAdditives','A:L'),
   translationBannedClaims:operation('translations','BannedClaims','A:J'),
+  translationBrands:operation('translations','Brands','A:D'),
 });
 export const glossaryReadOperations=Object.freeze({terms:'translationTerms',servingForms:'translationForms',corrections:'translationCorrections',units:'translationUnits',scientificNames:'translationScientificNames',brandedIngredients:'translationBrandedIngredients',morphologySheet:'translationMorphology',connectors:'translationConnectors',normalization:'translationNormalization'});
 export function assembleGlossarySnapshot(parts){
@@ -113,6 +114,23 @@ export async function readSheet(key,{fetcher=globalThis.fetch,mode=SHEETS_ACCESS
   const data=await response.json();
   if(!Array.isArray(data?.rows)||!data.rows.every(row=>Array.isArray(row)&&row.every(v=>['string','number','boolean'].includes(typeof v)))||typeof data.potentiallyTruncated!=='boolean')
     throw new Error('Invalid sheet response');
+  return data;
+}
+// Local same-origin reader shared by independent registries; public fallback only in public mode.
+export async function readLocalSheet(key,{fetcher=globalThis.fetch,label=key}={}){
+  resolveSheetOperation(key);
+  const response=await fetcher('/api/sheets-read?source='+encodeURIComponent(key),{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(35000)});
+  let data;
+  if(response.ok&&response.headers.get('content-type')?.includes('application/json'))data=await response.json();
+  else if(SHEETS_ACCESS_MODE==='public'&&(response.status===404||response.ok))data=await readPublicSheet(key,{fetcher});
+  else{
+    const failure=response.headers.get('content-type')?.includes('application/json')?await response.json().catch(()=>null):null;
+    if(SHEETS_ACCESS_MODE==='public'&&response.status===503&&failure?.retryable===true){
+      try{data=await readPublicSheet(key,{fetcher});}
+      catch{throw new Error('Google Sheets недоступний через мережу. '+(failure.reason??'Спробуйте повторно.'));}
+    }else throw new Error(failure?.reason??('Джерело '+label+' недоступне (HTTP '+response.status+')'));
+  }
+  if(data?.potentiallyTruncated)throw new Error('Перевищено ліміт '+label);
   return data;
 }
 // RFC 4180 literal CSV; no formulas, HTML or network access.

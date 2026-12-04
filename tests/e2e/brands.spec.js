@@ -1,0 +1,28 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BRANDS E2E
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевіряє вкладку, пошук і порожній реєстр.
+ * ║ ЗАЛЕЖНОСТІ: Playwright, Brands.
+ * ║ ПУБЛІЧНИЙ API: npm run test:e2e.
+ * ║ ПРИНЦИП: Контрольовані відповіді, без запису в Sheets.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import { test,expect } from '@playwright/test';
+import { BRAND_COLUMNS } from '../../src/core/brands.js';
+test('brands uses the existing collection and search',async({page})=>{
+  let rows=[BRAND_COLUMNS,['1','Example','EX Nutrition','https://example.org'],['2','Other','','']];
+  await page.route('**/api/sheets-read?source=translationBrands',route=>route.fulfill({json:{rows,potentiallyTruncated:false}}));
+  await page.goto('/instruments');
+  await page.getByRole('tab',{name:'Бренди',exact:true}).click();
+  const root=page.locator('#pg-instruments-panel-brands .pg-collection-view');
+  await expect(root.locator('tbody tr')).toHaveCount(2);
+  await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('EX Nutrition');
+  await expect(root.locator('tbody tr')).toHaveCount(1);
+  await expect(root.locator('tbody tr')).toContainText('Example');
+  await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('');
+  rows=[BRAND_COLUMNS];
+  await page.getByRole('button',{name:'Оновити з Google Sheets',exact:true}).click();
+  await expect(root.locator('tbody tr')).toHaveCount(0);
+});

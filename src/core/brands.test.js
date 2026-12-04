@@ -1,0 +1,29 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — BRANDS TESTS
+ * ╠════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Перевіряє структуру, порожній реєстр, читання.
+ * ║ ЗАЛЕЖНОСТІ: Node.js test, Brands.
+ * ║ ПУБЛІЧНИЙ API: node --test.
+ * ║ ПРИНЦИП: Без звернень до живої книги.
+ * ╚════════════════════════════════════════════════════════════════════════════╝
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BRAND_COLUMNS, parseBrands, loadBrands } from './brands.js';
+const row=['1','Example','EX; Example Nutrition','https://example.org'];
+test('empty registry and valid records',()=>{
+  assert.deepEqual(parseBrands([BRAND_COLUMNS]),[]);
+  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org'});
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,row,row]),/повторний/);
+  assert.throws(()=>parseBrands([['bad'],row]),/структура/);
+  assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row.slice(0,3),'javascript:alert(1)']]),/джерело/);
+});
+test('reads new glossary tab using shared local endpoint',async()=>{
+  const records=await loadBrands({fetcher:async url=>{
+    assert.equal(url,'/api/sheets-read?source=translationBrands');
+    return {ok:true,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({rows:[BRAND_COLUMNS,row],potentiallyTruncated:false})};
+  }});
+  assert.equal(records.length,1);
+});

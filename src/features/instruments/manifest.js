@@ -16,6 +16,7 @@ export const TABS = Object.freeze([
   { id: 'glossary', label: 'Глосарій', scroll: 'contained' },
   { id: 'serving-forms', label: 'Форми випуску', scroll: 'contained' },
   { id: 'e-additives', label: 'E-добавки', scroll: 'contained' },
+  { id: 'brands', label: 'Бренди', scroll: 'contained' },
 ]);
 
 export const manifest = Object.freeze({

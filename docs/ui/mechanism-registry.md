@@ -18,6 +18,7 @@
 - `src/core/claim-rules-source.js`
 - `src/core/clipboard.js`
 - `src/core/e-additives.js`
+- `src/core/brands.js`
 - `src/core/glossary.js`
 - `src/core/morphology.js`
 - `src/core/glossary-rules.js`
@@ -27,6 +28,11 @@
 - `src/core/preferences.js`
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
+
+### src/features/brands — Реєстр брендів
+
+- `src/features/brands/index.js`
+- [Контракт Brands](brands.md): окремий аркуш, спільний транспорт, CollectionView та CollectionPageControls, без нового CSS.
 
 ### src/features/e-additives — Незалежний перегляд E-добавок
 
