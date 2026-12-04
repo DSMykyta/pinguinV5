@@ -23,11 +23,10 @@ import { createPagination, createPaginationFabContext } from '../../ui/paginatio
 import { createIconButton } from '../../ui/button/button.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { loadStoredValue, saveStoredValue } from '../../core/preferences.js';
 
 import './catalog-review.css';
 
-const KEY = 'pg:v1:catalog-review:completed';
+const COMPLETION_URL = '/api/catalog-review-completion';
 const CONFIRMED = Object.freeze({
   '188': { ID: '147', extID: '188' },
   '17335': { ID: '19795', extID: '17335' },
@@ -45,10 +44,51 @@ function getLink(row, kind) {
 }
 
 export function mount(host, { localNavigation, registerLocalTabs, setSearchContext, setFooterContent, setPageFabContext }) {
-  let storage;
-  try { storage = host.ownerDocument.defaultView.localStorage; } catch { storage = null; }
-  const stored = loadStoredValue(storage, KEY, []);
-  const complete = new Set(Array.isArray(stored) ? stored.filter(id => typeof id === 'string' && reviews[id]) : []);
+  const events = new AbortController();
+  const view = host.ownerDocument.defaultView;
+  let complete = new Set(Object.keys(reviews).filter(id => reviews[id].completed === true));
+  let loading = true, saving = false, refreshing = false, revision = 0;
+  async function requestCompletion(body) {
+    const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    const response = await fetch(COMPLETION_URL, { ...request, cache: 'no-store', signal: events.signal });
+    if (!response.ok) throw new Error('Completion unavailable');
+    return response.json();
+  }
+  async function refreshCompletion() {
+    if (saving || refreshing) return;
+    refreshing = true;
+    const started = revision;
+    try {
+      const data = await requestCompletion();
+      if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
+      if (started !== revision || events.signal.aborted) return;
+      const latest = new Set(data.completed);
+      const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
+      complete = latest;
+      if (changed && !loading) paint();
+    } catch { /* Preserve the last known state; an unconfirmed write never moves a card. */ }
+    finally {
+      refreshing = false;
+      if (loading && !events.signal.aborted) { loading = false; paint(); }
+    }
+  }
+  async function saveCompletion(id, completed) {
+    if (saving) return;
+    saving = true;
+    revision++;
+    const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
+    for (const input of disabled) input.disabled = true;
+    try {
+      const data = await requestCompletion({ id, completed });
+      if (data.id !== id || data.completed !== completed) throw new Error('Unconfirmed completion');
+      if (completed) complete.add(id); else complete.delete(id);
+    } catch {
+      if (!events.signal.aborted) showToast('Не вдалося зберегти спільну галочку. Спробуй ще раз.', { type: 'warning' });
+    } finally {
+      saving = false;
+      if (!events.signal.aborted) paint();
+    }
+  }
   const ordered = [...catalog].sort((a,b) => Number(Boolean(reviews[b.ids[0]])) - Number(Boolean(reviews[a.ids[0]])));
   const pages = Object.fromEntries(TABS.map(tab => {
     const page = createPageView({ title: tab.label, showTitle: false });
@@ -91,12 +131,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     section.className = 'pg-catalog-review__record';
     section.dataset.catalogGroup = id;
     const checkbox = createCheckbox({
-      label: row.name, showLabel: false, checked: complete.has(id), disabled: !review?.ua || !review?.ru,
-      onChange(checked) {
-        if (checked) complete.add(id); else complete.delete(id);
-        if (!saveStoredValue(storage, KEY, [...complete])) showToast('Поточний статус не збережено у браузері.', { type: 'warning' });
-        paint();
-      },
+      label: row.name, showLabel: false, checked: complete.has(id), disabled: loading || saving || !review?.ua || !review?.ru,
+      onChange(checked) { void saveCompletion(id, checked); },
     });
     controls.push(checkbox);
     const header = document.createElement('div');
@@ -187,7 +223,10 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     unit: 'груп', allLabel: 'Усі групи',
   }));
   setSearchContext(false);
+  view?.addEventListener('focus', () => void refreshCompletion(), { signal: events.signal });
+  void refreshCompletion();
   return () => {
+    events.abort();
     controls.forEach(control => control.destroy());
     pagination.destroy();
     tabs.destroy();
