@@ -41,3 +41,10 @@
 src/core/sheet-columns.js є єдиним resolver для всіх 12 активних аркушів translations (Terms, Units, ServingForms, ScientificNames, BrandedIngredients, Corrections, Morphology, Connectors, Normalization, BannedClaims, EAdditives, Brands) і CSV. Після проєкції канонічний DTO може мати визначений порядок незалежно від джерела. Запис розв'язує колонки зі свіжого фізичного заголовка; mock тести покривають перестановку полів, редагування EAdditives/Terms/ServingForms, append і збереження ID/порожніх колонок. Вхідний контракт форм і term payload збережено. CollectionView не переписано. Жодної зміни живих даних, тем, Vercel або інших гілок.
 
 Первинний CI reader-коміту 8e77413f: нові тести проєкції пройшли, виявлено застаріле очікування A1 у тесті glossary-source (оновлено під allowlisted whole-tab). Також виявлено сторонню регресію image-rendering.test.js (comparison filename follows legacy transliteration), її не виправляємо в задачі таблиць. Остаточний CI і браузерне приймання OPEN.
+
+## Фактична перевірка після міграції
+
+- Чинні заголовки всіх 12 активних аркушів translations прочитано через Google Sheets API (04.12.2026). Кожен набір ключів збігається з чинною схемою; зокрема Brands має local_id, parent_id, notation, aliases, source_url, country_uk, description_short_uk, description_short_ru. Живі записи не змінено.
+- Коміт реалізації 96ac41a2a9efeb56a278bed245907ce4f267782d, [Verify Work #47382968830](https://github.com/DSMykyta/pinguinV5/actions/runs/47382968830): 275 модульних тестів, 274 пройшли, один сторонній тест упав. Усі нові тести ключів колонок, переміщених заголовків, reader/writer і mock-запису пройшли.
+- Єдина помилка: src/features/images/image-rendering.test.js — comparison filename follows legacy transliteration. Вона відтворена до початку цієї задачі, [Verify Work #47381136543](https://github.com/DSMykyta/pinguinV5/actions/runs/47381136543) на 6b4aa9a. Не змінено сторонній модуль.
+- CI зупинився на npm test до build/live checks/Chromium/E2E. Статичний аудит і модульні тести підтверджують механізм, але браузерне та живе авторизоване приймання залишається OPEN. Не оголошувати всі сценарії прийнятими.
