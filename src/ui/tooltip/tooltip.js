@@ -42,6 +42,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   let pointerX = 0;
   let frame = null;
   let leaveTimer = null;
+  let leaveCandidate = null;
   let selecting = false;
   let previousDescription = null;
   const targetObserver = new view.MutationObserver(() => {
@@ -133,25 +134,25 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
     return !!target && node instanceof view.Node && target.contains(node);
   }
 
-  function hasSelection() {
-    const selection = doc.getSelection();
-    return !!selection && !selection.isCollapsed &&
-      (inSurface(selection.anchorNode) || inSurface(selection.focusNode));
-  }
-
   function cancelLeave() {
     if (leaveTimer !== null) view.clearTimeout(leaveTimer);
     leaveTimer = null;
+    leaveCandidate = null;
   }
 
   function scheduleLeave(candidate = null) {
-    cancelLeave();
     if (!tooltip) { hide(); return; }
-    if (selecting || hasSelection()) return;
+    if (selecting) return;
+    // A native selection is not a hover trigger. Only an active drag can
+    // delay dismissal. Moving among unrelated descendants must not restart it.
+    leaveCandidate = candidate;
+    if (leaveTimer !== null) return;
     leaveTimer = view.setTimeout(() => {
+      const next = leaveCandidate;
       leaveTimer = null;
-      if (selecting || hasSelection() || tooltip?.matches(':hover') || target?.matches(':hover')) return;
-      if (candidate?.isConnected && candidate.matches(':hover')) start(candidate, 'pointer');
+      leaveCandidate = null;
+      if (selecting) return;
+      if (next?.isConnected && next.matches(':hover')) start(next, 'pointer');
       else hide();
     }, LEAVE_GRACE);
   }
@@ -233,7 +234,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
 
   function onMouseOver(event) {
     if (inSurface(event.target) || inTarget(event.target)) { cancelLeave(); return; }
-    if (selecting || hasSelection()) return;
+    if (selecting) return;
     pointerX = event.clientX;
     const candidate = resolveTarget(event.target);
     if (tooltip) { scheduleLeave(candidate); return; }
@@ -252,12 +253,12 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   }
 
   function onFocusIn(event) {
-    if (inSurface(event.target) || selecting || hasSelection()) return;
+    if (inSurface(event.target) || selecting) return;
     if (keyboardNavigation) start(resolveTarget(event.target), 'focus');
   }
 
   function onFocusOut(event) {
-    if (target && target === event.target && !selecting && !hasSelection() &&
+    if (target && target === event.target && !selecting &&
         !inSurface(event.relatedTarget) && !tooltip?.matches(':hover')) hide();
   }
 
@@ -270,7 +271,26 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   function onPointerUp(event) {
     if (!selecting) return;
     selecting = false;
-    if (!inSurface(event.target) && !inTarget(event.target)) scheduleLeave();
+    const hit = doc.elementFromPoint(event.clientX, event.clientY);
+    if (!inSurface(hit) && !inTarget(hit)) scheduleLeave(resolveTarget(hit));
+  }
+
+  function onPointerMove(event) {
+    if (!target || event.pointerType === 'touch') return;
+    if (selecting && event.buttons === 0) selecting = false;
+    // Reconcile actual hit-testing when a top-layer popover or a selection
+    // drag prevented a matching mouseout, without restarting the leave timer.
+    if (selecting || mode !== 'pointer') return;
+    const hit = doc.elementFromPoint(event.clientX, event.clientY);
+    if (inTarget(hit) || inSurface(hit)) { cancelLeave(); return; }
+    if (tooltip) scheduleLeave(resolveTarget(hit));
+    else if (timer !== null) hide();
+  }
+
+  function onViewportLeave() {
+    // No active hover remains when leaving the document, even if the browser
+    // kept :hover or a native text selection on the old popover.
+    if (mode === 'pointer' || selecting) hide();
   }
 
   function onClick(event) {
@@ -294,8 +314,11 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   doc.addEventListener('focusin', onFocusIn, { signal });
   doc.addEventListener('focusout', onFocusOut, { signal });
   doc.addEventListener('pointerdown', onPointerDown, { signal });
-  doc.addEventListener('pointerup', onPointerUp, { signal });
-  doc.addEventListener('pointercancel', onPointerUp, { signal });
+  doc.addEventListener('pointerup', onPointerUp, { capture: true, signal });
+  doc.addEventListener('pointermove', onPointerMove, { capture: true, signal });
+  doc.addEventListener('pointercancel', hide, { signal });
+  doc.documentElement.addEventListener('pointerleave', onViewportLeave, { signal });
+  view.addEventListener('blur', hide, { signal });
   doc.addEventListener('dragstart', event => { if (!inSurface(event.target)) hide(); }, { signal });
   doc.addEventListener('pg:drag-start', hide, { signal });
   doc.addEventListener('click', onClick, { signal });

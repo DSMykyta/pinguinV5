@@ -329,10 +329,28 @@ test('global text tooltip stays open while entering, selecting and copying its t
     selection.removeAllRanges();
     selection.addRange(range);
   });
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(350);
-  await expect(hint).toBeVisible();
   expect(await page.evaluate(() => document.getSelection().toString())).toContain('Вологоутримувач');
+  await page.mouse.move(5, 5);
+  await expect(hint).toHaveCount(0, {timeout: 700});
+  await more.hover();
+  await expect(hint).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(hint).toHaveCount(0);
+});
+
+test('hover hint dismisses after leaving both surfaces without a click or Escape', async ({page})=>{
+  await page.goto('/tools');
+  await page.getByRole('tab',{name:'Елементи'}).click();
+  const more=page.locator('[data-pg-demo="badge-summary"] .pg-badge').last();
+  const hint=page.locator('#pg-global-tooltip');
+  await more.hover();
+  await expect(hint).toBeVisible();
+  await hint.hover();
+  await expect(hint).toBeVisible();
+  await page.mouse.move(5,5);
+  await expect(hint).toHaveCount(0,{timeout:700});
+  await more.hover();
+  await expect(hint).toBeVisible();
+  await page.evaluate(()=>document.documentElement.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'})));
   await expect(hint).toHaveCount(0);
 });
