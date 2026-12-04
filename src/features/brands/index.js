@@ -60,6 +60,7 @@ export function createBrandsView({kind='brands',read=async()=>splitBrands(await 
     ...(lines?[{key:'parentName',label:'Бренд',filterable:true,mobileSummary:true,width:184}]:[]),
     {key:'photoUrl',label:'Фото',width:88,sortable:false,render:renderLogo},
     {key:'name',label:lines?'Лінійка':'Назва',primary:true,searchValue:row=>[row.name,row.aliases].join(' ')},
+    {key:'countryUk',label:'Країна виробника',filterable:true,mobileSummary:true,width:184},
     {key:'sourceUrl',label:'Офіційний сайт',width:128,sortable:false,filterable:false,render:(row,{signal})=>row.sourceUrl?createLinkGroup({links:[{href:row.sourceUrl,label:new URL(row.sourceUrl).hostname}],label:'Офіційний сайт',signal}):document.createDocumentFragment()}
   ];
   const pageControls=createCollectionPageControls({
