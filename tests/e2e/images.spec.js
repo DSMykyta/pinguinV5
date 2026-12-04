@@ -151,3 +151,35 @@ test('batch checkbox has equal edge insets and upload controls stay at the top o
   await zone.dispatchEvent('dragleave',{dataTransfer,clientX:-10,clientY:-10});
   await expect.poll(async()=>Math.abs((await geometry()).height-normal.height)).toBeLessThan(1);
 });
+
+
+test('active and checked photos share persistent DataRow highlight without redundant badge',async({page})=>{
+  await page.goto('/images');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const panel=page.locator('#pg-images-panel-processing');
+  await panel.locator('input[type=file]').setInputFiles([image,{...image,name:'second.svg'},{...image,name:'third.svg'}]);
+  const rows=panel.locator('.pg-photo-gallery__row');
+  const selectAll=panel.locator('.pg-photo-gallery__dropzone .pg-checkbox__row');
+  const active=rows.nth(0);
+  const other=rows.nth(1);
+  const background=row=>row.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await expect(rows.locator('text=Активне')).toHaveCount(0);
+  await expect(active).toHaveAttribute('aria-current','true');
+  await expect(other).toHaveAttribute('aria-current','false');
+  const selectedColor=await background(active);
+  const normalColor=await background(other);
+  expect(selectedColor).not.toBe(normalColor);
+  await other.locator('.pg-checkbox__row').click();
+  await page.mouse.move(1,1);
+  await expect(other).toHaveAttribute('data-pg-selected','true');
+  await expect.poll(()=>background(other)).toBe(selectedColor);
+  await selectAll.click();
+  await page.mouse.move(1,1);
+  await expect(panel.locator('.pg-photo-gallery__row[data-pg-selected="true"]')).toHaveCount(3);
+  await expect.poll(()=>rows.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor))).toEqual(Array(3).fill(selectedColor));
+  await selectAll.click();
+  await page.mouse.move(1,1);
+  await expect(panel.locator('.pg-photo-gallery__row[data-pg-selected="true"]')).toHaveCount(0);
+  await expect.poll(()=>background(other)).toBe(normalColor);
+  await expect.poll(()=>background(active)).toBe(selectedColor);
+});

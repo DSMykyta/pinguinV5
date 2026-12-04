@@ -302,6 +302,7 @@
 
 - `src/ui/data-row/data-row.css`
 - `src/ui/data-row/data-row.js`
+- Поточний (`aria-current=true`) і вибраний (`data-pg-selected=true`) рядки використовують один штатний фон `--pg-color-selected`. PhotoGallery синхронізує стан вибору з Checkbox; зняття вибору залишає підсвіченим лише поточне фото.
 
 ### src/ui/busy-overlay — Блокувальний стан тривалої операції
 
