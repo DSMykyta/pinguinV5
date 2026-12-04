@@ -35,6 +35,9 @@ test('brands and lines use separate tabs, one source and the existing collection
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('textbox',{name:'Країна виробника',exact:true})).toHaveValue('США');
   await expect(dialog.getByRole('textbox',{name:'Короткий опис UA',exact:true})).toHaveValue('Короткий опис');
+  await expect(dialog.locator('.pg-photo-gallery')).toHaveCount(1);
+  await expect(dialog.locator('.pg-photo-gallery__dropzone')).toBeHidden();
+  await expect(dialog.getByRole('textbox',{name:'Фото (URL)',exact:true})).toHaveCount(0);
   await dialog.getByRole('button',{name:'Закрити',exact:true}).last().click();
   await page.getByRole('tab',{name:'Лінійки',exact:true}).click();
   await expect(lines.locator('.pg-collection-view__card h3')).toHaveText('Other');

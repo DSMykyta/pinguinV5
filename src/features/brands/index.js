@@ -21,6 +21,7 @@ import { createLinkGroup } from '../../ui/link/link.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { createInput } from '../../ui/input/input.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
+import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
 import { createFieldStack } from '../../ui/compound-field/compound-field.js';
 import { TABS } from './manifest.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -95,8 +96,8 @@ export function createBrandsView({kind='brands',read=async()=>splitBrands(await 
     general.append(createFieldStack(field('ID',row.id),...(lines?[field('Бренд',row.parentName)]:[]),field('Назва',row.name),field('Країна виробника',row.countryUk),field('Джерело (URL)',row.sourceUrl)));
     aliases.append(createFieldStack(field('Альтернативні написання',row.aliases)));
     details.append(createFieldStack(field('Короткий опис UA',row.descriptionShortUk,createTextarea),field('Короткий опис RU',row.descriptionShortRu,createTextarea)));
-    const photo=createDisplayPhoto({src:row.photoUrl,alt:row.name,key:'brands:'+row.id,allowFallback:false,fit:'contain'});
-    photos.append(photo.element,field('Фото (URL)',row.photoUrl));
+    const photo=createPhotoGallery({label:'Фото',value:row.photoUrl?[row.photoUrl]:[],baseName:row.name,maxPhotos:1,urlMode:'reference',emptyBackground:'surface',sectionHeading:true,readOnly:true});
+    photos.append(photo.element);
     content.append(general,aliases,details,photos);
     try{
       await showDialog({title:row.name,content,size:'workspace',confirmText:'Закрити',sections:[{id:'general',label:'Основне',icon:'pencil',element:general},{id:'aliases',label:'Синоніми',icon:'layers',element:aliases},{id:'details',label:'Опис',icon:'file-text',element:details},{id:'photos',label:'Фото',icon:'layout-grid',element:photos}]});

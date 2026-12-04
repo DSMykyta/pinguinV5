@@ -81,7 +81,7 @@ export function createPhotoUpload({zone,dropTarget=zone,maxPhotos=1,maxBytes=MAX
 export function createPhotoGallery({ label = 'Фото', value = [], baseName = 'photo',
   maxPhotos = MAX_PHOTOS, maxBytes = MAX_PHOTO_BYTES, onChange, uploadFile, fetchFile,
   notify = showToast, urlMode = 'file', emptyBackground = 'page', sectionHeading = false,
-  selectable = false, onActiveChange } = {}) {
+  selectable = false, onActiveChange, readOnly = false } = {}) {
   if(!['file','reference'].includes(urlMode))throw new TypeError('Invalid gallery URL mode');
   const referenceOnly=urlMode==='reference';
   if (!Number.isSafeInteger(maxPhotos) || maxPhotos < 1 || !Number.isFinite(maxBytes) || maxBytes <= 0) throw new RangeError('Invalid gallery limits');
@@ -166,7 +166,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       selectAll.setIndeterminate(selected.size>0&&selected.size<entries.length);
     }
     count.textContent = entries.length+' / '+maxPhotos;
-    zone.hidden = entries.length >= maxPhotos;
+    zone.hidden = readOnly || entries.length >= maxPhotos;
     action.disabled = busy; url.input.disabled = busy; fileInput.disabled = busy;
     if (busy || zone.hidden) setDragging(false);
     syncAction();
@@ -213,13 +213,14 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
         if(checked)selected.add(entry.id);else selected.delete(entry.id);updateLabels();
       }});
       if(entry.name===undefined)entry.name=(entry.file?.name||'image').replace(/\.[^.]+$/,'');
-      nameField=createInput({label:'Назва файла '+entry.id,labelPresentation:'sr-only',errorPresentation:'sr-only',value:entry.name,onInput:value=>{entry.name=value;}});
+      nameField=createInput({label:'Назва файла '+entry.id,labelPresentation:'sr-only',errorPresentation:'sr-only',value:entry.name,readOnly,onInput:value=>{entry.name=value;}});
       title.replaceWith(nameField.element);
       row.prepend(checkbox.element);
       row.addEventListener('click',event=>{if(!event.target.closest('button,input,label,textarea,a'))setActive(entry.id);},{signal});
       row.addEventListener('keydown',event=>{if(event.target===row&&['Enter',' '].includes(event.key)){event.preventDefault();setActive(entry.id);}},{signal});
-    }else row.prepend(handle);
-    row.append(ext.element,remove);
+    }else if(!readOnly)row.prepend(handle);
+    row.append(ext.element);
+    if(!readOnly)row.append(remove);
     return {row,title,image,handle,remove,main,ext,checkbox,nameField};
   }
   function disposeRow(r){r.checkbox?.destroy();r.nameField?.destroy();r.row.remove();}
@@ -233,13 +234,13 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   }
   const reorder = mountDragReorder({container:list,itemSelector:'.pg-photo-gallery__row',
     onMove({from,to}) {
-      if (busy || disposed) return false;
+      if (readOnly || busy || disposed) return false;
       entries = movePhoto(entries,from,to); updateLabels(); publish();
       return true; // DragReorder alone moves the existing DOM node.
     }
   });
   function addFiles(files) {
-    if (disposed || busy || referenceOnly) return 0;
+    if (readOnly || disposed || busy || referenceOnly) return 0;
     let added = 0;
     for (const file of files) {
       if (entries.length >= maxPhotos) {message('Максимум '+maxPhotos+' фото','warning'); break;}
@@ -251,7 +252,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     return added;
   }
   async function addUrl() {
-    if (busy || disposed || entries.length >= maxPhotos) return false;
+    if (readOnly || busy || disposed || entries.length >= maxPhotos) return false;
     let address;
     try { address = new URL(url.getValue().trim()); if (!(referenceOnly?address.protocol==='https:'&&!address.username&&!address.password:['http:','https:'].includes(address.protocol))) throw Error(); }
     catch {urlError(referenceOnly?'Введіть дійсний HTTPS URL.':'Введіть дійсний HTTP(S) URL.');return false;}
@@ -272,7 +273,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     finally {busy=false;if (!disposed) updateLabels();}
   }
   function removePhoto(id) {
-    if (disposed || busy) return false;
+    if (readOnly || disposed || busy) return false;
     const index=entries.findIndex(e=>e.id===id); if(index<0)return false;
     reorder.cancel();
     const entry=entries[index], before=entries[index-1]?.id, after=entries[index+1]?.id;
@@ -292,7 +293,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     return true;
   }
   function replaceFile(id,file,expectedUrl){
-    if(!selectable||disposed||busy||!file?.size||!file.type.startsWith('image/'))return false;
+    if(readOnly||!selectable||disposed||busy||!file?.size||!file.type.startsWith('image/'))return false;
     const index=entries.findIndex(entry=>entry.id===id && (expectedUrl===undefined||entry.url===expectedUrl));
     if(index<0)return false;
     const previous=entries[index];
@@ -302,7 +303,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     return true;
   }
   async function commitPending() {
-    if (disposed || busy) throw Error('Gallery unavailable');
+    if (readOnly || disposed || busy) throw Error('Gallery unavailable');
     if (typeof uploadFile !== 'function') throw Error('Gallery upload adapter is not configured');
     busy=true;reorder.cancel();updateLabels();
     const failed=[];
@@ -328,7 +329,7 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     getSelectedIds:()=>[...selected],clearSelection,getDraftUrl:()=>url.getValue().trim(),commitUrl:addUrl,
     setBaseName(next){name=next;updateLabels();},
     setValue(next){if(disposed||busy)return false;reorder.cancel();clearRemoved();entries.forEach(release);selected.clear();activeId=null;entries=initial(next);render();return true;},
-    move(from,to){const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
+    move(from,to){if(readOnly)return false;const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
     destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
   });
 }

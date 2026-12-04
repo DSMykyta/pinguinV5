@@ -31,3 +31,5 @@
 Глобальна геометрія PhotoGallery: кореневий `.pg-photo-gallery` не задає `gap`. Правило діє для всіх екземплярів, включно з Workspace, демо та сторінкою «Зображення». Локальний виняток `row-gap:0` для Workspace більше не потрібний; внутрішні проміжки дочірніх елементів не змінено.
 
 Компактне завантаження винесено в `createPhotoUpload({zone,dropTarget,maxPhotos,maxBytes,referenceOnly,isBusy,onFiles,onUrl,onError,onReferenceFile})` у тому самому UI-модулі. Галерея та порівняння використовують спільні Input, іконку folder/download, підказки, drop/paste та Enter; транспорт і модель залишаються у власника. Слот порівняння може приймати drop на всю зону. Нового CSS-скіна не створено.
+
+`readOnly:true` для перегляду реєстрового запису без підключеного writer: та сама PhotoGallery, природна геометрія, metadata, PhotoCharm і EmptyState. Приховані наявні upload/remove/reorder дії, модель не приймає користувацькі зміни. Немає локальних стилів або окремого preview. Зовнішній setValue доступний для оновлення snapshot.
