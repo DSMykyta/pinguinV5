@@ -248,3 +248,11 @@ test('an approved label correction may reference a section title',()=>{
  assert.equal(segment.status,'correction');
  assert.equal(segment.suggestion,'амінокислотна матриця');
 });
+
+test('glossary terms and serving forms survive reversed header and rows',()=>{
+  const reverse=rows=>rows.map(row=>rows[0].map((_,i)=>row[rows[0].length-1-i]??''));
+  const original=createGlossary({terms,servingForms:forms});
+  const moved=createGlossary({terms:reverse(terms),servingForms:reverse(forms)});
+  assert.deepEqual(moved.entries,original.entries);
+  assert.deepEqual(moved.servingForms,original.servingForms);
+});

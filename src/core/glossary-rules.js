@@ -8,6 +8,7 @@
  * ║ ПРИНЦИП: Явні правила, без підстановок за здогадкою та без мережі.                  ║
  * ╚══════════════════════════════════════════════════════════════════════════════════╝
  */
+import { projectSheetRows } from './sheet-columns.js';
 import {MORPHOLOGY_COLUMNS} from './morphology.js';
 export const MORPHOLOGY_SHEET_COLUMNS=Object.freeze([...MORPHOLOGY_COLUMNS,'role','english_number','slavic_number']);
 export const CONNECTOR_COLUMNS=Object.freeze(['connector_id','role','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','uk_case','ru_case','status','source']);
@@ -18,7 +19,7 @@ const statuses=['approved','candidate','rejected'];
 const roles=new Set(['source','accompaniment','absence','form','subset','conjunction','alternative','contains','may_contain','standardization','as','basis','calculated_as','minimum']);
 const contextual={source:'Gen',accompaniment:'Ins',absence:'Gen',form:'Gen'};
 function records(rows,columns){
-  if(!Array.isArray(rows)||!Array.isArray(rows[0])||!columns.every((c,i)=>rows[0][i]===c)||rows[0].slice(columns.length).some(Boolean))throw new TypeError('Invalid registry headers: '+columns[0]);
+  rows=projectSheetRows(rows,columns);
   return rows.slice(1).map(row=>{
     if(!Array.isArray(row)||row.slice(columns.length).some(Boolean))throw new TypeError('Invalid registry row');
     const values=columns.map((_,i)=>String(row[i]??'').trim());

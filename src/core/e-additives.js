@@ -9,17 +9,15 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { projectSheetRows } from './sheet-columns.js';
 import { readLocalSheet } from './sheet-access.js';
 
 export const E_ADDITIVE_COLUMNS = Object.freeze(['e_code','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','source_url','type','description_short_uk','description_long_uk','photo_url']);
 
 export function parseEAdditives(rows){
-  const header=Array.isArray(rows?.[0])?[...rows[0]]:null;
-  while(header?.length&&!header.at(-1))header.pop();
-  const width=header?.length;
-  if(!Array.isArray(rows)||rows.length>10000||!Array.isArray(header)||
-    ![8,11,12].includes(width)||!header.every((value,index)=>value===E_ADDITIVE_COLUMNS[index]))
-    throw new Error('Некоректна структура EAdditives');
+  if(!Array.isArray(rows)||rows.length>10000)throw new Error('Некоректна структура EAdditives');
+  try{rows=projectSheetRows(rows,E_ADDITIVE_COLUMNS,{widths:[8,11,12]});}catch(error){throw new Error('Некоректна структура EAdditives: '+error.message);}
+  const width=rows[0].length;
   const codes=new Set(), result=[];
   for(const row of rows.slice(1)){
     if(!Array.isArray(row)||row.slice(width).some(value=>String(value??'').trim()))throw new Error('Некоректний рядок EAdditives');

@@ -4,12 +4,13 @@
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Валідація та незалежний пошук/переклад термінів.
  * ║ ЗАЛЕЖНОСТІ: Явні вхідні дані та стандартні API.
- * ║ ПУБЛІЧНИЙ API: createGlossary(), getGlossary(), setGlossary(), loadGlossary(), parseGlossaryCsv().
+ * ║ ПУБЛІЧНИЙ API: createGlossary(), getGlossary(), setGlossary(), loadGlossary(), parseGlossaryCsv(), projectGlossaryRows().
  * ║ ПРИНЦИП: Без приватних даних, довільного коду або залежності від UI.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
 
+import { matchesSheetColumns, projectSheetRows } from './sheet-columns.js';
 import { SHEETS_ACCESS_MODE,readPublicSheet,parseSheetCsv,glossaryReadOperations,assembleGlossarySnapshot } from './sheet-access.js';
 import { createMorphology } from './morphology.js';
 import { createCompositionGrammar } from './composition-grammar.js';
@@ -29,17 +30,17 @@ const key = s => String(s).normalize('NFC').trim().replace(/\s+/gu,' ').toLocale
 export const servingFormKey = s => key(s).replace(/[’ʼ‘＇]/gu,"'").replace(/\s*[-‐‑‒–—−]\s*/gu,' ');
 const labelKey = s => key(s).replace(/^[-–—•]\s*/u,'');
 const escape = s => s.replace(/[.*+?^$\{\}()|[\]\\]/g,'\\$&');
+const glossaryColumnOptions=columns=>columns===FORM_COLUMNS?{widths:[11,12,15]}:columns===TERM_COLUMNS?{widths:[10,11]}:{};
 export function matchesGlossaryHeader(row,columns){
-  if(!Array.isArray(row))return false;
-  if(columns===FORM_COLUMNS){
-    return [11,12,15].some(length=>columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim()));
-  }
-  const length=row[columns.length-1]==='system_key'?columns.length:columns.length-1;
-  return columns.slice(0,length).every((c,i)=>row[i]===c)&&!row.slice(length).some(v=>String(v??'').trim());
+  return matchesSheetColumns(row,columns,glossaryColumnOptions(columns));
+}
+export function projectGlossaryRows(rows,columns){
+  return projectSheetRows(rows,columns,glossaryColumnOptions(columns));
 }
 function records(rows, columns, allowEmpty=false) {
   if (!Array.isArray(rows) || rows.length < (allowEmpty?1:2) || rows.length > 10000 ||
       !matchesGlossaryHeader(rows[0],columns)) throw new Error('Invalid glossary headers or size');
+  rows=projectGlossaryRows(rows,columns);
   const result=[], ids=new Set(), systemKeys=new Set();
   for(const raw of rows.slice(1)){
     if(!Array.isArray(raw)||raw.slice(columns.length).some(v=>String(v).trim()))throw new Error('Invalid glossary row');
@@ -151,8 +152,8 @@ function combineRegistries(terms,units,invariants,scientificNames,brandedIngredi
     add(r);
   }
   for(const [registry,notationRows,allowed] of [['Invariants',invariants,NOTATION_CATEGORIES],['ScientificNames',scientificNames,['botanical','microorganism','strain','taxon']],['BrandedIngredients',brandedIngredients,['brand']]])if(notationRows!==null){
-    const invariants=notationRows,seen=new Set();
-    if(!Array.isArray(invariants)||invariants.length>10000||!INVARIANT_COLUMNS.every((c,i)=>invariants[0]?.[i]===c)||invariants[0].slice(5).some(Boolean))throw new Error('Invalid invariant headers');
+    if(!Array.isArray(notationRows)||notationRows.length>10000)throw new Error('Invalid invariant headers');
+    const invariants=projectGlossaryRows(notationRows,INVARIANT_COLUMNS),seen=new Set();
     for(const raw of invariants.slice(1)){
       if(!Array.isArray(raw)||raw.slice(5).some(Boolean))throw new Error('Invalid invariant row');
       const [id,kind,name,aliases,url]=INVARIANT_COLUMNS.map((_,i)=>String(raw[i]??'').trim());
@@ -221,7 +222,8 @@ export function createGlossary({terms,servingForms=null,corrections=null,units=n
   const protectedPattern=invariantAlternatives.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+invariantAlternatives.join('|')+')(?![\\p{L}\\p{N}])','iu'):null;
   const correctionRules=new Map(), correctionIds=new Set(), redundantCorrectionIds=[];
   if(corrections!==null){
-    if(!Array.isArray(corrections)||corrections.length>10000||!CORRECTION_COLUMNS.every((c,i)=>corrections[0]?.[i]===c))throw new Error('Invalid glossary corrections headers');
+    if(!Array.isArray(corrections)||corrections.length>10000)throw new Error('Invalid glossary corrections headers');
+    corrections=projectGlossaryRows(corrections,CORRECTION_COLUMNS);
     for(const raw of corrections.slice(1)){
       if(!Array.isArray(raw)||raw.slice(11).some(Boolean))throw new Error('Invalid glossary correction row');
       const [id,lang,wrong,sheet,targetId,scope,status]=raw.map(v=>String(v??'').trim());

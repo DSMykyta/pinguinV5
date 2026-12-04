@@ -96,11 +96,11 @@ export async function readPublicSheet(key,{fetcher=globalThis.fetch,environment=
   }
   const rows=parseSheetCsv(csv);
   // Whole-tab exports may include trailing empty columns; schema checks below
-  // reject any unexpected populated columns rather than silently dropping data.
+  // validate translation headers in consumers; never truncate moved keys.
   const width=[...last].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
-  if(!rows.length||!rows[0].some(Boolean)||rows.some(row=>row.slice(width).some(v=>v.trim())))
+  if(!rows.length||!rows[0].some(Boolean)||source.book!=='translations'&&rows.some(row=>row.slice(width).some(v=>v.trim())))
     throw new Error('Invalid public sheet range');
-  return {rows:rows.map(row=>row.slice(0,width)),potentiallyTruncated:rows.length>=source.maxRows};
+  return {rows:source.book==='translations'?rows:rows.map(row=>row.slice(0,width)),potentiallyTruncated:rows.length>=source.maxRows};
 }
 // Direct browser reader; authenticated transport never falls back to public CSV.
 export async function readSheet(key,{fetcher=globalThis.fetch,mode=SHEETS_ACCESS_MODE,token=null}={}){

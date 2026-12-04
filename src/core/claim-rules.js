@@ -9,6 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { projectSheetRows } from './sheet-columns.js';
 const HEADERS = ['rule_id', 'level', 'kind', 'language', 'pattern', 'exclude',
   'reason', 'source_url', 'source_ref', 'enabled'];
 const SEVERITY = new Map([['prohibited', 3], ['review', 2], ['internal', 1]]);
@@ -100,18 +101,11 @@ function buildIndex(rules) {
 }
 
 export function parseClaimRules(rows) {
-  if (!Array.isArray(rows) || !Array.isArray(rows[0])) throw new TypeError('Немає заголовків правил');
-  const names = rows[0].map(cell => String(cell ?? '').trim().toLowerCase());
-  const columns = HEADERS.map(name => {
-    if (names.indexOf(name) < 0 || names.indexOf(name) !== names.lastIndexOf(name)) {
-      throw new TypeError('Перевірте стовпець «' + name + '» у реєстрі правил');
-    }
-    return names.indexOf(name);
-  });
+  rows=projectSheetRows(rows,HEADERS,{allowUnknown:true,normalizeHeader:value=>String(value??'').trim().toLowerCase()});
   const rules = [], ids = new Set();
   for (const row of rows.slice(1)) {
     if (!Array.isArray(row)) throw new TypeError('Некоректний рядок правил');
-    const values = columns.map(index => String(row[index] ?? '').trim());
+    const values = HEADERS.map((_,index) => String(row[index] ?? '').trim());
     if (!values.some(Boolean)) continue;
     const [ruleId, level, kind, language, pattern, exclude, reason, url, sourceRef, enabled] = values;
     const mode = enabled.toLowerCase();

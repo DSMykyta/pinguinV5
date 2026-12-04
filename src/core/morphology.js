@@ -9,6 +9,7 @@
  * ╚══════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { projectSheetRows } from './sheet-columns.js';
 export const MORPHOLOGY_COLUMNS=Object.freeze(['term_id','lang','pos','gender','number','case','form','status','source']);
 const cases={ua:['Nom','Gen','Dat','Acc','Ins','Loc','Voc'],ru:['Nom','Gen','Dat','Acc','Ins','Loc'],en:['']};
 const genders=['','Masc','Fem','Neut'];
@@ -36,10 +37,8 @@ function matches(record,features){
  * Syncretism is represented as several analyses; a collision is never guessed.
  */
 export function createMorphology({glossary,rows}={}){
-  if(!Array.isArray(glossary?.entries)||!Array.isArray(rows)||!rows.length||
-      !Array.isArray(rows[0])||rows[0].length!==MORPHOLOGY_COLUMNS.length||
-      !MORPHOLOGY_COLUMNS.every((key,i)=>rows[0][i]===key))
-    throw new TypeError('Invalid morphology headers or glossary');
+  if(!Array.isArray(glossary?.entries))throw new TypeError('Invalid morphology headers or glossary');
+  rows=projectSheetRows(rows,MORPHOLOGY_COLUMNS);
   const terms=new Map(glossary.entries.map(term=>[String(term.id),term]));
   const bySurface=new Map(),byTerm=new Map(),seen=new Set();
   let approvedCount=0,candidateCount=0;

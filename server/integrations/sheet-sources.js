@@ -26,7 +26,7 @@ export const sheetSources = Object.freeze({
   texts: book('SPREADSHEET_ID_TEXTS',
     ['mogutaBADTexts', 'mogutaexts', 'property', 'blog_export', 'text-SM', 'text-FS',
       'etalon-nameFormed', 'Glossary']),
-  translations: book('SPREADSHEET_ID_TRANSLATIONS', ['Terms', 'ServingForms', 'EAdditives']),
+  translations: book('SPREADSHEET_ID_TRANSLATIONS', ['Terms', 'ServingForms', 'EAdditives', 'Corrections', 'Units', 'ScientificNames', 'BrandedIngredients', 'Morphology', 'Connectors', 'Normalization', 'BannedClaims', 'Brands']),
   price: book('SPREADSHEET_ID_PRICE', ['Price']),
   users: book('SPREADSHEET_ID_USERS',
     ['Users', 'Roles', 'PermissionsCatalog', 'RolePermissions', 'Tasks']),
@@ -43,7 +43,7 @@ export function resolveReadSource(key, environment = process.env) {
   const [first, last] = source.columns.split(':');
   return Object.freeze({
     spreadsheetId: id,
-    range: "'" + source.sheet + "'!" + first + '1:' + last + source.maxRows,
+    range: source.book==='translations'?"'"+source.sheet+"'":"'" + source.sheet + "'!" + first + '1:' + last + source.maxRows,
     maxRows: source.maxRows,
   });
 }

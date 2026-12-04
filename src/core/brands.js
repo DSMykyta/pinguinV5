@@ -9,14 +9,13 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { projectSheetRows } from './sheet-columns.js';
 import { readLocalSheet } from './sheet-access.js';
 
 export const BRAND_COLUMNS=Object.freeze(['local_id','parent_id','notation','aliases','source_url','country_uk','description_short_uk','description_short_ru']);
 export function parseBrands(rows){
-  if(!Array.isArray(rows)||rows.length>10000||!Array.isArray(rows[0])||
-    rows[0].slice(0,BRAND_COLUMNS.length).join('|')!==BRAND_COLUMNS.join('|')||
-    rows[0].slice(BRAND_COLUMNS.length).some(value=>String(value??'').trim()))
-    throw new Error('Некоректна структура Brands');
+  if(!Array.isArray(rows)||rows.length>10000)throw new Error('Некоректна структура Brands');
+  try{rows=projectSheetRows(rows,BRAND_COLUMNS);}catch(error){throw new Error('Некоректна структура Brands: '+error.message);}
   const ids=new Set(),result=[];
   for(const row of rows.slice(1)){
     if(!Array.isArray(row)||row.slice(BRAND_COLUMNS.length).some(value=>String(value??'').trim()))throw new Error('Некоректний рядок Brands');

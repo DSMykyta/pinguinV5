@@ -37,3 +37,9 @@ test('brand lines resolve parent IDs independently of row order',()=>{
   assert.throws(()=>parseBrands([BRAND_COLUMNS,['1','1','Example']]),/Циклічний parent_id/);
   assert.throws(()=>parseBrands([BRAND_COLUMNS,['1','2','Example'],line]),/Циклічний parent_id/);
 });
+
+test('brand identity and parent link survive reordered physical columns',()=>{
+  const reorder=values=>[...BRAND_COLUMNS].reverse().map(key=>values[BRAND_COLUMNS.indexOf(key)]??'');
+  const line=['2','1','Example Line'];
+  assert.deepEqual(parseBrands([reorder(BRAND_COLUMNS),reorder(line),reorder(row)]),parseBrands([BRAND_COLUMNS,line,row]));
+});

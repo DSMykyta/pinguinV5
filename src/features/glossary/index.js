@@ -10,7 +10,8 @@
  */
 
 
-import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,matchesGlossaryHeader } from '../../core/glossary.js';
+import { getGlossary,getGlossarySource,setGlossary,loadGlossary,parseGlossaryCsv,TERM_COLUMNS,FORM_COLUMNS,INVARIANT_COLUMNS,CORRECTION_COLUMNS,matchesGlossaryHeader,projectGlossaryRows } from '../../core/glossary.js';
+import { matchesSheetColumns } from '../../core/sheet-columns.js';
 import { MORPHOLOGY_SHEET_COLUMNS, CONNECTOR_COLUMNS, NORMALIZATION_COLUMNS } from '../../core/glossary-rules.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
@@ -92,18 +93,19 @@ export function createGlossaryView({onAvailabilityChange}={}){
         if(item.size>8_000_000)throw new Error('Завеликий CSV');
         const rows=parseGlossaryCsv(await item.text());
         if(matchesGlossaryHeader(rows[0],TERM_COLUMNS)){
-          const isUnits=/^Units(?:\s|\.|$)/i.test(item.name)||rows.slice(1).some(r=>r[1]==='unit')&&rows.slice(1).every(r=>!r[0]||r[1]==='unit');
+          const canonical=projectGlossaryRows(rows,TERM_COLUMNS);
+          const isUnits=/^Units(?:\s|\.|$)/i.test(item.name)||canonical.slice(1).some(r=>r[1]==='unit')&&canonical.slice(1).every(r=>!r[0]||r[1]==='unit');
           if(isUnits){if(units)throw new Error('Два Units');units=rows;}else{if(terms)throw new Error('Два Terms');terms=rows;}
         }
-        else if(INVARIANT_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){
+        else if(matchesSheetColumns(rows[0],INVARIANT_COLUMNS)){
           const field=/ScientificNames(?:\s|\.|$)/i.test(item.name)?'scientificNames':/BrandedIngredients(?:\s|\.|$)/i.test(item.name)?'brandedIngredients':null;
           if(field){if(extra[field])throw new Error('Повтор реєстру '+field);extra[field]=rows;}
           else{if(invariants)throw new Error('Два Invariants');invariants=rows;}
         }
-        else if(MORPHOLOGY_SHEET_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(extra.morphologySheet)throw new Error('Два Morphology');extra.morphologySheet=rows;}
-        else if(CONNECTOR_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(extra.connectors)throw new Error('Два Connectors');extra.connectors=rows;}
-        else if(NORMALIZATION_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(extra.normalization)throw new Error('Два Normalization');extra.normalization=rows;}
-        else if(CORRECTION_COLUMNS.every((c,i)=>rows[0]?.[i]===c)){if(corrections)throw new Error('Два Corrections');corrections=rows;}
+        else if(matchesSheetColumns(rows[0],MORPHOLOGY_SHEET_COLUMNS)){if(extra.morphologySheet)throw new Error('Два Morphology');extra.morphologySheet=rows;}
+        else if(matchesSheetColumns(rows[0],CONNECTOR_COLUMNS)){if(extra.connectors)throw new Error('Два Connectors');extra.connectors=rows;}
+        else if(matchesSheetColumns(rows[0],NORMALIZATION_COLUMNS)){if(extra.normalization)throw new Error('Два Normalization');extra.normalization=rows;}
+        else if(matchesSheetColumns(rows[0],CORRECTION_COLUMNS)){if(corrections)throw new Error('Два Corrections');corrections=rows;}
         else if(matchesGlossaryHeader(rows[0],FORM_COLUMNS)){if(servingForms)throw new Error('Два ServingForms');servingForms=rows;}
         else throw new Error('Невідомий формат CSV');
       }

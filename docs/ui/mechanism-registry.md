@@ -25,6 +25,7 @@
 - `src/core/composition-grammar.js`
 - [Граматика складів](../research/composition-grammar.md): індекс і обмежені ботанічні конструкції, опційний snapshot, OPEN до live даних.
 - `src/core/sheet-access.js`
+- `src/core/sheet-columns.js`
 - `src/core/preferences.js`
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`

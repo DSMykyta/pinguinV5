@@ -57,3 +57,9 @@ test('EAdditives retries through the public source only for a transient local tr
  }});
  assert.equal(result.length,1);assert.equal(calls,2);
 });
+
+test('EAdditives reads rearranged columns without changing fields',()=>{
+  const source=[E_ADDITIVE_COLUMNS,[...row,'Барвник','Коротко','Розлого','']];
+  const reverse=source.map(values=>E_ADDITIVE_COLUMNS.map((_,i)=>values[E_ADDITIVE_COLUMNS.length-1-i]??''));
+  assert.deepEqual(parseEAdditives(reverse),parseEAdditives(source));
+});
