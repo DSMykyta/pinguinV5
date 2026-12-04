@@ -9,14 +9,16 @@
 import {test,expect} from '@playwright/test';
 import {readdir,readFile} from 'node:fs/promises';
 
-test('release has no demo or temporary review chunks',async()=>{
+const work = process.env.PG_TEST_WORK === '1';
+
+test('bundle includes demonstration pages only in work',async()=>{
   const files=(await readdir('dist/assets')).filter(x=>x.endsWith('.js'));
   const bundle=(await Promise.all(files.map(x=>readFile('dist/assets/'+x,'utf8')))).join('\n');
   for (const marker of ['Демо входу','Демонстрації','Справжній вхід не виконується','/login-demo','/catalog-review','catalog-review-completion']) {
-    expect(bundle.includes(marker),marker).toBe(false);
+    expect(bundle.includes(marker),marker).toBe(work);
   }
 });
-test('release authenticates deep links, restores session and excludes demos',async({page})=>{
+test('both builds authenticate deep links, restore session and enforce demo visibility',async({page})=>{
   let signedIn=false;
   await page.route('**/api/auth',async route=>{
     const {action,username,password}=route.request().postDataJSON();
@@ -51,11 +53,12 @@ test('release authenticates deep links, restores session and excludes demos',asy
   await expect(page).toHaveURL(/\/brands$/);
   await expect(page.locator('.pg-shell')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
-  await expect(page.locator('a[href="/tools"], a[href="/login-demo"], a[href="/catalog-review"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/tools"], a[href="/login-demo"], a[href="/catalog-review"]')).toHaveCount(work ? 3 : 0);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
   await page.goto('/tools');
-  await expect(page).toHaveURL(/\/instruments$/);
+  await expect(page).toHaveURL(work ? /\/tools$/ : /\/instruments$/);
+  if(work) await page.goto('/instruments');
   await expect(page.getByRole('heading',{name:'Таблиці',exact:true}).first()).toBeVisible();
   const links=page.locator('.pg-sidebar__nav a');
   await expect(links.last()).toHaveAccessibleName('Глосарій');

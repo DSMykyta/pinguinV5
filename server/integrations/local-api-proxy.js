@@ -32,7 +32,9 @@ export function createLocalApiProxy({fetcher=globalThis.fetch}={}) {
       return send(403,'Forbidden');
     try {
       const headers={Accept:'application/json'};
-      for(const key of ['cookie','content-type','x-pg-refresh']) if(req.headers[key]) headers[key]=req.headers[key];
+      for(const key of ['content-type','x-pg-refresh']) if(req.headers[key]) headers[key]=req.headers[key];
+      const sessionCookies=String(req.headers.cookie??'').split(';').map(part=>part.trim()).filter(part=>/^__Host-pg-(?:access|refresh)=/.test(part));
+      if(sessionCookies.length)headers.Cookie=sessionCookies.join('; ');
       if(post){headers.Origin=upstream;headers['Sec-Fetch-Site']='same-origin';}
       let body;
       if(post){
@@ -44,7 +46,7 @@ export function createLocalApiProxy({fetcher=globalThis.fetch}={}) {
       res.statusCode=response.status;
       res.setHeader('Cache-Control','no-store');
       res.setHeader('Content-Type','application/json; charset=utf-8');
-      const cookies=response.headers.getSetCookie();
+      const cookies=response.headers.getSetCookie().filter(value=>/^__Host-pg-(?:access|refresh)=/.test(value));
       if(cookies.length)res.setHeader('Set-Cookie',cookies);
       res.end(await response.text());
     }catch{return send(503,'Authenticated backend unavailable');}
