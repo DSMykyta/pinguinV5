@@ -2,7 +2,7 @@
 
 ## Межа релізу
 
-Production збирається через існуючий `npm run build`. Залишено робочі маршрути `/instruments`, `/text-editor`, `/brands`, `/images`. `/tools` (усі демонстраційні вкладки), `/login-demo`, Welcome Dialog з кореневого маршруту та тимчасову `/catalog-review` прибрано з релізного bundle. Catalog Review залишається в work: її серверний запис раніше був дозволений лише локально або на захищеному work Preview, дані черги не публікуємо у Production. `npm run dev` і `npm run build:work` зберігають робочу поведінку. Звичайний Vercel Preview гілки work також зберігає демо.
+Production збирається через існуючий `npm run build`. Залишено робочі маршрути `/instruments`, `/text-editor`, `/brands`, `/images`, `/glossary` (останній пункт меню, три глосарії). `/instruments` має назву «Таблиці» та тільки генератор. `/tools` (усі демонстраційні вкладки), `/login-demo`, Welcome Dialog з кореневого маршруту та тимчасову `/catalog-review` прибрано з релізного bundle. Catalog Review залишається в work: її серверний запис раніше був дозволений лише локально або на захищеному work Preview, дані черги не публікуємо у Production. `npm run dev` і `npm run build:work` зберігають робочу поведінку. Звичайний Vercel Preview гілки work також зберігає демо.
 
 Для окремого Vercel Preview-приймання production-режиму використати серверну змінну `PG_RELEASE_MODE=release` лише для цільового Preview. Ідентифікувати deployment за SHA. Не змінювати налаштування або деплоїти вручну до окремого етапу приймання.
 

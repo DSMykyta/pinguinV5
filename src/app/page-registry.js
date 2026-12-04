@@ -11,6 +11,7 @@
 
 import { RELEASE_MODE } from '../core/release-mode.js';
 import { isPageType } from './page-types.js';
+import { manifest as glossaryManifest } from '../features/glossary/manifest.js';
 import { manifest as instrumentsManifest } from '../features/instruments/manifest.js';
 import { manifest as textEditorManifest } from '../features/text-editor/manifest.js';
 import { manifest as brandsManifest } from '../features/brands/manifest.js';
@@ -88,4 +89,5 @@ export function createPageRegistry(manifests) {
 export const pageRegistry = createPageRegistry([
   instrumentsManifest, textEditorManifest, brandsManifest, imagesManifest,
   ...(RELEASE_MODE ? [] : [catalogReviewManifest, toolsManifest, loginDemoManifest]),
+  glossaryManifest,
 ]);

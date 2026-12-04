@@ -47,7 +47,13 @@ test('release authenticates deep links, restores session and excludes demos',asy
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
   await page.goto('/tools');
   await expect(page).toHaveURL(/\/instruments$/);
-  await expect(page.getByRole('heading',{name:'Інструменти',exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Таблиці',exact:true}).first()).toBeVisible();
+  const links=page.locator('.pg-sidebar__nav a');
+  await expect(links.last()).toHaveAccessibleName('Глосарій');
+  await expect(page.locator('.pg-shell__local-nav [role=tablist]')).toHaveCount(0);
+  await links.last().click();
+  await expect(page).toHaveURL(/\/glossary$/);
+  await expect(page.getByRole('tablist',{name:'Глосарій'}).getByRole('tab')).toHaveText(['Глосарій','Форми випуску','E-добавки']);
   await page.getByRole('button',{name:'Вийти'}).click();
   await expect(form).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);

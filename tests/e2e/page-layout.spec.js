@@ -180,8 +180,8 @@ test('expanded sidebar labels do not repeat as tooltips', async ({ page }) => {
   await page.goto('/tools');
 
   const link = page.getByRole('navigation', { name: 'Інструменти' })
-    .getByRole('link', { name: 'Інструменти' });
-  await expect(link).toHaveAttribute('data-pg-tooltip-collapsed', 'Інструменти');
+    .getByRole('link', { name: 'Таблиці' });
+  await expect(link).toHaveAttribute('data-pg-tooltip-collapsed', 'Таблиці');
   await expect(link).not.toHaveAttribute('data-pg-tooltip-always');
   await link.hover();
   // Longer than the shared tooltip's 500ms delay.
@@ -191,7 +191,7 @@ test('expanded sidebar labels do not repeat as tooltips', async ({ page }) => {
   await page.locator('[data-pg-action="sidebar-toggle"]').click();
   await expect(page.locator('.pg-shell')).toHaveAttribute('data-pg-sidebar-state', 'collapsed');
   await link.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Інструменти');
+  await expect(page.getByRole('tooltip')).toHaveText('Таблиці');
 });
 
 
@@ -441,7 +441,7 @@ test('local navigation glass adds no strip and preserves the first row position'
     const first = await table.boundingBox();
     // On mobile, the existing copy/recovery row can remain if it has actions.
     // There is never a separate visible tab strip.
-    if (width <= 1080) {
+    {
       await expect(page.locator('.pg-shell__local-nav [role="tablist"]')).toHaveCount(0);
       if (!nav) {
         expect(Math.abs(viewport.y - canvas.y)).toBeLessThan(1);

@@ -197,7 +197,7 @@ for (const config of [
       if (current?.fail) return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
       return route.fulfill({ json: config.payload });
     });
-    await page.goto('/instruments');
+    await page.goto('/glossary');
     await page.getByRole('tab', { name: config.tab, exact: true }).click();
     const button = page.locator('[data-pg-action="' + config.action + '"]');
     await expect(button).toBeVisible();

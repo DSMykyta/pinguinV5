@@ -73,7 +73,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
 
   const pageName = document.createElement('h1');
   pageName.className = 'pg-shell__page-name';
-  pageName.textContent = 'Інструменти';
+  pageName.textContent = registry.resolve(defaultRoute)?.title ?? '';
   headingArea.append(mobileNavButton, pageName);
 
   // Global secondary navigation below the page title, for every route.

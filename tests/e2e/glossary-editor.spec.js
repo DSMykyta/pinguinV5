@@ -24,7 +24,7 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
       return route.fulfill({json:{snapshot,entry:plan.entry}});
     }catch(error){return route.fulfill({status:409,json:{error:error.message}});}
   });
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
   await expect(page.getByRole('button',{name:'Редагувати: кава',exact:true})).toBeVisible();
   const fab=page.locator('[data-pg-action="aside-fab-toggle"]');
@@ -75,7 +75,7 @@ test('glossary FAB adds, name opens editor, save and confirmed delete update the
 test('trade names expose all three language fields and retain the shared dirty guard',async({page})=>{
   const snapshot={terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee']],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]};
   await page.route('**/api/glossary',route=>route.fulfill({json:snapshot}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
   const fab=page.locator('[data-pg-action="aside-fab-toggle"]');
   await expect(fab).toHaveAccessibleName('Додати запис');
@@ -97,10 +97,10 @@ test('trade names expose all three language fields and retain the shared dirty g
  test('mobile glossary retains columns, search and details with existing controls',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.route('**/api/glossary',route=>route.fulfill({json:{terms:[TERM_COLUMNS,['1','ingredient','кава','кофе','coffee','кава зернова']],units:[TERM_COLUMNS],invariants:[INVARIANT_COLUMNS]}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.locator('[data-pg-action="mobile-menu-toggle"]').click();
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
-  const panel=page.locator('#pg-instruments-panel-glossary');
+  const panel=page.locator('#pg-glossary-panel-glossary');
   const row=panel.locator('tbody tr').first();
   await expect(row.locator('[data-pg-column="en"]')).toBeVisible();
   const category=row.locator('[data-pg-column="category"]');

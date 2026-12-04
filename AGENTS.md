@@ -26,3 +26,5 @@
 - У Workspace Brands секція «Фото» — чинна PhotoGallery, як у E-добавках, не самостійний PhotoCharm та URL-поле. До підключення writer використовувати спільний readOnly API галереї.
 
 - **Підготовка релізу V6 (OPEN):** [release-readiness.md](docs/release-readiness.md). Production не містить /tools, /login-demo, тимчасової /catalog-review та демонстраційного Welcome Dialog. Work лишається робочим середовищем. Реальний вхід використовує чинні Users, JWT_SECRET, спільну форму й авторизований transport; не відновлювати demo login або public fallback у release. За рішенням власника V6 повністю замінює дерево main: жодного merge з V5. Після приймання — звичайний fast-forward коміт поверх main із точним tree SHA work. До приймання main і Vercel не змінювати.
+
+- **Навігація V6:** в обох збірках «Таблиці» (чинна адреса /instruments) містять тільки генератор. Окремий останній пункт меню «Глосарій» (/glossary) об’єднує вкладки «Глосарій», «Форми випуску» та «E-добавки». Повторно використовувати чинні колекції й транспорт.

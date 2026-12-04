@@ -37,7 +37,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       document.title = 'Сторінку не знайдено · Pinguin';
       content.replaceChildren(createRouteMessage(
         'Сторінку не знайдено',
-        'Перевірте адресу або поверніться до інструментів.',
+        'Перевірте адресу або поверніться до таблиць.',
         () => onNavigate('/instruments'),
       ));
       return;
@@ -90,7 +90,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       console.error('Page failed to load:', page.id, error);
       content.replaceChildren(createRouteMessage(
         'Не вдалося відкрити сторінку',
-        'Спробуйте відкрити інструменти.',
+        'Спробуйте відкрити таблиці.',
         () => onNavigate('/instruments'),
       ));
     }

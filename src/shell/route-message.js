@@ -24,7 +24,7 @@ export function createRouteMessage(title, description, onHome) {
   const home = document.createElement('a');
   home.href = '/instruments';
   home.className = 'pg-route-message__link';
-  home.textContent = 'До інструментів';
+  home.textContent = 'До таблиць';
   home.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

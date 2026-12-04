@@ -48,12 +48,14 @@ test('registry resolves real pages and excludes unshipped features', () => {
   assert.equal(pageRegistry.resolve('/brands')?.title, 'Бренди');
   assert.equal(pageRegistry.resolve('/brands')?.type, 'collection');
   assert.deepEqual(pageRegistry.resolve('/brands').navigation.tabs.map(tab=>tab.id),['brands','lines']);
-  assert.ok(!pageRegistry.resolve('/instruments').navigation.tabs.some(tab=>tab.id==='brands'));
+  assert.equal(pageRegistry.resolve('/instruments').title, 'Таблиці');
+  assert.deepEqual(pageRegistry.resolve('/instruments').navigation.tabs.map(tab=>tab.id),['tables']);
   assert.equal(pageRegistry.resolve('/images')?.title, 'Зображення');
   assert.deepEqual(pageRegistry.resolve('/images').navigation.tabs.map(tab=>tab.id),['processing','comparison']);
-  assert.equal(pageRegistry.resolve('/glossary'), null);
+  assert.equal(pageRegistry.resolve('/glossary')?.title, 'Глосарій');
+  assert.deepEqual(pageRegistry.resolve('/glossary').navigation.tabs.map(tab=>tab.id),['glossary','serving-forms','e-additives']);
   assert.equal(pageRegistry.resolve('/catalog-review')?.title, 'Перевірка описів');
-  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments', 'text-editor', 'brands', 'images', 'catalog-review', 'tools', 'login-demo']);
+  assert.deepEqual(pageRegistry.getNavigation().map(page => page.id), ['instruments', 'text-editor', 'brands', 'images', 'catalog-review', 'tools', 'login-demo', 'glossary']);
 });
 
 test('registry rejects invalid and duplicate manifests', () => {

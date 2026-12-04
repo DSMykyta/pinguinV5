@@ -15,7 +15,7 @@ const rows=[E_ADDITIVE_COLUMNS,...Array.from({length:365},(_,i)=>[
   'E'+(1000+i),'Добавка '+i,'Добавка RU '+i,'Additive '+i,'','','','https://example.org',
   i%2?'Стабілізатор':'Барвник','Коротке пояснення '+i,'Повне пояснення '+i,''
 ])];
-const root=page=>page.locator('#pg-instruments-panel-e-additives .pg-collection-view');
+const root=page=>page.locator('#pg-glossary-panel-e-additives .pg-collection-view');
 const mode=async(page,label)=>{
   await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="'+label+'"]').click();
   await expect(page.getByRole('radio',{name:label,exact:true})).toBeChecked();
@@ -23,7 +23,7 @@ const mode=async(page,label)=>{
 
 test('365 records share tiles/table, six columns, language search, details and remembered mode',async({page})=>{
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).getByRole('listitem')).toHaveCount(25);
   await expect(page.getByRole('radio',{name:'Плитки',exact:true})).toBeChecked();
@@ -96,7 +96,7 @@ test('365 records share tiles/table, six columns, language search, details and r
 test('failed refresh retains every loaded record',async({page})=>{
   let failed=false;
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>failed?route.fulfill({status:503,json:{error:'offline'}}):route.fulfill({json:{rows}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).getByRole('listitem')).toHaveCount(25);
   failed=true;
@@ -111,7 +111,7 @@ test('shared type filter lists functions separately and matches a member of a mu
     ['E101','Два','Два','Two','','','','https://example.org','Емульгатор','Коротко','Розлого'],
     ['E102','Три','Три','Three','','','','https://example.org','Барвник','Коротко','Розлого']];
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).getByRole('listitem')).toHaveCount(3);
   const first=root(page).getByRole('listitem').first();
@@ -159,7 +159,7 @@ test('long Ukrainian title and short description are visually clamped without tr
     return route.fulfill({json:{saved:true}});
   });
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows:data}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   const tile=root(page).getByRole('listitem').first();
   await expect(tile.locator('h3')).toHaveText(name);
@@ -197,7 +197,7 @@ test('E-additives keep five tile columns and hide density settings at every view
   await page.addInitScript(()=>localStorage.setItem('pg:v1:e-additives:view:density',JSON.stringify('comfortable')));
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows}}));
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   const collection=root(page),tiles=collection.getByRole('list',{name:'Плитки: E-добавки'});
   await expect(collection.getByRole('listitem')).toHaveCount(25);
@@ -225,7 +225,7 @@ test('portrait, landscape and missing photos share stable tile geometry and fixe
     const portrait=route.request().url().includes('portrait');
     return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="'+(portrait?100:1200)+'" height="'+(portrait?1200:100)+'"><rect width="100%" height="100%" fill="gray"/></svg>'});
   });
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   const collection=root(page),photos=collection.locator('.pg-e-additives__photo');
   await expect(photos).toHaveCount(4);
@@ -255,7 +255,7 @@ test('portrait, landscape and missing photos share stable tile geometry and fixe
 
 test('full photo, no duplicate fallback in five columns, no rotation and external hover glow',async({page})=>{
   await page.route('**/api/sheets-read?source=translationEAdditives',route=>route.fulfill({json:{rows}}));
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   const tiles=root(page).getByRole('listitem');
   await expect(tiles).toHaveCount(25);
@@ -276,7 +276,7 @@ test('full photo, no duplicate fallback in five columns, no rotation and externa
   await expect(glow).toHaveCSS('pointer-events','none');
   await expect(glow).toHaveCSS('clip-path',/^path\(evenodd,.* a ?[1-9]/i);
   expect(await glow.evaluate(node=>node.parentElement===document.body)).toBe(true);
-  const bounds=await glow.evaluate(node=>{const g=node.getBoundingClientRect(),s=document.querySelector('#pg-instruments-panel-e-additives .pg-collection-view__tiles').getBoundingClientRect();return {left:g.left<s.left,top:g.top<s.top};});
+  const bounds=await glow.evaluate(node=>{const g=node.getBoundingClientRect(),s=document.querySelector('#pg-glossary-panel-e-additives .pg-collection-view__tiles').getBoundingClientRect();return {left:g.left<s.left,top:g.top<s.top};});
   expect(bounds).toEqual({left:true,top:true});
   await expect(aura).toHaveCSS('display','none');
   const card=tile.locator('.pg-collection-view__card');
@@ -326,7 +326,7 @@ test('E editor uses the global empty photo state, never decorative tiles, and sa
   await page.route('https://example.org/photo.svg',route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="gray"/></svg>'}));
   let written;
   await page.route('**/api/glossary',route=>{if(route.request().method()==='POST'){written=route.request().postDataJSON();return route.fulfill({json:{saved:true}});}return route.continue();});
-  await page.goto('/instruments');
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(root(page).locator('img[data-pg-image-fallback="true"]')).toHaveCount(1);
   await root(page).getByRole('button',{name:'Редагувати: Назва',exact:true}).click();

@@ -47,6 +47,8 @@
 ### src/features/glossary — Реєстр термінів, локальний імпорт, перегляд та редактор
 
 - `src/features/glossary/index.js`
+- `src/features/glossary/manifest.js`
+- `src/features/glossary/page.js`
 - `src/features/glossary/record-dialog.js`
 - [Контракт Глосарію](glossary.md): CollectionView, ручне оновлення з Button Loading, Workspace/FormDialog для записів.
 
@@ -56,7 +58,7 @@
 - `src/features/serving-forms/record-dialog.js`
 - [Контракт](serving-forms.md): спільний snapshot Glossary, CollectionView, FormDialog; чинне відмінювання та синоніми, без нового CSS.
 
-### src/features/instruments — Робоча сторінка інструментів
+### src/features/instruments — Окрема робоча сторінка таблиць
 
 - `src/features/instruments/index.js`
 - `src/features/instruments/manifest.js`

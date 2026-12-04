@@ -57,7 +57,7 @@ test('sidebar icons keep aligned through collapsed state', async ({ page }) => {
   await page.goto('/tools');
   const toggle = page.locator('[data-pg-action="sidebar-toggle"]');
   const icon = page.getByRole('navigation', { name: 'Інструменти' })
-    .getByRole('link', { name: 'Інструменти' }).locator('.pg-icon');
+    .getByRole('link', { name: 'Таблиці' }).locator('.pg-icon');
   const theme = page.locator('[data-pg-action="theme-cycle"]');
 
   async function centers() {

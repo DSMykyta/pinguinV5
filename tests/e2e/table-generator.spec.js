@@ -785,7 +785,7 @@ test('draft survives immediate reload and navigation with stable row order and v
   await expect(rows.last().getByRole('textbox', { name: 'Кількість' })).toHaveText('25 г');
   await rows.first().getByRole('textbox', { name: 'Назва' }).fill('Нова назва');
   await page.getByRole('link', { name: 'Демонстрації', exact: true }).click();
-  await page.getByRole('link', { name: 'Інструменти', exact: true }).click();
+  await page.getByRole('link', { name: 'Таблиці', exact: true }).click();
   await expect(rows.first().getByRole('textbox', { name: 'Назва' })).toHaveText('Нова назва');
 });
 
@@ -1805,18 +1805,20 @@ test('row hint badges reuse the right reveal and cancel exit when the same error
 });
 
 
-test('Glossary is an adjacent independent tab and CSV terms translate ingredient blocks', async ({page}) => {
+test('Glossary is an independent page and CSV terms translate ingredient blocks', async ({page}) => {
+  await page.route('**/api/glossary', route=>route.fulfill({json:{available:false}}));
   await page.goto('/instruments');
-  await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toHaveAttribute('aria-selected','true');
-  const glossary=page.getByRole('tab',{name:'Глосарій',exact:true});
+  await expect(page.locator('#pg-instruments-panel-tables')).toBeVisible();
+  await expect(page.locator('.pg-shell__local-nav [role=tablist]')).toHaveCount(0);
+  const glossary=page.getByRole('link',{name:'Глосарій',exact:true});
   await glossary.click();
   await expect(page.getByRole('tabpanel',{name:'Глосарій',exact:true})).toBeVisible();
-  await expect(page.getByRole('tabpanel',{name:'Таблиці',exact:true})).toBeHidden();
+  await expect(page.locator('#pg-instruments-panel-tables')).toHaveCount(0);
   const csv='local_id,param_type,name_uk,name_ru,name_en,aliases_uk,aliases_ru,aliases_en,template_group,template_order,system_key\n1,ingredient,кава,кофе,coffee,,,,,,\n';
   await page.locator('input[type="file"][accept=".csv,text/csv"]').setInputFiles({name:'Terms.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
   await expect(page.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
-  await page.getByRole('tab',{name:'Таблиці',exact:true}).click();
-  await expect(page.getByRole('tabpanel',{name:'Таблиці',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Таблиці',exact:true}).click();
+  await expect(page.locator('#pg-instruments-panel-tables')).toBeVisible();
   await glossary.click();
   await expect(page.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
 });
@@ -1825,9 +1827,10 @@ test('Glossary is an adjacent independent tab and CSV terms translate ingredient
 test('Instruments mounts without icon errors and local glossary endpoint is registered', async ({page,request}) => {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/api/glossary', route=>route.fulfill({json:{available:false}}));
   await page.goto('/instruments');
-  await expect(page.getByRole('tab',{name:'Таблиці',exact:true})).toBeVisible();
-  await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
+  await expect(page.locator('#pg-instruments-panel-tables')).toBeVisible();
+  await page.getByRole('link',{name:'Глосарій',exact:true}).click();
   await expect(page.getByRole('button',{name:'Імпортувати CSV',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
   const response=await request.get('/api/glossary');
@@ -1838,10 +1841,11 @@ test('Instruments mounts without icon errors and local glossary endpoint is regi
 });
 
 
-test('switching glossary tabs preserves first generator row and collection shell contexts', async ({page}) => {
+test('switching glossary pages preserves first generator row and collection shell contexts', async ({page}) => {
+  await page.route('**/api/glossary', route=>route.fulfill({json:{available:false}}));
   await page.goto('/instruments');
-  const tables=page.getByRole('tab',{name:'Таблиці',exact:true});
-  const glossary=page.getByRole('tab',{name:'Глосарій',exact:true});
+  const tables=page.getByRole('link',{name:'Таблиці',exact:true});
+  const glossary=page.getByRole('link',{name:'Глосарій',exact:true});
   const panel=page.locator('#pg-instruments-panel-tables');
   const first=panel.locator('tbody tr').first();
   await expect(first).toBeVisible();
@@ -1850,7 +1854,7 @@ test('switching glossary tabs preserves first generator row and collection shell
   for(let i=0;i<3;i++){
     await glossary.click();
     await expect(page.locator('.pg-search')).toBeHidden();
-    await expect(page.locator('#pg-instruments-panel-glossary .pg-page')).toHaveCount(0);
+    await expect(page.locator('#pg-glossary-panel-glossary .pg-page')).toHaveCount(0);
     await expect(page.locator('[data-pg-action="refresh-glossary"]')).toBeHidden();
     await tables.click();
     await expect(first).toHaveAttribute('data-pg-entry-id',id);
@@ -1861,14 +1865,19 @@ test('switching glossary tabs preserves first generator row and collection shell
 });
 
 test('shared collection states A/B/C keep geometry and restore controls', async ({page}) => {
-  let phase='missing';
+  let phase='missing', releaseEmpty;
+  const emptyGate=new Promise(resolve=>{releaseEmpty=resolve;});
   const columns=['local_id','param_type','name_uk','name_ru','name_en','aliases_uk','aliases_ru','aliases_en','template_group','template_order','system_key'];
-  await page.route('**/api/glossary',route=>route.fulfill({json:phase==='missing'?{available:false,reason:'not-configured'}:{
-    terms:phase==='empty'?[columns]:[columns,[1,'ingredient','кава','кофе','coffee']]
-  }}));
-  await page.goto('/instruments');
+  await page.route('**/api/glossary',async route=>{
+    const current=phase;
+    if(current==='empty')await emptyGate;
+    return route.fulfill({json:current==='missing'?{available:false,reason:'not-configured'}:{
+      terms:current==='empty'?[columns]:[columns,[1,'ingredient','кава','кофе','coffee']]
+    }});
+  });
+  await page.goto('/glossary');
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
-  const panel=page.locator('#pg-instruments-panel-glossary');
+  const panel=page.locator('#pg-glossary-panel-glossary');
   const root=panel.locator('.pg-collection-view');
   const empty=panel.locator('[data-pg-centered]');
   const search=page.locator('.pg-search');
@@ -1883,7 +1892,7 @@ test('shared collection states A/B/C keep geometry and restore controls', async 
   await expect(empty.locator('.pg-cloud-gradient')).toBeVisible();
   await expect.poll(()=>empty.evaluate(node=>{
     const a=node.getBoundingClientRect(),b=node.closest('[role=tabpanel]').getBoundingClientRect();
-    const msg=node.querySelector('.pg-collection-view__status-message').getBoundingClientRect();
+    const msg=node.querySelector('.pg-empty-state__message').getBoundingClientRect();
     const c=node.querySelector('.pg-cloud-gradient').getBoundingClientRect();
     return Math.abs((msg.x+msg.width/2)-(c.x+c.width/2))<3 &&
       Math.abs((msg.y+msg.height/2)-(c.y+c.height/2))<3 &&
@@ -1897,6 +1906,7 @@ test('shared collection states A/B/C keep geometry and restore controls', async 
   await expect(page.locator('dialog.pg-busy-overlay')).toHaveCount(0);
   await expect(panel.locator('.pg-cloud-gradient')).toHaveCount(0);
   await expect(search).toBeHidden();
+  releaseEmpty();
   phase='ready';await page.reload();
   await page.getByRole('tab',{name:'Глосарій',exact:true}).click();
   await expect(panel.getByRole('cell',{name:'coffee',exact:true})).toBeVisible();
