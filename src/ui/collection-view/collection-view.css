@@ -291,6 +291,10 @@
   text-overflow: ellipsis;
 }
 .pg-collection-view__table .pg-collection-view__cell-content { max-inline-size: min(100%, 260px); }
+.pg-collection-view__table tbody td[data-pg-wrap] { white-space: normal; overflow-wrap: anywhere; }
+.pg-collection-view__table td[data-pg-wrap] .pg-collection-view__cell-content {
+  max-inline-size: 100%; overflow: visible; white-space: normal; overflow-wrap: anywhere;
+}
 /* Name is editable on click while retaining native drag/double-click
  * text selection. No pencil button, overlay or reserved trailing slot. */
 .pg-collection-view__editable-name {

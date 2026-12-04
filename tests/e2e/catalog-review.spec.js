@@ -71,6 +71,27 @@ test('catalog review uses the shared table, badges, four copy actions and footer
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(review[key]);
   }
   await expect(row.locator('[data-pg-column="sources"] a')).toHaveCount(review.sources.length);
+  const name = row.locator('[data-pg-column="name"] .pg-collection-view__cell-content');
+  await expect(name).toHaveCSS('max-inline-size', '100%');
+  await expect(name).toHaveCSS('white-space', 'normal');
+  expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const multi = panel.locator('[data-pg-column="sources"] button.pg-badge').first();
+  await expect(multi).toBeVisible();
+  const sourceCell = multi.locator('..');
+  const sourceRow = multi.locator('xpath=ancestor::tr');
+  const id = await sourceRow.getAttribute('data-pg-row-id');
+  const sources = JSON.parse(readFileSync(new URL('../../src/features/catalog-review/reviews.json', import.meta.url), 'utf8'))[id].sources;
+  await expect(multi).toHaveText('+' + (sources.length - 1));
+  await multi.hover();
+  const linksPanel = sourceCell.getByRole('dialog', { name: 'Джерела' });
+  await expect(linksPanel).toBeVisible();
+  const hiddenLink = linksPanel.getByRole('link').first();
+  await expect(hiddenLink).toHaveAttribute('href', sources[1]);
+  await hiddenLink.hover();
+  await expect(linksPanel).toBeVisible();
+  await expect(hiddenLink).toHaveAttribute('target', '_blank');
+  await page.keyboard.press('Escape');
+  await expect(linksPanel).toBeHidden();
   const pagination = page.getByRole('navigation', { name: 'Сторінки: До виконання' });
   await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(10);
   await pagination.getByRole('button', { name: 'Сторінка 2', exact: true }).click();

@@ -48,6 +48,7 @@ function validateColumns(columns) {
       (column.align!==undefined&&!['start','end'].includes(column.align))||
       (column.width!==undefined&&(!Number.isFinite(column.width)||column.width<=0))||
       (column.render!==undefined&&typeof column.render!=='function')||
+      (column.wrap!==undefined&&typeof column.wrap!=='boolean')||
       (column.sortValue!==undefined&&typeof column.sortValue!=='function')||
       (column.filterValue!==undefined&&typeof column.filterValue!=='function')||
       (column.filterable!==undefined&&typeof column.filterable!=='boolean')) {
@@ -558,8 +559,9 @@ export function createCollectionView({
         if(column.width!==undefined)Object.assign(td.style,{minWidth:'0',maxWidth:'none'});
         if(column.align==='end')td.dataset.pgAlign='end';
         if(column.primary)td.dataset.pgPrimary='true';
+        td.toggleAttribute('data-pg-wrap',column.wrap===true);
         if(column.muted)td.dataset.pgMuted='true';
-        const value=column.render?column.render(row):row[column.key];
+        const value=column.render?column.render(row,{signal:rowController.signal}):row[column.key];
         const span=document.createElement('span');
         span.className='pg-collection-view__cell-content';
         appendContent(span,value);

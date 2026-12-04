@@ -16,7 +16,7 @@ import { createTabs } from '../../ui/tabs/tabs.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge } from '../../ui/badge/badge.js';
-import { createLink } from '../../ui/link/link.js';
+import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { copyText } from '../../core/clipboard.js';
@@ -148,23 +148,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       },
     };
   }
-  function sourceCell(row) {
+  function sourceCell(row, { signal }) {
     const urls = reviewOf(row)?.sources ?? [];
-    if (!urls.length) return '—';
-    const group = document.createElement('span');
-    group.className = 'pg-catalog-review__links';
-    urls.forEach((href, index) => {
-      const link = createLink({ label: String(index + 1), href, newTab: true });
-      link.setAttribute('aria-label', 'Джерело ' + (index + 1) + ' (відкриється у новій вкладці)');
-      group.append(link);
-    });
-    return group;
+    return urls.length ? createLinkGroup({ links: urls.map((href, index) => ({
+      href, label: String(index + 1),
+    })), label: 'Джерела', signal }) : '—';
   }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'cards', label: 'Картки', width: 72, sortValue: row => row.ids.length, filterValue: row => row.ids.length, render: row => badge(row.ids.length) },
     { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
-    { key: 'name', label: 'Назва', primary: true, render: nameCell },
+    { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
     { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
     { key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') },
     copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),

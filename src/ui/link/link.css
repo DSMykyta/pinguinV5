@@ -90,3 +90,5 @@ a:where([href]:not([class])):active, .pg-link:active {
 @media (prefers-reduced-motion: reduce) {
   a:where([href]:not([class])), .pg-link { transition: none; }
 }
+
+.pg-link__group { display: inline-flex; align-items: center; gap: var(--pg-space-1); white-space: nowrap; }

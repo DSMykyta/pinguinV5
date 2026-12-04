@@ -57,3 +57,9 @@
 /* Native action semantics; exactly the same surface, typography and motion. */
 button.pg-tooltip { pointer-events: auto; cursor: pointer; }
 .pg-tooltip[hidden] { display: none; }
+
+/* Interactive content uses the same tooltip surface; its owner controls dismissal. */
+.pg-tooltip[data-pg-tooltip-interactive]:not([hidden]) {
+  display: grid; gap: var(--pg-space-2); pointer-events: auto;
+  overflow: auto; white-space: normal;
+}
