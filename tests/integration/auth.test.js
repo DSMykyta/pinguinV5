@@ -63,6 +63,9 @@ test('real login handler uses private Users, validates bcrypt and denies revoked
     assert.match(url.pathname,/test-translations\/values\//);
     return {ok:true,json:async()=>({values:[['id'],['1']]})};
   }});
+  const previewSheet=createHostedSheetsHandler('sheet',{environment:{...environment,VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'work'},session,getAccessToken:async()=> 'test-token',fetcher:async()=>({ok:true,json:async()=>({values:[['id'],['1']]})})});
+  const previewDenied=response();await previewSheet({method:'GET',headers:{},url:'/api/sheets-read?source=translationBrands'},previewDenied);assert.equal(previewDenied.statusCode,401);
+  const previewAllowed=response();await previewSheet({method:'GET',headers:{cookie:cookies},url:'/api/sheets-read?source=translationBrands'},previewAllowed);assert.equal(previewAllowed.statusCode,200);
   const denied=response();await sheet({method:'GET',headers:{},url:'/api/sheets-read?source=translationBrands'},denied);assert.equal(denied.statusCode,401);
   const privateSheet=response();await sheet({method:'GET',headers:{cookie:cookies},url:'/api/sheets-read?source=users.Users'},privateSheet);assert.equal(privateSheet.statusCode,404);
   const allowed=response();await sheet({method:'GET',headers:{cookie:cookies},url:'/api/sheets-read?source=translationBrands'},allowed);assert.equal(allowed.statusCode,200);

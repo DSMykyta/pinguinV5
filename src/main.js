@@ -71,7 +71,6 @@ import './shell/route-message.css';
 import './shell/shell.css';
 
 import { mountShell } from './shell/shell.js';
-import { RELEASE_MODE } from './core/release-mode.js';
 import { initTooltips } from './ui/tooltip/tooltip.js';
 import { initImageShow } from './ui/image-show/image-show.js';
 import { externalLinkHint } from './ui/link/link.js';
@@ -88,7 +87,7 @@ const disposeToasts = mountToasts();
 const disposeDialogs = mountDialogs();
 let unmountShell = () => {};
 let disposed = false;
-if (RELEASE_MODE) {
+if (typeof __PG_UI_TEST__ === 'undefined' || !__PG_UI_TEST__) {
   void import('./app/release-app.js').then(({mountReleaseApp}) => {
     if (!disposed) unmountShell = mountReleaseApp(host);
   });

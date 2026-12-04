@@ -18,10 +18,12 @@ import { createLocalReviewStore } from './server/integrations/catalog-review-sto
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
 import { isWorkPreview } from './server/integrations/release-mode.js';
+import { createLocalApiProxy } from './server/integrations/local-api-proxy.js';
 
 const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
-function glossaryPlugin(environment){
+function glossaryPlugin(environment, uiTest){
+  const proxy = createLocalApiProxy();
   const reviewStore=createLocalReviewStore();
   const authorize=principal=>principal?.local===true;
   const read=createGlossarySource({environment,authorize});
@@ -38,6 +40,7 @@ function glossaryPlugin(environment){
           origin: local ? (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host : null,
         });
       }
+      if (!uiTest) return proxy(req,res,next);
       if(!['/api/glossary','/api/sheets-read'].includes(url.pathname))return next();
       res.setHeader('Content-Type','application/json; charset=utf-8');
       res.setHeader('Cache-Control','no-store');
@@ -97,9 +100,10 @@ function glossaryPlugin(environment){
   }
   return {name:'pg-local-glossary',configureServer:install,configurePreviewServer:install};
 }
-export default defineConfig(({mode})=>{
+export default defineConfig(({mode,command})=>{
   const environment={...loadEnv(mode,process.cwd(),''),...process.env};
   const workPreview=isWorkPreview(environment);
   const release=mode==='release'||(mode==='production'&&!workPreview);
-  return {define:{__PG_RELEASE__:JSON.stringify(release)},plugins:release?[]:[glossaryPlugin(environment)]};
+  const uiTest=command==='serve' && mode==='ui-test' && !environment.VERCEL;
+  return {define:{__PG_RELEASE__:JSON.stringify(release),__PG_UI_TEST__:JSON.stringify(uiTest)},plugins:environment.VERCEL?[]:[glossaryPlugin(environment,uiTest)]};
 });
