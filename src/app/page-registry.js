@@ -9,6 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
+import { RELEASE_MODE } from '../core/release-mode.js';
 import { isPageType } from './page-types.js';
 import { manifest as instrumentsManifest } from '../features/instruments/manifest.js';
 import { manifest as textEditorManifest } from '../features/text-editor/manifest.js';
@@ -84,4 +85,7 @@ export function createPageRegistry(manifests) {
 }
 
 /** Only shipped, functional pages belong here. */
-export const pageRegistry = createPageRegistry([instrumentsManifest, textEditorManifest, brandsManifest, imagesManifest, catalogReviewManifest, toolsManifest, loginDemoManifest]);
+export const pageRegistry = createPageRegistry([
+  instrumentsManifest, textEditorManifest, brandsManifest, imagesManifest,
+  ...(RELEASE_MODE ? [] : [catalogReviewManifest, toolsManifest, loginDemoManifest]),
+]);

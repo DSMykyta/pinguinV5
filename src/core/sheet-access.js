@@ -10,8 +10,10 @@
  */
 
 
-// CHANGE ONLY THIS LINE after the authenticated server transport is accepted.
-export const SHEETS_ACCESS_MODE = 'public';
+import { RELEASE_MODE } from './release-mode.js';
+
+// Work remains public; the release bundle requires the authenticated server.
+export const SHEETS_ACCESS_MODE = RELEASE_MODE ? 'authenticated' : 'public';
 const book=(id,sheets)=>Object.freeze({id,sheets:Object.freeze(sheets)});
 // Only link-readable books; no Users, Roles, Tasks or private Price data.
 // IDs and GIDs checked against actual Google Sheets metadata, 2026-11-29.

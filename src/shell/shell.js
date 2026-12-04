@@ -25,7 +25,7 @@ import { mountEdgeScrollbar } from '../ui/scrollbar/scrollbar.js';
 
 const NARROW_QUERY = '(max-width: 1080px)';
 
-export function mountShell(host) {
+export function mountShell(host, {registry = pageRegistry, defaultRoute = registry.getNavigation()[0]?.route ?? '/instruments', onLogout = null} = {}) {
   if (!host) throw new Error('Shell mount target is required');
 
   let storage = null;
@@ -180,7 +180,7 @@ export function mountShell(host) {
   // The sidebar only renders registered, functional pages.
   let pendingSidebarTab = null;
   const sidebar = createSidebar({
-    pages: pageRegistry.getNavigation(),
+    pages: registry.getNavigation(), homeRoute: defaultRoute, onLogout,
     onToggle() {
       if (viewport.matches) {
         closeMobileNavigation();
@@ -196,7 +196,7 @@ export function mountShell(host) {
       mobileAsideOpen = false;
       if (!preferences.asidePinned) preferences.asideOpen = false;
       updateView();
-      if (tabId && pageRegistry.resolve(window.location.pathname)?.route === path && activeTabs?.activate(tabId)) return;
+      if (tabId && registry.resolve(window.location.pathname)?.route === path && activeTabs?.activate(tabId)) return;
       pendingSidebarTab = tabId ? { path, tabId } : null;
       router.navigate(path);
     },
@@ -359,7 +359,7 @@ export function mountShell(host) {
 
   let pageSearchEntries = [];
   function refreshSearch() {
-    const pages = pageRegistry.getNavigation().map(page => ({
+    const pages = registry.getNavigation().map(page => ({
       id: 'route:' + page.id,
       label: page.navigation.label ?? page.title,
       group: 'Розділ',
@@ -376,7 +376,7 @@ export function mountShell(host) {
       else {
         const pending = pendingSidebarTab;
         pendingSidebarTab = null;
-        if (pending && pageRegistry.resolve(window.location.pathname)?.route === pending.path) {
+        if (pending && registry.resolve(window.location.pathname)?.route === pending.path) {
           tabs.activate(pending.tabId);
         }
         syncLocalTabs();
@@ -449,8 +449,8 @@ export function mountShell(host) {
 
   const router = createRouter({
     browserWindow: window,
-    registry: pageRegistry,
-    defaultRoute: pageRegistry.getNavigation()[0]?.route ?? '/tools',
+    registry,
+    defaultRoute,
     onChange: pageOutlet.displayPage,
   });
 

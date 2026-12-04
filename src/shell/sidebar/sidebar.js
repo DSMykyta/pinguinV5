@@ -53,7 +53,7 @@ function createSidebarLink(page, onNavigate) {
   return link;
 }
 
-export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
+export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout }) {
   const sidebar = document.createElement('aside');
   sidebar.id = 'pg-sidebar-panel';
   sidebar.className = 'pg-sidebar';
@@ -72,7 +72,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   toggle.setAttribute('aria-controls', 'pg-sidebar-panel');
 
   const brand = document.createElement('a');
-  brand.href = pages[0]?.route ?? '/tools';
+  brand.href = homeRoute;
   brand.className = 'pg-sidebar__brand';
   brand.setAttribute('aria-label', 'Pinguin — на головну');
   brand.textContent = 'pinguin';
@@ -121,6 +121,20 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme }) {
   // retain direct access to their own tabs without adding a global route link.
   const localNavigation = document.createElement('div');
   localNavigation.className = 'pg-sidebar__local-nav pg-sidebar__local-outlet';
+  if (onLogout) {
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.className = 'pg-sidebar__link pg-button--nav-item';
+    logout.setAttribute('aria-label', 'Вийти');
+    logout.dataset.pgTooltipCollapsed = 'Вийти';
+    logout.append(createIcon('external-link'));
+    const text = document.createElement('span');
+    text.className = 'pg-sidebar__link-text';
+    text.textContent = 'Вийти';
+    logout.append(text);
+    logout.addEventListener('click', onLogout);
+    nav.append(logout);
+  }
   nav.append(localNavigation);
 
   const bottom = document.createElement('div');

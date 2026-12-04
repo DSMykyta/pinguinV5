@@ -43,3 +43,7 @@ Vercel pinguin-v5: існують GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_K
 
 ### Локальний API та HMR
 Vite dev читає спільний `sheet-transport.js` через наявний SSR module graph, щоб оновлення клієнтського allowlist не розходилося із замороженим імпортом конфігурації; preview зберігає штатний імпорт. У public-режимі точна стара загальна відповідь 503 `unavailable / Google Sheets network or configuration error` дозволяє одну спробу чинного публічного reader для зареєстрованого джерела. 401/403, відомі помилки схеми та authenticated режим не обходяться. Окремий CI gate запускає реальний Vite і викликає `/api/sheets-read?source=translationBrands`, а не тільки прямий CSV. На ПК власника причина старої 503 остаточно не встановлена; не вважати успішний прямий CSV доказом локального API.
+
+## Підготовка production V6 — OPEN (04.12.2026)
+
+Підключено серверні read endpoints до перевірки актуальної сесії Users через спільний transport, без public CSV fallback в production bundle. Єдиний перемикач `SHEETS_ACCESS_MODE` визначається compile-time режимом: work public, release authenticated. Звичайний work Preview зберігає публічний fallback; окремий release Preview вмикається тільки при прийманні. Глосарій writer на хості ще вимкнений. Власник не змінював sharing книг; перевірка всіх джерел на фактичному Vercel deployment і додавання SPREADSHEET_ID_TRANSLATIONS залишаються незакритими. [Контракт релізу](release-readiness.md).

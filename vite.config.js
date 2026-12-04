@@ -17,6 +17,7 @@ import { createSheetTransport } from './server/integrations/sheet-transport.js';
 import { createLocalReviewStore } from './server/integrations/catalog-review-store.js';
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
+import { isWorkPreview } from './server/integrations/release-mode.js';
 
 const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
@@ -96,4 +97,9 @@ function glossaryPlugin(environment){
   }
   return {name:'pg-local-glossary',configureServer:install,configurePreviewServer:install};
 }
-export default defineConfig(({mode})=>({plugins:[glossaryPlugin({...loadEnv(mode,process.cwd(),''),...process.env})]}));
+export default defineConfig(({mode})=>{
+  const environment={...loadEnv(mode,process.cwd(),''),...process.env};
+  const workPreview=isWorkPreview(environment);
+  const release=mode==='release'||(mode==='production'&&!workPreview);
+  return {define:{__PG_RELEASE__:JSON.stringify(release)},plugins:release?[]:[glossaryPlugin(environment)]};
+});

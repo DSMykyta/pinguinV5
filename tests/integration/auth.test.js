@@ -1,0 +1,88 @@
+/**
+ * ╔ PINGUIN NEXT — AUTH INTEGRATION TESTS
+ * ╠ ПРИЗНАЧЕННЯ: Перевіряє фактичні server handlers і сумісність Users.
+ * ║ ЗАЛЕЖНОСТІ: Node test, bcrypt, JWT, mocked Google transport.
+ * ║ ПУБЛІЧНИЙ API: npm test.
+ * ║ ПРИНЦИП: Тестові акаунти, жодних реальних секретів.
+ * ╚
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
+import { parseAccounts, createAccounts } from '../../server/auth/accounts.js';
+import { createSession } from '../../server/auth/session.js';
+import { createAuthHandler } from '../../server/auth/handler.js';
+import { createHostedSheetsHandler } from '../../server/integrations/hosted-sheets.js';
+import { isWorkPreview } from '../../server/integrations/release-mode.js';
+
+const environment={JWT_SECRET:'test-only-secret-no-production',SPREADSHEET_ID_USERS:'test-users',SPREADSHEET_ID_TRANSLATIONS:'test-translations'};
+const header=['id','username','password_hash','role','created_at','last_login','display_name','avatar ','menu','pasword','status','auth_version'];
+const hash=await bcrypt.hash('test-password',4);
+const row=['1','test-user',hash,'editor','','','Test User','penguin',false,'','active',2];
+function response(){
+  return {statusCode:0,headers:{},setHeader(key,value){this.headers[key]=value;},end(body){this.body=JSON.parse(body);}};
+}
+const headers={host:'test.example',origin:'https://test.example','content-type':'application/json','sec-fetch-site':'same-origin'};
+const req=(action,body={},cookies='')=>({method:'POST',headers:{...headers,cookie:cookies},body:{action,...body}});
+function cookieHeader(res){return [res.headers['Set-Cookie']].flat().map(x=>x.split(';')[0]).join('; ');}
+test('Users schema handles current legacy header, reordered columns, disabled and auth versions',()=>{
+  assert.equal(parseAccounts([header.slice(0,10),row.slice(0,10)])[0].authVersion,1);
+  const order=[11,3,10,1,0,7,8,5,9,2,4,6];
+  const reordered=parseAccounts([order.map(i=>header[i]),order.map(i=>row[i])]);
+  assert.equal(reordered[0].authVersion,2);
+  assert.equal(reordered[0].passwordHash,hash);
+  assert.equal(reordered[0].role,'editor');
+  assert.throws(()=>parseAccounts([header,[...row,'unnamed private value']]),/unnamed/);
+  assert.equal(parseAccounts([header,row,[...Array(12).fill(''),'standalone note']]).length,1);
+  assert.throws(()=>parseAccounts([header.filter(x=>x!=='password_hash'),row]),/Missing/);
+  assert.throws(()=>parseAccounts([header,row,row]),/identity/);
+});
+test('real login handler uses private Users, validates bcrypt and denies revoked/disabled session',async()=>{
+  let current=[...row],calls=0;
+  const accounts=createAccounts({environment,getAccessToken:async()=> 'test-google-token',fetcher:async(url,opts)=>{
+    calls++;
+    assert.match(url,/sheets.googleapis.com\/v4\/spreadsheets\/test-users\/values\/Users$/);
+    assert.equal(opts.headers.Authorization,'Bearer test-google-token');
+    return {ok:true,json:async()=>({values:[header,current]})};
+  }});
+  const session=createSession({environment,accounts});
+  const handler=createAuthHandler({session});
+  const bad=response();await handler(req('login',{username:'test-user',password:'bad'}),bad);assert.equal(bad.statusCode,401);
+  const cross=response();await handler({...req('login',{username:'test-user',password:'test-password'}),headers:{...headers,origin:'https://attacker.example'}},cross);
+  assert.equal(cross.statusCode,403);
+  const res=response();await handler(req('login',{username:'TEST-USER',password:'test-password'}),res);
+  assert.equal(res.statusCode,200); assert.deepEqual(res.body.user,{id:'1',username:'test-user',role:'editor',display_name:'Test User',avatar:'penguin'});
+  for(const cookie of res.headers['Set-Cookie']) assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
+  assert.ok(!JSON.stringify(res.body).includes(hash));
+  const cookies=cookieHeader(res);
+  const verified=response();await handler(req('verify',{},cookies),verified);assert.equal(verified.statusCode,200);
+  const refreshed=response();await handler(req('verify',{},cookies.split('; ')[1]),refreshed);assert.equal(refreshed.statusCode,200);assert.match(refreshed.headers['Set-Cookie'],/^__Host-pg-access=/);
+  const sheet=createHostedSheetsHandler('sheet',{environment,session,getAccessToken:async()=> 'test-token',fetcher:async(url)=>{
+    assert.match(url.pathname,/test-translations\/values\//);
+    return {ok:true,json:async()=>({values:[['id'],['1']]})};
+  }});
+  const denied=response();await sheet({method:'GET',headers:{},url:'/api/sheets-read?source=translationBrands'},denied);assert.equal(denied.statusCode,401);
+  const privateSheet=response();await sheet({method:'GET',headers:{cookie:cookies},url:'/api/sheets-read?source=users.Users'},privateSheet);assert.equal(privateSheet.statusCode,404);
+  const allowed=response();await sheet({method:'GET',headers:{cookie:cookies},url:'/api/sheets-read?source=translationBrands'},allowed);assert.equal(allowed.statusCode,200);
+  const write=response();await sheet({method:'POST',headers:{cookie:cookies},url:'/api/sheets-read'},write);assert.equal(write.statusCode,405);
+  current[11]=3;
+  const revoked=response();await handler(req('verify',{},cookies),revoked);assert.equal(revoked.statusCode,401);
+  current[11]=2;current[10]='disabled';
+  const disabled=response();await handler(req('verify',{},cookies),disabled);assert.equal(disabled.statusCode,401);
+  const logout=response();await handler(req('logout',{},cookies),logout);assert.equal(logout.statusCode,200);
+  assert.ok(logout.headers['Set-Cookie'].every(x=>x.endsWith('Max-Age=0')));
+  assert.ok(calls>3);
+});
+test('bad credentials never issue cookies and repeated login attempts are throttled',async()=>{
+  const session={login:async()=>null};
+  const handler=createAuthHandler({session,now:()=>100});
+  for(let i=0;i<8;i++){const res=response();await handler(req('login',{username:'u',password:'p'}),res);assert.equal(res.statusCode,401);assert.equal(res.headers['Set-Cookie'],undefined);}
+  const res=response();await handler(req('login',{username:'u',password:'p'}),res);assert.equal(res.statusCode,429);
+});
+
+test('production cannot enable demo; work preview can be explicitly selected for release acceptance',()=>{
+  assert.equal(isWorkPreview({VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'work'}),false);
+  assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'work'}),true);
+  assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'work',PG_RELEASE_MODE:'release'}),false);
+  assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'main'}),false);
+});

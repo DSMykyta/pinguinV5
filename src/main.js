@@ -72,6 +72,7 @@ import './shell/route-message.css';
 import './shell/shell.css';
 
 import { mountShell } from './shell/shell.js';
+import { RELEASE_MODE } from './core/release-mode.js';
 import { initTooltips } from './ui/tooltip/tooltip.js';
 import { initImageShow } from './ui/image-show/image-show.js';
 import { externalLinkHint } from './ui/link/link.js';
@@ -88,7 +89,13 @@ const disposeTooltips = initTooltips({ implicitHint: externalLinkHint });
 const disposeImageShow = initImageShow();
 const disposeToasts = mountToasts();
 const disposeDialogs = mountDialogs();
-const unmountShell = mountShell(host);
+let unmountShell = () => {};
+let disposed = false;
+if (RELEASE_MODE) {
+  void import('./app/release-app.js').then(({mountReleaseApp}) => {
+    if (!disposed) unmountShell = mountReleaseApp(host);
+  });
+} else unmountShell = mountShell(host);
 const unmountPlaceholders = mountRotatingPlaceholders(host);
 
 // Native showModal() already makes the underlying Shell inert. Its infinite
@@ -102,7 +109,7 @@ document.addEventListener('pg:modal-change', syncBackgroundActivity);
 syncBackgroundActivity();
 
 // Show the welcome on the first root entry in this browser tab, not on every route.
-if (isWelcomeEntry) {
+if (!RELEASE_MODE && isWelcomeEntry) {
   let shouldWelcome = true;
   try {
     const key = 'pg:v1:welcome-dialog:seen';
@@ -117,6 +124,7 @@ if (import.meta.hot) {
     document.removeEventListener('pg:modal-change', syncBackgroundActivity);
     setRotatingPlaceholdersPaused(false);
     unmountPlaceholders();
+    disposed = true;
     unmountShell();
     disposeTooltips();
     disposeImageShow();

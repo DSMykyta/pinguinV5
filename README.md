@@ -67,3 +67,7 @@ npm run test:e2e
 
 ## Єдиний стандарт колонок реєстрів
 [Стабільні ключі колонок, правила читання та запису](docs/ui/sheet-columns.md) · [дослідження і аудит](docs/research/sheet-column-identity.md).
+
+## Підготовка production V6
+
+[`docs/release-readiness.md`](docs/release-readiness.md) — production-маршрути, вхід через чинні акаунти, режим work та критерії приймання. `npm run dev` залишає демо; `npm run build` за замовчуванням збирає реліз, `npm run build:work` — робочу версію. Для перевірки релізу: `npm run test:release`. Статус приймання OPEN.

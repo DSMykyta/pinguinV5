@@ -24,3 +24,5 @@
 - **Композиція Brands:** ID штатним Badge, фото перед назвою, офіційний сайт через чинний LinkGroup. Країна виробника залишається в основній таблиці після назви та перед офіційним сайтом, а також у Workspace. Лінійки показують назву батьківського бренду. Без локальних стилів.
 
 - У Workspace Brands секція «Фото» — чинна PhotoGallery, як у E-добавках, не самостійний PhotoCharm та URL-поле. До підключення writer використовувати спільний readOnly API галереї.
+
+- **Підготовка релізу V6 (OPEN):** [release-readiness.md](docs/release-readiness.md). Production не містить /tools, /login-demo, тимчасової /catalog-review та демонстраційного Welcome Dialog. Work лишається робочим середовищем. Реальний вхід використовує чинні Users, JWT_SECRET, спільну форму й авторизований transport; не відновлювати demo login або public fallback у release. Не зливати PR і не змінювати Vercel до приймання.

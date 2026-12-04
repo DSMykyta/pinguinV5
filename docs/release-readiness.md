@@ -1,0 +1,30 @@
+# Pinguin V6 — підготовка релізу (OPEN)
+
+## Межа релізу
+
+Production збирається через існуючий `npm run build`. Залишено робочі маршрути `/instruments`, `/text-editor`, `/brands`, `/images`. `/tools` (усі демонстраційні вкладки), `/login-demo`, Welcome Dialog з кореневого маршруту та тимчасову `/catalog-review` прибрано з релізного bundle. Catalog Review залишається в work: її серверний запис раніше був дозволений лише локально або на захищеному work Preview, дані черги не публікуємо у Production. `npm run dev` і `npm run build:work` зберігають робочу поведінку. Звичайний Vercel Preview гілки work також зберігає демо.
+
+Для окремого Vercel Preview-приймання production-режиму використати серверну змінну `PG_RELEASE_MODE=release` лише для цільового Preview. Ідентифікувати deployment за SHA. Не змінювати налаштування або деплоїти вручну до окремого етапу приймання.
+
+## Авторизація
+
+Підключено погоджену форму V6 (ті самі Input, PasswordInput, Button та CloudGradient), без нового UI-скіну. На старті Production перевіряє серверну сесію: робочий Shell монтується тільки після успіху. Прямі адреси, reload, відновлення сесії, вихід є окремими сценаріями.
+
+Джерело акаунтів — чинна закрита книга Users Database, змінна `SPREADSHEET_ID_USERS`, bcrypt-хеші й ролі admin/editor/viewer як у V5. Схема прочитана за назвами колонок через спільний resolver, не за позицією. 04.12.2026 додано відсутні заголовки O1:S1 у чинному Users, які відповідали вже наявним даним V5: status, updated_at, updated_by, password_changed_at, auth_version. Значень акаунтів не змінено. Рядок примітки без ID, username та password_hash не є акаунтом. Старі записи з порожніми status/auth_version сумісні з чинною логікою V5 (active/1).
+
+`/api/auth`: login, verify (включно з refresh), logout. Підписані JWT HS256 із чинним JWT_SECRET, окремий issuer/audience V6, Secure HttpOnly SameSite=Strict cookies, без паролів і токенів у localStorage. На кожному приватному запиті перевіряються поточна роль, статус і auth_version. Локальний rate limit подібний до V5, обмежений інстансом serverless. Вихід очищає cookies; глобальна серверна ревокація усіх сесій потребує зміни auth_version. Адмінування акаунтів, оновлення профілю й запис last_login із V5 не перенесені цим кроком.
+
+`/api/glossary`, `/api/sheets-read` використовують спільний авторизований Sheets transport і allowlist; Users/Price/Tasks не доступні через ці операції. У production немає прямого public CSV fallback. Writer на хості не відкритий, режим читання — до окремого приймання авторизованого запису.
+
+## Перевірки та блокери
+
+- `npm run check`: конвенції, шапки, іконки, модульні й integration тести, збірка.
+- `npm run test:release`: реальна production-збірка у Chromium, тестові HTTP-сесії, перевірка відсутності демо-чанків та public fallback. Серверний auth тестується окремо з тестовим bcrypt-хешем, JWT і підставним Google transport.
+- `npm run test:e2e`: звичайні робочі UI-сценарії.
+- Vercel project pinguin-v5: JWT_SECRET, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SPREADSHEET_ID_USERS існують у Production/Preview. SPREADSHEET_ID_TRANSLATIONS відсутня (перевірено лише назви, не секрети). Треба додати її та перевірити доступ наявного Service Account до приватних джерел, реальний вхід, refresh/logout, ролі, всі погоджені реєстри, запис за окремим авторизованим контрактом. Не відкривати Users і не переключати спільний доступ книг до приймання. Деталі: [Sheets OPEN](sheets-access.md).
+- PR #314 work → main — чернетка. На вихідному main d3baa69b було 17 окремих комітів, з яких зміни старого генератора спричиняють 7 modify/delete конфліктів. Окремі зміни pinguin-ET потрібно зберегти за рішенням власника. Не повертати файли генератора V5 у V6. Перед злиттям повторно перевірити обидва SHA та визначити резерв чинного релізу.
+- **Статус OPEN:** реальне Vercel-приймання ще не виконано. main, reserve, legacy і Vercel не змінено.
+
+### Локальні результати
+
+285/285 модульних та інтеграційних тестів і production build пройшли. Два release E2E пройшли у Chromium 158 із тестовими HTTP-відповідями. Звичайний work E2E (login-demo, navigation, shell, brands, catalog-review): 16/22; ті самі шість невдалих сценаріїв відтворені на c01246d7 без зміни коду (Brands timeout; Catalog Review tooltip; неоднозначний status у login-demo test; кореневий маршрут/таблиця; mobile focus; очікування legacy link FAB). Не трактувати як нові регресії або повне E2E-приймання.

@@ -10,6 +10,7 @@
 
 - `src/app/page-registry.js`
 - `src/app/page-types.js`
+- `src/app/release-app.js`
 - `src/app/router.js`
 
 ### src/core — Тема та збереження налаштувань
@@ -24,6 +25,7 @@
 - `src/core/glossary-rules.js`
 - `src/core/composition-grammar.js`
 - [Граматика складів](../research/composition-grammar.md): індекс і обмежені ботанічні конструкції, опційний snapshot, OPEN до live даних.
+- `src/core/release-mode.js`
 - `src/core/sheet-access.js`
 - `src/core/sheet-columns.js`
 - `src/core/preferences.js`
@@ -109,7 +111,7 @@
 - [Контракт генератора](table-generator.md): UA/RU/EN, словникова діагностика та Corrections за ready snapshot, VerticalReel для окремих збігів, Reveal Panel для Badge та доступності копіювання, connected XS ButtonGroup дії `tertiary/soft`.
 - [Запланована інтеграція словників Sheets (не runtime)](../research/sheets-rule-integration.md)
 
-### src/features/login-demo — Демонстрація входу, споживач CloudGradient
+### src/features/login-demo — Спільна форма входу та її work-only демонстрація, споживач CloudGradient
 
 - `src/features/login-demo/index.js`
 - `src/features/login-demo/login-demo.css`
