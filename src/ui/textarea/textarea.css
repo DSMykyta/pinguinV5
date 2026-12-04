@@ -12,6 +12,9 @@
 
 .pg-textarea { display: grid; gap: 6px; inline-size: 100%; min-inline-size: 0; }
 .pg-textarea .pg-field__edit { align-items: stretch; }
+.pg-textarea[data-pg-trailing-align='start'] .pg-field__trailing {
+  align-items: flex-start; padding-block-start: var(--pg-space-2);
+}
 .pg-textarea__control.pg-field__control {
   box-sizing: border-box; display: block; block-size: auto;
   min-block-size: 94px; padding: 12px 14px; line-height: 1.5;

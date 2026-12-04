@@ -30,6 +30,7 @@
 .pg-page__body { min-width: 0; }
 
 .pg-page__body:not(:empty) { margin-top: var(--pg-space-6); }
+.pg-page__title[hidden] + .pg-page__body { margin-top: 0; }
 
 @keyframes pg-page-enter {
   from { opacity: 0; transform: translateY(7px); }

@@ -23,8 +23,9 @@ export function createTextarea({
   label, id, name, value = '', placeholder = '', description = '', error = '',
   required = false, disabled = false, readOnly = false,
   rows = 3, minRows = rows, maxRows = 12, autoResize = true,
-  maxLength, showCount = false, leading, trailing, onInput, onChange,
+  maxLength, showCount = false, leading, trailing, trailingAlign = 'center', onInput, onChange,
 } = {}) {
+  if (!['center', 'start'].includes(trailingAlign)) throw new TypeError('Invalid Textarea trailing alignment');
   positiveRows(rows, 'rows');
   positiveRows(minRows, 'minRows');
   if (maxRows !== Infinity) positiveRows(maxRows, 'maxRows');
@@ -36,6 +37,7 @@ export function createTextarea({
   const uid = id || 'pg-textarea-' + (++nextTextareaId);
   const element = document.createElement('div');
   element.className = 'pg-textarea';
+  if (trailingAlign === 'start') element.dataset.pgTrailingAlign = 'start';
   // Shared feedback geometry is owned by Field rather than this component.
   element.classList.add('pg-field-layout');
   const control = document.createElement('textarea');

@@ -40,9 +40,12 @@ function group(label, variant) {
 }
 
 export function createBilingualField({
-  label, value = {}, name, translate, onChange, disabled = false, english = false, labels = {}, required = false, sectionHeading = false, markers = {}, translationControls = true, fieldLanguage,
+  label, value = {}, name, translate, onChange, disabled = false, english = false, labels = {}, required = false, sectionHeading = false, markers = {}, translationControls = true, fieldLanguage, readOnly = false, leadingAction,
 } = {}) {
   if (translate != null && typeof translate !== 'function') throw new TypeError('Invalid translate callback');
+  if (leadingAction != null && (typeof leadingAction.icon !== 'string' || typeof leadingAction.label !== 'function' || typeof leadingAction.onClick !== 'function')) {
+    throw new TypeError('Invalid bilingual leading action');
+  }
   const { element, controls } = group(label, 'bilingual');
   if (sectionHeading) {
     element.firstElementChild.remove();
@@ -64,7 +67,9 @@ export function createBilingualField({
   function sync() {
     for (const to of languages) {
       const from = to === 'uk' ? 'ru' : 'uk';
-      if(buttons[to])buttons[to].disabled = disabled || busy || !translate || !fields[from].getValue().trim();
+      if (buttons[to]) buttons[to].disabled = leadingAction
+        ? disabled || !fields[to].getValue()
+        : disabled || readOnly || busy || !translate || !fields[from].getValue().trim();
     }
   }
   async function run(to) {
@@ -99,7 +104,11 @@ export function createBilingualField({
   }
   for (const to of languages) {
     const from = to === 'uk' ? 'ru' : 'uk';
-    const button = translationControls ? createIconButton({
+    const button = leadingAction ? createIconButton({
+      label: leadingAction.label(to),
+      icon: leadingAction.icon, variant: 'mini', tooltip: true,
+      onClick: () => leadingAction.onClick({ language: to, value: fields[to].getValue() }),
+    }) : translationControls ? createIconButton({
       label: 'Перекласти ' + names[from] + ' → ' + names[to],
       icon: 'translate', variant: 'mini', tooltip: true,
       onClick: () => void run(to),
@@ -108,7 +117,7 @@ export function createBilingualField({
     const charm = createLanguageCharm({ language: fieldLanguage ?? to, marker: markers[to] });
     const input = createInput({
       label: labels[to] ?? label + ' (' + names[to] + ')', required, labelPresentation: 'sr-only',
-      name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled,
+      name: name ? name + '-' + to : undefined, value: value[to] ?? '', disabled, readOnly,
       leading: button, trailing: charm.element, errorPresentation: 'sr-only', inlineStatus: true,
       onInput() { sync(); emit(); },
     });

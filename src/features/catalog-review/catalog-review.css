@@ -1,0 +1,34 @@
+/*
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — CATALOG REVIEW LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розташування груп і двомовних описів.
+ * ║ ЗАЛЕЖНОСТІ: Shared Page, Field, EmptyState, design tokens.
+ * ║ ПУБЛІЧНИЙ API: pg-catalog-review__page, __body, __record, __descriptions.
+ * ║ ПРИНЦИП: Лише layout; оформлення контролів належить shared UI.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+.pg-catalog-review__page { display: flex; flex-direction: column; }
+.pg-catalog-review__body {
+  display: flex; flex-direction: column; flex: 1 1 auto;
+  gap: var(--pg-space-8); min-block-size: 0;
+}
+.pg-catalog-review__empty { flex: 1 1 auto; }
+.pg-catalog-review__record {
+  display: grid; gap: var(--pg-space-3); min-inline-size: 0;
+}
+.pg-catalog-review__record > p { margin: 0; }
+.pg-catalog-review__header {
+  display: flex; align-items: center; gap: var(--pg-space-2); min-inline-size: 0;
+}
+.pg-catalog-review__links {
+  display: flex; flex-wrap: wrap; gap: var(--pg-space-3);
+}
+.pg-catalog-review__descriptions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start; gap: var(--pg-space-4);
+}
+@media (max-width: 720px) {
+  .pg-catalog-review__descriptions { grid-template-columns: minmax(0, 1fr); }
+}

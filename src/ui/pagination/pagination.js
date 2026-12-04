@@ -18,6 +18,17 @@ import { dismissOnOutsideScroll } from '../position/dismiss-on-scroll.js';
 let jumpSequence=0;
 export const DEFAULT_PAGE_SIZES=Object.freeze([10,25,50,100,0]);
 
+export function createPaginationFabContext({getState,setPageSize,unit='записів',allLabel='Усі',sizes=DEFAULT_PAGE_SIZES}) {
+  return {
+    items:sizes.map(value=>({
+      value:String(value),symbol:value===0?'∞':String(value),
+      label:value===0?allLabel:value+' '+unit,
+      selected:()=>getState().pageSize===value,
+    })),
+    onSelect:value=>setPageSize(Number(value)),
+  };
+}
+
 export function getPageNumbers(total,page,maxVisible=7) {
   if(!Number.isInteger(total)||total<1||!Number.isInteger(page)||
      page<1||page>total)return [];

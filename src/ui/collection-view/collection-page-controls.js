@@ -12,7 +12,7 @@
 import { createStoredChoice } from '../../core/preferences.js';
 import { createSelect } from '../select/select.js';
 import { createSegmentSwitch } from '../segment-switch/segment-switch.js';
-import { DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
+import { createPaginationFabContext } from '../pagination/pagination.js';
 
 export function createCollectionPageControls({
   storageKey, defaultMode, columns, selectedActions = null, details = null, modes = ['table', 'tiles'],
@@ -120,14 +120,10 @@ export function createCollectionPageControls({
       placeholder: searchPlaceholder, label: searchLabel,
       value: bound().getQuery(), onQuery: query => bound().setQuery(query),
     }),
-    getPageFabContext: () => ({
-      items: DEFAULT_PAGE_SIZES.map(value => ({
-        value: String(value),
-        symbol: value === 0 ? '∞' : String(value),
-        label: value === 0 ? allPageLabel : value + ' ' + pageUnit,
-        selected: () => bound().getPagination().pageSize === value,
-      })),
-      onSelect: value => bound().setPageSize(Number(value)),
+    getPageFabContext: () => createPaginationFabContext({
+      getState: () => bound().getPagination(),
+      setPageSize: value => bound().setPageSize(value),
+      allLabel: allPageLabel, unit: pageUnit,
     }),
     destroy() {
       sortBy.destroy();

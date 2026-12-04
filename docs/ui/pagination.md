@@ -44,3 +44,5 @@ The Shell footer height and right-rail width use the same `--pg-sidebar-compact-
 ## Compact mobile (≤640px)
 
 Той самий Pagination рендерить лише Previous | current / total (кнопка прямого переходу) | Next. Кнопки 44px; центральна відкриває вже наявний NumberField / PopupSurface над власником. Число рядків — чинний page-size FAB. Стан сторінки, межі, пошук, фільтри та callback не дублюються. Desktop лишає попередній ряд номерів. Статус кількості доступний для AT. Джерело: [Apple Page controls](https://developer.apple.com/design/human-interface-guidelines/page-controls); цифрові переходи замість крапок для сотень сторінок — рішення Pinguin.
+
+`createPaginationFabContext({getState,setPageSize,unit,allLabel,sizes})` — спільна побудова контексту штатного Footer FAB для колекцій і інших сторінок, що використовують Pagination. Не створює DOM або другий контролер.
