@@ -52,3 +52,7 @@ Vertical Reel для тексту успадковує фактичні computed
 Disclosure узгоджено з main: стрілка 18px, поворот 90°, opacity 150ms, поворот через чинний effects-normal 210ms (у main 200ms). На desktop у відкритій групі стрілка прихована до hover/focus-visible; закрита група і touch завжди показують індикатор. Чинний плавний grid 0fr↔1fr збережено.
 
 VerticalReel підтримує `replaceParts(value, segments, {animate})`: окремі однорядкові змінені діапазони, без анімації цілого текстового поля. CSS Custom Highlights маскують лише відповідний Range і фарбують невідомі ділянки (`setUntranslated`). Використовуються чинні warning/motion токени. Без внесення розмітки в editable; очищення при повторній зміні, focus, input, destroy. Wrapped matches/reduced motion оновлюються миттєво. Джерело механізму: [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), [Range.getClientRects](https://developer.mozilla.org/en-US/docs/Web/API/Range/getClientRects).
+
+## Спільний crossfade вмісту
+
+Чинний crossfade CollectionView (`ready` ↔ `no-results`) винесено в `createBodyTransition({element})`, без зміни effects-токенів, тривалості або easing. PhotoGallery використовує його для переходів між EmptyState і фото, між активними фото й при додаванні/видаленні мініатюр. Дані оновлюються синхронно; старий візуальний шар інертний і не змінює геометрії. Реальний CloudGradient зберігається до завершення виходу. Попередня анімація скасовується при новій зміні, reduced motion і destroy. Без feature-specific animation.

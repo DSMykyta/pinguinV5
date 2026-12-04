@@ -10,7 +10,7 @@
  */
 
 
-.pg-photo-gallery { display:grid; box-sizing:border-box; min-inline-size:0; min-block-size:min(280px,100cqh); block-size:100%; max-block-size:100cqh; grid-template-rows:auto minmax(0,1fr); container-type:inline-size; }
+.pg-photo-gallery { position:relative; display:grid; box-sizing:border-box; min-inline-size:0; min-block-size:min(280px,100cqh); block-size:100%; max-block-size:100cqh; grid-template-rows:auto minmax(0,1fr); container-type:inline-size; }
 .pg-photo-gallery__heading { display:flex; align-items:center; justify-content:space-between; gap:var(--pg-space-2); }
 .pg-photo-gallery__title,.pg-photo-gallery__label { margin:0; }
 .pg-photo-gallery__count,.pg-photo-gallery__label { color:var(--pg-color-text-secondary); font-size:12px; }

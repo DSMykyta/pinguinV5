@@ -475,10 +475,6 @@
     transform:none;
   }
 }
-.pg-collection-view__body-exit {
-  position: absolute; z-index: 1; overflow: hidden;
-  pointer-events: none; user-select: none;
-}
 .pg-collection-view__body-exit .pg-collection-view__tiles { height: 100%; }
 .pg-collection-view__empty {
   padding: 48px 20px; margin: 0;

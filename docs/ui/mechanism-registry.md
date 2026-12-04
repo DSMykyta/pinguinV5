@@ -499,6 +499,9 @@ Native top layer, світлий за темою veil і спільні Material
 ### src/ui/size-transition — Анімація зміни розміру
 
 - `src/ui/size-transition/size-transition.js`
+- `src/ui/size-transition/body-transition.js`
+- `src/ui/size-transition/body-transition.css`
+- Чинний crossfade CollectionView винесено в `createBodyTransition`: той самий effects-normal duration/easing, інертний вихідний шар, cleanup/reduced motion. Споживачі — CollectionView і PhotoGallery.
 
 ### src/ui/slider — Доступний range
 

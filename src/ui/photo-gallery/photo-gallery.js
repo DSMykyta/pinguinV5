@@ -18,6 +18,7 @@ import { createIcon } from '../icon/icon.js';
 import { createDataRow } from '../data-row/data-row.js';
 import { createPhotoCharm } from '../photo-charm/photo-charm.js';
 import { createEmptyState } from '../empty-state/empty-state.js';
+import { createBodyTransition } from '../size-transition/body-transition.js';
 import { mountDragReorder } from '../drag-reorder/drag-reorder.js';
 import { showToast } from '../toast/toast.js';
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, parsePhotoUrls, photoFilename, validatePhotoFile, movePhoto } from './photo-gallery-model.js';
@@ -124,6 +125,8 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   const {fileInput,url,action,syncAction,setDragging,urlError}=upload;
   const list = node('div','list'); list.classList.add('pg-scrollbar'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
   side.append(zone,list); layout.append(main,side); element.append(heading,layout);
+  const previewMotion=createBodyTransition({element});
+  const listMotion=createBodyTransition({element});
 
   const saved = () => entries.filter(e => !e.file).map(e => e.url);
   const snapshot = () => entries.map(e => ({...e}));
@@ -142,18 +145,39 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     else empty.setContent({message});
   }
   function clearEmpty(){empty?.destroy();empty=null;}
+  function changePreview(makeNext){
+    const outgoing=preview??empty;
+    let exit=null;
+    if(outgoing&&previewMotion.canAnimate()){
+      // Move the actual cloud/photo, not a clone of its WebGL canvas.
+      const wrapper=document.createElement('div');
+      const bounds=stage.getBoundingClientRect();
+      Object.assign(wrapper.style,{display:'grid',placeItems:'center',gridTemplateRows:'minmax(0,1fr)',width:bounds.width+'px',height:bounds.height+'px'});
+      exit=previewMotion.capture(outgoing.element,{content:wrapper,viewport:stage,cleanup:()=>outgoing.destroy()});
+      if(exit)wrapper.append(outgoing.element);
+    }
+    previewMotion.cancel();
+    if(outgoing&&!exit)outgoing.destroy();
+    preview=null;empty=null;
+    makeNext();
+    previewMotion.play(exit,(preview??empty)?.element);
+  }
   function updatePreview() {
-    const first = selectable ? activeEntry() : entries[0];
-    if(!first){preview?.destroy();preview=null;previewUrl=null;showEmpty('Немає фото');return;}
-    if (first.url === previewUrl) return;
-    preview?.destroy(); preview = null; previewUrl = first.url;clearEmpty();
-    const next=createPhotoCharm({src:first.url,alt:selectable?'Активне фото':'Головне фото',fit:'contain'});
-    preview=next;
-    next.image.addEventListener('error',()=>{
-      if(preview!==next||disposed)return;
-      next.destroy();preview=null;showEmpty('Фото недоступне');
-    },{once:true,signal});
-    stage.append(next.element);
+    const first=selectable?activeEntry():entries[0];
+    if(!first){
+      if(previewUrl===null&&empty){showEmpty('Немає фото');return;}
+      previewUrl=null;changePreview(()=>showEmpty('Немає фото'));return;
+    }
+    if(first.url===previewUrl)return;
+    previewUrl=first.url;
+    changePreview(()=>{
+      const next=createPhotoCharm({src:first.url,alt:selectable?'Активне фото':'Головне фото',fit:'contain'});
+      preview=next;stage.append(next.element);
+      next.image.addEventListener('error',()=>{
+        if(preview!==next||disposed)return;
+        changePreview(()=>showEmpty('Фото недоступне'));
+      },{once:true,signal});
+    });
   }
   function setActive(id){
     if(!selectable||!entries.some(entry=>entry.id===id)||id===activeId)return;
@@ -237,12 +261,26 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   }
   function disposeRow(r){r.checkbox?.destroy();r.nameField?.destroy();r.row.remove();}
   function render() {
+    const changed=rows.size!==entries.length||entries.some(entry=>!rows.has(entry.id));
+    let exit=null;
+    if(changed&&rows.size&&listMotion.canAnimate()){
+      const copy=list.cloneNode(true);
+      copy.classList.remove('pg-photo-gallery__list','pg-scrollbar');copy.removeAttribute('role');copy.removeAttribute('aria-label');
+      Object.assign(copy.style,{display:'grid',gap:getComputedStyle(list).gap,alignContent:'start',width:list.clientWidth+'px',transform:'translateY('+(-list.scrollTop)+'px)'});
+      copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+      copy.querySelectorAll('.pg-photo-gallery__row').forEach(node=>node.classList.remove('pg-photo-gallery__row'));
+      copy.querySelectorAll('[data-pg-image-show]').forEach(node=>node.removeAttribute('data-pg-image-show'));
+      exit=listMotion.capture(list,{content:copy});
+    }
+    if(changed)listMotion.cancel();
     for (const [id,r] of rows) if (!entries.some(e=>e.id===id)) {disposeRow(r); rows.delete(id);}
     for (const entry of entries) {
       if (!rows.has(entry.id)) rows.set(entry.id,makeRow(entry));
       list.append(rows.get(entry.id).row);
     }
     updateLabels();
+    if(exit)listMotion.play(exit,entries.length?list:null);
+    else if(changed&&entries.length)listMotion.appear(list);
   }
   const reorder = mountDragReorder({container:list,itemSelector:'.pg-photo-gallery__row',
     onMove({from,to}) {
@@ -344,6 +382,6 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     setBaseName(next){name=next;updateLabels();},
     setValue(next){if(disposed||busy)return false;reorder.cancel();clearRemoved();entries.forEach(release);selected.clear();activeId=null;entries=initial(next);render();return true;},
     move(from,to){if(readOnly)return false;const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
-    destroy(){if(disposed)return;disposed=true;urlRequest?.abort();controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
+    destroy(){if(disposed)return;disposed=true;urlRequest?.abort();controller.abort();reorder.destroy();previewMotion.destroy();listMotion.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
   });
 }

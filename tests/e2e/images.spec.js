@@ -282,3 +282,27 @@ test('standard Field geometry gives equal visible gaps in image processing contr
   expect(gaps[0]).toBeCloseTo(gaps[1],0);
   expect(gaps[2]).toBeCloseTo(gaps[1],0);
 });
+
+
+test('gallery uses the same interruptible body crossfade as tables',async({page})=>{
+  await page.goto('/images');
+  const result=await page.evaluate(async()=>{
+    const {createPhotoGallery}=await import('/src/ui/photo-gallery/photo-gallery.js');
+    const gallery=createPhotoGallery({selectable:true});
+    const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;width:800px;height:500px;container-type:size;';host.append(gallery.element);document.body.append(host);
+    const file=new File(['<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'],'a.svg',{type:'image/svg+xml'});
+    const root=gallery.element,stage=root.querySelector('.pg-photo-gallery__stage');
+    const initial=stage.getBoundingClientRect().height;
+    gallery.addFiles([file]);
+    const first=Array.from(root.querySelectorAll('.pg-body-transition__exit'),el=>({inert:el.inert,animated:el.getAnimations().length>0}));
+    gallery.reset();
+    const count=gallery.getValue().length;
+    const unchanged=Math.abs(stage.getBoundingClientRect().height-initial)<1;
+    await Promise.allSettled(root.getAnimations({subtree:true}).filter(a=>a.effect?.target?.closest('.pg-body-transition__exit')||a.effect?.target?.parentElement===stage).map(a=>a.finished));
+    const remaining=root.querySelectorAll('.pg-body-transition__exit').length;
+    gallery.destroy();host.remove();return {first,count,unchanged,remaining};
+  });
+  expect(result.first.length).toBeGreaterThan(0);
+  expect(result.first.every(x=>x.inert&&x.animated)).toBe(true);
+  expect(result.count).toBe(0);expect(result.unchanged).toBe(true);expect(result.remaining).toBe(0);
+});
