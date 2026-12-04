@@ -10,7 +10,7 @@
  */
 
 import { createIcon } from '../icon/icon.js';
-import { createBadge } from '../badge/badge.js';
+import { createIconButton } from '../button/button.js';
 import { createTooltipSurface } from '../tooltip/tooltip.js';
 import { positionPopup } from '../position/position-popup.js';
 import { dismissOnOutsideScroll } from '../position/dismiss-on-scroll.js';
@@ -65,13 +65,13 @@ export function createLink({ label, href, variant = 'inline', icon, newTab = fal
   return link;
 }
 
-/** One count badge, all native links in the shared interactive Tooltip. */
+/** One link icon button, all native links in the shared interactive Tooltip. */
 let groupSequence = 0;
 export function createLinkGroup({ links, label = 'Джерела', signal } = {}) {
   if (!Array.isArray(links) || !links.length) throw new TypeError('Link group needs links');
   const element = document.createElement('span');
   element.className = 'pg-link__group';
-  const more = createBadge({ variant: 'text', value: String(links.length), tone: 'secondary', action: true }).element;
+  const more = createIconButton({ label: label + ': ' + links.length, icon: 'link', variant: 'mini', tone: 'secondary', appearance: 'soft' });
   more.setAttribute('aria-label', label + ': ' + links.length);
   more.setAttribute('aria-expanded', 'false');
   more.setAttribute('aria-haspopup', 'dialog');

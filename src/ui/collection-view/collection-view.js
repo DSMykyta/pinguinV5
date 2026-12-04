@@ -39,13 +39,20 @@ function appendContent(target,value) {
   if(value instanceof Node) target.append(value);
   else if(value!=null)target.textContent=String(value);
 }
+// A pure control cell may contain wrappers, but never ordinary text or a mixed label.
+function isControlContent(value) {
+  if (!(value instanceof Element)) return false;
+  if (value.matches('button, .pg-badge, .pg-checkbox:has(.pg-checkbox__copy--sr-only), .pg-link__group')) return true;
+  const children = [...value.childNodes].filter(node => node.nodeType !== Node.TEXT_NODE || node.textContent.trim());
+  return children.length > 0 && children.every(isControlContent);
+}
 function validateColumns(columns) {
   if(!Array.isArray(columns)||!columns.length)throw new TypeError('Collection needs columns');
   const keys=new Set();
   for(const column of columns) {
     if(!column||typeof column.key!=='string'||!column.key||
       typeof column.label!=='string'||!column.label.trim()||keys.has(column.key)||
-      (column.align!==undefined&&!['start','end'].includes(column.align))||
+      (column.align!==undefined&&!['start','center','end'].includes(column.align))||
       (column.width!==undefined&&(!Number.isFinite(column.width)||column.width<=0))||
       (column.render!==undefined&&typeof column.render!=='function')||
       (column.wrap!==undefined&&typeof column.wrap!=='boolean')||
@@ -313,7 +320,7 @@ export function createCollectionView({
     th.id=tableId+'-'+columns.indexOf(column);
     th.setAttribute('role','columnheader');
     if(column.width!==undefined)Object.assign(th.style,{width:column.width+'px',minWidth:'0',maxWidth:'none',boxSizing:'border-box'});
-    if(column.align==='end')th.dataset.pgAlign='end';
+    if(column.align)th.dataset.pgAlign=column.align;
     if(column.primary)th.dataset.pgPrimary='true';
     const control=createCollectionHeader({
       column,th,
@@ -557,11 +564,12 @@ export function createCollectionView({
         td.setAttribute('role','cell');
         td.setAttribute('headers',tableId+'-'+columns.indexOf(column));
         if(column.width!==undefined)Object.assign(td.style,{minWidth:'0',maxWidth:'none'});
-        if(column.align==='end')td.dataset.pgAlign='end';
+        if(column.align)td.dataset.pgAlign=column.align;
         if(column.primary)td.dataset.pgPrimary='true';
         td.toggleAttribute('data-pg-wrap',column.wrap===true);
         if(column.muted)td.dataset.pgMuted='true';
         const value=column.render?column.render(row,{signal:rowController.signal}):row[column.key];
+        if(isControlContent(value)&&!column.align)td.dataset.pgAlign='center';
         const span=document.createElement('span');
         span.className='pg-collection-view__cell-content';
         appendContent(span,value);

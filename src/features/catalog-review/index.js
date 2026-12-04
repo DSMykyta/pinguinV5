@@ -136,7 +136,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   function copyColumn(key, label, actionLabel) {
     return {
-      key, label, width: 92, sortable: false, filterable: false,
+      key, label, width: 92, align: 'center', sortable: false, filterable: false,
       render(row) {
         const value = reviewOf(row)?.[key];
         const button = createIconButton({
@@ -155,9 +155,9 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     })), label: 'Джерела', signal }) : '—';
   }
   const columns = [
-    { key: 'completed', label: 'Виконано', width: 84, sortable: false, filterable: false, mobileSummary: true, render: completionCell },
-    { key: 'cards', label: 'Картки', width: 72, sortValue: row => row.ids.length, filterValue: row => row.ids.length, render: row => badge(row.ids.length) },
-    { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
+    { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
+    { key: 'cards', label: 'Картки', width: 72, align: 'center', sortValue: row => row.ids.length, filterValue: row => row.ids.length, render: row => badge(row.ids.length) },
+    { key: 'ids', label: 'XML', width: 132, align: 'center', sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
     { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
     { key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') },
@@ -165,7 +165,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU'),
     copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),
-    { key: 'sources', label: 'Джерела', width: 110, sortable: false, filterable: false, render: sourceCell },
+    { key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell },
   ];
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],

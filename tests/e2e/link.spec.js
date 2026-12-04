@@ -81,7 +81,9 @@ test('global link group exposes all grouped native links on a shared interactive
   await page.goto('/tools');
   await page.getByRole('tab', { name: 'Елементи' }).click();
   const trigger = page.getByRole('button', { name: 'Демо мультипосилань: 3', exact: true });
-  await expect(trigger).toHaveText('3');
+  await expect(trigger).toHaveText('');
+  await expect(trigger).toHaveClass(/pg-mini-button/);
+  await expect(trigger.locator('svg.pg-icon path')).toHaveCount(1);
   const panel = page.getByRole('dialog', { name: 'Демо мультипосилань' });
   await expect(panel).toHaveCount(0);
   await trigger.hover();

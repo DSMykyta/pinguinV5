@@ -21,7 +21,7 @@ test('Material Symbols registry contains the existing public aliases', () => {
     'sun', 'moon', 'monitor', 'code', 'layers', 'table-2',
     'layout-grid', 'file-text', 'plus', 'pencil', 'ellipsis',
     'x', 'check-circle', 'info', 'triangle-alert', 'circle-alert',
-    'pin', 'pin-off', 'external-link', 'folder-open', 'download',
+    'pin', 'pin-off', 'external-link', 'link', 'folder-open', 'download',
     'expand-more', 'check', 'arrow-up', 'arrow-down', 'swap-vert', 'minus',
     'refresh', 'magic-wand', 'delete', 'save', 'translate', 'copy',
     'format-bold', 'format-italic', 'format-underlined', 'format-paragraph',

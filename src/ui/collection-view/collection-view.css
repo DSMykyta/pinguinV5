@@ -84,6 +84,8 @@
 }
 .pg-collection-view__table thead th[data-pg-align='end'],
 .pg-table tbody td[data-pg-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
+.pg-collection-view__table :is(th,td)[data-pg-align='center'] { text-align: center; vertical-align: middle; }
+.pg-collection-view__table td[data-pg-align='center'] > .pg-collection-view__cell-content { max-inline-size: 100%; }
 .pg-table tbody :is(td, th) {
   height: var(--pg-collection-row-height);
   padding: var(--pg-collection-row-padding-block) var(--pg-collection-cell-padding-inline);
@@ -312,6 +314,8 @@
 .pg-collection-view__sort { flex: 1 1 auto; min-inline-size: 0; }
 .pg-collection-view__column-header { position:relative;display:flex;align-items:center;gap:4px;block-size:100%;min-inline-size:0; }
 .pg-collection-view__column-name { overflow:hidden;text-overflow:ellipsis;min-inline-size:0; }
+.pg-collection-view__table th[data-pg-align='center'] .pg-collection-view__column-header { justify-content:center; }
+.pg-collection-view__table th[data-pg-align='center'] .pg-collection-view__sort { flex:0 1 auto; }
 /* A right-aligned trailing direction mark occupies the existing cell gutter. */
 .pg-collection-view__table th[data-pg-align='end'][data-pg-filterable='true'] .pg-collection-view__column-header { gap:16px; }
 .pg-collection-view__filter-trigger { opacity:0; }
@@ -500,7 +504,7 @@
   min-width: 44px;
   max-width: 44px;
   padding-inline: 6px !important;
-  text-align: left !important;
+  text-align: center !important;
 }
 .pg-collection-view__row-controls {
   display: inline-flex;

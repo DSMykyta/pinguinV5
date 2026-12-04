@@ -71,17 +71,26 @@ test('catalog review uses the shared table, badges, four copy actions and footer
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(review[key]);
   }
   await expect(row.locator('[data-pg-column="sources"] a')).toHaveCount(review.sources.length);
+  for (const key of ['completed','cards','ids','beforeUa','beforeRu','ua','ru','sources']) {
+    const cell = row.locator('[data-pg-column="'+key+'"]');
+    await expect(cell).toHaveCSS('text-align', 'center');
+    const bounds = await cell.boundingBox();
+    const content = await cell.locator('.pg-collection-view__cell-content').boundingBox();
+    expect(Math.abs((bounds.x + bounds.width / 2) - (content.x + content.width / 2))).toBeLessThan(2);
+  }
   const name = row.locator('[data-pg-column="name"] .pg-collection-view__cell-content');
   await expect(name).toHaveCSS('max-inline-size', '100%');
   await expect(name).toHaveCSS('white-space', 'normal');
   expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  const multi = panel.locator('[data-pg-column="sources"] button.pg-badge').first();
+  const multi = panel.locator('[data-pg-column="sources"] button.pg-icon-button').first();
   await expect(multi).toBeVisible();
   const sourceCell = multi.locator('..');
   const sourceRow = multi.locator('xpath=ancestor::tr');
   const id = await sourceRow.getAttribute('data-pg-row-id');
   const sources = JSON.parse(readFileSync(new URL('../../src/features/catalog-review/reviews.json', import.meta.url), 'utf8'))[id].sources;
-  await expect(multi).toHaveText(String(sources.length));
+  await expect(multi).toHaveAttribute('aria-label', 'Джерела: ' + sources.length);
+  await expect(multi).toHaveText('');
+  await expect(multi.locator('svg.pg-icon path')).toHaveCount(1);
   await multi.hover();
   const linksPanel = sourceCell.getByRole('dialog', { name: 'Джерела' });
   await expect(linksPanel).toBeVisible();

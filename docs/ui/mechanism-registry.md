@@ -263,7 +263,7 @@
 - `src/ui/drag-reorder/drag-reorder.js`
 - `src/ui/drag-reorder/drag-reorder.css`
 
-### src/ui/collection-view — Таблиці, плитки, сортування, фільтри, щільність
+### src/ui/collection-view — Таблиці, плитки, сортування, фільтри, щільність, автоматичне центрування контролів
 
 - `src/ui/collection-view/collection-filters.js`
 - `src/ui/collection-view/collection-header.js`
@@ -360,7 +360,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/link/link.css`
 - `src/ui/link/link.js`
-- [Контракт і дослідження](link.md): `createLink()`, `externalLinkHint`, `createLinkGroup({links,label,signal})` — числовий Badge, інтерактивна спільна TooltipSurface, групи й підписи, нативні посилання. Демо «Мультипосилання» в «Елементи»; споживач catalog-review. Не дублювати механізм у feature.
+- [Контракт і дослідження](link.md): `createLink()`, `externalLinkHint`, `createLinkGroup({links,label,signal})` — mini IconButton `link` (secondary/soft), інтерактивна спільна TooltipSurface, групи й підписи, нативні посилання. Демо «Мультипосилання» в «Елементи»; споживач catalog-review. Не дублювати механізм у feature.
 
 ### src/ui/listbox — Вибір зі списку, chips
 
