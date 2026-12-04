@@ -2,7 +2,7 @@
  * ╔════════════════════════════════════════════════════════════════════════════╗
  * ║ PINGUIN NEXT — BRANDS E2E
  * ╠════════════════════════════════════════════════════════════════════════════╣
- * ║ ПРИЗНАЧЕННЯ: Перевіряє вкладку, пошук і порожній реєстр.
+ * ║ ПРИЗНАЧЕННЯ: Перевіряє сторінку, пошук і порожній реєстр.
  * ║ ЗАЛЕЖНОСТІ: Playwright, Brands.
  * ║ ПУБЛІЧНИЙ API: npm run test:e2e.
  * ║ ПРИНЦИП: Контрольовані відповіді, без запису в Sheets.
@@ -15,9 +15,11 @@ test('brands uses the existing collection and search',async({page})=>{
   let rows=[BRAND_COLUMNS,['1','','Example','EX Nutrition','https://example.org','США','Короткий опис','Краткое описание'],['2','1','Other','','']];
   rows=rows.map(row=>BRAND_COLUMNS.map((_,i)=>row[BRAND_COLUMNS.length-1-i]??''));
   await page.route('**/api/sheets-read?source=translationBrands',route=>route.fulfill({json:{rows,potentiallyTruncated:false}}));
-  await page.goto('/instruments');
-  await page.getByRole('tab',{name:'Бренди',exact:true}).click();
-  const root=page.locator('#pg-instruments-panel-brands .pg-collection-view');
+  await page.goto('/brands');
+  await expect(page.getByRole('heading',{name:'Бренди',level:1})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Бренди',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.getByRole('tab',{name:'Бренди',exact:true})).toHaveCount(0);
+  const root=page.locator('.pg-shell__content > .pg-collection-view');
   await expect(root.locator('tbody tr')).toHaveCount(2);
   await expect(root.locator('tbody tr').filter({hasText:'Other'}).locator('td[data-pg-column="parentId"]')).toHaveText('1');
   await expect(root.getByRole('cell',{name:'США',exact:true})).toBeVisible();

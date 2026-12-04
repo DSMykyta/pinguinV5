@@ -30,8 +30,9 @@
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
 
-### src/features/brands — Реєстр брендів
+### src/features/brands — Окрема сторінка /brands між текстами й зображеннями
 
+- `src/features/brands/manifest.js`
 - `src/features/brands/index.js`
 - [Контракт Brands](brands.md): окремий аркуш, спільний транспорт, CollectionView та CollectionPageControls, без нового CSS.
 

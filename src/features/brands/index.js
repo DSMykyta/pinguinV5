@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Перегляд реєстру торгових марок.
  * ║ ЗАЛЕЖНОСТІ: Brands, CollectionView, CollectionPageControls, Button, Toolbar, Toast.
- * ║ ПУБЛІЧНИЙ API: createBrandsView().
+ * ║ ПУБЛІЧНИЙ API: mount(host, context), createBrandsView().
  * ║ ПРИНЦИП: Спільні UI та транспорт, без нового skin.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
@@ -76,4 +76,21 @@ export function createBrandsView({onAvailabilityChange}={}){
     getSearchContext:pageControls.getSearchContext,getPageFabContext:pageControls.getPageFabContext,load,
     destroy(){controller.abort();headerActions.remove();collection.destroy();pageControls.destroy();}
   });
+}
+
+export function mount(host,{setAsideContext,setSearchEntries,setSearchContext,setHeaderActions,setFooterContent,setPageFabContext}){
+  const view=createBrandsView({onAvailabilityChange:syncContext});
+  function syncContext(){
+    const available=view.isAvailable();
+    setAsideContext(available?view.getAsideContext():{unavailable:true,links:[]});
+    setHeaderActions(available?view.headerActions:null,'after-search');
+    setSearchContext(available?view.getSearchContext():false);
+    setFooterContent(available?view.footerContent:null);
+    setPageFabContext(available?view.getPageFabContext():null);
+  }
+  setSearchEntries([]);
+  host.replaceChildren(view.element);
+  syncContext();
+  void view.load();
+  return ()=>{view.destroy();host.replaceChildren();};
 }
