@@ -73,7 +73,12 @@ test('catalog review reuses bilingual input, side-by-side textareas and footer p
   await pagination.getByRole('button', { name: 'Сторінка 2', exact: true }).click();
   await expect(pagination.locator('[aria-current="page"]')).toHaveText('2');
   await expect(row).toHaveCount(0);
-  await expect(pagination.getByRole('button', { name: 'вибір кількості рядків' })).toBeVisible();
+  const pageSize = pagination.getByRole('button', { name: 'Відкрити вибір кількості рядків' });
+  await expect(pageSize).toBeVisible();
+  await pageSize.click();
+  await pagination.getByRole('button', { name: '25 груп', exact: true }).click();
+  await expect(pagination.locator('[aria-current="page"]')).toHaveText('1');
+  await expect(page.locator('[data-catalog-group]')).toHaveCount(25);
   await page.getByRole('tab', { name: 'Виконані' }).click();
   await expect(pagination.locator('[aria-current="page"]')).toHaveText('1');
   await expect(page.locator('.pg-empty-state')).toBeVisible();

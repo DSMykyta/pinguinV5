@@ -154,8 +154,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const rows = matching();
     pagination.setTotal(rows.length);
     const state = pagination.getState();
+    for (const page of Object.values(pages)) page.body.replaceChildren();
     const body = pages[active].body;
-    body.replaceChildren();
     if (!rows.length) {
       const empty = createEmptyState({ message: 'Немає записів' });
       empty.element.classList.add('pg-catalog-review__empty');

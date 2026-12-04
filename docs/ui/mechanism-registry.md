@@ -60,11 +60,12 @@
 
 ### src/features/catalog-review — Тимчасова черга редакторського аудиту (OPEN)
 
+- `src/features/catalog-review/catalog-review.css`
 - `src/features/catalog-review/index.js`
 - `src/features/catalog-review/manifest.js`
 - `src/features/catalog-review/catalog.json`
 - `src/features/catalog-review/reviews.json`
-- [Контракт](catalog-review.md): існуючі Page, Tabs, Checkbox, Textarea, Link, Pagination, Clipboard та Preferences; ізоляція даних і статусів, без окремого UI/CSS.
+- [Контракт](catalog-review.md): існуючі Page, Tabs, Checkbox, BilingualField, Textarea, EmptyState, Link, Pagination, Clipboard та Preferences; feature CSS тільки для розташування груп і колонок, без нового UI.
 
 ### src/features/table-generator — Незалежний документ складу
 
