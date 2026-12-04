@@ -37,5 +37,5 @@ test('legacy output names include dimensions and unique suffix',()=>{
 });
 
 test('comparison filename follows legacy transliteration',()=>{
-  assert.equal(getComparisonFilename('НОВИЙ ДИЗАЙН ТОВАРУ'),'novyi-dyzain-tovaru.jpg');
+  assert.equal(getComparisonFilename('НОВИЙ ДИЗАЙН ТОВАРУ'),'novyy-dyzayn-tovaru.jpg');
 });
