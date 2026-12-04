@@ -11,7 +11,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BRAND_COLUMNS, parseBrands, loadBrands } from './brands.js';
+import { BRAND_COLUMNS, parseBrands, splitBrands, loadBrands } from './brands.js';
 const row=['1','','Example','EX; Example Nutrition','https://example.org','США','Короткий опис','Краткое описание'];
 test('empty registry and valid records',()=>{
   assert.deepEqual(parseBrands([BRAND_COLUMNS]),[]);
@@ -48,4 +48,10 @@ test('Brands accepts optional HTTPS logo and the original eight-column schema',(
   assert.equal(parseBrands([BRAND_COLUMNS.slice(0,8),row])[0].photoUrl,'');
   assert.equal(parseBrands([BRAND_COLUMNS,[...row,'https://example.org/logo.webp']])[0].photoUrl,'https://example.org/logo.webp');
   assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row,'javascript:alert(1)']]),/фото/);
+});
+
+test('brands and lines are disjoint and parent names resolve by stable ID',()=>{
+ const groups=splitBrands(parseBrands([BRAND_COLUMNS,['2','1','Example Line'],row]));
+ assert.deepEqual(groups.brands.map(x=>x.id),['1']);
+ assert.deepEqual(groups.lines.map(x=>[x.id,x.parentId,x.parentName]),[['2','1','Example']]);
 });

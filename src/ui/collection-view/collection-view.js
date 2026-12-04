@@ -59,6 +59,7 @@ function validateColumns(columns) {
       (column.render!==undefined&&typeof column.render!=='function')||
       (column.wrap!==undefined&&typeof column.wrap!=='boolean')||
       (column.sortValue!==undefined&&typeof column.sortValue!=='function')||
+      (column.searchValue!==undefined&&typeof column.searchValue!=='function')||
       (column.filterValue!==undefined&&typeof column.filterValue!=='function')||
       (column.filterable!==undefined&&typeof column.filterable!=='boolean')) {
       throw new TypeError('Invalid collection column');
@@ -357,7 +358,7 @@ export function createCollectionView({
   }
   function matchesQuery(row) {
     const match=query.trim().toLocaleLowerCase('uk');
-    return !match||columns.some(column=>String(row[column.key]??'').toLocaleLowerCase('uk').includes(match));
+    return !match||columns.some(column=>String((column.searchValue?column.searchValue(row):row[column.key])??'').toLocaleLowerCase('uk').includes(match));
   }
   function getFilters() {
     return Object.fromEntries([...filters].map(([key,values])=>[key,[...values]]));

@@ -40,7 +40,7 @@ function renderPhoto(row,{charm=false,fallbackSrc,size=charm?'tile':'thumbnail'}
     image.width=56;image.height=42;
     return image;
   }
-  const frame=document.createElement('div');frame.className='pg-e-additives__photo';
+  const frame=document.createElement('div');frame.className='pg-collection-view__card-photo pg-e-additives__photo';
   frame.append(createDisplayPhoto({...options,fit:size==='original'?'contain':'cover'}).element);
   return frame;
 }
@@ -54,7 +54,7 @@ function renderTile(row,{fallbackSrc}={}){
   types.classList.add('pg-collection-view__tile-menu');
   overlay.append(types);
   const idOverlay=document.createElement('div');
-  idOverlay.className='pg-collection-view__tile-controls pg-e-additives__head';
+  idOverlay.className='pg-collection-view__tile-controls pg-collection-view__card-id pg-e-additives__head';
   idOverlay.append(createBadge({variant:'text',tone:'neutral',appearance:'soft',value:row.code}).element);
   photo.append(overlay,idOverlay);
   const content=document.createElement('div');content.className='pg-collection-view__card-content pg-e-additives__content';

@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Валідує та читає окремий реєстр брендів.
  * ║ ЗАЛЕЖНОСТІ: Sheet Access.
- * ║ ПУБЛІЧНИЙ API: BRAND_COLUMNS, parseBrands(), loadBrands().
+ * ║ ПУБЛІЧНИЙ API: BRAND_COLUMNS, parseBrands(), splitBrands(), loadBrands().
  * ║ ПРИНЦИП: Окремий реєстр, один транспорт.
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
@@ -50,6 +50,13 @@ export function parseBrands(rows){
     for(const id of path)checked.add(id);
   }
   return Object.freeze(result);
+}
+export function splitBrands(records){
+  const byId=new Map(records.map(row=>[row.id,row]));
+  return Object.freeze({
+    brands:Object.freeze(records.filter(row=>!row.parentId)),
+    lines:Object.freeze(records.filter(row=>row.parentId).map(row=>Object.freeze({...row,parentName:byId.get(row.parentId).name}))),
+  });
 }
 export async function loadBrands({fetcher=globalThis.fetch}={}){
   const data=await readLocalSheet('translationBrands',{fetcher,label:'Brands'});

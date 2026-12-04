@@ -370,6 +370,13 @@
   transition: border-color var(--pg-duration-fast) ease,
     box-shadow var(--pg-duration-fast) ease;
 }
+.pg-collection-view__card-photo {
+  position:relative;inline-size:100%;min-inline-size:0;min-block-size:0;
+  flex:none;aspect-ratio:3 / 2;overflow:hidden;
+  background:var(--pg-color-surface-soft);color:var(--pg-color-text-muted);font-size:14px;
+}
+.pg-collection-view__card-photo > .pg-collection-view__card-id {inset-block:auto var(--pg-space-2);}
+.pg-collection-view__card-id > * {pointer-events:none;}
 .pg-collection-view__card-content {
   display:grid;gap:var(--pg-space-2);min-inline-size:0;
   padding:var(--pg-collection-tile-content-padding, 12px);

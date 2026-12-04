@@ -9,16 +9,11 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-.pg-e-additives__photo > .pg-e-additives__head {inset-block:auto var(--pg-space-2);}
-.pg-e-additives__head > * {pointer-events:none;}
+
 /* The existing photo open target remains clickable under passive labels. */
 .pg-e-additives__photo .pg-e-additives__types {pointer-events:none;}
 .pg-e-additives__photo .pg-e-additives__types [tabindex='0'] {pointer-events:auto;}
 .pg-e-additives__types {display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--pg-space-1);max-inline-size:100%;}
-.pg-e-additives__photo {
-  position:relative;inline-size:100%;min-inline-size:0;min-block-size:0;
-  flex:none;aspect-ratio:3 / 2;overflow:hidden;
-  background:var(--pg-color-surface-soft);color:var(--pg-color-text-muted);font-size:14px;
-}
+
 
 

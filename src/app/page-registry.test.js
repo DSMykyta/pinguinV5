@@ -47,7 +47,7 @@ test('registry resolves real pages and excludes unshipped features', () => {
   assert.equal(pageRegistry.resolve('/text-editor')?.title, 'Текстовий редактор');
   assert.equal(pageRegistry.resolve('/brands')?.title, 'Бренди');
   assert.equal(pageRegistry.resolve('/brands')?.type, 'collection');
-  assert.equal(pageRegistry.resolve('/brands')?.navigation.tabs, undefined);
+  assert.deepEqual(pageRegistry.resolve('/brands').navigation.tabs.map(tab=>tab.id),['brands','lines']);
   assert.ok(!pageRegistry.resolve('/instruments').navigation.tabs.some(tab=>tab.id==='brands'));
   assert.equal(pageRegistry.resolve('/images')?.title, 'Зображення');
   assert.deepEqual(pageRegistry.resolve('/images').navigation.tabs.map(tab=>tab.id),['processing','comparison']);
