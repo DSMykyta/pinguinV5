@@ -6,7 +6,9 @@
  * ║ ПРИНЦИП: Сервер перевіряє сесію, клієнт не зберігає токени.
  * ╚
  */
-import { createPageRegistry, pageRegistry } from './page-registry.js';
+import { pageRegistry } from './page-registry.js';
+import { loadPreferences } from '../core/preferences.js';
+import { applyTheme } from '../core/theme.js';
 import { mountShell } from '../shell/shell.js';
 import { mountLoginForm } from '../features/login-demo/index.js';
 import { showToast } from '../ui/toast/toast.js';
@@ -35,16 +37,25 @@ export function mountReleaseApp(host) {
     loggedIn=false;
     cleanup();
     replace(LOG_IN);
-    const registry=createPageRegistry([{
-      id:'login',route:LOG_IN,type:'tool',title:'Вхід',
-      shellControls:{headerActions:false,quickActions:false},
-      load:async()=>({mount:host=>mountLoginForm(host,{authenticate:async(username,password)=>{
-        const result=await request('login',{username,password});
-        if (!result.user?.id) throw new Error('Сервер не підтвердив вхід.');
-        showWorkspace();
-      }})}),
-    }]);
-    cleanup=mountShell(host,{registry,defaultRoute:LOG_IN});
+    document.title='Вхід · Pinguin';
+    let storage=null;
+    try { storage=window.localStorage; } catch { /* Theme still follows the system. */ }
+    const preferences=loadPreferences(storage);
+    const systemColor=window.matchMedia('(prefers-color-scheme: dark)');
+    const syncTheme=()=>applyTheme(document.documentElement,preferences.theme,systemColor.matches);
+    syncTheme();
+    systemColor.addEventListener('change',syncTheme);
+    // Authentication has no workspace chrome. Mount the already approved
+    // form directly; the Shell is created only after successful login.
+    const disposeForm=mountLoginForm(host,{authenticate:async(username,password)=>{
+      const result=await request('login',{username,password});
+      if (!result.user?.id) throw new Error('Сервер не підтвердив вхід.');
+      showWorkspace();
+    }});
+    cleanup=()=>{
+      systemColor.removeEventListener('change',syncTheme);
+      disposeForm();
+    };
   }
   async function logout() {
     try { await request('logout'); showLogin(); }

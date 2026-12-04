@@ -32,7 +32,15 @@ test('release authenticates deep links, restores session and excludes demos',asy
   const form=page.getByRole('form',{name:'Вхід'});
   await expect(form).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.locator('.pg-sidebar__nav a')).toHaveCount(0);
+  await expect(page.locator('.pg-shell, .pg-sidebar, .pg-shell__header, .pg-shell__footer')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Вхід',exact:true})).toHaveCount(0);
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+    await page.setViewportSize(viewport);
+    const box=await form.boundingBox();
+    expect(Math.abs(box.y+box.height/2-viewport.height/2)).toBeLessThan(3);
+    expect(Math.abs(box.x+box.width/2-viewport.width/2)).toBeLessThan(3);
+  }
+  await page.setViewportSize({width:1440,height:900});
   await page.getByLabel('Логін').fill('test');
   await page.getByLabel('Пароль',{exact:true}).fill('invalid');
   await page.getByRole('button',{name:'Увійти'}).click();
@@ -41,6 +49,7 @@ test('release authenticates deep links, restores session and excludes demos',asy
   await page.getByLabel('Пароль',{exact:true}).fill('valid');
   await page.getByRole('button',{name:'Увійти'}).click();
   await expect(page).toHaveURL(/\/brands$/);
+  await expect(page.locator('.pg-shell')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
   await expect(page.locator('a[href="/tools"], a[href="/login-demo"], a[href="/catalog-review"]')).toHaveCount(0);
   await page.reload();
@@ -57,6 +66,7 @@ test('release authenticates deep links, restores session and excludes demos',asy
   await page.getByRole('button',{name:'Вийти'}).click();
   await expect(form).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('.pg-shell')).toHaveCount(0);
   await page.goto('/login-demo');
   await expect(form).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);

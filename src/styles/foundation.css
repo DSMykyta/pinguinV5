@@ -32,6 +32,9 @@ body {
   line-height: 1.5;
 }
 
+/* The app root fills the viewport for both the standalone entry and Shell. */
+#app { display: flex; min-height: 100dvh; }
+
 button, input, select, textarea { font: inherit; }
 
 button { cursor: pointer; }
