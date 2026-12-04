@@ -87,6 +87,17 @@ export function wrapText(text, measure, maxWidth) {
   }
   return lines;
 }
+export function comparisonHit(x,y,count) {
+  const colW=COMPARISON_SIZE/count;
+  const index=Math.max(0,Math.min(count-1,Math.floor(x/colW)));
+  if(y<275)return {kind:'title'};
+  if(y<725){
+    for(let i=1;i<count;i++)if(Math.abs(x-colW*i)<=30&&Math.abs(y-500)<=30)return {kind:'arrow'};
+    return {kind:'photo',index};
+  }
+  if(y<776)return {kind:'label',index};
+  return {kind:'footer'};
+}
 export function drawComparison(canvas,{ title,footer,slots,showArrow }) {
   const size=COMPARISON_SIZE;
   if(canvas.width!==size)canvas.width=size;

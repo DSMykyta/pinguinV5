@@ -10,134 +10,161 @@
  */
 
 import { createPageView } from '../../ui/page/page.js';
-import { createImageField } from '../../ui/image-field/image-field.js';
+import { createPhotoGallery } from '../../ui/photo-gallery/photo-gallery.js';
+import { validatePhotoFile } from '../../ui/photo-gallery/photo-gallery-model.js';
 import { createInput } from '../../ui/input/input.js';
 import { createTextarea } from '../../ui/textarea/textarea.js';
 import { createSlider } from '../../ui/slider/slider.js';
-import { createIcon } from '../../ui/icon/icon.js';
-import { createIconButton, withButtonLoading } from '../../ui/button/button.js';
-import { fetchImageFile } from '../../core/image-files.js';
+import { createMenu } from '../../ui/menu/menu.js';
+import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { decodeImage, drawComparison, encodeImage, fittedRect, MAX_FILE_BYTES } from './image-rendering.js';
+import { decodeImage, drawComparison, encodeImage, comparisonHit, COMPARISON_SIZE, MAX_FILE_BYTES } from './image-rendering.js';
 import { downloadImage } from './image-export.js';
 import { getComparisonFilename } from './image-filenames.js';
 
 const DEFAULT_LABELS=['Старий дизайн','Новий дизайн','Новий дизайн 2'];
-const TYPES=['image/png','image/jpeg','image/webp','image/avif','image/gif','image/bmp','image/tiff','image/svg+xml'];
+
 export function createImageComparison() {
   const page=createPageView({title:'Порівняння дизайну',showTitle:false});
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=COMPARISON_SIZE;
+  canvas.className='pg-images__canvas';
+  canvas.setAttribute('role','img');
+  canvas.tabIndex=0;
+  canvas.setAttribute('aria-label','Готове зображення 1000 × 1000. Натисніть на текст або фото для редагування. Усі команди доступні також у меню Редагувати зображення.');
   const layout=document.createElement('div');layout.className='pg-images__comparison';
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=1000;
-  const photos=document.createElement('div');photos.className='pg-images__photos';
-  const labels=document.createElement('div');labels.className='pg-images__labels';
-  const actions=document.createElement('div');actions.className='pg-images__comparison-actions';
-  const controls=document.createElement('div');controls.className='pg-images__controls';
-  page.body.append(layout);
-  let disposed=false,busy=false,count=2,showArrow=true;
-  const slots=[];
-  const notify=(text,type='info')=>{if(!disposed)showToast(text,{type});};
-  const title=createInput({label:'Заголовок',value:'НОВИЙ ДИЗАЙН ТОВАРУ',onInput:render});
-  const footer=createTextarea({label:'Текст знизу',value:'Бренд в процесі зміни етикетки продукту. Упаковка може відрізнятися',onInput:render});
-  const toggleSlot=createIconButton({label:'Додати третє фото',icon:'plus',variant:'mini',tooltip:true,onClick(){
-    count=count===2?3:2;if(count===2)slots[2].clear();
-    syncSlots();render();
+  layout.append(canvas);page.body.append(layout);
+  const headerActions=document.createElement('div');
+  configureToolbar(headerActions,{variant:'plain',density:'compact'});
+  const events=new AbortController(),{signal}=events;
+  let disposed=false,busy=false,editing=false,count=2,showArrow=true,activeSlot=0;
+  let title='НОВИЙ ДИЗАЙН ТОВАРУ';
+  let footer='Бренд в процесі зміни етикетки продукту. Упаковка може відрізнятися';
+  const slots=DEFAULT_LABELS.map(label=>({label,image:null,url:null,file:null,scale:100,revision:0,pending:false}));
+  const notify=(message,type='info')=>{if(!disposed)showToast(message,{type});};
+  const model=()=>({title,footer,showArrow,slots:slots.slice(0,count)});
+  function render(){if(!disposed)drawComparison(canvas,model());}
+  function clearSlot(i){
+    const slot=slots[i];slot.revision++;slot.pending=false;
+    if(slot.url)URL.revokeObjectURL(slot.url);
+    Object.assign(slot,{image:null,url:null,file:null,scale:100});
+    render();
+  }
+  async function replacePhoto(i,file){
+    const issue=validatePhotoFile(file,MAX_FILE_BYTES);
+    if(issue){notify(issue,'error');return false;}
+    const slot=slots[i],revision=++slot.revision,url=URL.createObjectURL(file);
+    slot.pending=true;
+    try{
+      const image=await decodeImage(url);
+      if(disposed||revision!==slot.revision){URL.revokeObjectURL(url);return false;}
+      if(slot.url)URL.revokeObjectURL(slot.url);
+      Object.assign(slot,{image,url,file});render();return true;
+    }catch(error){URL.revokeObjectURL(url);if(revision===slot.revision)notify(error.message,'error');return false;}
+    finally{if(revision===slot.revision)slot.pending=false;}
+  }
+  async function editText(kind,i=0){
+    if(disposed||editing||busy)return;
+    editing=true;
+    const label=kind==='title'?'Заголовок':kind==='footer'?'Текст знизу':'Підпис '+(i+1);
+    const value=kind==='title'?title:kind==='footer'?footer:slots[i].label;
+    const field=kind==='footer'?createTextarea({label,value}):createInput({label,value});
+    try{
+      await showFormDialog({title:'Редагувати',entityName:label,content:field.element,
+        validate:()=>true,save:()=>{
+          if(disposed)return false;
+          const next=field.getValue();
+          if(kind==='title')title=next;else if(kind==='footer')footer=next;else slots[i].label=next;
+          render();return true;
+        }});
+    }finally{field.destroy();editing=false;}
+  }
+  async function editPhoto(i){
+    if(disposed||editing||busy||i>=count)return;
+    editing=true;activeSlot=i;
+    const slot=slots[i];
+    const gallery=createPhotoGallery({label:'Фото '+(i+1),sectionHeading:true,maxPhotos:1,maxBytes:MAX_FILE_BYTES,value:slot.url?[slot.url]:[]});
+    const scale=createSlider({label:'Масштаб',min:50,max:200,value:slot.scale,formatValue:n=>n+'%'});
+    const content=document.createElement('div');
+    content.className='pg-images__controls';content.append(gallery.element,scale.element);
+    try{
+      await showFormDialog({title:'Редагувати',entityName:'Фото '+(i+1),content,
+        validate:()=>true,save:async()=>{
+          if(disposed)return false;
+          const entry=gallery.getValue()[0];
+          if(!entry){
+            if(gallery.getDraftUrl()) {notify('Спочатку додайте фото з URL.','warning');return false;}
+            clearSlot(i);return true;
+          }
+          if(entry.file&&!await replacePhoto(i,entry.file))return false;
+          if(disposed)return false;
+          slot.scale=scale.getValue();render();return true;
+        }});
+    }finally{gallery.destroy();scale.destroy();content.remove();editing=false;}
+  }
+  function setCount(next){
+    if(next===count)return;
+    count=next;
+    if(count===2){clearSlot(2);activeSlot=Math.min(activeSlot,1);}
+    menu.setItemDisabled('add',count===3);menu.setItemDisabled('remove',count===2);
+    menu.setItemDisabled('photo-2',count===2);menu.setItemDisabled('label-2',count===2);
+    render();
+  }
+  function toggleArrow(){showArrow=!showArrow;render();}
+  const menu=createMenu({label:'Редагувати зображення',items:[
+    {value:'title',label:'Заголовок'},{value:'footer',label:'Текст знизу'},
+    ...slots.flatMap((slot,i)=>[{value:'photo-'+i,label:'Фото '+(i+1),disabled:i===2},{value:'label-'+i,label:'Підпис '+(i+1),disabled:i===2}]),
+    {value:'arrow',label:'Показати / приховати стрілки'},
+    {value:'add',label:'Додати третє фото'},{value:'remove',label:'Прибрати третє фото',disabled:true}
+  ],onSelect(value){
+    if(disposed||editing||busy)return;
+    if(value==='title'||value==='footer')void editText(value);
+    else if(value==='arrow')toggleArrow();
+    else if(value==='add')setCount(3);else if(value==='remove')setCount(2);
+    else {const [kind,index]=value.split('-');if(kind==='photo')void editPhoto(Number(index));else void editText('label',Number(index));}
   }});
-  const arrows=[0,1].map(i=>{
-    const button=createIconButton({label:'Показувати стрілки',icon:'chevron-right',variant:'mini',tooltip:true,onClick(){
-      showArrow=!showArrow;syncSlots();render();
-    }});
-    button.classList.add('pg-images__arrow');
-    button.dataset.pgBoundary=String(i+1);
-    return button;
-  });
-  actions.append(toggleSlot);
-  layout.append(title.element,photos,labels,footer.element,actions);
-  function syncSlots(){
-    photos.dataset.pgSlots=labels.dataset.pgSlots=String(count);
-    slots.forEach((slot,i)=>{slot.element.hidden=i>=count;slot.label.element.hidden=i>=count;});
-    arrows.forEach((button,i)=>{
-      button.hidden=i>=count-1;button.setAttribute('aria-pressed',String(showArrow));
-      button.setAttribute('aria-label',showArrow?'Приховати стрілки':'Показати стрілки');
-      button.dataset.pgTooltip=button.getAttribute('aria-label');
-    });
-    const label=count===2?'Додати третє фото':'Прибрати третє фото';
-    toggleSlot.setAttribute('aria-label',label);toggleSlot.dataset.pgTooltip=label;
-    toggleSlot.replaceChildren(createIcon(count===2?'plus':'minus'));
-  }
-  function model(){return{title:title.getValue(),footer:footer.getValue(),showArrow,
-    slots:slots.slice(0,count).map(slot=>({image:slot.image,label:slot.label.getValue(),scale:slot.scale.getValue()}))};}
-  function render(){
-    if(disposed)return;
-    for(const slot of slots)slot.renderPhoto();
-  }
-  function makeSlot(i){
-    const element=document.createElement('section');element.className='pg-images__slot';
-    const stage=document.createElement('canvas');stage.className='pg-images__slot-image';stage.width=600;stage.height=600;
-    stage.setAttribute('aria-label','Зображення '+(i+1));stage.setAttribute('role','img');stage.hidden=true;
-    const slot={element,image:null,revision:0,pending:false,request:null};
-    const label=createInput({label:'Підпис '+(i+1),value:DEFAULT_LABELS[i],onInput:render});
-    const scale=createSlider({label:'Масштаб фото '+(i+1),min:50,max:200,value:100,formatValue:value=>value+'%',disabled:true,onInput:render});
-    const field=createImageField({label:'Фото '+(i+1),maxBytes:MAX_FILE_BYTES,acceptedTypes:TYPES,
-      description:'Файл зображення або URL · до 32 МБ',showPreview:false,onChange:value=>void accept(value)});
-    const urlButton=createIconButton({label:'Завантажити з URL '+(i+1),icon:'download',variant:'mini',tooltip:true,onClick:()=>void loadUrl()});
-    const url=createInput({label:'URL фото '+(i+1),type:'url',labelPresentation:'sr-only',errorPresentation:'sr-only',placeholder:'URL зображення',trailing:urlButton});
-    const events=new AbortController();
-    url.input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void loadUrl();}},{signal:events.signal});
-    async function accept(value){
-      slot.request?.abort();slot.request=null;
-      const own=++slot.revision;slot.image=null;slot.pending=Boolean(value);
-      scale.setDisabled(true);field.setError('');render();
-      if(!value){scale.setValue(100);return;}
-      try{
-        const image=await decodeImage(value.url);
-        if(disposed||own!==slot.revision)return;
-        slot.image=image;scale.setDisabled(false);render();
-      }catch(error){if(!disposed&&own===slot.revision){field.setError(error.message);notify(error.message,'error');}}
-      finally{if(own===slot.revision)slot.pending=false;}
+  headerActions.append(menu.element);
+  function hit(event){const rect=canvas.getBoundingClientRect();return comparisonHit((event.clientX-rect.left)*COMPARISON_SIZE/rect.width,(event.clientY-rect.top)*COMPARISON_SIZE/rect.height,count);}
+  canvas.addEventListener('click',event=>{
+    if(disposed||editing||busy)return;
+    const target=hit(event);
+    if(target.kind==='arrow')toggleArrow();
+    else if(target.kind==='photo')void editPhoto(target.index);
+    else void editText(target.kind,target.index);
+  },{signal});
+  canvas.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();menu.open();}
+  },{signal});
+  canvas.addEventListener('dragover',event=>{
+    if(!busy&&!editing&&hit(event).kind==='photo'&&Array.from(event.dataTransfer?.types||[]).includes('Files')){
+      event.preventDefault();event.dataTransfer.dropEffect='copy';
     }
-    async function loadUrl(){
-      if(disposed||slot.request||!url.getValue().trim())return;
-      const request=new AbortController();slot.request=request;const own=++slot.revision;
-      slot.pending=true;url.setError('');
-      try{
-        const file=await withButtonLoading(urlButton,()=>fetchImageFile(url.getValue().trim(),{signal:request.signal,maxBytes:MAX_FILE_BYTES}));
-        if(disposed||own!==slot.revision)return;
-        field.setValue(file);url.setValue('');await accept(field.getValue());
-      }catch(error){if(!disposed&&own===slot.revision&&error.name!=='AbortError')url.setError('Не вдалося завантажити фото. Перевірте URL і CORS.');}
-      finally{if(own===slot.revision){slot.request=null;slot.pending=false;}}
-    }
-    function renderPhoto(){
-      stage.hidden=!slot.image;
-      scale.element.hidden=!slot.image;
-      if(!slot.image)return;
-      const ctx=stage.getContext('2d');
-      // Same aspect ratio, clipping and scaling as the exported photo area.
-      stage.width=Math.round(1000/count);stage.height=450;
-      const rect=fittedRect(slot.image.naturalWidth,slot.image.naturalHeight,0,0,stage.width,stage.height,scale.getValue()/100);
-      ctx.fillStyle='white';ctx.fillRect(0,0,stage.width,stage.height);
-      ctx.drawImage(slot.image,rect.x,rect.y,rect.width,rect.height);
-    }
-    element.append(stage,url.element,field.element,scale.element);
-    Object.assign(slot,{label,scale,renderPhoto,clear(){slot.request?.abort();slot.request=null;slot.revision++;slot.pending=false;slot.image=null;field.setValue(null);url.setValue('');url.setError('');scale.setValue(100);scale.setDisabled(true);},
-      destroy(){slot.request?.abort();slot.revision++;events.abort();[field,url,label,scale].forEach(item=>item.destroy());element.remove();}});
-    return slot;
-  }
-  for(let i=0;i<3;i++){const slot=makeSlot(i);slots.push(slot);photos.append(slot.element);labels.append(slot.label.element);}
-  photos.append(...arrows);syncSlots();render();
+  },{signal});
+  canvas.addEventListener('drop',event=>{
+    event.preventDefault();
+    if(busy||editing)return;
+    const target=hit(event),file=event.dataTransfer?.files?.[0];
+    if(target.kind==='photo'&&file){activeSlot=target.index;void replacePhoto(target.index,file);}
+  },{signal});
+  canvas.addEventListener('paste',event=>{
+    const file=event.clipboardData?.files?.[0];if(file&&!busy&&!editing){event.preventDefault();void replacePhoto(activeSlot,file);}
+  },{signal});
   async function save(){
-    if(disposed||busy)return;
+    if(disposed||busy||editing)return;
     if(slots.slice(0,count).some(slot=>slot.pending))return notify('Зачекайте завершення завантаження фото','warning');
     busy=true;
     try{
       if(document.fonts)await document.fonts.ready;
       if(disposed)return;
-      drawComparison(canvas,model());
+      render();
       const blob=await encodeImage(canvas,'image/jpeg',.95);
-      if(disposed)return;
-      downloadImage(blob,getComparisonFilename(title.getValue()));notify('Порівняння підготовлено до завантаження','success');
+      if(!disposed){downloadImage(blob,getComparisonFilename(title));notify('Порівняння підготовлено до завантаження','success');}
     }catch(error){notify(error.message,'error');}finally{busy=false;}
   }
-  return {element:page.element,refresh:render,
-    getAsideContext:()=>({title:'Порівняння',controls,links:[],fabAction:{icon:'download',label:'Згенерувати та завантажити',onActivate:()=>void save()}}),
-    destroy(){disposed=true;slots.forEach(slot=>slot.destroy());[title,footer].forEach(item=>item.destroy());controls.remove();page.element.remove();}};
+  render();
+  document.fonts?.ready.then(render);
+  return {element:page.element,headerActions,refresh:render,
+    getAsideContext:()=>({title:'Порівняння',controls:null,links:[],fabAction:{icon:'download',label:'Згенерувати та завантажити',onActivate:()=>void save()}}),
+    destroy(){disposed=true;events.abort();slots.forEach((slot,i)=>clearSlot(i));menu.destroy();headerActions.remove();page.element.remove();}};
 }

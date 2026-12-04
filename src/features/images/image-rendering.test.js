@@ -11,7 +11,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { imageDimensions, fittedRect, wrapText, encodeImage } from './image-rendering.js';
+import { imageDimensions, fittedRect, wrapText, encodeImage, comparisonHit } from './image-rendering.js';
 import { buildDownloadFileName, createDownloadNameRegistry, getComparisonFilename } from './image-filenames.js';
 test('resize, canvas, square and bounds',()=>{
   assert.deepEqual(imageDimensions(300,200,'resize',150,100),{width:150,height:100});
@@ -38,4 +38,13 @@ test('legacy output names include dimensions and unique suffix',()=>{
 
 test('comparison filename follows legacy transliteration',()=>{
   assert.equal(getComparisonFilename('НОВИЙ ДИЗАЙН ТОВАРУ'),'novyy-dyzayn-tovaru.jpg');
+});
+
+test('comparison hit regions match the exported image geometry',()=>{
+  assert.deepEqual(comparisonHit(500,100,2),{kind:'title'});
+  assert.deepEqual(comparisonHit(250,500,2),{kind:'photo',index:0});
+  assert.deepEqual(comparisonHit(500,500,2),{kind:'arrow'});
+  assert.deepEqual(comparisonHit(750,500,2),{kind:'photo',index:1});
+  assert.deepEqual(comparisonHit(850,750,3),{kind:'label',index:2});
+  assert.deepEqual(comparisonHit(500,900,3),{kind:'footer'});
 });
