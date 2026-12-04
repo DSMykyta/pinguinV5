@@ -98,7 +98,7 @@ export function comparisonHit(x,y,count) {
   if(y<776)return {kind:'label',index};
   return {kind:'footer'};
 }
-export function drawComparison(canvas,{ title,footer,slots,showArrow }) {
+export function drawComparison(canvas,{ title,footer,slots,showArrow },{omitText=null}={}) {
   const size=COMPARISON_SIZE;
   if(canvas.width!==size)canvas.width=size;
   if(canvas.height!==size)canvas.height=size;
@@ -106,7 +106,7 @@ export function drawComparison(canvas,{ title,footer,slots,showArrow }) {
   ctx.fillStyle='white';ctx.fillRect(0,0,size,size);
   ctx.fillStyle='black';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font='400 50px Geologica, sans-serif';
-  ctx.fillText(title,size/2,137.5,940);
+  if(omitText?.kind!=='title')ctx.fillText(title,size/2,137.5,940);
   for (const [i,slot] of slots.entries()) {
     if(!slot.image)continue;
     const image=slot.image, x=colW*i;
@@ -120,12 +120,12 @@ export function drawComparison(canvas,{ title,footer,slots,showArrow }) {
     ctx.beginPath();ctx.moveTo(4,12);ctx.lineTo(20,12);ctx.moveTo(20,12);ctx.lineTo(16,8);ctx.moveTo(20,12);ctx.lineTo(16,16);ctx.stroke();ctx.restore();
   }
   ctx.fillStyle='black';ctx.font='400 25px Geologica, sans-serif';
-  slots.forEach((slot,i)=>ctx.fillText(slot.label,colW*(i+.5),750.5,colW-20));
+  slots.forEach((slot,i)=>{if(omitText?.kind!=='label'||omitText.index!==i)ctx.fillText(slot.label,colW*(i+.5),750.5,colW-20);});
   ctx.font='400 35px Geologica, sans-serif';ctx.textBaseline='top';
   const lines=wrapText(footer,value=>ctx.measureText(value).width,800);
   const lineHeight=Math.min(44,204/Math.max(1,lines.length));
   if(lineHeight<44)ctx.font='400 '+(35*lineHeight/44)+'px Geologica, sans-serif';
   const y=776+(224-lines.length*lineHeight)/2;
-  lines.forEach((line,i)=>ctx.fillText(line,size/2,y+i*lineHeight,800));
+  if(omitText?.kind!=='footer')lines.forEach((line,i)=>ctx.fillText(line,size/2,y+i*lineHeight,800));
   return canvas;
 }

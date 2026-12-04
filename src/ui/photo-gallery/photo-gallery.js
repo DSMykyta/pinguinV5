@@ -4,7 +4,7 @@
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ПРИЗНАЧЕННЯ: Додавання, порядок, головне фото, відміна видалення і відкладене збереження.
  * ║ ЗАЛЕЖНОСТІ: Input, IconButton, Icon, Badge, DataRow, PhotoCharm, DragReorder, Toast, модель галереї.
- * ║ ПУБЛІЧНИЙ API: createPhotoGallery().
+ * ║ ПУБЛІЧНИЙ API: createPhotoGallery(), createPhotoUpload().
  * ║ ПРИНЦИП: Кожен екземпляр володіє своїми файлами; upload — через адаптер викликача.
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
@@ -21,6 +21,62 @@ import { createEmptyState } from '../empty-state/empty-state.js';
 import { mountDragReorder } from '../drag-reorder/drag-reorder.js';
 import { showToast } from '../toast/toast.js';
 import { MAX_PHOTOS, MAX_PHOTO_BYTES, parsePhotoUrls, photoFilename, validatePhotoFile, movePhoto } from './photo-gallery-model.js';
+
+// One compact upload control; the owner supplies data storage and URL transport.
+export function createPhotoUpload({zone,dropTarget=zone,maxPhotos=1,maxBytes=MAX_PHOTO_BYTES,
+  referenceOnly=false,isBusy=()=>false,onFiles,onUrl,onError,onReferenceFile=()=>{}}) {
+  const controller=new AbortController(),{signal}=controller;
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = maxPhotos>1; fileInput.hidden = true;
+  const hint = referenceOnly?'Додайте HTTPS URL справжнього фото':'Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне';
+  const action = createIconButton({label:referenceOnly?'Додати URL фото':'Вибрати файли',icon:referenceOnly?'download':'folder-open',variant:'mini',tooltip:true,
+    onClick:()=>{if (isBusy()) return; if (url.getValue().trim()) void onUrl(); else if(!referenceOnly)fileInput.click();}});
+  action.dataset.pgUploadMode = referenceOnly?'url':'file';
+  action.dataset.pgTooltip = referenceOnly?hint:'Вибрати файли · '+hint;
+  const url = createInput({label:'URL зображення',type:'url',labelPresentation:'sr-only',
+    placeholder:'URL зображення',description:hint,errorPresentation:'sr-only',
+    trailing:action,onInput:()=>{url.setError('');syncAction();}});
+  const urlField = url.element.querySelector('.pg-field');
+  if(!referenceOnly)urlField.dataset.pgDropzone = '';
+  function syncAction() {
+    if(referenceOnly){action.disabled=isBusy()||!url.getValue().trim();return;}
+    const mode = url.getValue().trim() ? 'url' : 'file';
+    if (action.dataset.pgUploadMode === mode) return;
+    action.dataset.pgUploadMode = mode;
+    const label = mode === 'url' ? 'Завантажити з URL' : 'Вибрати файли';
+    action.setAttribute('aria-label',label);
+    action.dataset.pgTooltip = mode === 'url' ? label : label+' · '+hint;
+    action.dataset.pgIconMotion = '';
+    action.replaceChildren(createIcon(mode === 'url' ? 'download' : 'folder-open'));
+  }
+  function setDragging(active) {
+    zone.dataset.pgDragging = String(active);
+    urlField.dataset.pgActive = String(active);
+  }
+  function urlError(text) { url.setError(text); onError(text); }
+  zone.append(url.element);
+  if(!referenceOnly)zone.append(fileInput);
+  fileInput.addEventListener('change',()=>{onFiles(Array.from(fileInput.files||[]));fileInput.value='';},{signal});
+  for(const type of ['dragenter','dragover'])dropTarget.addEventListener(type,event=>{
+    if(referenceOnly||!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
+    event.preventDefault();setDragging(!isBusy());
+    event.dataTransfer.dropEffect=isBusy()?'none':'copy';
+  },{signal});
+  dropTarget.addEventListener('dragleave',event=>{
+    if (dropTarget.contains(event.relatedTarget)) return;
+    const rect = dropTarget.getBoundingClientRect();
+    if (!event.relatedTarget && event.clientX >= rect.left && event.clientX < rect.right && event.clientY >= rect.top && event.clientY < rect.bottom) return;
+    setDragging(false);
+  },{signal});
+  document.addEventListener('dragend',()=>setDragging(false),{signal});
+  document.addEventListener('drop',()=>setDragging(false),{signal});
+  window.addEventListener('blur',()=>setDragging(false),{signal});
+  dropTarget.addEventListener('drop',event=>{event.preventDefault();setDragging(false);if(referenceOnly)onReferenceFile();else onFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
+  dropTarget.addEventListener('paste',event=>{const files=Array.from(event.clipboardData?.files||[]);if(files.length){event.preventDefault();if(referenceOnly)onReferenceFile();else onFiles(files);}},{signal});
+  url.input.addEventListener('keydown',event=>{if(event.key==='Enter'&&url.getValue().trim()){event.preventDefault();void onUrl();}},{signal});
+  return Object.freeze({fileInput,url,action,syncAction,setDragging,urlError,
+    destroy(){controller.abort();url.destroy();fileInput.remove();}});
+}
 
 export function createPhotoGallery({ label = 'Фото', value = [], baseName = 'photo',
   maxPhotos = MAX_PHOTOS, maxBytes = MAX_PHOTO_BYTES, onChange, uploadFile, fetchFile,
@@ -58,36 +114,10 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
   main.append(stage);
   const zone = node('div','dropzone');
   zone.setAttribute('role','group'); zone.setAttribute('aria-label','Додати фото');
-  const fileInput = document.createElement('input');
-  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.multiple = maxPhotos>1; fileInput.hidden = true;
-  const hint = referenceOnly?'Додайте HTTPS URL справжнього фото':'Перетягніть або вставте фото · до '+maxPhotos+' · до '+Math.round(maxBytes/1024/1024*10)/10+' МБ кожне';
-  const action = createIconButton({label:referenceOnly?'Додати URL фото':'Вибрати файли',icon:referenceOnly?'download':'folder-open',variant:'mini',tooltip:true,
-    onClick:()=>{if (busy || disposed) return; if (url.getValue().trim()) void addUrl(); else if(!referenceOnly)fileInput.click();}});
-  action.dataset.pgUploadMode = referenceOnly?'url':'file';
-  action.dataset.pgTooltip = referenceOnly?hint:'Вибрати файли · '+hint;
-  const url = createInput({label:'URL зображення',type:'url',labelPresentation:'sr-only',
-    placeholder:'URL зображення',description:hint,errorPresentation:'sr-only',
-    trailing:action,onInput:()=>{url.setError('');syncAction();}});
-  const urlField = url.element.querySelector('.pg-field');
-  if(!referenceOnly)urlField.dataset.pgDropzone = '';
-  function syncAction() {
-    if(referenceOnly){action.disabled=busy||!url.getValue().trim();return;}
-    const mode = url.getValue().trim() ? 'url' : 'file';
-    if (action.dataset.pgUploadMode === mode) return;
-    action.dataset.pgUploadMode = mode;
-    const label = mode === 'url' ? 'Завантажити з URL' : 'Вибрати файли';
-    action.setAttribute('aria-label',label);
-    action.dataset.pgTooltip = mode === 'url' ? label : label+' · '+hint;
-    action.dataset.pgIconMotion = '';
-    action.replaceChildren(createIcon(mode === 'url' ? 'download' : 'folder-open'));
-  }
-  function setDragging(active) {
-    zone.dataset.pgDragging = String(active);
-    urlField.dataset.pgActive = String(active);
-  }
-  function urlError(text) { url.setError(text); message(text,'error'); }
-  zone.append(url.element);
-  if(!referenceOnly)zone.append(fileInput);
+  const upload=createPhotoUpload({zone,maxPhotos,maxBytes,referenceOnly,isBusy:()=>busy||disposed,
+    onFiles:addFiles,onUrl:addUrl,onError:text=>message(text,'error'),
+    onReferenceFile:()=>message('Для цього запису потрібен HTTPS URL фото.','warning')});
+  const {fileInput,url,action,syncAction,setDragging,urlError}=upload;
   const list = node('div','list'); list.setAttribute('role','list'); list.setAttribute('aria-label','Порядок фото');
   side.append(zone,list); layout.append(main,side); element.append(heading,layout);
 
@@ -291,24 +321,6 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
       return {urls:saved(),failed};
     } finally {busy=false;if(!disposed)updateLabels();}
   }
-  fileInput.addEventListener('change',()=>{addFiles(Array.from(fileInput.files||[]));fileInput.value='';},{signal});
-  for(const type of ['dragenter','dragover'])zone.addEventListener(type,event=>{
-    if(referenceOnly||!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
-    event.preventDefault();setDragging(!busy);
-    event.dataTransfer.dropEffect=busy?'none':'copy';
-  },{signal});
-  zone.addEventListener('dragleave',event=>{
-    if (zone.contains(event.relatedTarget)) return;
-    const rect = zone.getBoundingClientRect();
-    if (!event.relatedTarget && event.clientX >= rect.left && event.clientX < rect.right && event.clientY >= rect.top && event.clientY < rect.bottom) return;
-    setDragging(false);
-  },{signal});
-  document.addEventListener('dragend',()=>setDragging(false),{signal});
-  document.addEventListener('drop',()=>setDragging(false),{signal});
-  window.addEventListener('blur',()=>setDragging(false),{signal});
-  zone.addEventListener('drop',event=>{event.preventDefault();setDragging(false);if(referenceOnly)message('Для цього запису потрібен HTTPS URL фото.','warning');else addFiles(Array.from(event.dataTransfer?.files||[]));},{signal});
-  zone.addEventListener('paste',event=>{const files=Array.from(event.clipboardData?.files||[]);if(files.length){event.preventDefault();if(referenceOnly)message('Для цього запису потрібен HTTPS URL фото.','warning');else addFiles(files);}},{signal});
-  url.input.addEventListener('keydown',event=>{if(event.key==='Enter'&&url.getValue().trim()){event.preventDefault();void addUrl();}},{signal});
   entries=initial(value);render();
   return Object.freeze({element,fileInput,getValue:snapshot,getSavedUrls:saved,
     addFiles,removePhoto,commitPending,replaceFile,
@@ -317,6 +329,6 @@ export function createPhotoGallery({ label = 'Фото', value = [], baseName = 
     setBaseName(next){name=next;updateLabels();},
     setValue(next){if(disposed||busy)return false;reorder.cancel();clearRemoved();entries.forEach(release);selected.clear();activeId=null;entries=initial(next);render();return true;},
     move(from,to){const entry=entries[from];return entry?reorder.move(rows.get(entry.id).row,to):false;},
-    destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();url.destroy();element.remove();}
+    destroy(){if(disposed)return;disposed=true;controller.abort();reorder.destroy();clearRemoved();preview?.destroy();clearEmpty();entries.forEach(release);entries=[];rows.forEach(disposeRow);rows.clear();selected.clear();selectAll?.destroy();upload.destroy();element.remove();}
   });
 }
