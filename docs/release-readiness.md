@@ -14,17 +14,21 @@ Production збирається через існуючий `npm run build`. З�
 
 `/api/auth`: login, verify (включно з refresh), logout. Підписані JWT HS256 із чинним JWT_SECRET, окремий issuer/audience V6, Secure HttpOnly SameSite=Strict cookies, без паролів і токенів у localStorage. На кожному приватному запиті перевіряються поточна роль, статус і auth_version. Локальний rate limit подібний до V5, обмежений інстансом serverless. Вихід очищає cookies; глобальна серверна ревокація усіх сесій потребує зміни auth_version. Адмінування акаунтів, оновлення профілю й запис last_login із V5 не перенесені цим кроком.
 
-`/api/glossary`, `/api/sheets-read` використовують спільний авторизований Sheets transport і allowlist; Users/Price/Tasks не доступні через ці операції. У production немає прямого public CSV fallback. Writer на хості не відкритий, режим читання — до окремого приймання авторизованого запису.
+`/api/glossary`, `/api/sheets-read` використовують спільний авторизований Sheets transport і allowlist; Users/Price/Tasks не доступні через ці операції. У production немає прямого public CSV fallback. Hosted writer підключено до наявного createGlossaryWriter: POST тільки для admin/editor, same-origin JSON, обмеження тіла та явний GLOSSARY_WRITE_ENABLED=1. Прапорець Vercel ще не ввімкнено. До ввімкнення — перевірка live запису на тестовому записі, обмеження загального доступу за рішенням власника та захист від конкурентних serverless-записів (чинна черга writer є per-instance).
 
 ## Перевірки та блокери
 
 - `npm run check`: конвенції, шапки, іконки, модульні й integration тести, збірка.
 - `npm run test:release`: реальна production-збірка у Chromium, тестові HTTP-сесії, перевірка відсутності демо-чанків та public fallback. Серверний auth тестується окремо з тестовим bcrypt-хешем, JWT і підставним Google transport.
 - `npm run test:e2e`: звичайні робочі UI-сценарії.
-- Vercel project pinguin-v5: JWT_SECRET, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SPREADSHEET_ID_USERS існують у Production/Preview. SPREADSHEET_ID_TRANSLATIONS відсутня (перевірено лише назви, не секрети). Треба додати її та перевірити доступ наявного Service Account до приватних джерел, реальний вхід, refresh/logout, ролі, всі погоджені реєстри, запис за окремим авторизованим контрактом. Не відкривати Users і не переключати спільний доступ книг до приймання. Деталі: [Sheets OPEN](sheets-access.md).
+- Vercel project pinguin-v5: JWT_SECRET, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, SPREADSHEET_ID_USERS існують у Production/Preview. SPREADSHEET_ID_TRANSLATIONS додано в існуючому проєкті для Preview, Production і Development; саме налаштування не замінило V5. Чинному Vercel Service Account надано прямий Editor-доступ до книги Глосарій. Загальний доступ книги фактично anyone/writer; зміну до reader або restricted потрібно погодити з власником. Реальний вхід, refresh/logout, ролі, всі погоджені реєстри і запис залишаються на прийманні. Не відкривати Users і не переключати спільний доступ книг до приймання. Деталі: [Sheets OPEN](sheets-access.md).
 - **Рішення власника 04.12.2026: повна заміна V5 на V6.** Злиття гілок заборонено. Створити звичайний коміт із єдиним батьківським комітом актуального main і точним деревом актуального work. Перед публікацією звірити ідентичність tree SHA; оновлення main лише fast-forward після приймання. Історію V5 збережено в батьківському коміті, усі V5-only файли (включно з pinguin-ET) не входять до нового дерева main. PR #314 закрити, конфлікти merge не усувати. Перед публікацією зафіксувати попередній main SHA для rollback.
-- **Статус OPEN:** реальне Vercel-приймання ще не виконано. main, reserve, legacy і Vercel не змінено.
+- **Статус OPEN:** створено окремий Vercel Preview коміту 2fc18c00, READY, GET / повертає 200; без сесії /api/sheets-read та /api/glossary повертають 401. URL: https://pinguin-v5-9myf6r0xq-dsmykytas-projects.vercel.app. Успішний реальний вхід і дані після нього ще не підтверджено. main, reserve, legacy і production deployment не змінено.
 
 ### Локальні результати
 
 285/285 модульних та інтеграційних тестів і production build пройшли. Два release E2E пройшли у Chromium 158 із тестовими HTTP-відповідями. Звичайний work E2E (login-demo, navigation, shell, brands, catalog-review): 16/22; ті самі шість невдалих сценаріїв відтворені на c01246d7 без зміни коду (Brands timeout; Catalog Review tooltip; неоднозначний status у login-demo test; кореневий маршрут/таблиця; mobile focus; очікування legacy link FAB). Не трактувати як нові регресії або повне E2E-приймання.
+
+### Підготовка запису
+
+287/287 unit/integration і production build пройшли. Додано integration перевірку відмови для viewer, cross-origin, непідтвердженої сесії, вимкненого прапорця, невідомої операції та oversized body; успішний editor POST виконує справжній writer із підставним Google transport, зберігає стабільний E-код. Це не є live-прийманням.

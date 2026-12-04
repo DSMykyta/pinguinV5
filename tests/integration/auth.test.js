@@ -14,6 +14,8 @@ import { createSession } from '../../server/auth/session.js';
 import { createAuthHandler } from '../../server/auth/handler.js';
 import { createHostedSheetsHandler } from '../../server/integrations/hosted-sheets.js';
 import { isWorkPreview } from '../../server/integrations/release-mode.js';
+import { publicSheetBooks } from '../../src/core/sheet-access.js';
+import { E_ADDITIVE_COLUMNS } from '../../src/core/e-additives.js';
 
 const environment={JWT_SECRET:'test-only-secret-no-production',SPREADSHEET_ID_USERS:'test-users',SPREADSHEET_ID_TRANSLATIONS:'test-translations'};
 const header=['id','username','password_hash','role','created_at','last_login','display_name','avatar ','menu','pasword','status','auth_version'];
@@ -85,4 +87,55 @@ test('production cannot enable demo; work preview can be explicitly selected for
   assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'work'}),true);
   assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'work',PG_RELEASE_MODE:'release'}),false);
   assert.equal(isWorkPreview({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'main'}),false);
+});
+
+test('hosted glossary writes require same origin, active writer role, and an explicit server flag',async()=>{
+  let role='viewer',calls=0;
+  const options={
+    environment:{...environment, GLOSSARY_WRITE_ENABLED:'1'},
+    session:{read:async()=>({id:'1',role})},
+    getAccessToken:async()=> 'read-token',
+    getWriteAccessToken:async()=>{calls++;return 'write-token';},
+    fetcher:async()=>{assert.fail('No unauthorized requests to Google');},
+  };
+  const write=createHostedSheetsHandler('glossary',options);
+  const request={method:'POST',url:'/api/glossary',headers,body:{action:'editEAdditive'}};
+  const denied=response();await write(request,denied);assert.equal(denied.statusCode,403);
+  role='editor';
+  const cross=response();await write({...request,headers:{...headers,origin:'https://attacker.example'}},cross);
+  assert.equal(cross.statusCode,403);
+  const disabled=createHostedSheetsHandler('glossary',{...options,environment:{...environment}});
+  const off=response();await disabled(request,off);assert.equal(off.statusCode,403);
+  const invalid=response();await write({...request,body:{action:'arbitrary'}},invalid);assert.equal(invalid.statusCode,400);
+  const oversized=response();await write({...request,body:{action:'edit',data:'x'.repeat(65000)}},oversized);assert.equal(oversized.statusCode,413);
+  const unauthenticated=createHostedSheetsHandler('glossary',{...options,session:{read:async()=>null}});
+  const noSession=response();await unauthenticated(request,noSession);assert.equal(noSession.statusCode,401);
+  assert.equal(calls,0);
+});
+
+test('authenticated editor uses the existing glossary writer and stable record identity',async()=>{
+  const expected=['E100','Куркумін','Куркумин','Curcumin','','','','','барвник','','',''];
+  const data=[...expected];data[1]='Куркумін новий';
+  const calls=[];
+  const handler=createHostedSheetsHandler('glossary',{
+    environment:{...environment,SPREADSHEET_ID_TRANSLATIONS:publicSheetBooks.translations.id,GLOSSARY_WRITE_ENABLED:'1'},
+    session:{read:async()=>({id:'test',role:'editor'})},
+    getAccessToken:async()=> 'readonly',
+    getWriteAccessToken:async()=> 'write-scoped-token',
+    fetcher:async(url,opts)=>{
+      calls.push({url:String(url),method:opts.method,body:opts.body});
+      assert.equal(opts.headers.Authorization,'Bearer write-scoped-token');
+      return {ok:true,json:async()=>opts.method==='GET'?{values:[E_ADDITIVE_COLUMNS,expected]}:{}};
+    },
+  });
+  const res=response();
+  await handler({method:'POST',url:'/api/glossary',headers,body:{action:'editEAdditive',expected,data}},res);
+  assert.equal(res.statusCode,200);
+  assert.deepEqual(res.body,{saved:true});
+  assert.equal(calls.length,2);
+  assert.match(calls[1].url,/:batchUpdate$/);
+  const changes=JSON.parse(calls[1].body).requests;
+  assert.ok(changes.every(item=>item.updateCells.start.sheetId===publicSheetBooks.translations.sheets.EAdditives));
+  assert.ok(changes.some(item=>item.updateCells.rows[0].values[0].userEnteredValue.stringValue===data[1]));
+  assert.ok(changes.every(item=>item.updateCells.start.columnIndex!==0));
 });

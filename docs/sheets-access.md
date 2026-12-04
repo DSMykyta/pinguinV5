@@ -47,3 +47,7 @@ Vite dev читає спільний `sheet-transport.js` через наявн�
 ## Підготовка production V6 — OPEN (04.12.2026)
 
 Підключено серверні read endpoints до перевірки актуальної сесії Users через спільний transport, без public CSV fallback в production bundle. Єдиний перемикач `SHEETS_ACCESS_MODE` визначається compile-time режимом: work public, release authenticated. Звичайний work Preview зберігає публічний fallback; окремий release Preview вмикається тільки при прийманні. Глосарій writer на хості ще вимкнений. Власник не змінював sharing книг; перевірка всіх джерел на фактичному Vercel deployment і додавання SPREADSHEET_ID_TRANSLATIONS залишаються незакритими. [Контракт релізу](release-readiness.md).
+
+## Vercel Preview-приймання — OPEN (04.12.2026)
+
+SPREADSHEET_ID_TRANSLATIONS додано у чинному Vercel project; наявний Service Account отримав явний Editor доступ лише до книги Глосарій. Ні приватні Users, ні інші книги не відкрито. Виявлено anyone/writer у Глосарії; зміну загального доступу погодити з власником. Preview коміту 2fc18c00 READY, обидва read endpoints без сесії повертають 401. Hosted POST підключено до спільного writer через роль admin/editor, same-origin та GLOSSARY_WRITE_ENABLED; прапорець вимкнено до приймання. Черга writer per-instance, перед активним serverless записом потрібна координація конкурентних мутацій. Реальний вхід та запис ще OPEN.
