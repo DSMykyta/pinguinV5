@@ -261,11 +261,6 @@
 - `src/ui/cloud-gradient/cloud-gradient.css`
 - `src/ui/cloud-gradient/cloud-gradient.js`
 
-### src/ui/welcome-dialog — Вітальний контент спільного Dialog і CloudGradient
-
-- `src/ui/welcome-dialog/welcome-dialog.css`
-- `src/ui/welcome-dialog/welcome-dialog.js`
-
 ### src/ui/code-surface — Оформлення коду
 
 - `src/ui/code-surface/code-surface.css`
