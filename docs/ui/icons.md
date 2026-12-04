@@ -42,3 +42,5 @@ Shared Field's `trailing: 'caret'` draws the non-interactive `expand-more` via `
 `folder-open` → Google `folder_open`, `download` → Google `download`: одна кругла дія PhotoGallery, зміна SVG за чинними motion tokens. Джерела: [folder_open](https://github.com/google/material-design-icons/blob/master/symbols/web/folder_open/materialsymbolsrounded/folder_open_24px.svg), [download](https://github.com/google/material-design-icons/blob/master/symbols/web/download/materialsymbolsrounded/download_24px.svg).
 
 magic-wand → [Google Material Symbols Rounded auto_fix_high](https://github.com/google/material-design-icons/blob/master/symbols/web/auto_fix_high/materialsymbolsrounded/auto_fix_high_24px.svg), офіційна 960-unit форма з каталогу Google Fonts. Використовується для оновлення правил у «Текстах».
+
+`copy` → [Google Material Symbols Rounded content_copy](https://github.com/google/material-design-icons/blob/master/symbols/web/content_copy/materialsymbolsrounded/content_copy_24px.svg): спільна іконка копіювання, зокрема для полів перевірки описів.

@@ -15,9 +15,13 @@ test('catalog review shows exact verified links and moves checked group between 
   await page.goto('/catalog-review');
   const row = page.locator('[data-catalog-group="188"]');
   await expect(row).toBeVisible();
-  await expect(row.getByRole('link', { name: /^ID \(/ })).toHaveAttribute('href', /%5BID%5D=IN%7C147/);
-  await expect(row.getByRole('link', { name: /^extID \(/ })).toHaveAttribute('href', /%5BextID%5D=IN%7C188/);
+  await expect(row.getByRole('link', { name: 'ID', exact: true })).toHaveAttribute('href', /%5BID%5D=IN%7C147/);
+  await expect(row.getByRole('link', { name: 'extID', exact: true })).toHaveAttribute('href', /%5BextID%5D=IN%7C188/);
   await expect(row.getByLabel('UA · Опис HTML')).not.toHaveValue('');
+  const copy = row.getByRole('button', { name: 'Копіювати UA · Опис HTML', exact: true });
+  await expect(copy).toBeVisible();
+  await expect(copy).toBeEnabled();
+  await expect(copy.locator('svg.pg-icon path')).toHaveCount(1);
   await row.getByRole('checkbox').check();
   await expect(row).toHaveCount(0);
   await page.getByRole('tab', { name: 'Виконані' }).click();

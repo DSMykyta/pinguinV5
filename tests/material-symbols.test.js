@@ -23,7 +23,7 @@ test('Material Symbols registry contains the existing public aliases', () => {
     'x', 'check-circle', 'info', 'triangle-alert', 'circle-alert',
     'pin', 'pin-off', 'external-link', 'folder-open', 'download',
     'expand-more', 'check', 'arrow-up', 'arrow-down', 'swap-vert', 'minus',
-    'refresh', 'magic-wand', 'delete', 'save', 'translate',
+    'refresh', 'magic-wand', 'delete', 'save', 'translate', 'copy',
     'format-bold', 'format-italic', 'format-underlined', 'format-paragraph',
     'format-h1', 'format-h2', 'format-h3', 'format-list-bulleted',
     'format-list-numbered', 'format-quote', 'undo', 'redo', 'chevron-right',
@@ -61,6 +61,7 @@ test('existing createIcon API returns a local, accessible SVG using Google geome
     assert.equal(icon.attrs.get('focusable'), 'false');
     assert.ok(icon.classes.includes('pg-icon'));
     assert.equal(icon.innerHTML, MATERIAL_SYMBOLS.pencil);
+    assert.equal(createIcon('copy').innerHTML, MATERIAL_SYMBOLS.copy);
     assert.throws(() => createIcon('unknown'), /Unknown icon/);
   } finally {
     if (prior === undefined) delete globalThis.document;
