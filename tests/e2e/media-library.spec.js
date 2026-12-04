@@ -331,7 +331,7 @@ test('collection differentiates empty search, loading and error without new cont
     return {noMatches,loading,error,noRows};
   });
   expect(result.noMatches).toEqual({text:'За поточним запитом нічого не знайдено',hidden:false});
-  expect(result.loading).toEqual({text:'Завантаження записів…',hidden:false});
+  expect(result.loading).toEqual({text:'',hidden:false});
   expect(result.error).toEqual({text:'Сервер недоступний',hidden:false});
   expect(result.noRows).toEqual({text:'Немає записів',hidden:false});
 });
@@ -408,7 +408,7 @@ test('temporary loading and error retain current collection page without stale t
     return {before,loading,error,recovered};
   });
   expect(result.before).toMatchObject({page:3,total:31,count:10,tilesHidden:false,busy:'false',pagerInert:false});
-  expect(result.loading).toMatchObject({page:3,total:31,count:0,tilesHidden:true,status:'Завантаження записів…',busy:'true',pagerInert:true});
+  expect(result.loading).toMatchObject({page:3,total:31,count:0,tilesHidden:true,status:'',busy:'true',pagerInert:true});
   expect(result.error).toMatchObject({page:3,total:31,count:0,tilesHidden:true,status:'Помилка завантаження',busy:'false',pagerInert:true});
   expect(result.recovered).toMatchObject({page:3,total:31,count:10,tilesHidden:false,busy:'false',pagerInert:false});
 });
@@ -506,4 +506,24 @@ test('media aside sorting and native table header use the same direction', async
   await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending');
   await tab(page, 'Макети даних').click();
   await expect(page.locator('.pg-shell__page-actions .pg-view-switch')).toHaveCount(1);
+});
+
+
+test('collection loading displays only the shared indicator, retaining accessible messages',async({page})=>{
+  await page.goto('/tools');
+  const result=await page.evaluate(async()=>{
+    const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
+    const view=createCollectionView({label:'test',columns:[{key:'name',label:'Назва'}]});
+    document.body.append(view.element);
+    const region=view.element.querySelector('.pg-collection-view__empty');
+    const read=()=>({text:region.textContent.trim(),label:region.querySelector('[role=progressbar]')?.getAttribute('aria-label')??null,children:region.childElementCount});
+    const initial=read();
+    view.setDataState('loading','Отримання даних');const custom=read();
+    view.setDataState('error','Сервер недоступний');const error=read();
+    view.destroy();return {initial,custom,error};
+  });
+  expect(result.initial).toEqual({text:'',label:'Завантаження записів',children:1});
+  expect(result.custom).toEqual({text:'',label:'Отримання даних',children:1});
+  expect(result.error.text).toBe('Сервер недоступний');
+  expect(result.error.label).toBeNull();
 });

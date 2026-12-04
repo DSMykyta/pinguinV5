@@ -492,11 +492,6 @@
   display: grid; grid-template-columns: minmax(0,1fr);
   grid-template-rows: auto minmax(0,1fr);
 }
-.pg-collection-view__empty > .pg-collection-view__status-message {
-  position: relative; z-index: 1; grid-area: 1 / 1;
-  display: grid; justify-items: center; gap: var(--pg-space-2);
-  max-inline-size: 100%; padding: var(--pg-space-4);
-}
 @container (max-width: 640px) {
   .pg-collection-view__table { min-width: 980px; }
   .pg-collection-view__table thead th, .pg-table tbody :is(td, th) {

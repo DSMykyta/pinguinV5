@@ -696,10 +696,10 @@ export function createCollectionView({
       clearErrorCloud();clearLoader();empty.replaceChildren();
     }else if(presentation==='loading'){
       clearErrorCloud();
-      loader??=createMaterialLoader({label:'Завантаження записів'});
-      const message=document.createElement('div');message.className='pg-collection-view__status-message';
-      const title=document.createElement('span');title.textContent=dataMessage||'Завантаження записів…';
-      message.append(loader.element,title);empty.replaceChildren(message);
+      const loadingLabel=dataMessage.trim()||'Завантаження записів';
+      loader??=createMaterialLoader({label:loadingLabel});
+      loader.element.firstElementChild.setAttribute('aria-label',loadingLabel);
+      empty.replaceChildren(loader.element);
     }else{
       clearLoader();
       const options={

@@ -609,3 +609,5 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 - `createAsideFab`: `fabAccessory` — готовий штатний corner IconButton над прямою дією; Shell володіє позицією, без окремого FAB у feature.
 - Глобальний Field не резервує порожній рядок feedback; реальні видимі повідомлення залишаються у потоці. Select/Listbox не мають нового compact-параметра; усі поля редактора використовують стандартну геометрію.
 - PhotoGallery `reset()` очищає фото, вибір, URL, помилки, undo та скасовує поточний URL-запит. Порівняння використовує `createRevealPanel()` для верхнього видалення та нижнього масштабу з чинними motion tokens.
+
+**Глобальне правило Loader (05.12.2026):** жоден індикатор завантаження не супроводжується видимим текстом. MaterialLoader, ThinkingProgress, WaveProgress та Button loading зберігають доступні назви; CollectionView у стані loading вставляє тільки MaterialLoader. Повідомлення про помилки й порожні результати не змінюються. Назви демонстрацій компонентів не є текстом індикатора.
