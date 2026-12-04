@@ -122,7 +122,11 @@ export async function readLocalSheet(key,{fetcher=globalThis.fetch,label=key}={}
   const response=await fetcher('/api/sheets-read?source='+encodeURIComponent(key),{headers:{Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(35000)});
   let data;
   if(response.ok&&response.headers.get('content-type')?.includes('application/json'))data=await response.json();
-  else if(SHEETS_ACCESS_MODE==='public'&&(response.status===404||response.ok))data=await readPublicSheet(key,{fetcher});
+  else if(SHEETS_ACCESS_MODE==='public'&&(response.status===404||response.ok)){
+    const failure=response.headers.get('content-type')?.includes('application/json')?await response.json().catch(()=>null):null;
+    try{data=await readPublicSheet(key,{fetcher});}
+    catch(error){throw new Error(failure?.reason??error.message);}
+  }
   else{
     const failure=response.headers.get('content-type')?.includes('application/json')?await response.json().catch(()=>null):null;
     if(SHEETS_ACCESS_MODE==='public'&&response.status===503&&failure?.retryable===true){

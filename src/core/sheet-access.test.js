@@ -12,7 +12,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {publicSheetBooks,readPublicSheet,readSheet,resolveSheetOperation} from './sheet-access.js';
+import {publicSheetBooks,readPublicSheet,readSheet,readLocalSheet,resolveSheetOperation} from './sheet-access.js';
 test('verified public catalog contains 43 sheet sources and never exposes private users or price',async()=>{
  assert.equal(Object.values(publicSheetBooks).reduce((n,b)=>n+Object.keys(b.sheets).length,0),43);
  for(const key of ['users.Users','price.Price','tasks','__proto__','main.NotExists'])
@@ -34,7 +34,7 @@ test('authenticated client never falls back to public or sends a token to Google
 });
 
 test('translation CSV requests the actual tab without an out-of-grid range',async()=>{
- for(const [operation,gid] of [['translationTerms','965192279'],['translationForms','1001'],['translationUnits','1004'],['translationCorrections','1006'],['translationEAdditives','1007'],['translationBannedClaims','208671340']]){
+ for(const [operation,gid] of [['translationTerms','965192279'],['translationForms','1001'],['translationUnits','1004'],['translationCorrections','1006'],['translationEAdditives','1007'],['translationBannedClaims','208671340'],['translationBrands','1015']]){
   const result=await readPublicSheet(operation,{fetcher:async(url,opts)=>{
    assert.equal(url.searchParams.get('gid'),gid);
    assert.equal(url.searchParams.has('range'),false);
@@ -58,4 +58,15 @@ test('public translation reads ignore stale local writer ID and retry transient 
  calls=0;
  await assert.rejects(readPublicSheet('translationEAdditives',{fetcher:async()=>{calls++;return {ok:false,status:403};}}),/403/);
  assert.equal(calls,1);
+});
+
+test('known local operation missing on an older server can read the registered public tab',async()=>{
+ const calls=[];
+ const data=await readLocalSheet('translationBrands',{fetcher:async url=>{
+  calls.push(String(url));
+  if(calls.length===1)return {ok:false,status:404,headers:new Headers({'Content-Type':'application/json'}),json:async()=>({error:'unsupported-source',reason:'Перезапустіть npm run dev.'})};
+  assert.equal(url.searchParams.get('gid'),'1015');
+  return {ok:true,headers:new Headers({'Content-Type':'text/csv'}),text:async()=> 'local_id,notation\n1,Example'};
+ }});
+ assert.equal(calls.length,2);assert.equal(data.rows[1][1],'Example');
 });

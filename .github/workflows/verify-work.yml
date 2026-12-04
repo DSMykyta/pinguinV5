@@ -38,6 +38,9 @@ jobs:
       - name: Live public EAdditives check (no credentials)
         run: >-
           node --input-type=module -e "import {readPublicSheet} from './src/core/sheet-access.js'; import {parseEAdditives} from './src/core/e-additives.js'; const result=await readPublicSheet('translationEAdditives'); const rows=parseEAdditives(result.rows); if(result.potentiallyTruncated||!rows.length)throw new Error('EAdditives unavailable'); console.log('Live public EAdditives validated: '+rows.length+' records');"
+      - name: Live public Brands check (no credentials)
+        run: >-
+          node --input-type=module -e "import {readPublicSheet} from './src/core/sheet-access.js'; import {parseBrands} from './src/core/brands.js'; const result=await readPublicSheet('translationBrands'); const records=parseBrands(result.rows); if(result.potentiallyTruncated||!records.length)throw new Error('Brands unavailable'); console.log('Live public Brands validated: '+records.length+' records');"
       - name: Install Chromium headless shell
         run: npx playwright install --only-shell chromium
       - name: Exercise shell in a browser

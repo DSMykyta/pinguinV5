@@ -73,6 +73,10 @@ function glossaryPlugin(environment){
         // Do not log credentials or downloaded data. The class of failure is
         // needed to diagnose access, HTTP errors and invalid schema separately.
         const message=String(error?.message??'');
+        // A stale Vite process may still have the previous allowlist after a pull.
+        // Report the specific condition; never disguise it as a network outage.
+        if(url.pathname==='/api/sheets-read'&&message==='Unsupported sheet read operation')
+          return send(404,{error:'unsupported-source',reason:'Локальний сервер не розпізнав джерело. Оновіть work та перезапустіть npm run dev.',retryable:false});
         const reason=/Google Sheets public transport unavailable(?: \([A-Z_a-z0-9]+\))?/.exec(message)?.[0]??/Public Google Sheets read failed: \d+/.exec(message)?.[0]??
           (/Expected public CSV/.test(message)?'Expected public CSV':/Invalid glossary|Conflicting serving|Duplicate template|Invalid template|Correction collides|Conflicting glossary correction|Invalid serving form|Invalid invariant|Conflicting registry|Duplicate registry/.test(message)?'Invalid glossary schema':/range|CSV/i.test(message)?'Invalid CSV or range':'Google Sheets network or configuration error');
         const source=url.pathname==='/api/glossary'?'glossary':url.searchParams.get('source')==='translationEAdditives'?'EAdditives':'sheet';
