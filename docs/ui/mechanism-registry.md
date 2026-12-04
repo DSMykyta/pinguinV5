@@ -568,3 +568,17 @@ Native top layer, світлий за темою veil і спільні Material
 Гілка legacy — джерело старих механізмів, не активна реалізація. [Карта шармів та перенесення](../legacy-behavior-research.md). Реєстр покриває активний src та відомий архів декоративних ефектів; не стверджує, що кожну стару legacy-функцію перенесено.
 
 ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliases_uk/ru/en` (M:O), спільний індекс та граматика порцій. [Контракт](glossary.md).
+
+### src/features/images — робочі зображення
+
+- [Контракт](images.md): дві вкладки legacy, спільні компоненти, локальний Canvas та експорт. PhotoGallery selectable — незалежний активний запис і множинний вибір; звичайний режим не змінено. Спільний fetchImageFile також використано для URL галереї.
+
+- `src/features/images/manifest.js`
+- `src/features/images/index.js`
+- `src/core/image-files.js`
+- `src/features/images/image-rendering.js`
+- `src/features/images/image-filenames.js`
+- `src/features/images/image-export.js`
+- `src/features/images/image-editor.js`
+- `src/features/images/image-comparison.js`
+- `src/features/images/images.css`

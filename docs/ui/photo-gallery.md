@@ -23,3 +23,7 @@
 Глобальний порожній стан головного фото: [EmptyState](empty-state.md). `urlMode:'reference'` — пряме додавання HTTPS URL без завантаження файлу, `getDraftUrl()`/`commitUrl()` для перевірки при збереженні форми. E використовує цей режим з `maxPhotos:1`, оскільки поле Sheets L зберігає один HTTPS URL. `emptyBackground:'surface'` для відповідності темі модалки. Декоративні фото плиток не є даними редактора.
 
 У WorkspaceLayout галерея займає доступну висоту scrollport SectionNavigator (container block units). Головна фотографія вписується за обома вимірами без обрізання або примусового квадрату; при необхідності прокручується лише список багатьох фото. Демо поза редактором зберігає природний розмір.
+
+## Опційний вибір для обробки
+
+`selectable:true` використовує наявні Checkbox, Input, DataRow та PhotoCharm. Активне фото незалежне від множини вибраних. `getActive()`, `getSelectedIds()`, `clearSelection()`, `replaceFile(id,file,expectedUrl)` і `onActiveChange` доступні редактору без залежності галереї від feature. Стандартний режим з головним фото, перетягуванням і варіантами не змінено. `fetchImageFile` — спільний транспорт HTTP(S) без credentials.

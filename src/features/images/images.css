@@ -1,0 +1,18 @@
+/**
+ * ╔════════════════════════════════════════════════════════════════════════════════════╗
+ * ║ PINGUIN NEXT — IMAGES LAYOUT
+ * ╠════════════════════════════════════════════════════════════════════════════════════╣
+ * ║ ПРИЗНАЧЕННЯ: Розміщує існуючі компоненти двох редакторів.
+ * ║ ЗАЛЕЖНОСТІ: Токени V6.
+ * ║ ПУБЛІЧНИЙ API: pg-images__controls, pg-images__comparison, pg-images__canvas, pg-images__dimensions.
+ * ║ ПРИНЦИП: Виключно геометрія, без нових скінів.
+ * ╚════════════════════════════════════════════════════════════════════════════════════╝
+ */
+
+
+.pg-images__controls {display:grid;gap:var(--pg-space-3);min-inline-size:0;align-content:start;}
+.pg-images__dimensions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pg-space-2);}
+.pg-images__comparison {display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:var(--pg-space-5);align-items:start;}
+.pg-images__canvas {display:block;inline-size:100%;block-size:auto;max-inline-size:100%;aspect-ratio:1;}
+.pg-images__controls[hidden] {display:none;}
+@media (max-width:720px){.pg-images__comparison{grid-template-columns:minmax(0,1fr);}}
