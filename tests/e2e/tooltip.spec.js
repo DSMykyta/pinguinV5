@@ -40,7 +40,7 @@ test('theme uses shared legacy tooltip instead of native browser title', async (
   await expect(tooltip).toHaveCount(0);
 });
 
-test('hover follows the mouse, works on dynamic panels, and changes with the dark theme', async ({ page }) => {
+test('hover stays anchored, works on dynamic panels, and changes with the dark theme', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const navToggle = page.locator('[data-pg-action="sidebar-toggle"]');
@@ -55,8 +55,8 @@ test('hover follows the mouse, works on dynamic panels, and changes with the dar
   await page.mouse.move(target.x + target.width / 2 + 2, target.y + target.height / 2 + 2);
   await expect(tooltip).toBeVisible();
   const moved = await tooltip.boundingBox();
-  expect(moved.x).toBeGreaterThan(start.x);
-  expect(moved.y).toBeGreaterThan(start.y);
+  expect(Math.abs(moved.x - start.x)).toBeLessThan(2);
+  expect(Math.abs(moved.y - start.y)).toBeLessThan(2);
 
   await page.mouse.move(600, 600);
   await expect(tooltip).toHaveCount(0);
@@ -231,10 +231,10 @@ test('select-all tooltip paints above the open listbox, not under its top-layer 
     };
   });
   expect(topLayer).toEqual({
-    panelOpen: true, tooltipOpen: true, tooltipInBody: true, pointerEvents: 'none',
+    panelOpen: true, tooltipOpen: true, tooltipInBody: true, pointerEvents: 'auto',
   });
 
-  // The hint is visually the topmost popover but cannot steal pointer clicks.
+  // The anchored hint remains separate from its trigger and does not block its click.
   await selectAll.click();
   await expect(panel).toBeVisible();
   await page.mouse.move(5, 5);
@@ -310,4 +310,29 @@ test('ordinary close and clear controls stay quiet while intentional hints remai
   const button = page.locator('#pg-tooltip-opt-out-test');
   await expect(button).toHaveAttribute('aria-label', 'Дія без підказки');
   await expect(button).not.toHaveAttribute('data-pg-tooltip');
+});
+
+test('global text tooltip stays open while entering, selecting and copying its text', async ({ page }) => {
+  await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи' }).click();
+  const more = page.locator('[data-pg-demo="badge-summary"] .pg-badge').last();
+  await more.hover();
+  const hint = page.locator('#pg-global-tooltip');
+  await expect(hint).toBeVisible();
+  await hint.hover();
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveCSS('user-select', 'text');
+  await hint.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const selection = document.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(350);
+  await expect(hint).toBeVisible();
+  expect(await page.evaluate(() => document.getSelection().toString())).toContain('Вологоутримувач');
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveCount(0);
 });

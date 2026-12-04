@@ -42,7 +42,9 @@ function appendContent(target,value) {
 // A pure control cell may contain wrappers, but never ordinary text or a mixed label.
 function isControlContent(value) {
   if (!(value instanceof Element)) return false;
-  if (value.matches('button, .pg-badge, .pg-checkbox:has(.pg-checkbox__copy--sr-only), .pg-link__group')) return true;
+  // Badges are data labels, including actionable badges; keep leading alignment.
+  if (value.matches('.pg-badge')) return false;
+  if (value.matches('button, .pg-checkbox:has(.pg-checkbox__copy--sr-only), .pg-link__group')) return true;
   const children = [...value.childNodes].filter(node => node.nodeType !== Node.TEXT_NODE || node.textContent.trim());
   return children.length > 0 && children.every(isControlContent);
 }

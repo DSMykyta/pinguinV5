@@ -210,7 +210,7 @@
 
 ### src/ui/badge — Пасивні індикатори Dot, Numeric, Text, Split; overlay та статуси
 
-- `createBadgeSummary()` — спільна композиція першого значення та `+N` з Tooltip; E-добавки та XML catalog-review. [Контракт](badge.md).
+- `createBadgeSummary()` — обов'язковий глобальний API компактних списків бейджів: перше значення та `+N` з копійованим Tooltip; E-добавки, XML catalog-review, демо Badge Summary. [Контракт](badge.md).
 
 - `src/ui/badge/badge.css`
 - `src/ui/badge/badge.js`
@@ -265,7 +265,7 @@
 - `src/ui/drag-reorder/drag-reorder.js`
 - `src/ui/drag-reorder/drag-reorder.css`
 
-### src/ui/collection-view — Таблиці, плитки, сортування, фільтри, щільність, автоматичне центрування контролів
+### src/ui/collection-view — Таблиці, плитки, сортування, фільтри, щільність, автоматичне центрування кнопок/Checkbox (бейджі ліворуч)
 
 - `src/ui/collection-view/collection-filters.js`
 - `src/ui/collection-view/collection-header.js`

@@ -9,7 +9,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { createBadge, createSplitBadge } from '../../ui/badge/badge.js';
+import { createBadge, createSplitBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
 
@@ -53,6 +53,12 @@ export function createBadgeDemo() {
     end: { value: 24, tone: 'success' },
   });
   splitRow.append(id.element, language.element, stock.element);
-  element.append(title, hint, row, splitTitle, splitRow);
+  const summaryTitle = document.createElement('p');
+  summaryTitle.textContent = 'Badge Summary — createBadgeSummary()';
+  const summaryRow = document.createElement('div');
+  summaryRow.className = 'pg-tools-badge-demo__row';
+  summaryRow.dataset.pgDemo = 'badge-summary';
+  summaryRow.append(...createBadgeSummary({ values: ['Вологоутримувач', 'Стабілізатор', 'Емульгатор', 'Загусник'], label: 'Типи' }));
+  element.append(title, hint, row, splitTitle, splitRow, summaryTitle, summaryRow);
   return element;
 }

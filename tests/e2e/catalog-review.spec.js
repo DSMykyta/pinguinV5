@@ -71,13 +71,14 @@ test('catalog review uses the shared table, badges, four copy actions and footer
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(review[key]);
   }
   await expect(row.locator('[data-pg-column="sources"] a')).toHaveCount(review.sources.length);
-  for (const key of ['completed','ids','beforeUa','beforeRu','ua','ru','sources']) {
+  for (const key of ['completed','beforeUa','beforeRu','ua','ru','sources']) {
     const cell = row.locator('[data-pg-column="'+key+'"]');
     await expect(cell).toHaveCSS('text-align', 'center');
     const bounds = await cell.boundingBox();
     const content = await cell.locator('.pg-collection-view__cell-content').boundingBox();
     expect(Math.abs((bounds.x + bounds.width / 2) - (content.x + content.width / 2))).toBeLessThan(2);
   }
+  await expect(row.locator('[data-pg-column="ids"]')).toHaveCSS('text-align', 'start');
   const name = row.locator('[data-pg-column="name"] .pg-collection-view__cell-content');
   await expect(name).toHaveCSS('max-inline-size', '100%');
   await expect(name).toHaveCSS('white-space', 'normal');

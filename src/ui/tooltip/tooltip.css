@@ -63,3 +63,13 @@ button.pg-tooltip { pointer-events: auto; cursor: pointer; }
   display: grid; gap: var(--pg-space-4); pointer-events: auto;
   overflow: auto; white-space: normal;
 }
+
+/* Delegated text hints stay in place and permit native text selection/copy. */
+#pg-global-tooltip.pg-tooltip--visible {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  max-block-size: min(420px, calc(100vh - 16px));
+  overflow: auto;
+}

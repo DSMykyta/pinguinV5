@@ -11,7 +11,7 @@
 
 /**
  * Inspired by legacy/js/components/feedback/tooltip.js:
- * Fast hover delay, follows the cursor, stays inside the viewport,
+ * Fast hover delay, anchored selectable text, stays inside the viewport,
  * gentle scale/opacity entrance, and works with dynamically created controls.
  * Keyboard focus gets the same tooltip beside its element.
  */
@@ -30,7 +30,8 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   const { signal } = controller;
   const SELECTOR = ['[data-pg-tooltip], [data-pg-tooltip-collapsed], [data-tooltip], [title]',
     implicitHint?.selector].filter(Boolean).join(', ');
-  const OFFSET = 15;
+  const OFFSET = 4;
+  const LEAVE_GRACE = 300;
   const EDGE = 8;
 
   let target = null;
@@ -39,13 +40,13 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   let mode = 'pointer';
   let keyboardNavigation = false;
   let pointerX = 0;
-  let pointerY = 0;
   let frame = null;
-  let moveFrame = null;
+  let leaveTimer = null;
+  let selecting = false;
   let previousDescription = null;
   const targetObserver = new view.MutationObserver(() => {
     if (target && (!shouldShow(target) || !resolveTarget(target))) hide();
-    else if (target && tooltip) { tooltip.textContent = textFor(target); position(); }
+    else if (target && tooltip) updateText();
   });
 
   function resolveTarget(node) {
@@ -105,10 +106,6 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
       view.cancelAnimationFrame(frame);
       frame = null;
     }
-    if (moveFrame !== null) {
-      view.cancelAnimationFrame(moveFrame);
-      moveFrame = null;
-    }
     if (tooltip?.matches(':popover-open')) tooltip.hidePopover();
     tooltip?.remove();
     tooltip = null;
@@ -121,32 +118,63 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
 
   function hide() {
     cancelTimer();
+    cancelLeave();
+    selecting = false;
     targetObserver.disconnect();
     clearTooltip();
     target = null;
   }
 
+  function inSurface(node) {
+    return !!tooltip && node instanceof view.Node && tooltip.contains(node);
+  }
+
+  function inTarget(node) {
+    return !!target && node instanceof view.Node && target.contains(node);
+  }
+
+  function hasSelection() {
+    const selection = doc.getSelection();
+    return !!selection && !selection.isCollapsed &&
+      (inSurface(selection.anchorNode) || inSurface(selection.focusNode));
+  }
+
+  function cancelLeave() {
+    if (leaveTimer !== null) view.clearTimeout(leaveTimer);
+    leaveTimer = null;
+  }
+
+  function scheduleLeave(candidate = null) {
+    cancelLeave();
+    if (!tooltip) { hide(); return; }
+    if (selecting || hasSelection()) return;
+    leaveTimer = view.setTimeout(() => {
+      leaveTimer = null;
+      if (selecting || hasSelection() || tooltip?.matches(':hover') || target?.matches(':hover')) return;
+      if (candidate?.isConnected && candidate.matches(':hover')) start(candidate, 'pointer');
+      else hide();
+    }, LEAVE_GRACE);
+  }
+
   function position() {
     if (!tooltip || !target?.isConnected) return;
+    const rect = target.getBoundingClientRect();
     const width = tooltip.offsetWidth;
     const height = tooltip.offsetHeight;
-    let x;
-    let y;
-
-    if (mode === 'focus') {
-      const rect = target.getBoundingClientRect();
-      x = rect.left;
-      y = rect.bottom + OFFSET;
-      if (y + height + EDGE > view.innerHeight) y = rect.top - height - OFFSET;
-    } else {
-      x = pointerX + OFFSET;
-      y = pointerY + OFFSET;
-      if (x + width + EDGE > view.innerWidth) x = pointerX - width - OFFSET;
-      if (y + height + EDGE > view.innerHeight) y = pointerY - height - OFFSET;
-    }
-
+    const x = mode === 'focus' ? rect.left : Math.max(rect.left, Math.min(rect.right, pointerX)) - 8;
+    let y = rect.bottom + OFFSET;
+    if (y + height + EDGE > view.innerHeight) y = rect.top - height - OFFSET;
     tooltip.style.left = Math.max(EDGE, Math.min(x, view.innerWidth - width - EDGE)) + 'px';
     tooltip.style.top = Math.max(EDGE, Math.min(y, view.innerHeight - height - EDGE)) + 'px';
+  }
+
+  function updateText() {
+    const text = textFor(target);
+    // Replacing text nodes would clear the user's native selection.
+    if (tooltip.textContent !== text) {
+      tooltip.textContent = text;
+      position();
+    }
   }
 
   function show() {
@@ -167,9 +195,10 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
     // Listbox/Combobox/Menu panels also use native popovers. A normal
     // body-level tooltip (even at z-index:10000) renders BEHIND their top
     // layer. Always promote the tooltip after the target popover, including
-    // outside dialogs. Keep it non-interactive via the shared CSS.
+    // outside dialogs. The global text surface is selectable via shared CSS.
     const owner = modal ?? doc.body;
     owner.append(tooltip);
+    targetObserver.observe(owner, { childList: true, subtree: true });
     if (typeof tooltip.showPopover === 'function') {
       tooltip.setAttribute('popover', 'manual');
       tooltip.showPopover();
@@ -203,27 +232,18 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   }
 
   function onMouseOver(event) {
+    if (inSurface(event.target) || inTarget(event.target)) { cancelLeave(); return; }
+    if (selecting || hasSelection()) return;
     pointerX = event.clientX;
-    pointerY = event.clientY;
-    start(resolveTarget(event.target), 'pointer');
+    const candidate = resolveTarget(event.target);
+    if (tooltip) { scheduleLeave(candidate); return; }
+    start(candidate, 'pointer');
   }
 
   function onMouseOut(event) {
-    if (!target) return;
-    const from = event.target?.closest?.(SELECTOR);
-    const to = event.relatedTarget?.closest?.(SELECTOR);
-    if (from === target && to !== target) hide();
-  }
-
-  function onMouseMove(event) {
-    pointerX = event.clientX;
-    pointerY = event.clientY;
-    if (tooltip && mode === 'pointer' && moveFrame === null) {
-      moveFrame = view.requestAnimationFrame(() => {
-        moveFrame = null;
-        position();
-      });
-    }
+    if (!target || !(inTarget(event.target) || inSurface(event.target))) return;
+    if (inTarget(event.relatedTarget) || inSurface(event.relatedTarget)) { cancelLeave(); return; }
+    scheduleLeave(resolveTarget(event.relatedTarget));
   }
 
   function onKeyDown(event) {
@@ -232,25 +252,36 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   }
 
   function onFocusIn(event) {
+    if (inSurface(event.target) || selecting || hasSelection()) return;
     if (keyboardNavigation) start(resolveTarget(event.target), 'focus');
   }
 
   function onFocusOut(event) {
-    if (target && target === event.target) hide();
+    if (target && target === event.target && !selecting && !hasSelection() &&
+        !inSurface(event.relatedTarget) && !tooltip?.matches(':hover')) hide();
   }
 
   function onPointerDown(event) {
     keyboardNavigation = false;
-    if (event.pointerType === 'touch') hide();
+    if (inSurface(event.target)) { selecting = true; cancelLeave(); return; }
+    if (!inTarget(event.target) || event.pointerType === 'touch') hide();
   }
 
-  function onClick() {
-    // The theme and pin buttons can change labels while the hint is visible.
+  function onPointerUp(event) {
+    if (!selecting) return;
+    selecting = false;
+    if (!inSurface(event.target) && !inTarget(event.target)) scheduleLeave();
+  }
+
+  function onClick(event) {
+    if (inSurface(event.target)) return;
+    // Theme and pin controls can change their labels while hovered.
     if (target && !shouldShow(target)) { hide(); return; }
-    if (tooltip && target) {
-      tooltip.textContent = textFor(target);
-      position();
-    }
+    if (tooltip && target) updateText();
+  }
+
+  function onScroll(event) {
+    if (!inSurface(event.target)) hide();
   }
 
   function onVisibilityChange() {
@@ -259,19 +290,20 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
 
   doc.addEventListener('mouseover', onMouseOver, { signal });
   doc.addEventListener('mouseout', onMouseOut, { signal });
-  doc.addEventListener('mousemove', onMouseMove, { signal });
   doc.addEventListener('keydown', onKeyDown, { signal });
   doc.addEventListener('focusin', onFocusIn, { signal });
   doc.addEventListener('focusout', onFocusOut, { signal });
   doc.addEventListener('pointerdown', onPointerDown, { signal });
-  doc.addEventListener('dragstart', hide, { signal });
+  doc.addEventListener('pointerup', onPointerUp, { signal });
+  doc.addEventListener('pointercancel', onPointerUp, { signal });
+  doc.addEventListener('dragstart', event => { if (!inSurface(event.target)) hide(); }, { signal });
   doc.addEventListener('pg:drag-start', hide, { signal });
   doc.addEventListener('click', onClick, { signal });
   doc.addEventListener('visibilitychange', onVisibilityChange, { signal });
   // Dialog announces top-layer changes, so pending hints and background
   // hints vanish immediately rather than waiting for another mouse event.
   doc.addEventListener('pg:modal-change', hide, { signal });
-  view.addEventListener('scroll', hide, { capture: true, signal });
+  view.addEventListener('scroll', onScroll, { capture: true, signal });
   view.addEventListener('resize', hide, { signal });
 
   return function disposeTooltips() {

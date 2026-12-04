@@ -88,3 +88,17 @@ test('split badge reuses text badges with independent tones and joined geometry'
   expect(dynamic.values).toEqual({start:'SKU',end:'0'});
   expect(dynamic.text).toBe('SKU0');
 });
+
+test('badge summary uses the global first-value and +N contract', async ({ page }) => {
+  await page.goto('/tools');
+  await page.getByRole('tab', { name: 'Елементи' }).click();
+  const summary = page.locator('[data-pg-demo="badge-summary"]');
+  const badges = summary.locator('.pg-badge');
+  await expect(badges).toHaveText(['Вологоутримувач', '+3']);
+  for (const badge of await badges.all()) {
+    await expect(badge).toHaveAttribute('data-pg-tone', 'secondary');
+    await expect(badge).toHaveAttribute('data-pg-appearance', 'soft');
+  }
+  await badges.last().hover();
+  await expect(page.locator('#pg-global-tooltip')).toHaveText('Вологоутримувач\nСтабілізатор\nЕмульгатор\nЗагусник');
+});

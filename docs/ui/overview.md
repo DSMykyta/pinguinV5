@@ -23,7 +23,7 @@
 
 ## Badge
 
-[Badge](badge.md) — пасивний Dot, Numeric, Text і Split (пара Text Badge зі спільною геометрією); накладення на іконку без зміни її геометрії, спільні semantic tones. Статуси колекцій використовують Text. SelectionActions та pagination зберігають власні текстові лічильники.
+[Badge](badge.md) — пасивний Dot, Numeric, Text і Split (пара Text Badge зі спільною геометрією); накладення на іконку без зміни її геометрії, спільні semantic tones. Статуси колекцій використовують Text. Компактні масиви значень використовують глобальний `createBadgeSummary()` (перше значення + `+N`, повний перелік у Tooltip); бейджі вирівнюються ліворуч. SelectionActions та pagination зберігають власні текстові лічильники.
 
 ## Посилання
 

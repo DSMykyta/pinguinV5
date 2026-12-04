@@ -153,7 +153,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
-    { key: 'ids', label: 'XML', width: 132, align: 'center', sortable: false, filterValue: row => row.ids, render: xmlCell },
+    { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
     { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
     { key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') },
