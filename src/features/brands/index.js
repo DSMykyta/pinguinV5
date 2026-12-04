@@ -23,6 +23,9 @@ export function createBrandsView({onAvailabilityChange}={}){
     {key:'id',label:'ID',width:96},
     {key:'name',label:'Бренд',primary:true},
     {key:'aliases',label:'Альтернативні написання',mobileSummary:true},
+    {key:'countryUk',label:'Країна виробника',filterable:true,mobileSummary:true},
+    {key:'descriptionShortUk',label:'Короткий опис UA',wrap:true},
+    {key:'descriptionShortRu',label:'Короткий опис RU',wrap:true},
     {key:'sourceUrl',label:'Джерело'}
   ];
   const pageControls=createCollectionPageControls({

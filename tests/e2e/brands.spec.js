@@ -12,12 +12,15 @@
 import { test,expect } from '@playwright/test';
 import { BRAND_COLUMNS } from '../../src/core/brands.js';
 test('brands uses the existing collection and search',async({page})=>{
-  let rows=[BRAND_COLUMNS,['1','Example','EX Nutrition','https://example.org'],['2','Other','','']];
+  let rows=[BRAND_COLUMNS,['1','Example','EX Nutrition','https://example.org','США','Короткий опис','Краткое описание'],['2','Other','','']];
   await page.route('**/api/sheets-read?source=translationBrands',route=>route.fulfill({json:{rows,potentiallyTruncated:false}}));
   await page.goto('/instruments');
   await page.getByRole('tab',{name:'Бренди',exact:true}).click();
   const root=page.locator('#pg-instruments-panel-brands .pg-collection-view');
   await expect(root.locator('tbody tr')).toHaveCount(2);
+  await expect(root.getByRole('cell',{name:'США',exact:true})).toBeVisible();
+  await expect(root.getByRole('cell',{name:'Короткий опис',exact:true})).toBeVisible();
+  await expect(root.getByRole('cell',{name:'Краткое описание',exact:true})).toBeVisible();
   await page.getByRole('searchbox',{name:'Шукати бренди'}).fill('EX Nutrition');
   await expect(root.locator('tbody tr')).toHaveCount(1);
   await expect(root.locator('tbody tr')).toContainText('Example');

@@ -12,10 +12,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BRAND_COLUMNS, parseBrands, loadBrands } from './brands.js';
-const row=['1','Example','EX; Example Nutrition','https://example.org'];
+const row=['1','Example','EX; Example Nutrition','https://example.org','США','Короткий опис','Краткое описание'];
 test('empty registry and valid records',()=>{
   assert.deepEqual(parseBrands([BRAND_COLUMNS]),[]);
-  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org'});
+  assert.deepEqual(parseBrands([BRAND_COLUMNS,row])[0],{id:'1',name:'Example',aliases:'EX; Example Nutrition',sourceUrl:'https://example.org',countryUk:'США',descriptionShortUk:'Короткий опис',descriptionShortRu:'Краткое описание'});
   assert.throws(()=>parseBrands([BRAND_COLUMNS,row,row]),/повторний/);
   assert.throws(()=>parseBrands([['bad'],row]),/структура/);
   assert.throws(()=>parseBrands([BRAND_COLUMNS,[...row.slice(0,3),'javascript:alert(1)']]),/джерело/);
