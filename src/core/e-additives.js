@@ -50,6 +50,20 @@ export async function loadEAdditiveGuide({fetcher=globalThis.fetch,signal}={}){
     headers:{Accept:'application/json'},cache:'no-store',
     signal:signal?AbortSignal.any([signal,AbortSignal.timeout(35000)]):AbortSignal.timeout(35000),
   });
+  // Only an unavailable document operation may use the non-sensitive,
+  // versioned text export. Authorization failures are never bypassed.
+  if([404,501,502,503,504].includes(response.status)){
+    const backup=await fetcher('/help/e-additives.md',{signal,cache:'no-store'});
+    if(!backup.ok)throw new Error('Довідка недоступна');
+    const markdown=await backup.text();
+    if(!markdown.trim()||markdown.length>50000||!/^## /m.test(markdown))
+      throw new Error('Некоректна резервна довідка');
+    const paragraphs=markdown.trim().split(/\r?\n\s*\r?\n/).map(block=>{
+      const heading=/^##\s+/.test(block);
+      return {text:heading?block.replace(/^##\s+/,''):block,heading};
+    });
+    return Object.assign(paragraphs,{cached:true});
+  }
   if(!response.ok)throw new Error('Довідка недоступна');
   const data=await response.json();
   if(!Array.isArray(data?.paragraphs)||!data.paragraphs.length||data.paragraphs.length>500||

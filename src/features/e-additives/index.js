@@ -124,6 +124,9 @@ export function createEAdditivesView({onAvailabilityChange}={}){
           node.textContent=paragraph.text;
           content.append(node);
         }
+        if(paragraphs.cached){
+          const note=document.createElement('p');note.textContent='Показано збережену копію довідки. Актуальна редакція — у Google Docs.';content.append(note);
+        }
         addSourceLink();
       }catch{
         if(closed||signal.aborted)return;

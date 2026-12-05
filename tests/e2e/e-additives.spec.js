@@ -369,3 +369,15 @@ test('E-number information dialog reads ordinary text paragraphs from Google Doc
   await dialog.getByRole('button',{name:'Зрозуміло'}).click();
   await expect(dialog).toHaveCount(0);
 });
+
+
+test('guide still shows text with the older production backend',async({page})=>{
+  await page.route('**/api/sheets-read?source=eAdditiveGuide',route=>route.fulfill({status:404,json:{error:'Unsupported sheet source'}}));
+  await page.goto('/glossary');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await page.getByRole('button',{name:'Довідка про E-номери',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Харчові добавки: E-номери'});
+  await expect(dialog.getByRole('heading',{name:'E100–E199 · Барвники',exact:true})).toBeVisible();
+  await expect(dialog.locator('table')).toHaveCount(0);
+  await expect(dialog.getByText('Показано збережену копію довідки.',{exact:false})).toBeVisible();
+});

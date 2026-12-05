@@ -74,3 +74,21 @@ test('E guide reads ordinary document paragraphs, not sheet rows',async()=>{
   await assert.rejects(loadEAdditiveGuide({fetcher:async()=>({ok:true,json:async()=>({rows:[['x']]})})}),/Некоректна/);
   await assert.rejects(loadEAdditiveGuide({fetcher:async()=>({ok:false,status:403})}),/недоступна/);
 });
+
+
+test('old backend uses a standalone text export but never bypasses authorization',async()=>{
+  const calls=[];
+  const paragraphs=await loadEAdditiveGuide({fetcher:async url=>{
+    calls.push(url);
+    if(calls.length===1)return {ok:false,status:404};
+    return {ok:true,text:async()=> '## Група\n\nЗвичайний текст.\n'};
+  }});
+  assert.deepEqual(calls,['/api/sheets-read?source=eAdditiveGuide','/help/e-additives.md']);
+  assert.equal(paragraphs.cached,true);
+  assert.deepEqual([...paragraphs],[{text:'Група',heading:true},{text:'Звичайний текст.',heading:false}]);
+  for(const status of [401,403]){
+    let count=0;
+    await assert.rejects(loadEAdditiveGuide({fetcher:async()=>{count++;return {ok:false,status};}}),/недоступна/);
+    assert.equal(count,1);
+  }
+});
