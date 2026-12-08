@@ -76,7 +76,8 @@
         "https://etalon.sport-atlet.ua/*"
       ],
       "js": [
-        "notification-bridge.js"
+        "notification-bridge.js",
+        "text-cleanup-bridge.js"
       ],
       "world": "MAIN",
       "run_at": "document_idle",

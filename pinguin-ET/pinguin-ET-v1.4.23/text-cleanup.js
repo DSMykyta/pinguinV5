@@ -57,8 +57,14 @@
   function shouldOpen(form,mode){return mode==='update'&&active()&&form.closest('table')===document.querySelector('[data-pget-main-table]');}
   const description=/^(?:опис|описание|description)$/iu;
   const textLabel=/^(?:текст|text|опис|описание|description)$/iu;
-  function fieldsOf(form){
-    const blocks=[...form.querySelectorAll('.block')].filter(block=>textLabel.test(clean(block.querySelector(':scope > .header')?.textContent)));
+  function paneOf(tab){
+    const head=tab?.parentElement;
+    const index=head?[...head.children].indexOf(tab):-1;
+    return index>=0?head.parentElement?.querySelector(':scope > .body')?.children[index]||null:null;
+  }
+  function fieldsOf(pane){
+    if(!pane)return null;
+    const blocks=[...pane.querySelectorAll('.block')].filter(block=>textLabel.test(clean(block.querySelector(':scope > .header')?.textContent)));
     const pairs=[];
     for(const block of blocks){
       const fields=[...block.querySelectorAll('textarea[data-l]')];
@@ -87,7 +93,7 @@
     const header=document.createElement('header');header.className='pget-cleanup-header';
     const left=document.createElement('button');left.type='button';left.className='pg-button pget-cleanup-close';left.textContent='Закрити';left.addEventListener('click',requestClose);
     const heading=document.createElement('h2');heading.id='pget-cleanup-title';heading.textContent=title;heading.tabIndex=-1;
-    header.append(left,heading,createClose());dialog.setAttribute('aria-labelledby',heading.id);
+    const right=createClose();header.append(left,heading,right);dialog.setAttribute('aria-labelledby',heading.id);
     const body=document.createElement('div');body.className='pget-cleanup-fields';
     const fields=new Map();
     for(const [lang,label] of [['uk','UA'],['ru','RU']]){
@@ -101,38 +107,66 @@
     const save=document.createElement('button');save.type='button';save.className='pg-button pget-cleanup-save';save.textContent='Зберегти';save.disabled=true;footer.append(status,save);
     ui.append(header,body,footer);dialog.append(ui);
     let pair=null,selected=null,saving=false,stopped=false;
-    function nativeSave(){return form.querySelector(':scope > .toolbar :is([data-action$="-save-close-all"],[data-action$="-save-close"],[onclick*="saveAllRowClose("])');}
+    // Scope the save to the same native data form as BOTH language textareas.
+    function nativeSave(candidate){
+      if(!candidate||!selected)return null;
+      const pane=paneOf(selected);
+      const inputs=[...candidate.values()];
+      const group=inputs[0].closest('[data-type="form"][data-href]');
+      if(!group||group===form||!pane?.contains(group)||!inputs.every(input=>input.closest('[data-type="form"][data-href]')===group))return null;
+      const all=[...group.querySelectorAll('textarea[data-l]')];
+      if(all.length!==2||!all.every(input=>inputs.includes(input)))return null;
+      const candidates=[...group.querySelectorAll('button[data-action$="-save"],button[onclick*="saveSection("],button[onclick*="saveCloseSection("]')].filter(btn=>btn.closest('[data-type="form"][data-href]')===group);
+      const exact=candidates.filter(btn=>/^(?:return\s+)?runTools\.(?:saveSection|saveCloseSection)\(\s*this(?:\s*,\s*false)?\s*\)\s*;?$/u.test((btn.getAttribute('onclick')||'').trim()));
+      if(exact.length===1)return exact[0];
+      return candidates.length===1?candidates[0]:null;
+    }
     function refresh(){
       if(stopped||!form.isConnected)return;
       const tab=editor.sections.find(section=>description.test(clean(section.label)))?.tab;
       if(tab&&selected!==tab){selected=tab;tab.click();return queueMicrotask(refresh);}
-      const next=tab&&fieldsOf(form),source=nativeSave();
-      if(!pair&&next&&source){
+      const next=tab&&fieldsOf(paneOf(tab)),source=nativeSave(next);
+      if(!pair&&next){
         pair=next;for(const [lang,field] of fields){field.value=pair.get(lang).value;field.disabled=false;}status.textContent='';
       }
       const available=Boolean(pair&&source&&[...pair.values()].every(input=>input.isConnected&&!input.disabled&&!input.readOnly));
       const disabled=saving||!available||Boolean(source?.disabled)||source?.getAttribute('aria-disabled')==='true';
       if(save.disabled!==disabled)save.disabled=disabled;
       if(!pair)status.textContent=tab?'Очікування штатних HTML-полів опису…':'Вкладку «Опис» не знайдено.';
-      if(pair&&!available&&!saving)status.textContent='Штатні поля недоступні. Збереження заблоковано.';
+      if(pair&&!available&&!saving)status.textContent='Не знайдено однозначну штатну кнопку збереження опису. Запис заблоковано.';
     }
     const watch=new MutationObserver(refresh);
     watch.observe(form,{childList:true,subtree:true,attributes:true,attributeFilter:['class','disabled','readonly','aria-disabled']});
     save.addEventListener('click',()=>{
       if(save.disabled||saving||!pair)return;
-      const current=fieldsOf(form),source=nativeSave();
+      const current=fieldsOf(paneOf(selected)),source=nativeSave(current);
       if(!source||source.disabled||source.getAttribute('aria-disabled')==='true'||!current||
          [...pair].some(([lang,input])=>current.get(lang)!==input||!input.isConnected||input.disabled||input.readOnly)){
         status.textContent='Форму оновлено. Збереження заблоковано.';save.disabled=true;return;
       }
-      saving=true;save.disabled=true;status.textContent='Збереження…';
+      saving=true;save.disabled=true;left.disabled=right.disabled=true;status.textContent='Збереження…';
       for(const [lang,input] of pair){input.value=fields.get(lang).value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
-      // Existing Etalon save-and-close action; no custom write endpoint.
-      source.click();
-      setTimeout(()=>{if(!stopped&&form.isConnected){saving=false;status.textContent='Форма залишилася відкритою. Перевірте повідомлення Еталону.';refresh();}},1200);
+      // MAIN-world bridge delegates to the native section save and observes its own response.
+      // A positive server acknowledgement is required before closing.
+      const event=new CustomEvent('pget-cleanup-save-request',{bubbles:true,cancelable:true});
+      const complete=(ok,message)=>{
+        if(stopped)return;
+        saving=false;left.disabled=right.disabled=false;
+        if(ok){status.textContent='Збережено';requestClose();}
+        else{status.textContent=message||'Еталон не підтвердив збереження.';refresh();}
+      };
+      const response=e=>{
+        try{const data=JSON.parse(e.detail);complete(data.ok===true,data.message);}
+        catch{complete(false,'Некоректна відповідь збереження.');}
+      };
+      source.addEventListener('pget-cleanup-save-result',response,{once:true});
+      if(source.dispatchEvent(event)){
+        source.removeEventListener('pget-cleanup-save-result',response);
+        complete(false,'Міст збереження недоступний. Збереження не виконано.');
+      }
     });
     refresh();heading.focus({preventScroll:true});
-    return{destroy(){stopped=true;watch.disconnect();ui.remove();dialog.removeAttribute('data-pget-cleanup-editor');}};
+    return{get saving(){return saving;},destroy(){stopped=true;watch.disconnect();ui.remove();dialog.removeAttribute('data-pget-cleanup-editor');}};
   }
   globalThis.PGETTextCleanup=Object.freeze({get enabled(){return enabled;},get active(){return active();},isProductPage,toggle,shouldOpen,mount});
   sync();

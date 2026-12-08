@@ -83,6 +83,7 @@
   }
 
   function requestClose(editor) {
+    if (editor.cleanup?.saving) return;
     const nativeClose = editor.form.querySelector(`:scope > .toolbar :is(${closeSelector})`);
     if (nativeClose) {
       if (!nativeClose.disabled) nativeClose.click();
