@@ -37,26 +37,30 @@ export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideCon
   const toolbar=document.createElement('div');configureToolbar(toolbar,{variant:'plain',density:'compact'});
   const refresh=createIconButton({label:'Оновити користувачів',icon:'refresh',action:'refresh-users',variant:'mini',tooltip:true,onClick:()=>void load()});
   toolbar.append(refresh);
-  function syncFab(){if(!signal.aborted)setAsideContext({title:'Користувачі',unavailable:true,fabAction:{label:'Створити користувача',icon:'plus',popup:'dialog',disabled:!authorized||pending,onActivate:()=>void createUser()}});}
+  function syncFab(){if(!signal.aborted)setAsideContext({title:'Користувачі',unavailable:true,fabAction:{label:'Створити користувача',icon:'plus',popup:'dialog',disabled:!authorized||pending||statusWrites.size>0,onActivate:()=>void createUser()}});}
   syncFab();
   host.replaceChildren(collection.element);setHeaderActions(toolbar);setFooterContent(collection.footerContent);
   async function setStatus(id,enabled){
     if(!authorized||pending||statusWrites.has(id)||signal.aborted||id===currentUserId)return false;
-    statusWrites.add(id);
+    statusWrites.add(id);syncFab();
     try{
       const result=await requestAuth('setUserStatus',{id,enabled});
       if(result.user?.id!==id||result.user.status!==(enabled?'active':'disabled'))throw new Error('Сервер не підтвердив зміну статусу.');
       users=users.map(user=>user.id===id?result.user:user);
       if(!signal.aborted){
         showToast(enabled?'Доступ відновлено.':'Доступ вимкнено.',{type:'success'});
-        // Re-render only after all outstanding switches complete.
-        if(statusWrites.size===1)collection.setRows(users);
       }
       return true;
     }catch(error){
       if(!signal.aborted){if(error.status===401||error.status===403)deny(error);showToast(error.message,{type:'error'});}
       return false;
-    }finally{statusWrites.delete(id);}
+    }finally{
+      statusWrites.delete(id);
+      if(!signal.aborted){
+        if(authorized&&!statusWrites.size)collection.setRows(users);
+        syncFab();
+      }
+    }
   }
   function deny(error){
     authorized=false;users=[];syncFab();collection.setRows([]);collection.setDataState('error',error.message);
@@ -74,7 +78,7 @@ export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideCon
     finally{pending=false;syncFab();}
   }
   async function createUser(){
-    if(!authorized||dialogOpen||signal.aborted)return;
+    if(!authorized||dialogOpen||statusWrites.size||signal.aborted)return;
     dialogOpen=true;
     const name=createInput({label:'Ім’я',required:true});
     const login=createInput({label:'Логін',required:true,autocomplete:'off'});

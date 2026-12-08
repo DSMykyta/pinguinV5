@@ -31,7 +31,7 @@ jobs:
               sheet=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$base/api/sheets-read?source=translationBrands")
               echo "Anonymous verify: HTTP $verify; protected Sheets: HTTP $sheet"
               test "$verify" = 401 && test "$sheet" = 401
-              for action in listUsers createUser updateName; do
+              for action in listUsers createUser updateName setUserStatus; do
                 denied=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' -X POST "$base/api/auth" -H "Origin: $base" -H 'Content-Type: application/json' --data "{\"action\":\"$action\"}")
                 echo "Anonymous $action: HTTP $denied"
                 test "$denied" = 401
