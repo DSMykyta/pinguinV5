@@ -14,7 +14,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { createGlossarySource,createServiceAccountToken } from './server/integrations/glossary-source.js';
 import { createGlossaryWriter } from './server/integrations/glossary-writer.js';
 import { createSheetTransport } from './server/integrations/sheet-transport.js';
-import { createLocalReviewStore,createSheetsReviewStore } from './server/integrations/catalog-review-store.js';
+import { createLocalReviewStore,createSheetsReviewStore,createPublicReviewStore } from './server/integrations/catalog-review-store.js';
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
 import { isWorkPreview } from './server/integrations/release-mode.js';
@@ -24,7 +24,10 @@ const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
 function glossaryPlugin(environment, uiTest, localWork){
   const proxy = createLocalApiProxy();
-  const reviewStore=uiTest?createLocalReviewStore():createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
+  const hasReviewCredentials=Boolean(environment.GOOGLE_APPLICATION_CREDENTIALS||
+    environment.GOOGLE_SERVICE_ACCOUNT_EMAIL&&environment.GOOGLE_PRIVATE_KEY);
+  const reviewStore=uiTest?createLocalReviewStore():localWork&&!hasReviewCredentials?createPublicReviewStore():
+    createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
   const authorize=principal=>principal?.local===true;
   const read=createGlossarySource({environment,authorize,mode:'public'});
   const write=createGlossaryWriter({environment,authorize,getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
@@ -40,7 +43,7 @@ function glossaryPlugin(environment, uiTest, localWork){
         const local = loopback(req.socket.remoteAddress) && localHost(req.headers.host);
         return serveReviewCompletion(req, res, {
           store: local ? reviewStore : null,
-          authorize: uiTest ? undefined : async (request,response)=>{
+          authorize: uiTest || localWork ? undefined : async (request,response)=>{
             const account=await verifyLocalApiSession(request,response);
             return request.method==='GET'?['admin','editor','viewer'].includes(account?.role):['admin','editor'].includes(account?.role);
           },

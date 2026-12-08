@@ -47,11 +47,11 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const fixture = typeof __PG_UI_TEST__ !== 'undefined' && __PG_UI_TEST__;
   let ordered = fixture ? [...catalog] : [];
   let complete = new Set(fixture ? Object.keys(reviews).filter(id => reviews[id].completed === true) : []);
-  let loading = true, saving = false, refreshing = false, revision = 0;
+  let loading = true, saving = false, refreshing = false, revision = 0, writable = fixture, loadError = '';
   async function requestCompletion(body, id) {
     const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
     const response = await fetch(COMPLETION_URL + (id===undefined?'':'?id='+encodeURIComponent(id)), { ...request, cache: 'no-store', signal: events.signal });
-    if (!response.ok) throw new Error('Completion unavailable');
+    if (!response.ok) { const error=await response.json().catch(()=>null); throw new Error(error?.error||'Таблиця недоступна.'); }
     return response.json();
   }
   async function refreshCompletion() {
@@ -63,12 +63,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
       if (started !== revision || events.signal.aborted) return;
       if (!fixture && (!Array.isArray(data.rows) || !data.rows.every(row=>Array.isArray(row.ids)&&row.ids.length===1&&typeof row.ids[0]==='string'&&typeof row.ready==='boolean'))) throw new Error('Invalid sheet snapshot');
-      if (!fixture) ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available));
+      if (!fixture) {
+        writable=data.writable===true;
+        const priority={critical:3,high:2,medium:1};
+        ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+      }
+      loadError='';
       const latest = new Set(data.completed);
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
       if ((changed || !fixture) && !loading) paint();
-    } catch { if (!events.signal.aborted) showToast('Не вдалося прочитати таблицю «Перевірка текстів».', { type: 'warning' }); }
+    } catch(error) { if (!events.signal.aborted) { loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».'; if(!loading)paint(); } }
     finally {
       refreshing = false;
       if (loading && !events.signal.aborted) { loading = false; paint(); }
@@ -76,6 +81,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   async function saveCompletion(id, completed) {
     if (saving) return;
+    if(!writable){showToast('Для запису audit налаштуй локальний Service Account.',{type:'warning'});paint();return;}
     saving = true;
     revision++;
     const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
@@ -84,8 +90,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       const data = await requestCompletion({ id, completed });
       if (data.id !== id || data.completed !== completed) throw new Error('Unconfirmed completion');
       if (completed) complete.add(id); else complete.delete(id);
-    } catch {
-      if (!events.signal.aborted) showToast('Не вдалося зберегти спільну галочку. Спробуй ще раз.', { type: 'warning' });
+    } catch(error) {
+      if (!events.signal.aborted) showToast(error.message||'Не вдалося зберегти галочку.', { type: 'warning' });
     } finally {
       saving = false;
       if (!events.signal.aborted) { paint(); if(!fixture)void refreshCompletion(); }
@@ -163,22 +169,28 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
-    { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
+    { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
-    { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
+    { key: 'ID', label: fixture?'ID':'ID Еталону', width: fixture?65:110, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
     ...(fixture ? [{ key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') }] : []),
-    copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
-    copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU'),
+    ...(fixture ? [copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
+      copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU')] : [
+      { key:'available',label:'Наявність',width:100,filterValue:row=>row.available?'В наявності':'Немає',render:row=>row.available?'Є':'Немає' },
+      { key:'level',label:'Порушення',width:120,render:row=>({critical:'Критичне',high:'Високе',medium:'Середнє',low:'Низьке'}[row.level]??row.level) },
+    ]),
     copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),
-    { key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell },
+    ...(fixture ? [{ key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell }] : []),
   ];
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],
     rows: null, pageSize, modes: ['table'],
   })]));
   function paint() {
-    if (!loading) collections[active].setRows(matching());
+    if (!loading) {
+      if(loadError)collections[active].setDataState('error',loadError);
+      else collections[active].setRows(matching());
+    }
   }
   function syncContext() {
     const collection = collections[active];

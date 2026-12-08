@@ -26,3 +26,18 @@ test('local work opens without auth and excludes private Users from local reader
   const privateRead=await request.get('/api/sheets-read?source=users.Users');
   expect(privateRead.status()).toBe(404);
 });
+
+test('local catalog renders only live columns and never requires account login',async({page})=>{
+  test.skip(process.env.PG_TEST_LOCAL_WORK!=='1','Requires regular local development server');
+  let authRequests=0;
+  await page.route('**/api/auth',route=>{authRequests++;return route.abort();});
+  await page.route('**/api/catalog-review-completion',route=>route.fulfill({json:{writable:false,completed:[],rows:[{
+    ids:['188'],name:'Live product',etalonId:'147',productUrl:'https://etalon.sport-atlet.ua/p/run/h=table',
+    available:true,level:'critical',ready:true,hasUa:true,hasRu:true
+  }]}}));
+  await page.goto('/catalog-review');
+  const panel=page.getByRole('tabpanel');
+  await expect(panel.locator('[data-pg-row-id="188"]')).toBeVisible();
+  await expect(panel.locator('thead th .pg-collection-view__column-name')).toHaveText(['Виконано','Local ID','Назва','ID Еталону','Наявність','Порушення','Опис UA','Опис RU']);
+  expect(authRequests).toBe(0);
+});

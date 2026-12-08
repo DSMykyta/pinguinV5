@@ -141,8 +141,8 @@ export async function readLocalSheet(key,{fetcher=globalThis.fetch,label=key}={}
   return data;
 }
 // RFC 4180 literal CSV; no formulas, HTML or network access.
-export function parseSheetCsv(input){
-  if(typeof input!=='string'||input.length>8_000_000)throw new Error('Invalid CSV size');
+export function parseSheetCsv(input,{maxChars=8_000_000}={}){
+  if(typeof input!=='string'||input.length>maxChars)throw new Error('Invalid CSV size');
   const s=input.replace(/^\uFEFF/u,''),rows=[];let row=[],field='',quoted=false,closed=false;
   for(let i=0;i<s.length;i++){
     const c=s[i];

@@ -248,7 +248,7 @@ export function initTooltips({ doc = document, view = window, implicitHint = nul
   }
 
   function onKeyDown(event) {
-    if (event.key === 'Tab' || event.key.startsWith('Arrow')) keyboardNavigation = true;
+    if (event.key === 'Tab' || (typeof event.key==='string' && event.key.startsWith('Arrow'))) keyboardNavigation = true;
     if (event.key === 'Escape') hide();
   }
 
