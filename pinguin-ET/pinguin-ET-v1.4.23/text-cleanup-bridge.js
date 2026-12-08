@@ -7,12 +7,8 @@
     const source=event.target;
     if(!root.hasAttribute('data-pget-text-cleanup')||!(source instanceof HTMLButtonElement)||
        !source.matches(selector)||source.disabled||!source.closest('.pget-row-editor[data-pget-cleanup-editor][open]'))return;
-    const section=source.closest('[data-type="form"][data-href]');
-    const main=source.closest('form.groups');
-    const args=new URLSearchParams((main?.getAttribute('action')||'').split('/p/run/').at(-1));
-    const isMain=Boolean(main&&source.matches('button[data-action="row-edit-save"][type="submit"]')&&args.get('a[name]')==='rowSave'&&args.get('a[action]')==='update'&&args.get('a[table]')==='article');
-    const group=isMain?main:section;
-    if(!group||(!isMain&&(group.matches('form.groups')||group.querySelectorAll('textarea[data-l]').length!==2)))return;
+    const group=source.closest('[data-type="form"][data-href]');
+    if(!group||group.matches('form.groups')||group.querySelectorAll('textarea[data-l]').length!==2)return;
     event.preventDefault();
     let done=false,started=0;
     const reply=(ok,message)=>{
@@ -46,10 +42,7 @@
       ajax.start=wrapped;
       if(ajax.start!==wrapped){reply(false,'Не вдалося підключити штатне збереження.');return;}
       const handler=(source.getAttribute('onclick')||'').trim();
-      if(isMain){
-        if(typeof form==='undefined'||typeof form.go!=='function'){reply(false,'Штатне збереження товару недоступне.');return;}
-        form.go(main);
-      }else if(/^(?:return\s+)?runTools\.(?:saveSection|saveCloseSection)\(\s*this(?:\s*,\s*false)?\s*\)\s*;?$/u.test(handler)){
+      if(/^(?:return\s+)?runTools\.(?:saveSection|saveCloseSection)\(\s*this(?:\s*,\s*false)?\s*\)\s*;?$/u.test(handler)){
         if(typeof runTools==='undefined'||typeof runTools.saveSection!=='function'){reply(false,'Штатна секція збереження недоступна.');return;}
         runTools.saveSection(source,false);
       }else{

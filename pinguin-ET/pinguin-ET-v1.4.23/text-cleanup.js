@@ -6,19 +6,7 @@
   const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
   const allowed=new Set(['id','name','photo','category','stock']);
   let enabled=false,pending=false;
-  // Persist across all Etalon tabs and browser restarts.
-  try{
-    const stored=localStorage.getItem(key);
-    enabled=stored===null?sessionStorage.getItem(key)==='1':stored==='1';
-    if(stored===null&&enabled)localStorage.setItem(key,'1');
-  }catch{}
-  if(enabled&&globalThis.PGETShell&&!globalThis.PGETShell.enabled)globalThis.PGETShell.toggle();
-  window.addEventListener('storage',event=>{
-    if(event.key!==key&&event.key!==null)return;
-    try{enabled=localStorage.getItem(key)==='1';}catch{return;}
-    if(enabled&&isProductPage()&&globalThis.PGETShell&&!globalThis.PGETShell.enabled)globalThis.PGETShell.toggle();
-    schedule();
-  });
+  try{enabled=sessionStorage.getItem(key)==='1';}catch{}
   function isProductPage(){
     try{
       const url=new URL(location.href),q=new URLSearchParams(url.pathname.split('/p/run/')[1]||'');
@@ -54,7 +42,7 @@
     if(document.querySelector('.pget-row-editor[open]'))return enabled;
     enabled=!enabled;
     if(enabled&&globalThis.PGETShell&&!globalThis.PGETShell.enabled)globalThis.PGETShell.toggle();
-    try{localStorage.setItem(key,enabled?'1':'0');}catch{}
+    try{sessionStorage.setItem(key,enabled?'1':'0');}catch{}
     sync();return enabled;
   }
   new MutationObserver(records=>{
@@ -76,42 +64,36 @@
   }
   function fieldsOf(pane){
     if(!pane)return null;
-    function labelOf(block){
-      const heading=block.querySelector(':scope > .header');
-      if(!heading)return '';
-      const copy=heading.cloneNode(true);copy.querySelectorAll('button,a,svg,i,[role="button"]').forEach(node=>node.remove());
-      return clean(copy.textContent);
-    }
-    function pairOf(block){
+    const blocks=[...pane.querySelectorAll('.block')].filter(block=>textLabel.test(clean(block.querySelector(':scope > .header')?.textContent)));
+    const pairs=[];
+    for(const block of blocks){
       const fields=[...block.querySelectorAll('textarea[data-l]')];
-      if(fields.length!==2)return null;
+      if(fields.length!==2||fields[0].dataset.l===fields[1].dataset.l)continue;
       const map=new Map();
       for(const input of fields){
-        // Numeric language IDs verified from native Etalon controls.
-        const id=input.dataset.l;
-        const language=id==='1'?'uk':id==='2'?'ru':null;
-        if(!language||map.has(language))return null;
-        map.set(language,input);
+        const row=input.closest('.line');if(!row||!block.contains(row))continue;
+        const translator=row.querySelector('button[onclick*="translateField("]');
+        const target=clean(translator?.textContent).split('→').at(-1).trim().toLowerCase();
+        let language=/^(?:укр|uk|ua)\.?$/u.test(target)?'uk':/^(?:рус|рос|ru)\.?$/u.test(target)?'ru':null;
+        if(!language){
+          const lang=(input.getAttribute('lang')||'').toLowerCase();
+          if(/^(uk|ua)(?:-|$)/.test(lang))language='uk';
+          if(/^ru(?:-|$)/.test(lang))language='ru';
+        }
+        if(language&&!map.has(language))map.set(language,input);
       }
-      return map.size===2?map:null;
+      if(map.size===2&&map.has('uk')&&map.has('ru'))pairs.push(map);
     }
-    const blocks=[...pane.querySelectorAll('.block')];
-    const exact=blocks.filter(block=>textLabel.test(labelOf(block))).map(pairOf).filter(Boolean);
-    if(exact.length===1)return exact[0];
-    if(exact.length>1)return null;
-    // Some article layouts omit the text caption. Accept only a unique pair
-    // of native Pell source fields inside the description pane, never other tabs.
-    const fallback=blocks.filter(block=>block.querySelector('textarea[data-addon="editor"],.pell-content')).map(pairOf).filter(Boolean);
-    const unique=fallback.filter((pair,i)=>fallback.findIndex(other=>other.get('uk')===pair.get('uk')&&other.get('ru')===pair.get('ru'))===i);
-    return unique.length===1?unique[0]:null;
+    return pairs.length===1?pairs[0]:null;
   }
   function mount(editor,workspace,title,requestClose,createClose){
     const {dialog,form}=editor;
     dialog.setAttribute('data-pget-cleanup-editor','');
     const ui=document.createElement('section');ui.className='pget-cleanup-layout';
     const header=document.createElement('header');header.className='pget-cleanup-header';
+    const left=document.createElement('button');left.type='button';left.className='pg-button pget-cleanup-close';left.textContent='Закрити';left.addEventListener('click',requestClose);
     const heading=document.createElement('h2');heading.id='pget-cleanup-title';heading.textContent=title;heading.tabIndex=-1;
-    const right=createClose();header.append(heading,right);dialog.setAttribute('aria-labelledby',heading.id);
+    const right=createClose();header.append(left,heading,right);dialog.setAttribute('aria-labelledby',heading.id);
     const body=document.createElement('div');body.className='pget-cleanup-fields';
     const fields=new Map();
     for(const [lang,label] of [['uk','UA'],['ru','RU']]){
@@ -128,28 +110,20 @@
     // Scope the save to the same native data form as BOTH language textareas.
     function nativeSave(candidate){
       if(!candidate||!selected)return null;
-      const pane=paneOf(selected),inputs=[...candidate.values()];
+      const pane=paneOf(selected);
+      const inputs=[...candidate.values()];
       const group=inputs[0].closest('[data-type="form"][data-href]');
-      if(group&&group!==form&&pane?.contains(group)&&inputs.every(input=>input.closest('[data-type="form"][data-href]')===group)){
-        const all=[...group.querySelectorAll('textarea[data-l]')];
-        if(all.length!==2||!all.every(input=>inputs.includes(input)))return null;
-        const candidates=[...group.querySelectorAll('button[onclick*="saveSection("],button[onclick*="saveCloseSection("],button[data-action$="-save"]')].filter(btn=>btn.closest('[data-type="form"][data-href]')===group);
-        const exact=candidates.filter(btn=>/runTools\.(?:saveSection|saveCloseSection)\(/u.test(btn.getAttribute('onclick')||''));
-        if(exact.length===1)return exact[0];
-        if(candidates.length===1)return candidates[0];
-        return null;
-      }
-      // Some native article forms store descriptions in the main row form.
-      // Use the native main submit ONLY if these exact named fields belong to it.
-      const args=new URLSearchParams((form.getAttribute('action')||form.getAttribute('data-href')||'').split('/p/run/').at(-1));
-      if(args.get('a[name]')!=='rowSave'||args.get('a[action]')!=='update'||args.get('a[table]')!=='article')return null;
-      if(!form.matches('form')||!inputs.every(input=>input.form===form&&input.name&&!input.closest('[data-type="form"]:not(form)')))return null;
-      return form.querySelector(':scope > .toolbar button[data-action="row-edit-save"][type="submit"]');
+      if(!group||group===form||!pane?.contains(group)||!inputs.every(input=>input.closest('[data-type="form"][data-href]')===group))return null;
+      const all=[...group.querySelectorAll('textarea[data-l]')];
+      if(all.length!==2||!all.every(input=>inputs.includes(input)))return null;
+      const candidates=[...group.querySelectorAll('button[data-action$="-save"],button[onclick*="saveSection("],button[onclick*="saveCloseSection("]')].filter(btn=>btn.closest('[data-type="form"][data-href]')===group);
+      const exact=candidates.filter(btn=>/^(?:return\s+)?runTools\.(?:saveSection|saveCloseSection)\(\s*this(?:\s*,\s*false)?\s*\)\s*;?$/u.test((btn.getAttribute('onclick')||'').trim()));
+      if(exact.length===1)return exact[0];
+      return candidates.length===1?candidates[0]:null;
     }
     function refresh(){
       if(stopped||!form.isConnected)return;
-      const tabs=form.querySelector(':scope > .tabs > .header');
-      const tab=[...(tabs?.children||[])].find(node=>description.test(clean(node.textContent)))||editor.sections.find(section=>description.test(clean(section.label)))?.tab;
+      const tab=editor.sections.find(section=>description.test(clean(section.label)))?.tab;
       if(tab&&selected!==tab){selected=tab;tab.click();return queueMicrotask(refresh);}
       const next=tab&&fieldsOf(paneOf(tab)),source=nativeSave(next);
       if(!pair&&next){
@@ -170,14 +144,14 @@
          [...pair].some(([lang,input])=>current.get(lang)!==input||!input.isConnected||input.disabled||input.readOnly)){
         status.textContent='Форму оновлено. Збереження заблоковано.';save.disabled=true;return;
       }
-      saving=true;save.disabled=true;right.disabled=true;status.textContent='Збереження…';
+      saving=true;save.disabled=true;left.disabled=right.disabled=true;status.textContent='Збереження…';
       for(const [lang,input] of pair){input.value=fields.get(lang).value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
       // MAIN-world bridge delegates to the native section save and observes its own response.
       // A positive server acknowledgement is required before closing.
       const event=new CustomEvent('pget-cleanup-save-request',{bubbles:true,cancelable:true});
       const complete=(ok,message)=>{
         if(stopped)return;
-        saving=false;right.disabled=false;
+        saving=false;left.disabled=right.disabled=false;
         if(ok){status.textContent='Збережено';requestClose();}
         else{status.textContent=message||'Еталон не підтвердив збереження.';refresh();}
       };

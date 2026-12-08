@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "pinguin ET",
-  "version": "1.4.24",
+  "version": "1.4.23",
   "description": "Pinguin V6 — оболонка, каскадне меню та елементи керування Etalon.",
   "background": {
     "service_worker": "background.js"
