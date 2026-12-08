@@ -213,11 +213,13 @@ test('account writes use current admin, column identity, bcrypt and only a singl
   const actor={id:'1',role:'admin'};
   await assert.rejects(accounts.createUser({...actor,role:'viewer'},{}),e=>e.accountStatus===403);
   await assert.rejects(accounts.createUser(actor,{username:'TEST-USER',display_name:'Duplicate',role:'viewer',password:'valid-password'}),e=>e.accountStatus===409);
-  const created=await accounts.createUser(actor,{username:'new-user',display_name:'New User',role:'editor',password:'valid-password'});
+  await assert.rejects(accounts.createUser(actor,{username:'short-user',display_name:'Short',role:'editor',password:'abc12'}),e=>e.accountStatus===400);
+  await assert.rejects(accounts.createUser(actor,{username:'long-user',display_name:'Long',role:'editor',password:'ї'.repeat(37)}),e=>e.accountStatus===400);
+  const created=await accounts.createUser(actor,{username:'new-user',display_name:'New User',role:'editor',password:'abc123'});
   assert.equal(created.role,'editor');assert.equal(created.passwordHash,undefined);
   assert.match(batch[0][0].addNamedRange.namedRange.namedRangeId,/^pg_user_[0-9a-f]{64}$/);
   const cells=batch[0][1].appendCells.rows[0].values.map(v=>v.userEnteredValue.stringValue);
-  assert.equal(cells[1],'new-user');assert.equal(cells[3],'editor');assert.ok(await bcrypt.compare('valid-password',cells[2]));
+  assert.equal(cells[1],'new-user');assert.equal(cells[3],'editor');assert.ok(await bcrypt.compare('abc123',cells[2]));
   assert.equal(cells[9],'');assert.equal(cells[10],'active');assert.equal(cells[11],'1');
   await accounts.updateName(actor,'Renamed');
   assert.deepEqual(batch[1],[{updateCells:{start:{sheetId:0,rowIndex:1,columnIndex:6},rows:[{values:[{userEnteredValue:{stringValue:'Renamed'}}]}],fields:'userEnteredValue'}}]);

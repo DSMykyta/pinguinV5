@@ -99,7 +99,7 @@ export function createAccounts({ environment = process.env, fetcher = globalThis
         Object.keys(draft).some(k=>!['username','display_name','role','password'].includes(k))||
         typeof draft.username!=='string'||! /^[a-zA-Z0-9._-]{3,64}$/.test(draft.username.trim())||
         !validName(draft.display_name)||!roles.has(draft.role)||
-        typeof draft.password!=='string'||draft.password.length<8||Buffer.byteLength(draft.password,'utf8')>72)
+        typeof draft.password!=='string'||[...draft.password].length<6||Buffer.byteLength(draft.password,'utf8')>72)
         reject(400,'Invalid account data');
       const username=draft.username.trim(), display_name=draft.display_name.trim(), role=draft.role;
       const passwordHash=await bcrypt.hash(draft.password,12);
