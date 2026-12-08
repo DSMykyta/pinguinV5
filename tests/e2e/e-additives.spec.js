@@ -88,6 +88,11 @@ test('365 records share tiles/table, six columns, language search, details and r
   await expect(root(page).getByRole('listitem')).toHaveCount(365);
   await mode(page,'Таблиця');
   await expect(root(page).locator('tbody tr')).toHaveCount(365);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pg:v1:e-additives:view')))).toBe('table');
+  await page.goto('/catalog-review');
+  await page.goto('/glossary');
+  await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
+  await expect(page.getByRole('radio',{name:'Таблиця',exact:true})).toBeChecked();
   await page.reload();
   await page.getByRole('tab',{name:'E-добавки',exact:true}).click();
   await expect(page.getByRole('radio',{name:'Таблиця',exact:true})).toBeChecked();

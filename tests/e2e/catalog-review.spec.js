@@ -191,3 +191,27 @@ test('pending single card reuses controls and advances only after confirmed audi
   await expect(rowFor(page)).toBeVisible();
   await expect(page.getByRole('radio',{name:'Картка',exact:true})).toHaveCount(0);
 });
+
+
+test('pending remembers card layout on route return and reload; done stays table',async({page})=>{
+  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{completed:[]}}));
+  await page.goto('/catalog-review');
+  const switchMode=label=>page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="'+label+'"]').click();
+  await switchMode('Картка');
+  await expect(page.getByRole('region',{name:'Картка: До виконання'})).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pg:v1:catalog-review:pending:view')))).toBe('card');
+  await page.getByRole('tab',{name:'Виконані'}).click();
+  await expect(page.getByRole('tabpanel').locator('.pg-collection-view')).toHaveAttribute('data-pg-view','table');
+  await page.getByRole('tab',{name:'До виконання'}).click();
+  await expect(page.getByRole('radio',{name:'Картка',exact:true})).toBeChecked();
+  await page.goto('/glossary');
+  await page.goto('/catalog-review');
+  await expect(page.getByRole('radio',{name:'Картка',exact:true})).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('radio',{name:'Картка',exact:true})).toBeChecked();
+  await expect(page.getByRole('region',{name:'Картка: До виконання'}).locator('[data-pg-row-id]')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Відкрити вибір кількості рядків'})).toHaveCount(0);
+  await switchMode('Таблиця');
+  await page.reload();
+  await expect(page.getByRole('radio',{name:'Таблиця',exact:true})).toBeChecked();
+});

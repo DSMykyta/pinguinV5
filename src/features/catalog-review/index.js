@@ -256,6 +256,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],
     rows: null, pageSize, modes: tab.id==='pending'?['table','card']:['table'],
+    modeStorageKey:'pg:v1:catalog-review:'+tab.id+':view',
     renderCard,onModeChange:()=>syncContext(),
   })]));
   function paint() {

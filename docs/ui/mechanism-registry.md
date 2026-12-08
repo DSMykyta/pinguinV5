@@ -30,6 +30,7 @@
 - `src/core/sheet-access.js`
 - `src/core/sheet-columns.js`
 - `src/core/preferences.js`
+- **Постійне подання колекцій (08.12.2026):** `CollectionView` є єдиним власником вибору table/tiles/card через `createStoredChoice`. Для кожної колекції з двома або більше режимами обов’язковий стабільний `modeStorageKey`; зберігається при кожній зміні, відновлюється до першого render. Не дублювати у feature чи ViewSwitch. Ключі незалежні за сторінкою/вкладкою, існуючі ключі збережені. [Контракт](collection-view.md#постійне-подання-колекцій).
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
 

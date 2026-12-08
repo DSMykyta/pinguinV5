@@ -151,7 +151,7 @@ export function createMediaLibraryDemo({onPresentationChange}={}) {
     onPresentationChange:(next,previous,controlsChanged)=>{if(controlsChanged)onPresentationChange?.(next,previous);},
     label:'Медіатека',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,
-    modes:['tiles','table'],initialMode:pageControls.initialMode,
+    modes:['tiles','table'],initialMode:pageControls.initialMode,modeStorageKey:pageControls.modeStorageKey,
     initialSort:pageControls.initialSort,
     density:pageControls.initialDensity,
     onDensityChange:pageControls.onDensityChange,
@@ -166,7 +166,6 @@ export function createMediaLibraryDemo({onPresentationChange}={}) {
       else if(action==='duplicate')duplicate(row);
     },
     onSortChange:pageControls.onSortChange,
-    onModeChange:pageControls.onModeChange,
     onSelectionChange:pageControls.onSelectionChange,
   });
   async function selectedAction(action) {

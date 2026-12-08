@@ -807,3 +807,24 @@ test('compact bottom search and pagination preserve desktop DOM and query on res
   await expect(table(page).locator('tbody tr')).toHaveCount(1);
   await expect(table(page)).toHaveCSS('display','table');
 });
+
+
+test('CollectionView itself owns persisted mode, including programmatic changes',async({page})=>{
+  const result=await page.evaluate(async()=>{
+    const {createCollectionView}=await import('/src/ui/collection-view/collection-view.js');
+    const key='pg:v1:test-collection:view',other='pg:v1:test-other:view';
+    const props={label:'Test',columns:[{key:'name',label:'Name'}],rows:[{id:'one',name:'one'},{id:'two',name:'two'}],modes:['table','tiles','card'],renderTile:()=>document.createElement('article'),renderCard:()=>document.createElement('article')};
+    const first=createCollectionView({...props,modeStorageKey:key});
+    first.setMode('card');
+    first.destroy();
+    const restored=createCollectionView({...props,modeStorageKey:key});
+    const independent=createCollectionView({...props,modeStorageKey:other});
+    const state=[restored.getMode(),restored.getPagination().pageSize,restored.getVisibleRows().length,independent.getMode()];
+    restored.setMode('tiles');restored.destroy();independent.destroy();
+    const again=createCollectionView({...props,modeStorageKey:key});
+    state.push(again.getMode(),again.getPagination().pageSize);
+    again.destroy();localStorage.removeItem(key);localStorage.removeItem(other);
+    return state;
+  });
+  expect(result).toEqual(['card',1,1,'table','tiles',25]);
+});

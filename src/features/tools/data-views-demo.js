@@ -240,7 +240,7 @@ export function createDataViewsDemo({onPresentationChange}={}) {
     onPresentationChange:(next,previous,controlsChanged)=>{if(controlsChanged)onPresentationChange?.(next,previous);},
     label:'Приклад списку брендів',rows:records,columns:COLUMNS,
     getRowId:row=>row.id,renderTile,modes:['tiles','table'],
-    initialMode:pageControls.initialMode,
+    initialMode:pageControls.initialMode,modeStorageKey:pageControls.modeStorageKey,
     initialSort:pageControls.initialSort,
     density:pageControls.initialDensity,
     onDensityChange:pageControls.onDensityChange,
@@ -255,7 +255,6 @@ export function createDataViewsDemo({onPresentationChange}={}) {
       {value:'duplicate',label:'Дублювати'},
       {value:'archive',label:'Архівувати або відновити'},
     ],
-    onModeChange:pageControls.onModeChange,
     onSortChange:pageControls.onSortChange,
     onSelectionChange:pageControls.onSelectionChange,
     onRowAction:(action,row)=>{

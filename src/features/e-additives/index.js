@@ -86,10 +86,10 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const retry=document.createElement('button');retry.type='button';retry.className='pg-button pg-button--secondary pg-button--compact';retry.textContent='Повторити підключення';
   recovery.append(retry);
   const collection=createCollectionView({label:'E-добавки',columns,pageSize:25,
-    renderTile,tileColumns:5,modes:['tiles','table'],initialMode:pageControls.initialMode,
+    renderTile,tileColumns:5,modes:['tiles','table'],initialMode:pageControls.initialMode,modeStorageKey:pageControls.modeStorageKey,
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery},
-    onModeChange:pageControls.onModeChange,onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
     onEditRow:row=>void openDetails(row),
     onPresentationChange:(_next,_previous,changed)=>{if(changed)onAvailabilityChange?.();}
   });

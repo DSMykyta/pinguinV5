@@ -7,11 +7,12 @@
  * ║ collection-header.js, collection-filters.js, ../icon/icon.js, ../pagination/pagination.js.          ║
  * ║ ПУБЛІЧНИЙ API: createCollectionView()                                                               ║
  * ║ ПРИНЦИП: one legacy-inspired pagination service and existing Menu actions. Data fetching,           ║
- * ║ persistence and business actions belong to the caller.                                              ║
+ * ║ business actions belong to the caller; view choice is shared.                                              ║
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createViewSwitch } from '../view-switch/view-switch.js';
+import { createStoredChoice } from '../../core/preferences.js';
 import { createCheckbox } from '../checkbox/checkbox.js';
 import { createMenu } from '../menu/menu.js';
 import { createIcon } from '../icon/icon.js';
@@ -71,7 +72,7 @@ function validateColumns(columns) {
 }
 export function createCollectionView({
   label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,tileColumns=null,
-  modes=['table'],initialMode='table',initialSort=null,
+  modes=['table'],initialMode='table',modeStorageKey=null,initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
 }={}) {
@@ -154,7 +155,16 @@ export function createCollectionView({
   const cellEditor = typeof onEditCell === 'function' && columns.some(column=>column.editable)
     ? createCellEditor({host:element}) : null;
   let dataset=[];
-  let currentMode=initialMode;
+  // Every switchable collection has a stable identity; the caller supplies
+  // only the key and default. Both user and programmatic mode changes persist.
+  let modePreference=null;
+  if(modes.length>1){
+    if(!modeStorageKey)throw new TypeError('Switchable collection requires modeStorageKey');
+    let storage=null;
+    try{storage=element.ownerDocument.defaultView.localStorage;}catch{/* Storage may be blocked. */}
+    modePreference=createStoredChoice({storage,key:modeStorageKey,choices:modes,defaultValue:initialMode});
+  }
+  let currentMode=modePreference?.getValue()??initialMode;
   let listPageSize=pageSize,changingMode=false,previousCardPage=1;
   const viewBody=()=>currentMode==='table'?tbody:currentMode==='card'?cardStage:tiles;
   let currentDensity=density;
@@ -269,7 +279,7 @@ export function createCollectionView({
 
   const switcher=modes.length>1?createViewSwitch({
     modes,value:currentMode,
-    onChange(next) {setMode(next);onModeChange?.(next);},
+    onChange(next) {setMode(next);},
   }):null;
 
   // One compact disclosure for the real header controls, not duplicated filters.
@@ -297,7 +307,7 @@ export function createCollectionView({
   const compact=win.matchMedia('(max-width: 640px)');
   compact.addEventListener('change',()=>setColumnsOpen(false),{signal:controller.signal});
   const pageControl=createPagination({
-    total:0,pageSize:initialMode==='card'?1:pageSize,
+    total:0,pageSize:currentMode==='card'?1:pageSize,
     sizes:modes.includes('card')?[1,...DEFAULT_PAGE_SIZES]:DEFAULT_PAGE_SIZES,
     onChange:()=>{if(!changingMode)renderData();},
     label:'Сторінки: '+label,
@@ -852,6 +862,7 @@ export function createCollectionView({
     element.dataset.pgView=next;
     columnsButton.hidden=next!=='table';
     if(changed){
+      modePreference?.setValue(next);
       setColumnsOpen(false);
       if(wasCard||next==='card'){
         changingMode=true;
@@ -863,6 +874,7 @@ export function createCollectionView({
         }finally{changingMode=false;}
       }
       renderData();
+      onModeChange?.(next);
     }
   }
   function setDensity(next) {

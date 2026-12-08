@@ -71,11 +71,11 @@ export function createBrandsView({kind='brands',read=async()=>splitBrands(await 
   });
   const retry=document.createElement('button');retry.type='button';retry.className='pg-button pg-button--secondary pg-button--compact';retry.textContent='Повторити підключення';
   const collection=createCollectionView({label,columns,pageSize:25,
-    getRowId:row=>row.id,renderTile,tileColumns:5,modes:['tiles','table'],initialMode:pageControls.initialMode,
+    getRowId:row=>row.id,renderTile,tileColumns:5,modes:['tiles','table'],initialMode:pageControls.initialMode,modeStorageKey:pageControls.modeStorageKey,
     onEditRow:row=>void openDetails(row),
     initialSort:pageControls.initialSort,density:pageControls.initialDensity,
     errorPresentation:{tone:'tertiary',recovery:retry},
-    onModeChange:pageControls.onModeChange,onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
+    onSortChange:pageControls.onSortChange,onDensityChange:pageControls.onDensityChange,
     onPresentationChange:(_next,_previous,changed)=>{if(changed)onAvailabilityChange?.();}
   });
   pageControls.bind(collection);

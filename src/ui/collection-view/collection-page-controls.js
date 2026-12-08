@@ -35,9 +35,6 @@ export function createCollectionPageControls({
   }
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private browsing stays functional. */ }
-  const preference = createStoredChoice({
-    storage, key: storageKey, choices: modes, defaultValue: defaultMode,
-  });
   const densityPreference = fixedDensity === null ? createStoredChoice({
     storage, key: storageKey + ':density',
     choices: ['compact', 'comfortable'], defaultValue: 'compact',
@@ -93,7 +90,8 @@ export function createCollectionPageControls({
   }
 
   return Object.freeze({
-    initialMode: preference.getValue(),
+    initialMode: defaultMode,
+    modeStorageKey: storageKey,
     initialDensity: fixedDensity ?? densityPreference.getValue(),
     initialSort: { ...initialSort },
     headerActions, asideControls,
@@ -106,7 +104,6 @@ export function createCollectionPageControls({
       if (instance.headerActions) headerActions.append(instance.headerActions);
       if (selectedActions) headerActions.append(selectedActions.element);
     },
-    onModeChange: next => preference.setValue(next),
     onDensityChange: next => {
       densitySwitch?.setValue(next);
       densityPreference?.setValue(next);
@@ -120,7 +117,7 @@ export function createCollectionPageControls({
       placeholder: searchPlaceholder, label: searchLabel,
       value: bound().getQuery(), onQuery: query => bound().setQuery(query),
     }),
-    getPageFabContext: () => createPaginationFabContext({
+    getPageFabContext: () => bound().getMode()==='card'?null:createPaginationFabContext({
       getState: () => bound().getPagination(),
       setPageSize: value => bound().setPageSize(value),
       allLabel: allPageLabel, unit: pageUnit,
