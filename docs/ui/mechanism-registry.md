@@ -624,3 +624,5 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 - Довідка E-номерів: чинні `IconButton`, `showDialog`, `mountMaterialLoading`, `createLink`; звичайний Google Docs через `loadEAdditiveGuide` і чинний авторизований endpoint з фіксованим document ID; без таблиці. Без локального CSS та вшитого тексту довідки.
 
 - Довідка E-номерів: при недоступній операції читання документа дозволено окремий Markdown-експорт лише загальнодоступних довідкових фактів; не fallback для приватних даних або відмови авторизації. Спільний Dialog, без CSS.
+
+- `createAsideFab().hasActions()` — видимість лише за явної функціональної дії/вибору; контекстні посилання не стають FAB-командами. `fabAction.disabled` блокує штатну кнопку до готовності. /users використовує прямий FAB для створення.

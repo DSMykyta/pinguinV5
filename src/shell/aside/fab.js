@@ -12,7 +12,6 @@
 
 import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
-import { DEFAULT_LINKS } from './aside.js';
 
 export function createAsideFab({
   id = 'pg-fab-actions',
@@ -126,12 +125,13 @@ export function createAsideFab({
     if (previousAction || directAction) face.replaceChildren(createIcon(directAction?.icon ?? icon));
     if (directAction) button.removeAttribute('aria-controls');
     else button.setAttribute('aria-controls', actions.id);
+    button.disabled = Boolean(directAction?.disabled);
     button.setAttribute('aria-haspopup', directAction?.popup ?? 'true');
     setOpen(false);
     actions.replaceChildren();
     actionContext = directAction ? null : (context?.fabActions ?? null);
     if (directAction) return;
-    const entries = actionContext ? actionContext.items : context?.links ?? DEFAULT_LINKS;
+    const entries = actionContext ? actionContext.items : [];
     if (!Array.isArray(entries)) throw new TypeError('FAB items must be an array');
     if (actionContext && typeof actionContext.onSelect !== 'function') {
       throw new TypeError('FAB actions require onSelect');
@@ -187,6 +187,7 @@ export function createAsideFab({
     setContext,
     close: () => setOpen(false),
     isOpen: () => open,
+    hasActions: () => Boolean(directAction || actionContext?.items?.length),
     refresh: syncChoices,
   };
 }

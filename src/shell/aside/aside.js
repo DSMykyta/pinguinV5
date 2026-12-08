@@ -13,11 +13,6 @@ import { createLink } from '../../ui/link/link.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { createSizeTransition } from '../../ui/size-transition/size-transition.js';
 
-export const DEFAULT_LINKS = Object.freeze([
-  { label: 'Код проєкту', url: 'https://github.com/DSMykyta/pinguinV5/tree/work', icon: 'code' },
-  { label: 'Правила компонентів', url: 'https://github.com/DSMykyta/pinguinV5/blob/work/docs/conventions.md', icon: 'file-text' },
-]);
-
 /**
  * Transient popover by default; pinning only reserves space in the Shell grid.
  */
