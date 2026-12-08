@@ -11,7 +11,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { E_ADDITIVE_COLUMNS,parseEAdditives,loadEAdditives } from './e-additives.js';
+import { E_ADDITIVE_COLUMNS,parseEAdditives,loadEAdditives,loadEAdditiveGuide } from './e-additives.js';
 const row=['E101(i)','Рибофлавін','Рибофлавин','Riboflavin','Вітамін B2','','','https://example.org'];
 test('existing eight-column and extended eleven-column additive records',()=>{
   const old=parseEAdditives([E_ADDITIVE_COLUMNS.slice(0,8),row]);
@@ -62,4 +62,33 @@ test('EAdditives reads rearranged columns without changing fields',()=>{
   const source=[E_ADDITIVE_COLUMNS,[...row,'Барвник','Коротко','Розлого','']];
   const reverse=source.map(values=>E_ADDITIVE_COLUMNS.map((_,i)=>values[E_ADDITIVE_COLUMNS.length-1-i]??''));
   assert.deepEqual(parseEAdditives(reverse),parseEAdditives(source));
+});
+
+
+test('E guide reads ordinary document paragraphs, not sheet rows',async()=>{
+  const paragraphs=[{text:'Назва групи',heading:true},{text:'Звичайний текст',heading:false}];
+  assert.deepEqual(await loadEAdditiveGuide({fetcher:async url=>{
+    assert.equal(url,'/api/sheets-read?source=eAdditiveGuide');
+    return {ok:true,json:async()=>({paragraphs})};
+  }}),paragraphs);
+  await assert.rejects(loadEAdditiveGuide({fetcher:async()=>({ok:true,json:async()=>({rows:[['x']]})})}),/Некоректна/);
+  await assert.rejects(loadEAdditiveGuide({fetcher:async()=>({ok:false,status:403})}),/недоступна/);
+});
+
+
+test('old backend uses a standalone text export but never bypasses authorization',async()=>{
+  const calls=[];
+  const paragraphs=await loadEAdditiveGuide({fetcher:async url=>{
+    calls.push(url);
+    if(calls.length===1)return {ok:false,status:404};
+    return {ok:true,text:async()=> '## Група\n\nЗвичайний текст.\n'};
+  }});
+  assert.deepEqual(calls,['/api/sheets-read?source=eAdditiveGuide','/help/e-additives.md']);
+  assert.equal(paragraphs.cached,true);
+  assert.deepEqual([...paragraphs],[{text:'Група',heading:true},{text:'Звичайний текст.',heading:false}]);
+  for(const status of [401,403]){
+    let count=0;
+    await assert.rejects(loadEAdditiveGuide({fetcher:async()=>{count++;return {ok:false,status};}}),/недоступна/);
+    assert.equal(count,1);
+  }
 });

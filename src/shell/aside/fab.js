@@ -34,6 +34,9 @@ export function createAsideFab({
   actions.id = id;
   actions.setAttribute('aria-label', label.charAt(0).toLocaleUpperCase('uk') + label.slice(1));
 
+  const accessory = document.createElement('div');
+  accessory.className = 'pg-fab__accessory';
+  accessory.hidden = true;
   let open = false;
   let directAction = null;
 
@@ -116,6 +119,8 @@ export function createAsideFab({
   }
 
   function setContext(context) {
+    accessory.replaceChildren(...(context?.fabAccessory instanceof HTMLElement ? [context.fabAccessory] : []));
+    accessory.hidden = !accessory.childElementCount;
     const previousAction = directAction;
     directAction = context?.fabAction ?? null;
     if (previousAction || directAction) face.replaceChildren(createIcon(directAction?.icon ?? icon));
@@ -173,7 +178,7 @@ export function createAsideFab({
     if (event.target.closest('a')) setOpen(false);
   });
 
-  element.append(actions, button);
+  element.append(actions, accessory, button);
   setContext(null);
 
   return {

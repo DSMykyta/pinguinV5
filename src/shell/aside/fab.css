@@ -200,3 +200,7 @@
 }
 
 /* Numeric updates keep their short entrance; hover/open use the shared face. */
+
+/* A persistent secondary corner action sits directly above the main trigger. */
+.pg-fab__accessory { position:absolute; inset-inline-end:0; inset-block-end:calc(100% + var(--pg-space-2)); display:grid; place-items:center; }
+.pg-fab__accessory[hidden] { display:none; }

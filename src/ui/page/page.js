@@ -13,13 +13,14 @@
  * A shared page surface used by tools, records and future features.
  * The body accepts module-owned DOM. Only the shared component owns section heading placement.
  */
-export function createPageView({ title, showTitle = true }) {
+export function createPageView({ title, showTitle = true, contained = false }) {
   if (typeof title !== 'string' || !title.trim()) {
     throw new TypeError('Page title must be a non-empty string');
   }
 
   const element = document.createElement('div');
   element.className = 'pg-page';
+  if (contained) element.dataset.pgContained = '';
 
   const heading = document.createElement('h2');
   heading.className = 'pg-page__title';

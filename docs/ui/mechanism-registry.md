@@ -302,6 +302,7 @@
 
 - `src/ui/data-row/data-row.css`
 - `src/ui/data-row/data-row.js`
+- Поточний (`aria-current=true`) і вибраний (`data-pg-selected=true`) рядки використовують один штатний фон `--pg-color-selected`. PhotoGallery синхронізує стан вибору з Checkbox; зняття вибору залишає підсвіченим лише поточне фото.
 
 ### src/ui/busy-overlay — Блокувальний стан тривалої операції
 
@@ -309,6 +310,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/busy-overlay/busy-overlay.css`
 - `src/ui/busy-overlay/busy-overlay.js`
+- `mountMaterialLoading(region,{label,delay})` — спільний неблокувальний стан порожньої області на основі чинного `createMaterialLoader`: aria-busy від початку, видимий індикатор та aria-describedby лише після спільної затримки 200ms, очищення таймера при успіху/помилці/скасуванні. PageOutlet для всіх маршрутів і початкова перевірка сесії. Без додаткових скінів.
 
 ### src/ui/dialog — Модалки, підтвердження, lifecycle, overlay
 
@@ -323,6 +325,7 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/field/field.css`
 - `src/ui/field/field.js`
 - `src/ui/field/support.js`
+- Dropzone: розширення вниз, нерухомий верхній рядок та рівні відступи компактних аксесуарів за спільними токенами. [Контракт Field](field.md).
 - Другорядне пояснення, зокрема причина захисту поля «Категорія» у Глосарії, передається параметром `info` до спільного Field: іконка праворуч від підпису, підказка при наведенні й фокусі, опис доступний допоміжним технологіям. Зразок: «Ціна товару» в демонстрації Field. Використовувати той самий механізм у Input, Select і Listbox; важливі інструкції й помилки лишаються видимими під полем.
 
 ### src/ui/focus-carousel — Горизонтальний scroll snap та фокус від позиції — опційне зациклення й автопрокрутка
@@ -364,6 +367,7 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/input/placeholder-history.js`
 - `src/ui/input/rotating-placeholder.js`
 - [Контракт Input](input.md): opt-in `inlineStatus`, `setStatus`, нейтралізація native autofill через shared Field.
+- `createInlineInput()` — однорядковий редагований текст без рамки, відступів, фону або зміни геометрії у focus/hover. Нативне введення, успадкована типографіка; демо «Елементи», назви файлів PhotoGallery. [Контракт InlineInput](input.md#inlineinput--текст-без-видимого-режиму-редагування).
 
 ### src/ui/link — Крапкові посилання, контекстний рядок, URL-провайдер Tooltip та глобальні мультипосилання
 
@@ -391,6 +395,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/page/page.css`
 - `src/ui/page/page.js`
+- `createPageView({contained:true})` передає точну залишкову висоту body як size container для компонентів із власною прокруткою; використовувати разом із чинним `Tabs` scroll:contained. Без зміни геометрії Shell.
 
 ### src/ui/pagination — Пагінація, прямий перехід через трикрапку, спільний Footer
 
@@ -495,6 +500,9 @@ Native top layer, світлий за темою veil і спільні Material
 ### src/ui/size-transition — Анімація зміни розміру
 
 - `src/ui/size-transition/size-transition.js`
+- `src/ui/size-transition/body-transition.js`
+- `src/ui/size-transition/body-transition.css`
+- Чинний crossfade CollectionView винесено в `createBodyTransition`: той самий effects-normal duration/easing, інертний вихідний шар, cleanup/reduced motion. Споживачі — CollectionView і PhotoGallery.
 
 ### src/ui/slider — Доступний range
 
@@ -595,3 +603,15 @@ ServingForms: єдиний `servingFormKey()` у `src/core/glossary.js`; `aliase
 [Контракт ідентичності колонок](sheet-columns.md): спільний resolver заголовків та канонічна проєкція для реєстрів, CSV, writer; UI column.key незалежний від порядку. [Аудит і статус міграції](../research/sheet-column-identity.md).
 
 - [Спільна картка](collection-view.md): `.pg-collection-view__card-content` для E-добавок та Brands, одна геометрія і типографіка.
+
+### Контекстні дії зображень
+
+- `createAsideFab`: `fabAccessory` — готовий штатний corner IconButton над прямою дією; Shell володіє позицією, без окремого FAB у feature.
+- Глобальний Field не резервує порожній рядок feedback; реальні видимі повідомлення залишаються у потоці. Select/Listbox не мають нового compact-параметра; усі поля редактора використовують стандартну геометрію.
+- PhotoGallery `reset()` очищає фото, вибір, URL, помилки, undo та скасовує поточний URL-запит. Порівняння використовує `createRevealPanel()` для верхнього видалення та нижнього масштабу з чинними motion tokens.
+
+**Глобальне правило Loader (05.12.2026):** жоден індикатор завантаження не супроводжується видимим текстом. MaterialLoader, ThinkingProgress, WaveProgress та Button loading зберігають доступні назви; CollectionView у стані loading вставляє тільки MaterialLoader. Повідомлення про помилки й порожні результати не змінюються. Назви демонстрацій компонентів не є текстом індикатора.
+
+- Довідка E-номерів: чинні `IconButton`, `showDialog`, `mountMaterialLoading`, `createLink`; звичайний Google Docs через `loadEAdditiveGuide` і чинний авторизований endpoint з фіксованим document ID; без таблиці. Без локального CSS та вшитого тексту довідки.
+
+- Довідка E-номерів: при недоступній операції читання документа дозволено окремий Markdown-експорт лише загальнодоступних довідкових фактів; не fallback для приватних даних або відмови авторизації. Спільний Dialog, без CSS.

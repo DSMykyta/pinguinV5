@@ -10,16 +10,21 @@
  */
 
 import { createRouteMessage } from './route-message.js';
+import { mountMaterialLoading } from '../ui/busy-overlay/busy-overlay.js';
+import { yieldToPaint } from '../core/yield-to-paint.js';
 
 export function createPageOutlet({ content, pageName, sidebar, localNavigation, onLocalTabs, onNavigate, onRouteChange, onAsideContext, onSearchEntries, onSearchContext, onHeaderActions, onFooterContent, onPageFabContext }) {
   let activePageCleanup = null;
   let activePageController = null;
   let pageRevision = 0;
+  let loading = null;
+  function clearLoading(){loading?.destroy();loading=null;}
 
   async function displayPage(page) {
     const revision = ++pageRevision;
     activePageController?.abort();
     activePageController = null;
+    clearLoading();
     activePageCleanup?.();
     activePageCleanup = null;
     onLocalTabs?.(null);
@@ -46,7 +51,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
     content.dataset.pgPageType = page.type;
     pageName.textContent = page.title;
     document.title = page.title + ' · Pinguin';
-    content.replaceChildren();
+    loading=mountMaterialLoading(content,{label:'Завантаження: '+page.title});
 
     const controller = new AbortController();
     activePageController = controller;
@@ -57,6 +62,9 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       if (typeof pageModule.mount !== 'function') {
         throw new TypeError('Page is missing mount(): ' + page.id);
       }
+      // Only a revealed loader needs a paint opportunity; fast routes mount immediately.
+      if (loading?.isVisible()) await yieldToPaint(content.ownerDocument.defaultView,controller.signal);
+      if (revision !== pageRevision || controller.signal.aborted) return;
       const cleanup = pageModule.mount(content, {
         signal: controller.signal,
         localNavigation,
@@ -83,10 +91,12 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
         },
       });
       activePageCleanup = typeof cleanup === 'function' ? cleanup : null;
+      clearLoading();
     } catch (error) {
       if (revision !== pageRevision || controller.signal.aborted) return;
       onLocalTabs?.(null);
       localNavigation.replaceChildren();
+      clearLoading();
       console.error('Page failed to load:', page.id, error);
       content.replaceChildren(createRouteMessage(
         'Не вдалося відкрити сторінку',
@@ -99,6 +109,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
   function dispose() {
     pageRevision++;
     activePageController?.abort();
+    clearLoading();
     activePageCleanup?.();
     activePageController = null;
     activePageCleanup = null;

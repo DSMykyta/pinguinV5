@@ -9,11 +9,14 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 
-import { E_ADDITIVE_COLUMNS, loadEAdditives, parseEAdditives } from '../../core/e-additives.js';
+import { E_ADDITIVE_COLUMNS, loadEAdditives, parseEAdditives, loadEAdditiveGuide, E_ADDITIVE_GUIDE_URL } from '../../core/e-additives.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCollectionPageControls } from '../../ui/collection-view/collection-page-controls.js';
 import { createIconButton, setButtonLoading } from '../../ui/button/button.js';
 import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { showDialog } from '../../ui/dialog/dialog.js';
+import { mountMaterialLoading } from '../../ui/busy-overlay/busy-overlay.js';
+import { createLink } from '../../ui/link/link.js';
 import { showFormDialog } from '../../ui/form-dialog/form-dialog.js';
 import { createInput } from '../../ui/input/input.js';
 import { createListbox } from '../../ui/listbox/listbox.js';
@@ -94,7 +97,47 @@ export function createEAdditivesView({onAvailabilityChange}={}){
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
   const refresh=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-e-additives',variant:'mini',tooltip:true,onClick:()=>void load(true)});
-  headerActions.append(pageControls.headerActions,refresh);
+  const info=createIconButton({label:'Довідка про E-номери',icon:'info',action:'e-additives-guide',variant:'mini',tooltip:true,onClick:()=>void openGuide()});
+  info.setAttribute('aria-haspopup','dialog');
+  headerActions.append(pageControls.headerActions,refresh,info);
+  let guideOpen=false;
+  async function openGuide(){
+    if(guideOpen||signal.aborted)return;
+    guideOpen=true;
+    const content=document.createElement('div');
+    const loading=mountMaterialLoading(content,{label:'Завантаження довідки'});
+    let closed=false;
+    const request=new AbortController();
+    const addSourceLink=()=>{
+      const p=document.createElement('p');
+      p.append(createLink({label:'Відкрити текст довідки в Google Docs',href:E_ADDITIVE_GUIDE_URL,newTab:true}));
+      content.append(p);
+    };
+    const dialog=showDialog({title:'Харчові добавки: E-номери',content,size:'wide',confirmText:'Зрозуміло'});
+    const read=async()=>{
+      try{
+        const paragraphs=await loadEAdditiveGuide({signal:AbortSignal.any([signal,request.signal])});
+        if(closed||signal.aborted)return;
+        loading.destroy();
+        for(const paragraph of paragraphs){
+          const node=document.createElement(paragraph.heading?'h3':'p');
+          node.textContent=paragraph.text;
+          content.append(node);
+        }
+        if(paragraphs.cached){
+          const note=document.createElement('p');note.textContent='Показано збережену копію довідки. Актуальна редакція — у Google Docs.';content.append(note);
+        }
+        addSourceLink();
+      }catch{
+        if(closed||signal.aborted)return;
+        loading.destroy();
+        const message=document.createElement('p');message.textContent='Не вдалося завантажити довідку. Її можна відкрити в Google Docs.';
+        content.append(message);addSourceLink();
+      }
+    };
+    void read();
+    try{await dialog;}finally{closed=true;request.abort();loading.destroy();guideOpen=false;}
+  }
   retry.addEventListener('click',()=>void load(true),{signal});
   let snapshot=null,pending=null,detailsOpen=false;
   async function openDetails(row){

@@ -194,3 +194,49 @@ export function createInput({
     destroy() { disposeRotating?.(); controller.abort(); frame.destroy(); element.remove(); },
   });
 }
+
+
+// Text-like editing: one native control, with no separate display/edit mode.
+// Typography belongs to the surrounding text role; the field never adds a frame.
+export function createInlineInput({
+  label, id, name, value = '', disabled = false, readOnly = false,
+  onInput, onChange,
+} = {}) {
+  if (typeof label !== 'string' || !label.trim()) throw new TypeError('InlineInput label is required');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = id || 'pg-input-' + (++nextInputId);
+  if (name !== undefined) input.name = name;
+  input.className = 'pg-input--inline';
+  input.setAttribute('aria-label', label);
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.disabled = Boolean(disabled);
+  input.readOnly = Boolean(readOnly);
+  const controller = new AbortController();
+  const {signal} = controller;
+  function syncTitle() { input.title = input.value; }
+  function setValue(next) {
+    input.value = String(next ?? '');
+    syncTitle();
+  }
+  input.addEventListener('input', event => {
+    syncTitle();
+    onInput?.(input.value, event);
+  }, {signal});
+  input.addEventListener('change', event => onChange?.(input.value, event), {signal});
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      input.blur();
+    }
+  }, {signal});
+  setValue(value);
+  return Object.freeze({
+    element:input, input, getValue:()=>input.value, setValue,
+    setDisabled(next) { input.disabled = Boolean(next); },
+    setReadOnly(next) { input.readOnly = Boolean(next); },
+    focus:()=>input.focus(),
+    destroy() { controller.abort(); input.remove(); },
+  });
+}

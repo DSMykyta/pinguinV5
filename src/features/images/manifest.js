@@ -10,7 +10,7 @@
  */
 
 export const TABS = Object.freeze([
-  { id: 'processing', label: 'Обробка' },
+  { id: 'processing', label: 'Обробка', scroll: 'contained' },
   { id: 'comparison', label: 'Порівняння' },
 ]);
 export const manifest = Object.freeze({

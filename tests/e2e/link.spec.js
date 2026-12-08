@@ -110,3 +110,28 @@ test('global link group exposes all grouped native links on a shared interactive
   await expect(panel).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+
+test('LinkGroup arrow follows the URL text rather than the far edge of the tooltip', async ({page})=>{
+  await page.goto('/tools');
+  await page.evaluate(async()=>{
+    const {createLinkGroup}=await import('/src/ui/link/link.js');
+    const group=createLinkGroup({label:'Перевірка стрілки',links:[{href:'https://www.activlab.pl/'},{href:'https://example.com/a-very-long-address-that-wraps-inside-the-shared-tooltip-without-overflow'}]});
+    document.body.append(group);
+  });
+  await page.getByRole('button',{name:'Перевірка стрілки: 2',exact:true}).focus();
+  await page.keyboard.press('Enter');
+  const panel=page.getByRole('dialog',{name:'Перевірка стрілки'});
+  await expect(panel).toBeVisible();
+  const short=panel.getByRole('link').first();
+  const geometry=await short.evaluate(el=>{
+    const label=el.querySelector('.pg-link__label'),icon=el.querySelector('.pg-link__indicator');
+    const range=document.createRange();range.selectNodeContents(label);
+    const last=Array.from(range.getClientRects()).at(-1),arrow=icon.getBoundingClientRect();
+    return {gap:arrow.left-last.right,remaining:el.getBoundingClientRect().right-arrow.right,font:parseFloat(getComputedStyle(el).fontSize)};
+  });
+  expect(Math.abs(geometry.gap)).toBeLessThan(geometry.font);
+  expect(geometry.remaining).toBeGreaterThan(geometry.font);
+  await expect(short.locator('.pg-link__indicator')).toHaveCSS('margin-inline-start','2.4px');
+  await page.keyboard.press('Escape');
+});

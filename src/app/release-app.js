@@ -12,6 +12,7 @@ import { applyTheme } from '../core/theme.js';
 import { mountShell } from '../shell/shell.js';
 import { mountLoginForm } from '../features/login-demo/index.js';
 import { showToast } from '../ui/toast/toast.js';
+import { mountMaterialLoading } from '../ui/busy-overlay/busy-overlay.js';
 
 async function request(action, payload = {}) {
   const response = await fetch('/api/auth', {
@@ -84,6 +85,12 @@ export function mountReleaseApp(host) {
   const onBack=()=>{if(!loggedIn&&location.pathname!==LOG_IN){replace(LOG_IN);showLogin();}};
   window.addEventListener('focus',onFocus);
   window.addEventListener('popstate',onBack);
+  // A restored session may need a network round trip before Shell exists.
+  let storage=null;
+  try{storage=window.localStorage;}catch{}
+  applyTheme(document.documentElement,loadPreferences(storage).theme,window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const initialLoading=mountMaterialLoading(host,{label:'Перевірка сесії'});
+  cleanup=()=>initialLoading.destroy();
   void check();
   return ()=>{disposed=true;cleanup();window.removeEventListener('focus',onFocus);window.removeEventListener('popstate',onBack);};
 }

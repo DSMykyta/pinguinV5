@@ -24,7 +24,7 @@
 .pg-data-row + .pg-data-row:not([data-pg-separator='false']) { border-top: 1px solid var(--pg-color-border); border-radius: 0; }
 
 .pg-data-row:hover { background: var(--pg-color-hover); }
-.pg-data-row[aria-current='true'] { background: var(--pg-color-selected); }
+.pg-data-row:is([aria-current='true'], [data-pg-selected='true']) { background: var(--pg-color-selected); }
 
 .pg-data-row__symbol {
   display: grid;

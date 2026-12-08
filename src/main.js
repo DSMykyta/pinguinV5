@@ -20,6 +20,7 @@ import './ui/button-group/button-group.css';
 import './ui/split-button/split-button.css';
 import './ui/data-row/data-row.css';
 import './ui/collection-view/collection-view.css';
+import './ui/size-transition/body-transition.css';
 import './ui/drag-reorder/drag-reorder.css';
 import './ui/cell-editor/cell-editor.css';
 import './ui/selection-actions/selection-actions.css';

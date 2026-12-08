@@ -22,7 +22,7 @@ import { buildDownloadFileName, createDownloadNameRegistry, getOutputExtension }
 import { downloadImage, writeImage, pickImageDirectory } from './image-export.js';
 
 export function createImageEditor() {
-  const page=createPageView({title:'Обробка зображень',showTitle:false});
+  const page=createPageView({title:'Обробка зображень',showTitle:false,contained:true});
   const controls=document.createElement('div');controls.className='pg-images__controls';
   const headerActions=document.createElement('div');
   configureToolbar(headerActions,{variant:'plain',density:'compact'});
@@ -41,14 +41,21 @@ export function createImageEditor() {
   const row=document.createElement('div');row.className='pg-images__dimensions';row.append(width.element,height.element);
   const apply=document.createElement('button');apply.type='button';apply.className='pg-button pg-button--outline';
   const square=document.createElement('button');square.type='button';square.className='pg-button pg-button--outline';square.textContent='Квадратизувати';
-  const folder=createIconButton({label:'Зберегти в обрану папку',icon:'folder-open',variant:'mini',tooltip:true,onClick:()=>void save(true)});
-  headerActions.append(folder);
+  const folder=createIconButton({label:'Зберегти в обрану папку',icon:'folder-open',variant:'corner',tooltip:true,onClick:()=>void save(true)});
+  const reset=createIconButton({label:'Оновити — очистити все',icon:'refresh',variant:'mini',tooltip:true,onClick:resetEditor});
+  headerActions.append(reset);
   const gallery=createPhotoGallery({
     label:'Галерея',sectionHeading:true,selectable:true,maxPhotos:50,maxBytes:MAX_FILE_BYTES,
     onChange:()=>void syncActive(),onActiveChange:()=>void syncActive(),
   });
   page.body.append(gallery.element);
   controls.append(format.element,square,mode.element,row,apply);
+  function resetEditor(){
+    if(busy||disposed)return;
+    if(!gallery.reset())return notify('Галерея зайнята','warning');
+    revision++;currentUrl=null;currentSize=null;
+    format.setValue('image/jpeg');mode.setDisabled(false);mode.setValue('resize');syncMode();syncButtons();
+  }
   function syncMode(){
     apply.textContent=mode.getValue()==='resize'?'Застосувати розмір':'Застосувати полотно';
     width.setValue(currentSize?.width??null);height.setValue(currentSize?.height??null);
@@ -57,7 +64,7 @@ export function createImageEditor() {
     const empty=!gallery.getValue().length;
     for(const button of [apply,square,folder])button.disabled=busy||empty;
     mode.setDisabled(busy||empty);width.input.disabled=height.input.disabled=busy||empty;
-    gallery.element.inert=busy;
+    gallery.element.inert=busy;reset.disabled=busy;
   }
   async function syncActive(){
     if(disposed)return;
@@ -127,8 +134,8 @@ export function createImageEditor() {
   syncMode();syncButtons();
   return {
     element:page.element,headerActions,
-    getAsideContext:()=>({title:'Обробка',controls,links:[],fabAction:{icon:'save',label:'Зберегти результат',onActivate:()=>void save()}}),
+    getAsideContext:()=>({title:'Обробка',controls,links:[],fabAccessory:folder,fabAction:{icon:'save',label:'Зберегти результат',onActivate:()=>void save()}}),
     refresh:()=>void syncActive(),
-    destroy(){disposed=true;revision++;gallery.destroy();[mode,format,width,height].forEach(item=>item.destroy());controls.remove();headerActions.remove();page.element.remove();},
+    destroy(){disposed=true;revision++;gallery.destroy();[mode,format,width,height].forEach(item=>item.destroy());controls.remove();folder.remove();headerActions.remove();page.element.remove();},
   };
 }

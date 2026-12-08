@@ -13,7 +13,7 @@
   block-size: calc(1.5 * var(--pg-compact-control-size));
   color: var(--pg-color-accent);
 }
-.pg-material-loader { position: relative; flex: none; }
+.pg-material-loader { position: relative; flex: none; margin: auto; }
 .pg-busy-overlay {
   position: fixed;
   inset: 0;

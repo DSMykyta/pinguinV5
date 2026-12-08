@@ -42,3 +42,18 @@
 }
 
 @media (max-width: 640px) { .pg-page { padding-block: 32px 56px; } }
+
+/* A page whose content owns its scrollports receives the actual remaining
+ * workspace height, excluding shared page padding and the title. */
+.pg-page[data-pg-contained] {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+.pg-page[data-pg-contained] > .pg-page__title { flex: 0 0 auto; }
+.pg-page[data-pg-contained] > .pg-page__body {
+  flex: 1 1 0;
+  min-block-size: 0;
+  container-type: size;
+}

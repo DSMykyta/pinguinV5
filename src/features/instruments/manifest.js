@@ -21,5 +21,8 @@ export const manifest = Object.freeze({
   route: '/instruments',
   type: 'tool',
   navigation: { icon: 'table-2', order: 0, tabs: TABS },
-  load: async () => { await loadGlossary(); return import('./index.js'); },
+  load: async () => {
+    const [,page]=await Promise.all([loadGlossary(),import('./index.js')]);
+    return page;
+  },
 });

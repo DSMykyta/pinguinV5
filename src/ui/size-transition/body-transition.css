@@ -1,0 +1,12 @@
+/*
+ * ╔ PINGUIN NEXT — SHARED BODY CROSSFADE LAYER
+ * ╠ ПРИЗНАЧЕННЯ: Інертна копія вихідного вмісту без зміни потоку.
+ * ║ ЗАЛЕЖНОСТІ: DOM geometry, body-transition.js.
+ * ║ ПУБЛІЧНИЙ API: .pg-body-transition__exit.
+ * ║ ПРИНЦИП: Спільний існуючий шар колекцій, без нового skin.
+ * ╚
+ */
+.pg-body-transition__exit {
+  position:absolute; z-index:1; overflow:hidden;
+  pointer-events:none; user-select:none;
+}

@@ -142,3 +142,27 @@ test('authenticated editor uses the existing glossary writer and stable record i
   assert.ok(changes.some(item=>item.updateCells.rows[0].values[0].userEnteredValue.stringValue===data[1]));
   assert.ok(changes.every(item=>item.updateCells.start.columnIndex!==0));
 });
+
+
+test('authenticated E guide returns ordinary document paragraphs from a fixed source',async()=>{
+  let principal=null,calls=0;
+  const handler=createHostedSheetsHandler('sheet',{
+    environment,session:{read:async()=>principal},
+    getDocumentAccessToken:async()=> 'document-reader',
+    fetcher:async(url,opts)=>{
+      calls++;
+      assert.equal(url,'https://docs.googleapis.com/v1/documents/1BD4709CLFkX-tX3bznmzdd3te8Bp_KBOWGNFpL9hEfA');
+      assert.equal(opts.headers.Authorization,'Bearer document-reader');
+      return {ok:true,json:async()=>({body:{content:[
+        {paragraph:{paragraphStyle:{namedStyleType:'HEADING_2'},elements:[{textRun:{content:'Група\n'}}]}},
+        {paragraph:{elements:[{textRun:{content:'Опис\n'}}]}},
+      ]}})};
+    },
+  });
+  const request={method:'GET',headers:{},url:'/api/sheets-read?source=eAdditiveGuide'};
+  const denied=response();await handler(request,denied);assert.equal(denied.statusCode,401);assert.equal(calls,0);
+  principal={id:'test',role:'viewer'};
+  const allowed=response();await handler(request,allowed);assert.equal(allowed.statusCode,200);
+  assert.deepEqual(allowed.body,{paragraphs:[{text:'Група',heading:true},{text:'Опис',heading:false}]});
+  assert.equal(calls,1);
+});

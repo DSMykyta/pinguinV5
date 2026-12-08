@@ -117,3 +117,27 @@
 .pg-input__inline-status-host:has(> .pg-input__inline-status:not(:empty)) > .pg-input__rotating-placeholder {
   visibility: hidden;
 }
+
+
+/* InlineInput: inherits the typography of ordinary text, not the framed
+ * Field. Keep exactly the same surface and metrics in every interaction. */
+.pg-input--inline {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 1lh;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  text-overflow: ellipsis;
+  cursor: text;
+  transition: none;
+}
+:where(.pg-input--inline) { color: inherit; }
+.pg-input--inline:disabled { cursor: not-allowed; }
