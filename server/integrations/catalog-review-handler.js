@@ -8,7 +8,7 @@
  */
 import { completedIds, reviewError } from './catalog-review-store.js';
 
-export async function serveReviewCompletion(req, res, { store, origin }) {
+export async function serveReviewCompletion(req, res, { store, origin, authorize }) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'private, no-store');
   const send = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
@@ -17,7 +17,12 @@ export async function serveReviewCompletion(req, res, { store, origin }) {
   if ((site && site !== 'same-origin' && site !== 'none') ||
       (req.headers.origin && req.headers.origin !== origin)) return send(403, { error: 'Доступ заборонено.' });
   try {
-    if (req.method === 'GET') return send(200, { completed: completedIds(await store.read()) });
+    if (authorize && !await authorize(req, res)) return send(403, { error: 'Доступ заборонено.' });
+    if (req.method === 'GET') {
+      const id = new URL(req.url ?? '/', 'http://localhost').searchParams.get('id');
+      if (id !== null && store.detail) return send(200, await store.detail(id));
+      return send(200, store.snapshot ? await store.snapshot() : { completed: completedIds(await store.read()) });
+    }
     if (req.method !== 'PUT') return send(405, { error: 'Непідтримувана дія.' });
     if (req.headers.origin !== origin ||
         !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
@@ -31,12 +36,12 @@ export async function serveReviewCompletion(req, res, { store, origin }) {
         for await (const part of req) {
           const bytes = Buffer.from(part);
           size += bytes.length;
-          if (size > 256) throw reviewError(413, 'Завеликий запит.');
+          if (size > 1024) throw reviewError(413, 'Завеликий запит.');
           parts.push(bytes);
         }
         payload = Buffer.concat(parts).toString('utf8');
       }
-      if (Buffer.byteLength(payload) > 256) throw reviewError(413, 'Завеликий запит.');
+      if (Buffer.byteLength(payload) > 1024) throw reviewError(413, 'Завеликий запит.');
       try { payload = JSON.parse(payload); }
       catch { throw reviewError(400, 'Неправильний JSON.'); }
     }

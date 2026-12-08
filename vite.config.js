@@ -14,7 +14,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { createGlossarySource,createServiceAccountToken } from './server/integrations/glossary-source.js';
 import { createGlossaryWriter } from './server/integrations/glossary-writer.js';
 import { createSheetTransport } from './server/integrations/sheet-transport.js';
-import { createLocalReviewStore } from './server/integrations/catalog-review-store.js';
+import { createLocalReviewStore,createSheetsReviewStore } from './server/integrations/catalog-review-store.js';
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
 import { isWorkPreview } from './server/integrations/release-mode.js';
@@ -24,7 +24,7 @@ const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address)
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
 function glossaryPlugin(environment, uiTest){
   const proxy = createLocalApiProxy();
-  const reviewStore=createLocalReviewStore();
+  const reviewStore=uiTest?createLocalReviewStore():createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
   const authorize=principal=>principal?.local===true;
   const read=createGlossarySource({environment,authorize});
   const write=createGlossaryWriter({environment,authorize,getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});

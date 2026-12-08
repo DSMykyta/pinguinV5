@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { serveReviewCompletion } from './catalog-review-handler.js';
-import { completedIds, createLocalReviewStore, createGitHubReviewStore } from './catalog-review-store.js';
+import { completedIds, createLocalReviewStore, createGitHubReviewStore, createSheetsReviewStore, REVIEW_SHEET_ID } from './catalog-review-store.js';
 
 const original = {
   '188': { ua: 'Опис', ru: 'Описание', sources: ['https://example.com'] },
@@ -74,4 +74,44 @@ test('endpoint rejects cross-origin and disabled deployments before touching sto
   assert.equal(writes, 0);
   assert.deepEqual(await respond(ok, { origin, store }), [200, { id: '188', completed: true }]);
   assert.equal(writes, 1);
+});
+
+
+test('Sheets audit resolves reordered columns and rows by exact local_id; only the boolean cell changes', async () => {
+  const keys=['audit','name_ua','local_id','new_description_ru','new_description_ua','available','product_url','etalon_id','violation_level'];
+  let rows=[[false,'First','536,537','RU','UA',true,'https://etalon.sport-atlet.ua/p/run/h=table','495,496','high'],
+    [false,'Second','123','','',false,'','123','critical']];
+  const writes=[];
+  const store=createSheetsReviewStore({getAccessToken:async()=> 'test',fetcher:async (raw,init={})=>{
+    const url=new URL(raw);
+    if(url.pathname.endsWith(':batchUpdate')){
+      const item=JSON.parse(init.body).requests[0].updateCells;
+      assert.equal(item.start.sheetId,REVIEW_SHEET_ID);
+      assert.equal(item.fields,'userEnteredValue');
+      assert.equal(item.start.columnIndex,0);
+      rows[item.start.rowIndex-1][item.start.columnIndex]=item.rows[0].values[0].userEnteredValue.boolValue;
+      writes.push(item);
+      return Response.json({});
+    }
+    if(url.pathname.includes('/values/'))return Response.json({values:[keys]});
+    const ranges=url.searchParams.getAll('ranges');
+    return Response.json({valueRanges:ranges.map(range=>{
+      const letter=range.match(/!([A-Z]+)2:/)[1];
+      const i=letter.charCodeAt(0)-65;
+      return {values:[rows.map(row=>row[i])]};
+    })});
+  }});
+  const snapshot=await store.snapshot();
+  assert.equal(snapshot.rows[0].ready,true);
+  assert.equal(snapshot.rows[0].ids[0],'536,537');
+  assert.equal(Object.hasOwn(snapshot.rows[0],'ua'),false);
+  rows.reverse();
+  await store.set('536,537',true);
+  assert.equal(writes[0].start.rowIndex,2);
+  assert.deepEqual((await store.snapshot()).completed,['536,537']);
+  assert.deepEqual(await store.detail('536,537'),{id:'536,537',ua:'UA',ru:'RU'});
+  await store.set('536,537',false);
+  assert.deepEqual((await store.snapshot()).completed,[]);
+  await assert.rejects(store.set('123',true),{status:409});
+  assert.equal(writes.length,2);
 });
