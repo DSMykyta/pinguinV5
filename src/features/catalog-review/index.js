@@ -18,7 +18,7 @@ import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
-import { createIconButton, setButtonColor } from '../../ui/button/button.js';
+import { createIconButton, setButtonColor, withButtonLoading } from '../../ui/button/button.js';
 import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
@@ -189,7 +189,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       render(row){
         const action=copyAction(row,key);
         if(!fixture&&!action.enabled)return '—';
-        const button=createIconButton({label:actionLabel,icon:'copy',variant:'mini',tooltip:true,onClick:action.run});
+        const button=createIconButton({label:actionLabel,icon:'copy',variant:'mini',tooltip:true,onClick:()=>withButtonLoading(button,action.run)});
         button.disabled=!action.enabled;
         return button;
       },
@@ -237,7 +237,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       items:['ua','ru'].map(key=>{
         const action=copyAction(row,key);
         return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,onClick:async()=>{
-          if(await action.run()&&!preview)markProgress(id,key);
+          const button=copy.element.querySelector('[data-pg-group-item="'+key+'"]');
+          if(await withButtonLoading(button,action.run)&&!preview)markProgress(id,key);
         }};
       })
     });

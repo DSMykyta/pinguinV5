@@ -264,3 +264,47 @@ test('card action requires title activation and successful copies of both langua
   await expect(card).toHaveCount(0);
   await expect(waiting).toBeDisabled();
 });
+
+
+test('copy uses the shared morphing button loading independently until clipboard settles',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.addInitScript(()=>{
+    window.reviewClipboardWrites=0;
+    window.reviewClipboardFinish=null;
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      readText:async()=>'',
+      writeText:()=>new Promise((resolve,reject)=>{
+        window.reviewClipboardWrites++;
+        window.reviewClipboardFinish=ok=>{if(ok)resolve();else reject(Error('Clipboard blocked'));};
+      })
+    }});
+  });
+  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{completed:[]}}));
+  await page.goto('/catalog-review');
+  await expect(rowFor(page)).toBeVisible();
+  await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Картка"]').click();
+  const card=page.getByRole('tabpanel').locator('[data-pg-row-id="188"]');
+  const ua=card.getByRole('button',{name:'Скопіювати UA'});
+  const ru=card.getByRole('button',{name:'Скопіювати RU'});
+  for(const [button,other,ok] of [[ua,ru,true],[ru,ua,false]]){
+    const before=await button.boundingBox();
+    await button.click();
+    await expect(button).toHaveAttribute('data-pg-loading','true');
+    await expect(button).toHaveAttribute('aria-busy','true');
+    await expect(other).not.toHaveAttribute('data-pg-loading','true');
+    const shape=await button.evaluate(el=>getComputedStyle(el,'::after').animationName);
+    expect(shape).toContain('pg-button-loading-morph');
+    const during=await button.boundingBox();
+    expect(during.width).toBeCloseTo(before.width,1);
+    expect(during.height).toBeCloseTo(before.height,1);
+    const writes=await page.evaluate(()=>window.reviewClipboardWrites);
+    await button.evaluate(el=>el.click());
+    expect(await page.evaluate(()=>window.reviewClipboardWrites)).toBe(writes);
+    await expect.poll(()=>page.evaluate(()=>typeof window.reviewClipboardFinish)).toBe('function');
+    await page.evaluate(ok=>{window.reviewClipboardFinish(ok);window.reviewClipboardFinish=null;},ok);
+    await expect(button).not.toHaveAttribute('data-pg-loading','true');
+    await expect(button).not.toHaveAttribute('aria-busy','true');
+    await expect(button).toBeEnabled();
+  }
+  await expect(page.getByRole('button',{name:'Ще не все'})).toBeDisabled();
+});
