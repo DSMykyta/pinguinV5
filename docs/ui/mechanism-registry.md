@@ -293,7 +293,7 @@
 - [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
-- **Зовнішня дія галереї:** `renderCardAction(row,{signal,card})` — один спільний слот активного запису, нерухомий відносно переходу; feature визначає бізнес-умови, кнопки та завершення. Catalog-review використовує чинні XS/L ButtonGroup, success/soft і Tooltip недоступності audit; L/XL мають спільний розмір шрифту 24/32px ([ButtonGroup](button-group.md)). [Контракт](collection-view.md#дія-активної-картки).
+- **Зовнішня дія галереї:** `renderCardAction(row,{signal,card})` — один спільний слот активного запису, нерухомий відносно переходу; обидва сусіди лишаються видимими, звичайне гортання використовує BodyTransition.reposition за ID, змахування — тільки для вилученої активної картки; feature визначає бізнес-умови, кнопки та завершення. Catalog-review використовує чинні XS/L ButtonGroup, success/soft і Tooltip недоступності audit; L/XL мають спільний розмір шрифту 24/32px ([ButtonGroup](button-group.md)). [Контракт](collection-view.md#дія-активної-картки).
 - [Контракт CollectionView](collection-view.md): A/B/C, спільний EmptyState / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією

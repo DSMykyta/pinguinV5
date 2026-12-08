@@ -169,7 +169,7 @@ export function createCollectionView({
     modePreference=createStoredChoice({storage,key:modeStorageKey,choices:modes,defaultValue:initialMode});
   }
   let currentMode=modePreference?.getValue()??initialMode;
-  let listPageSize=pageSize,changingMode=false,previousCardPage=1;
+  let listPageSize=pageSize,changingMode=false;
   const viewBody=()=>currentMode==='table'?tbody:currentMode==='card'?cardStage:tiles;
   let currentDensity=density;
   let sort=initialSort?{...initialSort}:null;
@@ -202,22 +202,37 @@ export function createCollectionView({
       if(cardCloud===cloud&&cloud.element.isConnected)cloud.mount();
     });
   }
-  function snapshotBody(next,shown,page){
+  function cardPositions(){
+    const positions=new Map();
+    if(currentMode!=='card'||presentation!=='ready'||cardStage.hidden||!bodyMotion.canAnimate())return positions;
+    for(const card of cardStage.children){
+      const id=card.dataset.pgRowId??card.dataset.pgCardPreviewId;
+      if(id!=null)positions.set(id,{rect:card.getBoundingClientRect(),opacity:Number(win.getComputedStyle(card).opacity)});
+    }
+    return positions;
+  }
+  function snapshotBody(next,shown){
     if(currentMode==='card'&&presentation==='ready'&&!cardStage.hidden){
       const old=cardStage.firstElementChild;
       const nextId=shown.length?String(getRowId(shown[0])):null;
       if(old&&old.dataset.pgRowId!==nextId&&['ready','no-results'].includes(next)){
-        const clone=cardStage.cloneNode(true);
-        clone.querySelectorAll('[id],[data-pg-row-id]').forEach(node=>{
+        // Navigation and filtering are not removal. Keep surviving cards and
+        // let the shared position transition move them to their new slots.
+        if(dataset.some(row=>String(getRowId(row))===old.dataset.pgRowId))return null;
+        // Only the removed active card leaves; never swipe its neighbors.
+        const clone=cardStage.cloneNode(false);
+        const card=old.cloneNode(true);
+        card.removeAttribute('data-pg-row-id');
+        card.querySelectorAll('[id],[data-pg-row-id]').forEach(node=>{
           node.removeAttribute('id');node.removeAttribute('data-pg-row-id');
         });
+        clone.append(card);
         const exit=bodyMotion.capture(cardStage,{content:clone});
         if(exit){
-          exit.direction=sortedRows().some(row=>String(getRowId(row))===old.dataset.pgRowId)&&page<previousCardPage?-1:1;
-          exit.axis='x';
-          const neighbor=cardStage.querySelector('[data-pg-card-offset="'+exit.direction+'"]');
-          const bounds=old.getBoundingClientRect(),other=neighbor?.getBoundingClientRect();
-          exit.distance=other?Math.abs((other.left+other.width/2)-(bounds.left+bounds.width/2)):bounds.width;
+          exit.direction=1;
+          exit.axis='y';
+          exit.distance=old.getBoundingClientRect().height;
+          exit.removedCard=true;
           return exit;
         }
       }
@@ -543,15 +558,16 @@ export function createCollectionView({
     // Temporary status must preserve the page and item count.
     // setRows() updates and clamps on recovery.
     if(dataState==='ready')pageControl.setTotal(all.length);
-    const {start,end,page}=pageControl.getState();
+    const {start,end}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
     const nextPresentation=dataState==='error'?'unavailable'
       :dataState==='loading'?'loading'
       :all.length===0?'no-results':'ready';
     // Cancel any previous visual layer before measuring. Rapid toggles always
     // keep the newest real data, never queue delayed renders.
-    const exit=snapshotBody(nextPresentation,shown,page);
-    if(currentMode==='card')previousCardPage=page;
+    const previousCards=cardPositions();
+    const oldActive=cardStage.firstElementChild?.dataset.pgRowId;
+    const exit=snapshotBody(nextPresentation,shown);
     bodyMotion.cancel();
     cleanupRows();
     tbody.replaceChildren();
@@ -762,7 +778,7 @@ export function createCollectionView({
     // Only the active record is interactive; adjacent real records show the queue.
     // They share the renderer and are disposed with the active record.
     if(currentMode==='card'&&shown.length){
-      for(const offset of renderCardAction?[1]:[-1,1]){
+      for(const offset of [-1,1]){
         const row=all[start+offset];
         if(!row)continue;
         const rowController=new AbortController();
@@ -770,6 +786,7 @@ export function createCollectionView({
         if(!(preview instanceof HTMLElement))throw new TypeError('renderCard must return HTMLElement');
         preview.classList.add('pg-collection-view__card');
         preview.dataset.pgCardOffset=String(offset);
+        preview.dataset.pgCardPreviewId=String(getRowId(row));
         preview.inert=true;
         preview.setAttribute('aria-hidden','true');
         cardStage.append(preview);
@@ -788,6 +805,7 @@ export function createCollectionView({
     tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
     cardStage.hidden=presentation!=='ready'||currentMode!=='card';
     cardActionHost.hidden=cardStage.hidden||!cardActionHost.childElementCount;
+    cardActionHost.toggleAttribute('data-pg-has-previous',currentMode==='card'&&start>0);
     syncCardCloud();
     empty.hidden=presentation==='ready';
     empty.toggleAttribute('data-pg-centered',!empty.hidden);
@@ -820,7 +838,10 @@ export function createCollectionView({
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
-    bodyMotion.play(exit,presentation==='no-results'?empty:viewBody());
+    bodyMotion.play(exit,exit?.removedCard?null:presentation==='no-results'?empty:viewBody());
+    if(currentMode==='card'&&!cardStage.hidden&&oldActive!==cardStage.firstElementChild?.dataset.pgRowId){
+      bodyMotion.reposition([...cardStage.children].map(card=>({element:card,from:previousCards.get(card.dataset.pgRowId??card.dataset.pgCardPreviewId)})).filter(item=>item.from));
+    }
   }
   function setRows(next) {
     if(!Array.isArray(next))throw new TypeError('Rows must be array');
