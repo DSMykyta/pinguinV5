@@ -15,7 +15,7 @@ import { TABS } from './manifest.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCheckbox } from '../../ui/checkbox/checkbox.js';
-import { createBadgeSummary } from '../../ui/badge/badge.js';
+import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
@@ -132,7 +132,16 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return name;
   }
   function linkCell(row, kind, { signal } = {}) {
-    if (!fixture) return row.productUrl ? createLinkGroup({label:'ID Еталону',links:[{href:row.productUrl}],signal}) : '—';
+    if (!fixture) {
+      if (!row.productUrl) return '—';
+      const button = createIconButton({
+        label:'Відкрити товар в Еталоні (нова вкладка)',icon:'link',variant:'mini',
+        tone:'secondary',appearance:'soft',tooltip:true,
+        onClick:()=>view.open(row.productUrl,'_blank','noopener,noreferrer'),
+      });
+      button.dataset.pgTooltip=row.productUrl;
+      return button;
+    }
     const link = getLink(row, kind);
     if (!link) return '—';
     const element = createLink({ label: kind + (link.confirmed ? '' : ' ?'), href: link.href, newTab: true });
@@ -148,6 +157,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       render(row) {
         const live = !fixture && (key==='ua'||key==='ru');
         const value = reviewOf(row)?.[key];
+        const hasDescription=live ? (key==='ua'?row.hasUa:row.hasRu)===true : typeof value==='string'&&Boolean(value.trim());
+        if(live&&!hasDescription)return '—';
         const button = createIconButton({
           label: actionLabel, icon: 'copy', variant: 'mini', tooltip: true,
           onClick: async () => {
@@ -156,7 +167,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
             catch { showToast('Опис недоступний у таблиці.', {type:'warning'}); }
           },
         });
-        button.disabled = live ? !(key==='ua'?row.hasUa:row.hasRu) : typeof value !== 'string' || !value.trim();
+        button.disabled = !hasDescription;
         return button;
       },
     };
@@ -169,6 +180,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   const availabilityLabel = row => row.available ? 'Є' : 'Немає';
   const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак порушень'}[row.level]??row.level);
+  const availabilityBadge = row => createBadge({variant:'text',value:availabilityLabel(row),tone:row.available?'success':'neutral',appearance:'soft'}).element;
+  const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft',wrap:true}).element;
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
@@ -177,8 +190,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     ...(fixture ? [{ key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') }] : []),
     ...(fixture ? [copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
       copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU')] : [
-      { key:'available',label:'Наявність',width:100,filterable:true,filterValue:availabilityLabel,render:availabilityLabel },
-      { key:'level',label:'Порушення',width:120,filterable:true,filterValue:violationLabel,render:violationLabel },
+      { key:'available',label:'Наявність',width:124,filterable:true,filterValue:availabilityLabel,render:availabilityBadge },
+      { key:'level',label:'Порушення',width:156,filterable:true,filterValue:violationLabel,render:violationBadge },
     ]),
     copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),

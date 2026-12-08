@@ -43,28 +43,34 @@ test('local catalog renders only live columns and never requires account login',
 });
 
 
-test('live catalog uses the shared link group and combines availability and violation filters',async({page})=>{
+test('live catalog opens single product URL directly, uses status badges and filters',async({page,context})=>{
   test.skip(process.env.PG_TEST_LOCAL_WORK!=='1','Requires regular local development server');
   await page.setViewportSize({width:1440,height:900});
   const href='https://etalon.sport-atlet.ua/p/run/h=table&a%5Bfilter%5D%5BID%5D=IN%7C147';
   const rows=[
     ['188',true,'critical'],['189',false,'critical'],['190',true,'high'],['191',true,'conditional'],['192',false,'no_signals']
-  ].map(([id,available,level])=>({ids:[id],name:'Product '+id,etalonId:'147',productUrl:href,available,level,ready:true,hasUa:true,hasRu:true}));
+  ].map(([id,available,level])=>({ids:[id],name:'Product '+id,etalonId:'147',productUrl:href,available,level,ready:id==='188',hasUa:id==='188',hasRu:id==='188'}));
   await page.route('**/api/catalog-review-completion',route=>route.fulfill({json:{writable:false,completed:[],rows}}));
   await page.goto('/catalog-review');
   const panel=page.getByRole('tabpanel');
-  const trigger=panel.locator('[data-pg-row-id="188"] [data-pg-column="ID"]').getByRole('button',{name:'ID Еталону: 1'});
+  const trigger=panel.locator('[data-pg-row-id="188"] [data-pg-column="ID"]').getByRole('button',{name:'Відкрити товар в Еталоні (нова вкладка)'});
   await expect(trigger).toBeVisible();
   await expect(trigger).toHaveAttribute('data-pg-tone','secondary');
   await expect(trigger).toHaveAttribute('data-pg-appearance','soft');
   await expect(trigger).toHaveText('');
   await trigger.hover();
-  const linkPanel=page.getByRole('dialog',{name:'ID Еталону',exact:true});
-  await expect(linkPanel).toBeVisible();
-  await expect(linkPanel.getByRole('link')).toHaveCount(1);
-  await expect(linkPanel.getByRole('link')).toHaveAttribute('href',href);
-  await expect(linkPanel.getByRole('link')).toHaveAttribute('target','_blank');
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#pg-global-tooltip')).toHaveText(href);
+  await context.route('https://etalon.sport-atlet.ua/**',route=>route.fulfill({body:'test destination'}));
+  const popupPromise=context.waitForEvent('page');
+  await trigger.click();
+  const popup=await popupPromise;
+  await popup.waitForURL(href);
+  await popup.close();
+  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="level"] .pg-badge')).toHaveAttribute('data-pg-tone','danger');
+  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="available"] .pg-badge')).toHaveAttribute('data-pg-tone','success');
+  await expect(panel.locator('[data-pg-row-id="189"] [data-pg-column="ua"]')).toHaveText('—');
+  await expect(panel.locator('[data-pg-row-id="189"] [data-pg-column="ru"] button')).toHaveCount(0);
+  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="ua"] button')).toBeEnabled();
   const available=panel.getByRole('button',{name:'Фільтр: Наявність',exact:true});
   await available.click();
   const availability=page.getByRole('dialog',{name:'Фільтр: Наявність',exact:true});
