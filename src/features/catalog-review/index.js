@@ -18,7 +18,8 @@ import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonColor, withButtonLoading } from '../../ui/button/button.js';
+import { createButtonGroup, configureButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -49,6 +50,15 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   let ordered = fixture ? [...catalog] : [];
   let complete = new Set(fixture ? Object.keys(reviews).filter(id => reviews[id].completed === true) : []);
   let loading = true, saving = false, refreshing = false, revision = 0, writable = fixture, loadError = '';
+  // Ephemeral per-record workflow, separate from the persisted audit flag.
+  const progress=new Map(),progressEvents=new EventTarget();
+  function markProgress(id,key){
+    if(events.signal.aborted||complete.has(id))return;
+    const done=progress.get(id)??new Set();
+    done.add(key);progress.set(id,done);
+    progressEvents.dispatchEvent(new Event('change'));
+  }
+  const allActionsDone=id=>['opened','ua','ru'].every(key=>progress.get(id)?.has(key));
   async function requestCompletion(body, id) {
     const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
     const response = await fetch(COMPLETION_URL + (id===undefined?'':'?id='+encodeURIComponent(id)), { ...request, cache: 'no-store', signal: events.signal });
@@ -64,16 +74,20 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
       if (started !== revision || events.signal.aborted) return;
       if (!fixture && (!Array.isArray(data.rows) || !data.rows.every(row=>Array.isArray(row.ids)&&row.ids.length===1&&typeof row.ids[0]==='string'&&typeof row.ready==='boolean'))) throw new Error('Invalid sheet snapshot');
+      const recovered=Boolean(loadError);
+      let snapshotChanged=false;
       if (!fixture) {
-        writable=data.writable===true;
+        const nextWritable=data.writable===true;
         const priority={critical:3,high:2,medium:1};
-        ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+        const nextRows=[...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+        snapshotChanged=writable!==nextWritable||JSON.stringify(ordered)!==JSON.stringify(nextRows);
+        writable=nextWritable;ordered=nextRows;
       }
       loadError='';
       const latest = new Set(data.completed);
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
-      if ((changed || !fixture) && !loading) paint();
+      if ((changed || snapshotChanged || recovered) && !loading) paint();
     } catch(error) { if (!events.signal.aborted) { loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».'; if(!loading)paint(); } }
     finally {
       refreshing = false;
@@ -87,10 +101,11 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     revision++;
     const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
     for (const input of disabled) input.disabled = true;
+    progressEvents.dispatchEvent(new Event('change'));
     try {
       const data = await requestCompletion({ id, completed });
       if (data.id !== id || data.completed !== completed) throw new Error('Unconfirmed completion');
-      if (completed) complete.add(id); else complete.delete(id);
+      if (completed) {complete.add(id);progress.delete(id);} else complete.delete(id);
     } catch(error) {
       if (!events.signal.aborted) showToast(error.message||'Не вдалося зберегти галочку.', { type: 'warning' });
     } finally {
@@ -106,16 +121,18 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return ordered.filter(row => complete.has(row.ids[0]) === (active === 'done'));
   }
   async function copyValue(value) {
-    try { await copyText(value); showToast('Скопійовано.', { type: 'success' }); }
-    catch { showToast('Не вдалося скопіювати.', { type: 'error' }); }
+    try { await copyText(value); showToast('Скопійовано.', { type: 'success' }); return true; }
+    catch { showToast('Не вдалося скопіювати.', { type: 'error' }); return false; }
   }
-  function completionCell(row) {
+  function completionCell(row, {signal}={}) {
     const id = row.ids[0], review = reviewOf(row);
-    return createCheckbox({
+    const checkbox=createCheckbox({
       label: row.name, showLabel: false, checked: complete.has(id),
       disabled: loading || saving || !writable || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
       onChange(checked) { void saveCompletion(id, checked); },
-    }).element;
+    });
+    signal?.addEventListener('abort',()=>checkbox.destroy(),{once:true});
+    return checkbox.element;
   }
   function xmlCell(row) {
     const group = document.createElement('span');
@@ -152,23 +169,28 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     }
     return element;
   }
+  function copyAction(row,key) {
+    const live=!fixture&&(key==='ua'||key==='ru');
+    const value=reviewOf(row)?.[key];
+    const enabled=live?(key==='ua'?row.hasUa:row.hasRu)===true:typeof value==='string'&&Boolean(value.trim());
+    return {enabled,async run(){
+      if(!enabled)return false;
+      if(!live)return copyValue(value);
+      try {
+        const data=await requestCompletion(null,row.ids[0]);
+        if(data.id!==row.ids[0]||typeof data[key]!=='string'||!data[key].trim())throw new Error('Missing description');
+        return await copyValue(data[key]);
+      }catch{showToast('Опис недоступний у таблиці.',{type:'warning'});return false;}
+    }};
+  }
   function copyColumn(key, label, actionLabel) {
     return {
-      key, label, width: 92, align: 'center', sortable: false, filterable: false,
-      render(row) {
-        const live = !fixture && (key==='ua'||key==='ru');
-        const value = reviewOf(row)?.[key];
-        const hasDescription=live ? (key==='ua'?row.hasUa:row.hasRu)===true : typeof value==='string'&&Boolean(value.trim());
-        if(live&&!hasDescription)return '—';
-        const button = createIconButton({
-          label: actionLabel, icon: 'copy', variant: 'mini', tooltip: true,
-          onClick: async () => {
-            if(!live) return copyValue(value);
-            try { const data=await requestCompletion(null,row.ids[0]); if(data.id!==row.ids[0]||typeof data[key]!=='string'||!data[key].trim())throw new Error('Missing description'); await copyValue(data[key]); }
-            catch { showToast('Опис недоступний у таблиці.', {type:'warning'}); }
-          },
-        });
-        button.disabled = !hasDescription;
+      key,label,width:92,align:'center',sortable:false,filterable:false,
+      render(row){
+        const action=copyAction(row,key);
+        if(!fixture&&!action.enabled)return '—';
+        const button=createIconButton({label:actionLabel,icon:'copy',variant:'mini',tooltip:true,onClick:()=>withButtonLoading(button,action.run)});
+        button.disabled=!action.enabled;
         return button;
       },
     };
@@ -189,6 +211,75 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return element;
   };
   const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
+  function renderCard(row,{signal,preview=false}={}){
+    const card=document.createElement('article');
+    const content=document.createElement('div');
+    content.className='pg-collection-view__record-content';
+    const header=document.createElement('div');
+    header.className='pg-collection-view__record-header';
+    const status=document.createElement('div');
+    status.className='pg-catalog-review__links';
+    if(!fixture)status.append(violationBadge(row),availabilityBadge(row));
+    header.append(status,completionCell(row,{signal}));
+    const name=document.createElement('h2');
+    name.className='pg-collection-view__record-title';
+    const id=row.ids[0],url=fixture?getLink(row,'ID')?.href:row.productUrl;
+    if(url){
+      const link=createLink({label:row.name,href:url,newTab:true});
+      if(!preview){
+        const opened=event=>{if(!event.defaultPrevented)markProgress(id,'opened');};
+        link.addEventListener('click',opened,{signal});
+        link.addEventListener('auxclick',event=>{if(event.button===1)opened(event);},{signal});
+      }
+      name.append(link);
+    }else name.append(nameCell(row));
+    const copy=createButtonGroup({label:'Копіювання описів',selection:'none',fill:true,size:'m',
+      items:['ua','ru'].map(key=>{
+        const action=copyAction(row,key);
+        return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,onClick:async()=>{
+          const button=copy.element.querySelector('[data-pg-group-item="'+key+'"]');
+          if(await withButtonLoading(button,action.run)&&!preview)markProgress(id,key);
+        }};
+      })
+    });
+    for(const button of copy.element.children)setButtonColor(button,{tone:'secondary',appearance:'soft'});
+    signal?.addEventListener('abort',()=>copy.destroy(),{once:true});
+    content.append(header,name,copy.element);card.append(content);
+    return card;
+  }
+  function renderCardAction(row,{signal,card}){
+    const id=row.ids[0],checkbox=card.querySelector('input[type="checkbox"]');
+    const group=document.createElement('div');
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Завершення картки');
+    const button=document.createElement('button');
+    button.type='button';button.className='pg-button pg-button--group';
+    group.append(button);
+    function sync(){
+      const ready=allActionsDone(id);
+      const blocked=ready&&!writable;
+      configureButtonGroup(group,{variant:'standard',appearance:'ghost',shape:'round',size:ready?'l':'xs'});
+      button.textContent=ready?'Готово':'Ще не все';
+      button.disabled=!ready||!checkbox||checkbox.disabled||saving||complete.has(id);
+      setButtonColor(button,{tone:ready?'success':'secondary',appearance:ready?'soft':'ghost'});
+      const reason=blocked?'Запис audit недоступний: підключення дозволяє лише читання.':
+        ready&&checkbox?.disabled&&!saving?'Завершення недоступне: перевірте готовність описів.':'';
+      if(reason){
+        group.dataset.pgTooltip=reason;
+        group.title=reason;
+        button.setAttribute('aria-description',reason);
+      }else{
+        delete group.dataset.pgTooltip;
+        group.removeAttribute('title');
+        button.removeAttribute('aria-description');
+      }
+    }
+    progressEvents.addEventListener('change',sync,{signal});
+    button.addEventListener('click',()=>{
+      if(!button.disabled&&checkbox&&!checkbox.disabled)checkbox.click();
+    },{signal});
+    sync();return group;
+  }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
@@ -206,7 +297,9 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   ];
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],
-    rows: null, pageSize, modes: ['table'],
+    rows: null, pageSize, modes: tab.id==='pending'?['table','card']:['table'],
+    modeStorageKey:'pg:v1:catalog-review:'+tab.id+':view',
+    renderCard,renderCardAction:tab.id==='pending'?renderCardAction:null,onModeChange:()=>syncContext(),
   })]));
   function paint() {
     if (!loading) {
@@ -218,7 +311,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const collection = collections[active];
     setHeaderActions?.(collection.headerActions);
     setFooterContent(collection.footerContent);
-    setPageFabContext?.(createPaginationFabContext({
+    setPageFabContext?.(collection.getMode()==='card'?null:createPaginationFabContext({
       getState: collection.getPagination, setPageSize: value => {
         pageSize = value;
         collection.setPageSize(value);
@@ -232,7 +325,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     onChange(id) {
       active = id;
       const collection = collections[id];
-      collection.setPageSize(pageSize);
+      if(collection.getMode()!=='card')collection.setPageSize(pageSize);
       collection.setPage(1);
       paint();
       syncContext();

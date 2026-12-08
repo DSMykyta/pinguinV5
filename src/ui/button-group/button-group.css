@@ -34,11 +34,13 @@
 }
 .pg-button-group[data-pg-size='l'] {
   --pg-button-group-height: 96px;
+  --pg-button-group-font-size: 24px;
   --pg-button-group-padding: 28px;
   --pg-button-group-inner-radius: 16px;
 }
 .pg-button-group[data-pg-size='xl'] {
   --pg-button-group-height: 136px;
+  --pg-button-group-font-size: 32px;
   --pg-button-group-padding: 36px;
   --pg-button-group-inner-radius: 20px;
 }

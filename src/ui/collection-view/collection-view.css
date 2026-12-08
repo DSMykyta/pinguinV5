@@ -57,7 +57,7 @@
   outline: 2px solid var(--pg-color-focus); outline-offset: 2px;
 }
 .pg-collection-view__table-scroll[hidden], .pg-collection-view__tiles[hidden],
-.pg-collection-view__empty[hidden] { display: none; }
+.pg-collection-view__card-stage[hidden], .pg-collection-view__card-action[hidden], .pg-collection-view__empty[hidden] { display: none; }
 .pg-table {
   width: 100%;
   border-collapse: separate; border-spacing: 0;
@@ -351,6 +351,76 @@
   gap: var(--pg-collection-tile-gap); align-content: start; align-items: start; min-inline-size: 0;
   padding: var(--pg-collection-tile-padding);
 }
+/* Universal single-record gallery. Only the center card accepts input. */
+.pg-collection-view[data-pg-view='card'] {overflow:hidden;}
+/* One stationary decorative backdrop; the card stage alone moves. */
+.pg-collection-view > .pg-collection-view__card-cloud {
+  position:absolute;inset:0;margin:auto;
+  inline-size:100%;block-size:100%;
+  z-index:0;
+}
+.pg-collection-view__card-stage {
+  position:relative;z-index:1;
+  flex:1 1 auto;min-block-size:0;min-inline-size:0;
+  display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);
+  place-items:center;box-sizing:border-box;
+  container-type:size;
+}
+.pg-collection-view__card-stage > .pg-collection-view__card {
+  grid-area:1 / 1;
+  box-sizing:border-box;
+  inline-size:min(28rem,80cqw,calc(100cqh - 2 * var(--pg-space-4)));
+  aspect-ratio:1;
+  min-block-size:min-content;
+  /* Opaque blue surface: text contrast is independent of the moving cloud.
+     Secondary/soft buttons layer a deeper blue fill without a new palette. */
+  background:color-mix(in srgb, var(--pg-tone-secondary-base) 14%, var(--pg-color-surface));
+  border-color:color-mix(in srgb, var(--pg-tone-secondary-on-soft) 65%, var(--pg-color-surface));
+}
+.pg-collection-view__card-stage > .pg-collection-view__card[data-pg-card-offset] {
+  pointer-events:none;user-select:none;opacity:.48;
+}
+.pg-collection-view__card-stage > [data-pg-card-offset='-1'] {
+  transform:translateX(calc(-100% - var(--pg-space-3))) scale(.85);
+}
+.pg-collection-view__card-stage > [data-pg-card-offset='1'] {
+  transform:translateX(calc(100% + var(--pg-space-3))) scale(.85);
+}
+.pg-collection-view__card-stage > .pg-collection-view__card:not([data-pg-card-offset]) {
+  z-index:1;
+  box-shadow:0 6px 22px var(--pg-color-shadow);
+}
+.pg-collection-view__card-action {
+  position:absolute;z-index:2;
+  inset-inline-start:var(--pg-space-4);inset-block-start:50%;
+  inline-size:calc(50% - min(14rem,40cqw) - 2 * var(--pg-space-4));
+  transform:translateY(-50%);
+  display:grid;place-items:center;
+}
+@container (max-width: 760px) {
+  .pg-collection-view__card-action {
+    position:relative;inset:auto;transform:none;inline-size:auto;
+    flex:none;padding:var(--pg-space-3);
+  }
+}
+.pg-collection-view__record-content {
+  flex:1 1 auto;display:grid;grid-template-rows:auto 1fr auto;
+  gap:var(--pg-space-4);
+  min-inline-size:0;
+  padding:clamp(var(--pg-space-3), 4cqw, var(--pg-space-8));
+  overflow-wrap:anywhere;
+}
+.pg-collection-view__record-header {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:var(--pg-space-3);min-inline-size:0;
+}
+.pg-collection-view__record-header > :last-child {flex:none;}
+.pg-collection-view__record-title {
+  align-self:center;margin:0;
+  font-size:clamp(1.125rem,4.2cqw,1.75rem);
+  font-weight:600;line-height:1.3;min-inline-size:0;
+}
+.pg-body-transition__exit > .pg-collection-view__card-stage {inline-size:100%;block-size:100%;}
 /* Fixed grids retain their column count and intrinsic readable tile width.
  * The existing scrollport handles overflow on narrow screens. */
 .pg-collection-view[data-pg-fixed-tile-columns] .pg-collection-view__tiles {

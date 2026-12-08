@@ -18,21 +18,33 @@ export function createBodyTransition({element}) {
     return element.isConnected&&element.getClientRects().length>0&&
       !reduced.matches&&typeof element.animate==='function';
   }
-  function options(){
+  function options(spatial=false){
     const style=win.getComputedStyle(element);
-    const token=style.getPropertyValue('--pg-motion-effects-normal-duration').trim();
+    const token=style.getPropertyValue(spatial?'--pg-motion-spatial-selection-duration':'--pg-motion-effects-normal-duration').trim();
     const duration=parseFloat(token)*(token.endsWith('ms')?1:1000);
     return {duration:Number.isFinite(duration)?duration:210,
-      easing:style.getPropertyValue('--pg-motion-effects-ease').trim()||'ease-out',fill:'both'};
+      easing:style.getPropertyValue(spatial?'--pg-motion-spatial-ease':'--pg-motion-effects-ease').trim()||'ease-out',fill:'both'};
   }
   function play(next,incoming){
     if(!next)return;
     if(!canAnimate()){next.cleanup?.();next.layer.remove();return;}
     exit=next;
-    const timing=options();
-    next.animation=next.layer.animate([{opacity:next.opacity},{opacity:0}],timing);
+    const direction=next.direction;
+    const spatial=direction===1||direction===-1;
+    const timing=options(spatial);
+    const axis=next.axis==='x'?'X':'Y';
+    const distance=Number.isFinite(next.distance)&&next.distance>0?next.distance:100;
+    const unit=Number.isFinite(next.distance)&&next.distance>0?'px':'%';
+    const translate=sign=>'translate'+axis+'('+(sign*distance)+unit+')';
+    const exitFrames=spatial
+      ?[{transform:translate(0),opacity:next.opacity},{transform:translate(-direction),opacity:0}]
+      :[{opacity:next.opacity},{opacity:0}];
+    next.animation=next.layer.animate(exitFrames,timing);
     if(incoming){
-      const current=incoming.animate([{opacity:next.incomingOpacity},{opacity:1}],timing);
+      const enterFrames=spatial
+        ?[{transform:translate(direction),opacity:0},{transform:translate(0),opacity:1}]
+        :[{opacity:next.incomingOpacity},{opacity:1}];
+      const current=incoming.animate(enterFrames,timing);
       enter=current;
       current.finished.then(()=>{if(enter===current){enter=null;current.cancel();}}).catch(()=>{});
     }

@@ -96,6 +96,7 @@ export function createPageOutlet({ content, pageName, sidebar, localNavigation, 
       if (revision !== pageRevision || controller.signal.aborted) return;
       onLocalTabs?.(null);
       localNavigation.replaceChildren();
+      onAsideContext(null);
       clearLoading();
       console.error('Page failed to load:', page.id, error);
       content.replaceChildren(createRouteMessage(

@@ -7,20 +7,22 @@
  * ║ collection-header.js, collection-filters.js, ../icon/icon.js, ../pagination/pagination.js.          ║
  * ║ ПУБЛІЧНИЙ API: createCollectionView()                                                               ║
  * ║ ПРИНЦИП: one legacy-inspired pagination service and existing Menu actions. Data fetching,           ║
- * ║ persistence and business actions belong to the caller.                                              ║
+ * ║ business actions belong to the caller; view choice is shared.                                              ║
  * ╚═════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
 import { createViewSwitch } from '../view-switch/view-switch.js';
+import { createStoredChoice } from '../../core/preferences.js';
 import { createCheckbox } from '../checkbox/checkbox.js';
 import { createMenu } from '../menu/menu.js';
 import { createIcon } from '../icon/icon.js';
 import { createIconButton } from '../button/button.js';
 import { createCollectionHeader } from './collection-header.js';
 import { getFilterValues, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
-import { createPagination } from '../pagination/pagination.js';
+import { createPagination, DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createEmptyState } from '../empty-state/empty-state.js';
+import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
 import { createBodyTransition } from '../size-transition/body-transition.js';
 import { createFallbackPlan } from '../image-fallback/image-fallback.js';
 import { mountPhotoCharmHover } from '../photo-charm/photo-charm.js';
@@ -69,8 +71,8 @@ function validateColumns(columns) {
   }
 }
 export function createCollectionView({
-  label,rows=null,columns,getRowId=row=>row.id,renderTile,tileColumns=null,
-  modes=['table'],initialMode='table',initialSort=null,
+  label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,renderCardAction=null,tileColumns=null,
+  modes=['table'],initialMode='table',modeStorageKey=null,initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
 }={}) {
@@ -78,10 +80,12 @@ export function createCollectionView({
   if(typeof getRowId!=='function')throw new TypeError('getRowId must be a function');
   validateColumns(columns);
   if(!Array.isArray(modes)||!modes.length||new Set(modes).size!==modes.length||
-    modes.some(mode=>!['table','tiles'].includes(mode))||!modes.includes(initialMode)||
-    (modes.includes('tiles')&&typeof renderTile!=='function')) {
-    throw new TypeError('Collection requires valid view modes and tile renderer');
+    modes.some(mode=>!['table','tiles','card'].includes(mode))||!modes.includes(initialMode)||
+    (modes.includes('tiles')&&typeof renderTile!=='function')||
+    (modes.includes('card')&&typeof renderCard!=='function')) {
+    throw new TypeError('Collection requires valid view modes and matching renderers');
   }
+  if(renderCardAction!==null&&(typeof renderCardAction!=='function'||!modes.includes('card')))throw new TypeError('Card action requires card mode and a renderer');
   if(initialSort!==null&&(!columns.some(col=>col.key===initialSort.key&&col.sortable!==false)||
       !['asc','desc'].includes(initialSort.direction)))throw new TypeError('Invalid initial sort');
   if(!Array.isArray(rowActions)||rowActions.some(item=>!item||
@@ -124,6 +128,14 @@ export function createCollectionView({
   tiles.className='pg-collection-view__tiles pg-scrollbar';
   tiles.setAttribute('role','list');
   tiles.setAttribute('aria-label','Плитки: '+label);
+  const cardStage=document.createElement('div');
+  cardStage.className='pg-collection-view__card-stage';
+  cardStage.setAttribute('role','region');
+  cardStage.setAttribute('aria-label','Картка: '+label);
+  cardStage.hidden=true;
+  const cardActionHost=document.createElement('div');
+  cardActionHost.className='pg-collection-view__card-action';
+  cardActionHost.hidden=true;
   const empty=document.createElement('div');
   empty.className='pg-collection-view__empty';
   empty.textContent='Немає записів';
@@ -147,7 +159,18 @@ export function createCollectionView({
   const cellEditor = typeof onEditCell === 'function' && columns.some(column=>column.editable)
     ? createCellEditor({host:element}) : null;
   let dataset=[];
-  let currentMode=initialMode;
+  // Every switchable collection has a stable identity; the caller supplies
+  // only the key and default. Both user and programmatic mode changes persist.
+  let modePreference=null;
+  if(modes.length>1){
+    if(!modeStorageKey)throw new TypeError('Switchable collection requires modeStorageKey');
+    let storage=null;
+    try{storage=element.ownerDocument.defaultView.localStorage;}catch{/* Storage may be blocked. */}
+    modePreference=createStoredChoice({storage,key:modeStorageKey,choices:modes,defaultValue:initialMode});
+  }
+  let currentMode=modePreference?.getValue()??initialMode;
+  let listPageSize=pageSize,changingMode=false,previousCardPage=1;
+  const viewBody=()=>currentMode==='table'?tbody:currentMode==='card'?cardStage:tiles;
   let currentDensity=density;
   let sort=initialSort?{...initialSort}:null;
   let query='';
@@ -158,10 +181,50 @@ export function createCollectionView({
   // selection, pagination and keyboard focus update synchronously.
   const win=element.ownerDocument.defaultView;
   const bodyMotion=createBodyTransition({element});
-  function snapshotBody(next){
+  // A single backdrop belongs to the gallery, not to a record.
+  // Its WebGL canvas never enters the outgoing animation clone.
+  let cardCloud=null,cardCloudFrame=0;
+  function clearCardCloud(){
+    if(cardCloudFrame)win.cancelAnimationFrame(cardCloudFrame);
+    cardCloudFrame=0;
+    cardCloud?.destroy();cardCloud=null;
+  }
+  function syncCardCloud(){
+    if(cardStage.hidden){clearCardCloud();return;}
+    if(!cardCloud){
+      cardCloud=createCloudGradient({tone:'tertiary',background:'page'});
+      cardCloud.element.classList.add('pg-collection-view__card-cloud');
+      element.insertBefore(cardCloud.element,cardStage);
+    }
+    const cloud=cardCloud;
+    if(!cardCloudFrame)cardCloudFrame=win.requestAnimationFrame(()=>{
+      cardCloudFrame=0;
+      if(cardCloud===cloud&&cloud.element.isConnected)cloud.mount();
+    });
+  }
+  function snapshotBody(next,shown,page){
+    if(currentMode==='card'&&presentation==='ready'&&!cardStage.hidden){
+      const old=cardStage.firstElementChild;
+      const nextId=shown.length?String(getRowId(shown[0])):null;
+      if(old&&old.dataset.pgRowId!==nextId&&['ready','no-results'].includes(next)){
+        const clone=cardStage.cloneNode(true);
+        clone.querySelectorAll('[id],[data-pg-row-id]').forEach(node=>{
+          node.removeAttribute('id');node.removeAttribute('data-pg-row-id');
+        });
+        const exit=bodyMotion.capture(cardStage,{content:clone});
+        if(exit){
+          exit.direction=sortedRows().some(row=>String(getRowId(row))===old.dataset.pgRowId)&&page<previousCardPage?-1:1;
+          exit.axis='x';
+          const neighbor=cardStage.querySelector('[data-pg-card-offset="'+exit.direction+'"]');
+          const bounds=old.getBoundingClientRect(),other=neighbor?.getBoundingClientRect();
+          exit.distance=other?Math.abs((other.left+other.width/2)-(bounds.left+bounds.width/2)):bounds.width;
+          return exit;
+        }
+      }
+    }
     if(!bodyMotion.canAnimate()||!['ready','no-results'].includes(presentation)||
         !['ready','no-results'].includes(next)||presentation===next)return null;
-    const outgoing=presentation==='no-results'?empty:currentMode==='table'?tbody:tiles;
+    const outgoing=presentation==='no-results'?empty:viewBody();
     if(outgoing.hidden||!outgoing.getClientRects().length)return null;
     const opacity=Number(win.getComputedStyle(outgoing).opacity);
     const incomingOpacity=bodyMotion.isRunning()?1-opacity:0;
@@ -203,7 +266,7 @@ export function createCollectionView({
       }
       copy.append(colgroup,tbody.cloneNode(true));content.append(copy);
     }else {
-      const copy=tiles.cloneNode(true);
+      const copy=outgoing.cloneNode(true);
       copy.style.height=rect.height+'px';
       content.append(copy);
     }
@@ -220,7 +283,7 @@ export function createCollectionView({
 
   const switcher=modes.length>1?createViewSwitch({
     modes,value:currentMode,
-    onChange(next) {setMode(next);onModeChange?.(next);},
+    onChange(next) {setMode(next);},
   }):null;
 
   // One compact disclosure for the real header controls, not duplicated filters.
@@ -248,8 +311,9 @@ export function createCollectionView({
   const compact=win.matchMedia('(max-width: 640px)');
   compact.addEventListener('change',()=>setColumnsOpen(false),{signal:controller.signal});
   const pageControl=createPagination({
-    total:0,pageSize,
-    onChange:()=>renderData(),
+    total:0,pageSize:currentMode==='card'?1:pageSize,
+    sizes:modes.includes('card')?[1,...DEFAULT_PAGE_SIZES]:DEFAULT_PAGE_SIZES,
+    onChange:()=>{if(!changingMode)renderData();},
     label:'Сторінки: '+label,
   });
 
@@ -315,7 +379,7 @@ export function createCollectionView({
   thead.append(heading);
   table.append(caption,thead,tbody);
   tableScroller.append(table);
-  element.append(tableScroller,tiles,empty);
+  element.append(tableScroller,tiles,cardStage,cardActionHost,empty);
   // Pagination has exactly one visual owner: the Shell Footer. Never append it to Main.
 
   function closeHeaders() {
@@ -407,7 +471,7 @@ export function createCollectionView({
   }
   function restoreRowFocus(previous) {
     if(!previous)return;
-    const view=currentMode==='table'?tbody:tiles;
+    const view=viewBody();
     const hosts=[...view.children];
     const host=hosts.find(item=>item.dataset.pgRowId===previous.id)
       ??hosts[Math.min(previous.index,hosts.length-1)];
@@ -479,18 +543,21 @@ export function createCollectionView({
     // Temporary status must preserve the page and item count.
     // setRows() updates and clamps on recovery.
     if(dataState==='ready')pageControl.setTotal(all.length);
-    const {start,end}=pageControl.getState();
+    const {start,end,page}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
     const nextPresentation=dataState==='error'?'unavailable'
       :dataState==='loading'?'loading'
       :all.length===0?'no-results':'ready';
     // Cancel any previous visual layer before measuring. Rapid toggles always
     // keep the newest real data, never queue delayed renders.
-    const exit=snapshotBody(nextPresentation);
+    const exit=snapshotBody(nextPresentation,shown,page);
+    if(currentMode==='card')previousCardPage=page;
     bodyMotion.cancel();
     cleanupRows();
     tbody.replaceChildren();
     tiles.replaceChildren();
+    cardStage.replaceChildren();
+    cardActionHost.replaceChildren();
     const fallbackPlan=currentMode==='tiles'?createFallbackPlan(all.map(row=>String(getRowId(row)))):null;
     for(const row of shown) {
       const id=String(getRowId(row));
@@ -678,7 +745,36 @@ export function createCollectionView({
         }
         tiles.append(wrapper);
       }
+      if(currentMode==='card'){
+        const card=renderCard(row,{signal:rowController.signal});
+        if(!(card instanceof HTMLElement))throw new TypeError('renderCard must return HTMLElement');
+        card.classList.add('pg-collection-view__card');
+        card.dataset.pgRowId=id;
+        cardStage.append(card);
+        if(renderCardAction){
+          const action=renderCardAction(row,{signal:rowController.signal,card});
+          if(!(action instanceof HTMLElement))throw new TypeError('renderCardAction must return HTMLElement');
+          cardActionHost.append(action);
+        }
+      }
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
+    }
+    // Only the active record is interactive; adjacent real records show the queue.
+    // They share the renderer and are disposed with the active record.
+    if(currentMode==='card'&&shown.length){
+      for(const offset of renderCardAction?[1]:[-1,1]){
+        const row=all[start+offset];
+        if(!row)continue;
+        const rowController=new AbortController();
+        const preview=renderCard(row,{signal:rowController.signal,preview:true});
+        if(!(preview instanceof HTMLElement))throw new TypeError('renderCard must return HTMLElement');
+        preview.classList.add('pg-collection-view__card');
+        preview.dataset.pgCardOffset=String(offset);
+        preview.inert=true;
+        preview.setAttribute('aria-hidden','true');
+        cardStage.append(preview);
+        rowControls.push({rowController});
+      }
     }
     // Data existence and filtered result count are distinct. All collections
     // share this presentation contract; neither state changes Shell geometry.
@@ -690,6 +786,9 @@ export function createCollectionView({
     tableScroller.hidden=!showTable;
     tableScroller.toggleAttribute('data-pg-no-results',showTable&&presentation==='no-results');
     tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
+    cardStage.hidden=presentation!=='ready'||currentMode!=='card';
+    cardActionHost.hidden=cardStage.hidden||!cardActionHost.childElementCount;
+    syncCardCloud();
     empty.hidden=presentation==='ready';
     empty.toggleAttribute('data-pg-centered',!empty.hidden);
     if(presentation==='ready'){
@@ -721,7 +820,7 @@ export function createCollectionView({
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
-    bodyMotion.play(exit,presentation==='no-results'?empty:currentMode==='table'?tbody:tiles);
+    bodyMotion.play(exit,presentation==='no-results'?empty:viewBody());
   }
   function setRows(next) {
     if(!Array.isArray(next))throw new TypeError('Rows must be array');
@@ -768,12 +867,26 @@ export function createCollectionView({
     if(!modes.includes(next))throw new RangeError('Unsupported view mode');
     closeHeaders();
     const changed=currentMode!==next;
+    const before=pageControl.getState(),wasCard=currentMode==='card';
     currentMode=next;
     switcher?.setValue(next);
     element.dataset.pgView=next;
     columnsButton.hidden=next!=='table';
-    if(changed)setColumnsOpen(false);
-    if(changed)renderData();
+    if(changed){
+      modePreference?.setValue(next);
+      setColumnsOpen(false);
+      if(wasCard||next==='card'){
+        changingMode=true;
+        try{
+          if(!wasCard)listPageSize=before.pageSize;
+          const size=next==='card'?1:listPageSize;
+          pageControl.setPageSize(size);
+          pageControl.setPage(size?Math.floor(before.start/size)+1:1);
+        }finally{changingMode=false;}
+      }
+      renderData();
+      onModeChange?.(next);
+    }
   }
   function setDensity(next) {
     if(!DENSITIES.has(next))throw new RangeError('Unsupported collection density');
@@ -809,11 +922,15 @@ export function createCollectionView({
       if(!selected.size)return;selected.clear();syncSelection();notifySelection();
     },
     getPagination:pageControl.getState,setPage:pageControl.setPage,
-    setPageSize:pageControl.setPageSize,setRows,
+    setPageSize(next){
+      if(currentMode==='card')return;
+      if(!DEFAULT_PAGE_SIZES.includes(next))throw new RangeError('Unsupported collection page size');
+      listPageSize=next;pageControl.setPageSize(next);
+    },setRows,
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      bodyMotion.destroy();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
+      bodyMotion.destroy();clearCardCloud();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
     },
   });
 }

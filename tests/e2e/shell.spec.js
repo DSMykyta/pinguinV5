@@ -116,3 +116,30 @@ test('corner FAB only appears for actual page actions, never documentation links
   await expect(fab).toBeHidden();
 });
 
+
+test('empty aside is unmounted and does not reserve pinned space; real content restores the preference',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/tools');
+  const shell=page.locator('.pg-shell');
+  const toggle=page.locator('[data-pg-action="aside-toggle"]');
+  const aside=page.locator('#pg-aside-panel');
+  await toggle.click();
+  await expect(aside).toBeVisible();
+  await page.locator('[data-pg-action="aside-pin"]').click();
+  await expect(shell).toHaveAttribute('data-pg-aside-mode','docked');
+  await page.locator('a[href="/catalog-review"]').click();
+  await expect(page.getByRole('heading',{name:'Перевірка описів',exact:true}).first()).toBeVisible();
+  await expect(aside).toHaveCount(0);
+  await expect(toggle).toBeHidden();
+  await expect(shell).toHaveAttribute('data-pg-aside-mode','floating');
+  await expect(shell).toHaveAttribute('data-pg-aside-state','closed');
+  await expect(page.locator('.pg-shell__content')).toBeVisible();
+  await page.locator('a[href="/tools"]').click();
+  await expect(aside).toBeVisible();
+  await expect(toggle).toBeVisible();
+  await expect(shell).toHaveAttribute('data-pg-aside-mode','docked');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/catalog-review');
+  await expect(aside).toHaveCount(0);
+  await expect(toggle).toBeHidden();
+});

@@ -6,9 +6,9 @@ Status: interactive design review preview in Tools → «Макети даних
 
 ## Architecture: one dataset, two presentations
 
-- `src/ui/collection-view/`: shared `createCollectionView({ label, rows, columns, getRowId, renderTile?, modes?, initialMode?, onModeChange? })`; it renders a native semantic `<table>` and (if supported) a responsive card layout from the **same row objects**. Sorting is shared, not implemented twice. It owns neither persistence, navigation, business data nor the Shell.
+- `src/ui/collection-view/`: shared `createCollectionView({ label, rows, columns, getRowId, renderTile?, renderCard?, modes?, initialMode?, modeStorageKey?, onModeChange? })`; it renders a native semantic `<table>` and (if supported) a responsive card layout from the **same row objects**. Sorting is shared, not implemented twice. It owns view-mode persistence through the shared preferences primitive, but not navigation, business data or the Shell.
 - `src/ui/view-switch/`: the shared segmented radio switch with one sliding plate and SVG list/tile icons, supplied to the **existing** Shell header actions slot as needed. A page with table-only mode does not show a switch.
-- `src/core/preferences.js`: existing Shell persistence is extended with generic JSON read/write and a validated stored-choice primitive. Feature IDs produce independent versioned keys (`pg:v1:tools-data-views:view`, future `pg:v1:brands:view`). The Shell sidebar and aside continue using their existing keys and contracts, now with the same primitive storage IO. No localStorage logic in UI components.
+- `src/core/preferences.js`: existing Shell persistence is extended with generic JSON read/write and a validated stored-choice primitive. Feature IDs produce independent versioned keys (`pg:v1:tools-data-views:view`, future `pg:v1:brands:view`). The Shell sidebar and aside continue using their existing keys and contracts, now with the same primitive storage IO. CollectionView delegates storage IO to createStoredChoice; features provide only their stable key.
 - `src/shell/page-outlet.js` exposes `setHeaderActions(node)` to a feature. The Shell supplies a single managed slot before existing search/context buttons and clears it on route changes. Tools removes these controls when a different tab is active. This is the only contextual header slot.
 - `src/features/tools/data-views-demo.js` provides fictional sample Brands records; it does not ship a real Brands feature, backend, new page header or unrequested create/search buttons.
 
@@ -368,3 +368,25 @@ Photo Charm монтує ореол повністю видимого фото �
 `.pg-collection-view__card-content` — чинні геометрія й типографіка плиток E-добавок, перенесені до CollectionView для повторного використання у Brands: h3 в один рядок, p до трьох рядків, спільні токени. Не створювати feature-specific дублікати.
 
 Спільні `.pg-collection-view__card-photo` та `.pg-collection-view__card-id` повторно використовують попередню геометрію E-добавок (без зміни вигляду). Опційний `column.searchValue(row)` додає приховані синоніми до існуючого пошуку без окремої видимої колонки.
+
+## Одиночне представлення `card` (08.12.2026)
+
+Опційний режим `card` із `renderCard(row,{signal})` використовує канонічну поверхню картки, спільний ViewSwitch і той самий Pagination із фіксованим одним записом. Повернення до таблиці відновлює попередній pageSize. Універсальний stage центрований і не прокручується. BodyTransition підтримує вертикальний просторовий перехід зі спільними motion tokens, інертним вихідним шаром і reduced motion. Feature визначає вміст та підтверджує бізнес-операцію до заміни запису; незмінний запис не запускає перехід.
+
+### Галерейна геометрія `card`
+
+Одна активна квадратна картка, реальні сусідні записи зліва/справа (якщо існують), 85% масштабу, 48% непрозорості, inert/aria-hidden. Пагінація і підтверджений audit використовують спільний BodyTransition: вихід ліворуч/вхід праворуч, зворотна навігація навпаки; відстань виміряна за центрами сусідніх карток. Квадрат вписується у workspace; мінімальний розмір за вмістом дозволяє довгим назвам переноситися. Заголовок, відступи та header/content належать універсальному режиму, не feature. Reduced motion вимикає перехід, не приховує сусідів.
+
+### Колір і фон галереї
+
+Одиночні картки мають непрозору поверхню із 14% чинного secondary-base поверх surface та контур із 65% secondary-on-soft поверх surface; стандартна тінь виділяє активну картку. Плитки й таблиці не змінюються. Один спільний CloudGradient tertiary/page позаду stage, поза його DOM і вихідними копіями, зберігає фазу при переходах між картками. При виході з режиму або знищенні колекції renderer звільняється; reduced motion та невидимі вкладки обслуговує існуючий CloudGradient. Footer може мати навігацію без page-size FAB: Shell ховає FAB при null-контексті, не ховаючи Pagination. Під час виходу всього footer зберігається попередня reveal-анімація.
+
+## Постійне подання колекцій
+
+Для `modes.length > 1` передати обов’язковий стабільний версійований `modeStorageKey` до `createCollectionView`. `initialMode` — лише дефолт, збережений дозволений режим має пріоритет і читається до створення ViewSwitch та Pagination. `setMode()` і перемикач використовують один шлях збереження; зміни даних, сортування, фільтрів і навігація не скидають вибір. Невідоме значення або недоступний localStorage не блокує UI. У режимі card pageSize=1 навіть при відновленні після reload. Однорежимні колекції не читають і не записують вибір. `CollectionPageControls` лише передає ключ/дефолт, зберігає щільність окремо і не створює другий власник режиму.
+
+Існуючі ключі без міграції: `pg:v1:e-additives:view`, `pg:v1:brands:brands:view`, `pg:v1:brands:lines:view`, `pg:v1:tools-data-views:view`, `pg:v1:tools-media-library:view`. Новий `pg:v1:catalog-review:pending:view`. «Виконані» лише table. Збереження локальне в межах origin та профілю браузера; не синхронізується між localhost, preview, production або пристроями. Не створювати локальні механізми persistence. Приймання OPEN до браузерних тестів.
+
+## Дія активної картки
+
+Опційний `renderCardAction(row,{signal,card})` у CollectionView монтує штатний контроль поза карткою, ліворуч від stage; він не потрапляє в анімаційні копії. За вузької області контроль переходить під stage. За наявності дії ліва зона зарезервована, показується лише наступна приглушена картка. Бізнес-умови доступності й обробники визначає feature, життєвий цикл належить CollectionView.

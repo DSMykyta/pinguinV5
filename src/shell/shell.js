@@ -117,6 +117,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   contextButton.classList.add('pg-shell__context-button', 'pg-icon-button--corner');
   contextButton.setAttribute('aria-controls', 'pg-aside-panel');
   contextButton.setAttribute('aria-haspopup', 'true');
+  contextButton.hidden = true;
   const search = createSearch({
     onExpandedChange(expanded) {
       contextTools.dataset.pgSearchExpanded = String(expanded);
@@ -277,6 +278,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
         currentFooterContent = null;
         footerPanel.replaceChildren();
         footerPanel.remove();
+        pageFab.setContext(null);
         pageFab.element.hidden = true;
       } });
     }
@@ -303,8 +305,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
     if (moving && focused !== document.activeElement && focused.isConnected) focused.focus({preventScroll:true});
   }
   workspace.append(header, localNavigationFrame, content, footer);
-  shell.append(sidebar.element, workspace, aside.element,
-    asideFab.element, backdrop);
+  shell.append(sidebar.element, workspace, asideFab.element, backdrop);
   host.replaceChildren(shell);
   syncCompactChrome();
   const footerResize = new ResizeObserver(() => shell.style.setProperty('--pg-mobile-footer-height', footer.offsetHeight + 'px'));
@@ -338,7 +339,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
     shell, workspace, sidebar, aside, asideFab, backdrop, mobileNavButton, contextButton,
     preferences, viewport, systemColor,
   });
-  let asideAvailable=true,routeQuickActions=true;
+  let asideAvailable=false,routeQuickActions=true;
   function updateView() {
     renderShellView(mobileNavOpen, mobileAsideOpen, asideAvailable);
   }
@@ -400,10 +401,21 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       scheduleContextTools();
     },
     onAsideContext: context => {
-      asideAvailable=context?.unavailable!==true;
+      // A title or FAB action alone does not constitute Aside content.
+      // Keep the saved pin preference, but never dock an empty panel.
+      asideAvailable=context?.unavailable!==true &&
+        (context?.controls instanceof HTMLElement || Boolean(context?.links?.length));
       contextButton.hidden=!asideAvailable;
-      if(!asideAvailable)mobileAsideOpen=false;
-      aside.setContext(context);
+      if(asideAvailable){
+        if(!aside.element.isConnected)shell.insertBefore(aside.element,backdrop);
+        aside.setContext(context);
+      }else{
+        mobileAsideOpen=false;
+        if(aside.element.contains(document.activeElement)||document.activeElement===contextButton)
+          content.focus({preventScroll:true});
+        aside.element.remove();
+        aside.setContext(null);
+      }
       asideFab.setContext(context);
       asideFab.element.hidden=!routeQuickActions||!asideFab.hasActions();
       updateView();
@@ -415,7 +427,9 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       if (context) {
         pageFab.element.hidden = false;
         pageFab.setContext({ fabActions: context });
-      } else if (!footerPanel.isConnected) {
+      } else if (footer.dataset.pgHasContent === 'true' || !footerPanel.isConnected) {
+        // A footer may retain navigation without a page-size action (card mode).
+        pageFab.setContext(null);
         pageFab.element.hidden = true;
       }
     },
@@ -428,7 +442,8 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       // Route metadata controls visibility, not component placement or skin.
       headerActions.hidden = page?.shellControls?.headerActions === false;
       routeQuickActions=page?.shellControls?.quickActions!==false;
-      asideAvailable=true;contextButton.hidden=false;
+      asideAvailable=false;contextButton.hidden=true;
+      aside.element.remove();
       asideFab.setContext(null);
       asideFab.element.hidden = true;
       setFooterContent(null);

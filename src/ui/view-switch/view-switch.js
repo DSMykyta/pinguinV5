@@ -14,13 +14,14 @@ import { createSegmentSwitch } from '../segment-switch/segment-switch.js';
 const MODES = Object.freeze({
   table: { label: 'Таблиця', icon: 'table-2' },
   tiles: { label: 'Плитки', icon: 'layout-grid' },
+  card: { label: 'Картка', icon: 'crop-portrait' },
 });
 
 export function createViewSwitch({ modes = ['table', 'tiles'], value = 'table', onChange } = {}) {
   if (!Array.isArray(modes) || modes.length < 2 ||
       modes.some(mode => !Object.hasOwn(MODES, mode)) ||
       new Set(modes).size !== modes.length || !modes.includes(value)) {
-    throw new TypeError('View switch needs two unique valid modes and initial value');
+    throw new TypeError('View switch needs at least two unique valid modes and initial value');
   }
   const widget = createSegmentSwitch({
     label: 'Режим перегляду',

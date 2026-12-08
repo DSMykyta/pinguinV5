@@ -30,6 +30,7 @@
 - `src/core/sheet-access.js`
 - `src/core/sheet-columns.js`
 - `src/core/preferences.js`
+- **Постійне подання колекцій (08.12.2026):** `CollectionView` є єдиним власником вибору table/tiles/card через `createStoredChoice`. Для кожної колекції з двома або більше режимами обов’язковий стабільний `modeStorageKey`; зберігається при кожній зміні, відновлюється до першого render. Не дублювати у feature чи ViewSwitch. Ключі незалежні за сторінкою/вкладкою, існуючі ключі збережені. [Контракт](collection-view.md#постійне-подання-колекцій).
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
 
@@ -246,7 +247,7 @@
 
 - `src/ui/button/button.css`
 - `src/ui/button/button.js`
-- [Контракт Button](button.md) та [інвентар](button-inventory.md). `setButtonLoading` / `withButtonLoading`: сім центрованих морф-фігур Material 3, 22px або 18px mini; reduced motion — статична фігура. Production: активна кнопка Dialog (включно з Workspace Refresh), `refresh-glossary` і `refresh-e-additives` у Header; демо: `button-demo.js`. Регресії refresh: `tests/e2e/material-loading.spec.js` ([984648ec](https://github.com/DSMykyta/pinguinV5/commit/984648ec4d486dff77fba418d58365c6ec0edec7)).
+- [Контракт Button](button.md) та [інвентар](button-inventory.md). `setButtonLoading` / `withButtonLoading`: сім центрованих морф-фігур Material 3, 22px або 18px mini; reduced motion — статична фігура. Production: активна кнопка Dialog (включно з Workspace Refresh), `refresh-glossary` і `refresh-e-additives` у Header, копіювання описів catalog-review (картка й таблиця, від запиту до Clipboard); демо: `button-demo.js`. Регресії refresh: `tests/e2e/material-loading.spec.js` ([984648ec](https://github.com/DSMykyta/pinguinV5/commit/984648ec4d486dff77fba418d58365c6ec0edec7)).
 
 ### src/ui/cell-editor — Floating Cell Editor, редагування без reflow
 
@@ -292,6 +293,7 @@
 - [Compact records](collection-view.md): один DOM таблиці, primary + label/value, disclosure чинних column controls; document tables зберігають два editable стовпці.
 - `src/ui/collection-view/collection-page-controls.js`
 - `src/ui/collection-view/table-group-layout.js`
+- **Зовнішня дія галереї:** `renderCardAction(row,{signal,card})` — один спільний слот активного запису, нерухомий відносно переходу; feature визначає бізнес-умови, кнопки та завершення. Catalog-review використовує чинні XS/L ButtonGroup, success/soft і Tooltip недоступності audit; L/XL мають спільний розмір шрифту 24/32px ([ButtonGroup](button-group.md)). [Контракт](collection-view.md#дія-активної-картки).
 - [Контракт CollectionView](collection-view.md): A/B/C, спільний EmptyState / Material Loader, opacity crossfade тіла зі збереженням шапки та фокуса; ручне оновлення наявних даних — Button Loading у Header.
 
 ### src/ui/compound-field — Двомовне поле та Select + Input зі split-геометрією
