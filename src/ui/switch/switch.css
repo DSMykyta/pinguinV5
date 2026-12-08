@@ -42,3 +42,14 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-switch__control, .pg-switch__control::before { transition: none; }
 }
+
+/* Table cells already name the control. Same switch, no duplicate copy or
+ * secondary text in the row; async status remains accessible. */
+.pg-switch[data-pg-show-label='false'] .pg-switch__row {
+  justify-content: center; gap: 0;
+}
+.pg-switch[data-pg-show-label='false'] .pg-switch__status {
+  position: absolute; inline-size: 1px; block-size: 1px;
+  margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}

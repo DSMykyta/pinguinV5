@@ -27,8 +27,7 @@ export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideCon
     {key:'username',label:'Логін',mobileSummary:true},
     {key:'role',label:'Роль',mobileSummary:true,render:row=>createRoleBadge(row.role)},
     {key:'status',label:'Статус',width:140,align:'center',render:(row,{signal:rowSignal})=>{
-      const control=createSwitch({label:'Доступ',checked:row.status==='active',disabled:row.id===currentUserId||statusWrites.has(row.id),onChange:enabled=>setStatus(row.id,enabled)});
-      control.input.setAttribute('aria-label','Доступ: '+row.display_name);
+      const control=createSwitch({label:'Доступ: '+row.display_name,showLabel:false,checked:row.status==='active',disabled:row.id===currentUserId||statusWrites.has(row.id),onChange:enabled=>setStatus(row.id,enabled)});
       rowSignal.addEventListener('abort',()=>control.destroy(),{once:true});
       return control.element;
     }}
