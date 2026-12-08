@@ -1,8 +1,8 @@
 /**
  * ╔ PINGUIN NEXT — CATALOG REVIEW STORE
- * ╠ ПРИЗНАЧЕННЯ: Записує completed у наявний reviews.json.
+ * ╠ ПРИЗНАЧЕННЯ: Читає приватну чергу та записує тільки audit; JSON — тестовий архів.
  * ║ ЗАЛЕЖНОСТІ: Node fs/crypto, jsonc-parser, GitHub Contents API.
- * ║ ПУБЛІЧНИЙ API: createLocalReviewStore(), createGitHubReviewStore(), completedIds().
+ * ║ ПУБЛІЧНИЙ API: createSheetsReviewStore(), createLocalReviewStore(), createGitHubReviewStore(), completedIds().
  * ║ ПРИНЦИП: Зберігає тексти й форматування; повторює запис після конфлікту.
  * ╚
  */
@@ -10,6 +10,7 @@ import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import jsonc from 'jsonc-parser';
+import { resolveSheetColumns } from '../../src/core/sheet-columns.js';
 
 const path = 'src/features/catalog-review/reviews.json';
 const githubUrl = 'https://api.github.com/repos/DSMykyta/pinguinV5/contents/' + path;
@@ -90,5 +91,100 @@ export function createGitHubReviewStore({ token, fetcher = globalThis.fetch }) {
       }
       throw reviewError(409, 'Описи одночасно оновлюються. Повтори дію.');
     },
+  };
+}
+
+
+// Live review queue: one fixed private spreadsheet, one opaque local_id per row.
+// Never infer ID/extID from numeric-looking or comma-separated local_id values.
+export const REVIEW_SPREADSHEET_ID = '1UlpAydvbdoAxSZ9jCAtvHdN6QpywYzUlwEQcfoDr30w';
+export const REVIEW_SHEET_ID = 1643675198;
+const REVIEW_TAB = 'test_clean_grouped_etalon_legal_levels.csv';
+const REVIEW_KEYS = ['local_id','etalon_id','product_url','available','violation_level','name_ua','new_description_ua','new_description_ru','audit'];
+const columnLetter = index => {
+  let n=index+1, label='';
+  while(n>0){n--;label=String.fromCharCode(65+n%26)+label;n=Math.floor(n/26);}
+  return label;
+};
+const textValue = value => typeof value==='string'?value:'';
+const validReviewId = id => typeof id==='string' && id.length>0 && id.length<=256 && !/[\u0000-\u001f\u007f]/u.test(id);
+function safeProductUrl(value){
+  try {
+    const url=new URL(value);
+    return url.origin==='https://etalon.sport-atlet.ua' && url.pathname.startsWith('/p/run/') && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch}){
+  const base='https://sheets.googleapis.com/v4/spreadsheets/'+REVIEW_SPREADSHEET_ID;
+  const tab="'"+REVIEW_TAB+"'";
+  let queue=Promise.resolve();
+  async function request(path,options={}){
+    const token=await getAccessToken();
+    if(typeof token!=='string'||!token)throw reviewError(503,'Google Sheets не налаштовано.');
+    const response=await fetcher(base+path,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.headers??{})},redirect:'error',signal:AbortSignal.timeout(30000)});
+    if(!response.ok)throw reviewError(503,'Google Sheets не прийняв запит.');
+    return response.json();
+  }
+  async function load(){
+    const header=await request('/values/'+encodeURIComponent(tab+'!1:1')+'?valueRenderOption=UNFORMATTED_VALUE');
+    const schema=resolveSheetColumns(header.values?.[0],REVIEW_KEYS,{allowUnknown:true});
+    const params=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',majorDimension:'COLUMNS'});
+    for(const key of REVIEW_KEYS){const letter=columnLetter(schema.index(key));params.append('ranges',tab+'!'+letter+'1:'+letter);}
+    const data=await request('/values:batchGet?'+params);
+    if(!Array.isArray(data.valueRanges)||data.valueRanges.length!==REVIEW_KEYS.length)
+      throw reviewError(503,'Неповний знімок таблиці.');
+    const cols=Object.fromEntries(REVIEW_KEYS.map((key,i)=>{
+      const values=data.valueRanges[i].values?.[0];
+      if(!Array.isArray(values)||String(values[0]??'').trim()!==key)throw reviewError(409,'Шапка таблиці змінилася. Повторіть дію.');
+      return [key,values.slice(1)];
+    }));
+    const rows=[],ids=new Set();
+    for(let i=0;i<cols.local_id.length;i++){
+      const raw=cols.local_id[i];
+      if(raw===undefined||raw==='') {
+        if(REVIEW_KEYS.some(key=>key!=='local_id'&&cols[key][i]!==undefined&&cols[key][i]!==''))throw reviewError(503,'Рядок без local_id.');
+        continue;
+      }
+      const id=String(raw);
+      if(!validReviewId(id)||ids.has(id))throw reviewError(503,'Некоректний або дубльований local_id.');
+      ids.add(id);
+      const audit=cols.audit[i];
+      if(audit!==true&&audit!==false&&audit!==undefined&&audit!=='')throw reviewError(503,'Некоректне значення audit.');
+      const ua=textValue(cols.new_description_ua[i]),ru=textValue(cols.new_description_ru[i]);
+      rows.push({id,rowIndex:i+1,name:String(cols.name_ua[i]??''),etalonId:String(cols.etalon_id[i]??''),
+        productUrl:safeProductUrl(cols.product_url[i]),available:cols.available[i]===true,
+        level:textValue(cols.violation_level[i]),ua,ru,ready:Boolean(ua.trim()&&ru.trim()),completed:audit===true});
+    }
+    return {rows,auditIndex:schema.index('audit')};
+  }
+  const find=(data,id)=>{
+    if(!validReviewId(id))throw reviewError(400,'Некоректний local_id.');
+    const row=data.rows.find(item=>item.id===id);
+    if(!row)throw reviewError(404,'Товар відсутній у таблиці.');
+    return row;
+  };
+  return {
+    async snapshot(){
+      const {rows}=await load();
+      return {completed:rows.filter(r=>r.completed).map(r=>r.id),rows:rows.map(({id,name,etalonId,productUrl,available,level,ready,ua,ru})=>({
+        ids:[id],name,etalonId,productUrl,available,level,ready,hasUa:Boolean(ua.trim()),hasRu:Boolean(ru.trim())
+      }))};
+    },
+    async detail(id){const {ua,ru}=find(await load(),id);return {id,ua,ru};},
+    set(id,completed){
+      if(!validReviewId(id)||typeof completed!=='boolean')throw reviewError(400,'Неправильний local_id або стан галочки.');
+      const next=queue.then(async()=>{
+        const data=await load(),row=find(data,id);
+        if(completed&&!row.ready)throw reviewError(409,'Спочатку підготуйте обидва описи.');
+        if(row.completed===completed)return;
+        await request(':batchUpdate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{
+          updateCells:{start:{sheetId:REVIEW_SHEET_ID,rowIndex:row.rowIndex,columnIndex:data.auditIndex},
+            rows:[{values:[{userEnteredValue:{boolValue:completed}}]}],fields:'userEnteredValue'}
+        }]})});
+        if(find(await load(),id).completed!==completed)throw reviewError(409,'Google Sheets не підтвердив стан audit.');
+      });
+      queue=next.catch(()=>{});
+      return next;
+    }
   };
 }

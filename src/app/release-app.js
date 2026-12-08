@@ -11,6 +11,8 @@ import { loadPreferences } from '../core/preferences.js';
 import { applyTheme } from '../core/theme.js';
 import { mountShell } from '../shell/shell.js';
 import { mountLoginForm } from '../features/login-demo/index.js';
+import { showAccountDialog } from '../features/account/account-dialog.js';
+import { withButtonLoading } from '../ui/button/button.js';
 import { showToast } from '../ui/toast/toast.js';
 import { mountMaterialLoading } from '../ui/busy-overlay/busy-overlay.js';
 
@@ -21,8 +23,10 @@ async function request(action, payload = {}) {
     body:JSON.stringify({ action, ...payload }), signal:AbortSignal.timeout(25000),
   });
   if (!response.ok) {
+    const error = await response.json().catch(()=>null);
+    const code = typeof error?.code==='string' && /^(?:E[A-Z0-9_]+|UND_ERR_[A-Z_]+|BACKEND_[A-Z_]+|AbortError|TimeoutError|TypeError)$/.test(error.code) ? error.code : '';
     const message = response.status === 401 ? 'Невірний логін, пароль або завершена сесія.' :
-      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.';
+      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.' + (code?' ('+code+')':'');
     throw Object.assign(new Error(message),{status:response.status});
   }
   return response.json();
@@ -51,7 +55,7 @@ export function mountReleaseApp(host) {
     const disposeForm=mountLoginForm(host,{authenticate:async(username,password)=>{
       const result=await request('login',{username,password});
       if (!result.user?.id) throw new Error('Сервер не підтвердив вхід.');
-      showWorkspace();
+      showWorkspace(result.user);
     }});
     cleanup=()=>{
       systemColor.removeEventListener('change',syncTheme);
@@ -62,12 +66,29 @@ export function mountReleaseApp(host) {
     try { await request('logout'); showLogin(); }
     catch { showToast('Не вдалося завершити сесію. Повторіть дію.',{type:'error'}); }
   }
-  function showWorkspace() {
+  async function openAccount(button) {
+    if (disposed || !loggedIn || button.disabled) return;
+    try {
+      const result = await withButtonLoading(button, () => request('verify'));
+      if (disposed || !loggedIn || !button.isConnected) return;
+      if (!result.user?.id) throw new Error('Invalid profile');
+      await showAccountDialog(result.user);
+    } catch (error) {
+      if (disposed || !loggedIn || !button.isConnected) return;
+      if (error.status === 401) {
+        destination = pageRegistry.resolve(location.pathname)?.route ?? home;
+        showLogin();
+      } else {
+        showToast('Не вдалося завантажити кабінет. Повторіть дію.', {type:'error'});
+      }
+    }
+  }
+  function showWorkspace(user) {
     if (disposed) return;
     cleanup();
     loggedIn=true;
     replace(destination);
-    cleanup=mountShell(host,{onLogout:logout});
+    cleanup=mountShell(host,{onLogout:logout,onAccount:openAccount,accountName:user.display_name || user.username || ''});
   }
   async function check() {
     if (disposed||rechecking) return;
@@ -75,7 +96,7 @@ export function mountReleaseApp(host) {
     try {
       const result=await request('verify');
       if (!result.user?.id) throw new Error('Invalid session');
-      if (!loggedIn) showWorkspace();
+      if (!loggedIn) showWorkspace(result.user);
     } catch(error) {
       if (loggedIn && error.status===401) { destination=pageRegistry.resolve(location.pathname)?.route??home; showLogin(); }
       else if (!loggedIn) showLogin();

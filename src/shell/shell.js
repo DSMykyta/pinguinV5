@@ -25,7 +25,7 @@ import { mountEdgeScrollbar } from '../ui/scrollbar/scrollbar.js';
 
 const NARROW_QUERY = '(max-width: 1080px)';
 
-export function mountShell(host, {registry = pageRegistry, defaultRoute = registry.getNavigation()[0]?.route ?? '/instruments', onLogout = null} = {}) {
+export function mountShell(host, {registry = pageRegistry, defaultRoute = registry.getNavigation()[0]?.route ?? '/instruments', onLogout = null, onAccount = null, accountName = ''} = {}) {
   if (!host) throw new Error('Shell mount target is required');
 
   let storage = null;
@@ -180,7 +180,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   // The sidebar only renders registered, functional pages.
   let pendingSidebarTab = null;
   const sidebar = createSidebar({
-    pages: registry.getNavigation(), homeRoute: defaultRoute, onLogout,
+    pages: registry.getNavigation(), homeRoute: defaultRoute, onLogout, onAccount, accountName,
     onToggle() {
       if (viewport.matches) {
         closeMobileNavigation();
@@ -343,6 +343,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   }
 
   function closeMobileNavigation() {
+    sidebar.closeAccountMenu();
     mobileNavOpen = false;
     updateView();
     mobileNavButton.focus();
@@ -422,6 +423,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       refreshSearch();
     },
     onRouteChange(page) {
+      sidebar.closeAccountMenu();
       // Route metadata controls visibility, not component placement or skin.
       headerActions.hidden = page?.shellControls?.headerActions === false;
       routeQuickActions=page?.shellControls?.quickActions!==false;
@@ -495,6 +497,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   }
 
   function handleMediaChange() {
+    sidebar.closeAccountMenu();
     search.input.blur();
     asideFab.close();
     pageFab.close();
@@ -544,6 +547,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
     contextReveal.destroy();
     footerReveal.destroy();
     pageOutlet.dispose();
+    sidebar.destroy();
     aside.destroy();
     search.destroy();
     router.stop();

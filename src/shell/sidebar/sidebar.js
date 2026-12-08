@@ -13,6 +13,7 @@ import { createIcon } from '../../ui/icon/icon.js';
 import { createIconButton } from '../../ui/button/button.js';
 import { hasTabChoices } from '../../ui/tabs/tabs.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
+import { createMenu } from '../../ui/menu/menu.js';
 
 const THEME_LABELS = Object.freeze({
   light: 'Світла',
@@ -53,7 +54,7 @@ function createSidebarLink(page, onNavigate) {
   return link;
 }
 
-export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout }) {
+export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount, accountName = '' }) {
   const sidebar = document.createElement('aside');
   sidebar.id = 'pg-sidebar-panel';
   sidebar.className = 'pg-sidebar';
@@ -134,11 +135,30 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   });
   themeButton.classList.add('pg-sidebar__theme-button');
   bottom.append(themeButton);
-  if (onLogout) {
-    bottom.append(createIconButton({
-      label: 'Вийти', icon: 'logout', action: 'logout',
-      variant: 'corner', tooltip: true, onClick: onLogout,
-    }));
+  const accountItems = [
+    ...(onAccount ? [{label:'Профіль', value:'profile', icon:'person'}] : []),
+    ...(onLogout ? [{label:'Вийти', value:'logout', icon:'logout'}] : []),
+  ];
+  const accountMenu = accountItems.length ? createMenu({
+    label: 'Кабінет',
+    heading: accountName,
+    items: accountItems,
+    onSelect(value) {
+      if (value === 'profile') onAccount?.(accountMenu.trigger);
+      if (value === 'logout') onLogout?.();
+    },
+  }) : null;
+  if (accountMenu) {
+    // Compose the shared Menu trigger with the existing corner IconButton skin.
+    const {element, trigger} = accountMenu;
+    trigger.classList.remove('pg-button', 'pg-button--outline');
+    trigger.classList.add('pg-icon-button', 'pg-icon-button--corner');
+    trigger.replaceChildren(createIcon('person'));
+    trigger.setAttribute('aria-label', 'Кабінет');
+    trigger.dataset.pgAction = 'account';
+    trigger.dataset.pgTooltip = 'Кабінет';
+    trigger.setAttribute('data-pg-tooltip-always', '');
+    bottom.append(element);
   }
   sidebar.append(top, nav, bottom);
 
@@ -168,5 +188,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   }
 
   return { element: sidebar, brand, toggleButton: toggle,
-    themeButton, localNavigation, setTheme, setActiveRoute };
+    themeButton, localNavigation, setTheme, setActiveRoute,
+    closeAccountMenu: () => accountMenu?.close(),
+    destroy: () => accountMenu?.destroy() };
 }
