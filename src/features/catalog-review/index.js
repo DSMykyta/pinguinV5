@@ -19,6 +19,7 @@ import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
+import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
 
@@ -180,7 +181,13 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   const availabilityLabel = row => row.available ? 'Є' : 'Немає';
   const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак порушень'}[row.level]??row.level);
-  const availabilityBadge = row => createBadge({variant:'text',value:availabilityLabel(row),tone:row.available?'success':'neutral',appearance:'soft'}).element;
+  const availabilityBadge = row => {
+    const label=availabilityLabel(row);
+    const {element,badge}=createBadge({variant:'text',value:label,label,tone:row.available?'success':'neutral',appearance:'soft'});
+    badge.setAttribute('role','img');
+    badge.replaceChildren(createIcon(row.available?'check':'x'));
+    return element;
+  };
   const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft',wrap:true}).element;
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },

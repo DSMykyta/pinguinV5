@@ -67,7 +67,17 @@ test('live catalog opens single product URL directly, uses status badges and fil
   await popup.waitForURL(href);
   await popup.close();
   await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="level"] .pg-badge')).toHaveAttribute('data-pg-tone','danger');
-  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="available"] .pg-badge')).toHaveAttribute('data-pg-tone','success');
+  const present=panel.locator('[data-pg-row-id="188"] [data-pg-column="available"] .pg-badge');
+  const absent=panel.locator('[data-pg-row-id="189"] [data-pg-column="available"] .pg-badge');
+  await expect(present).toHaveAttribute('data-pg-tone','success');
+  await expect(absent).toHaveAttribute('data-pg-tone','neutral');
+  await expect(present).toHaveAttribute('aria-label','Є');
+  await expect(absent).toHaveAttribute('aria-label','Немає');
+  await expect(present).toHaveText('');
+  await expect(absent).toHaveText('');
+  const symbols=await page.evaluate(async()=>{const {createIcon}=await import('/src/ui/icon/icon.js');return ['check','x'].map(name=>createIcon(name).innerHTML);});
+  expect(await present.locator('svg').innerHTML()).toBe(symbols[0]);
+  expect(await absent.locator('svg').innerHTML()).toBe(symbols[1]);
   await expect(panel.locator('[data-pg-row-id="189"] [data-pg-column="ua"]')).toHaveText('—');
   await expect(panel.locator('[data-pg-row-id="189"] [data-pg-column="ru"] button')).toHaveCount(0);
   await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="ua"] button')).toBeEnabled();
