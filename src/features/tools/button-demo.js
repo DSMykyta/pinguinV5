@@ -11,7 +11,7 @@
 
 import { createIcon } from '../../ui/icon/icon.js';
 import { createSplitButton } from '../../ui/split-button/split-button.js';
-import { createIconButton, createSortButton, withButtonLoading } from '../../ui/button/button.js';
+import { createIconButton, createSortButton, setButtonColor, withButtonLoading } from '../../ui/button/button.js';
 
 export function createButtonDemo() {
   const element = document.createElement('section');
@@ -90,7 +90,10 @@ export function createButtonDemo() {
     onAction: () => { status.textContent = 'Демо: зберегти.'; },
     onSelect: (value, item) => { status.textContent = 'Демо: ' + item.label + '.'; },
   });
-  row.append(left, right, loading, compact, sort.element, micro, split.element);
+  const tertiaryWhite = textButton('Tertiary / white', 'copy', 'start');
+  setButtonColor(tertiaryWhite, { tone: 'tertiary', appearance: 'solid', foreground: 'white' });
+  tertiaryWhite.addEventListener('click', () => { void demonstrate(tertiaryWhite); });
+  row.append(left, right, loading, compact, sort.element, micro, split.element, tertiaryWhite);
   element.append(title, hint, row, status);
   return {
     element,

@@ -91,12 +91,16 @@ const APPEARANCES = new Set(['soft', 'solid', 'outline', 'ghost']);
  * Color-only decorator for existing buttons. Does not change geometry,
  * listeners or component ownership. Omitting tone clears a previous override.
  */
-export function setButtonColor(button, { tone, appearance } = {}) {
+export function setButtonColor(button, { tone, appearance, foreground } = {}) {
   if (!button?.dataset) throw new TypeError('A button element is required');
+  if (foreground != null && (foreground !== 'white' || tone == null || appearance !== 'solid')) {
+    throw new TypeError('White foreground requires a solid semantic button');
+  }
   if (tone == null) {
     if (appearance != null) throw new TypeError('Button appearance requires tone');
     delete button.dataset.pgTone;
     delete button.dataset.pgAppearance;
+    delete button.dataset.pgForeground;
     return button;
   }
   if (!TONES.has(tone)) throw new TypeError('Unknown button tone');
@@ -105,6 +109,8 @@ export function setButtonColor(button, { tone, appearance } = {}) {
   }
   button.dataset.pgTone = tone;
   button.dataset.pgAppearance = appearance ?? 'soft';
+  if (foreground === 'white') button.dataset.pgForeground = foreground;
+  else delete button.dataset.pgForeground;
   return button;
 }
 

@@ -933,6 +933,11 @@
   --pg-button-tone-on-solid: var(--pg-tone-info-on-solid);
 }
 
+/* Explicit solid white ink, independent of the default semantic contrast pair. */
+:is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='solid'][data-pg-foreground='white'] {
+  --pg-button-tone-on-solid: var(--pg-color-gradient-on);
+}
+
 /* Preserve every existing size, radius, layout and event handler. */
 :is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='soft'] {
   background: var(--pg-button-tone-soft);
@@ -975,6 +980,13 @@
 }
 :is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='solid']:is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true'], [data-pg-state='active']):not(:disabled) {
   background: color-mix(in srgb, var(--pg-button-tone-solid) 92%, black);
+  color: var(--pg-button-tone-on-solid);
+  filter: none;
+}
+/* The pressed layer of an explicitly white-ink solid button darkens the
+   same fill, not the entire control (which would dim its white label). */
+:is(.pg-button, .pg-icon-button)[data-pg-tone][data-pg-appearance='solid'][data-pg-foreground='white']:active:not(:disabled) {
+  background: color-mix(in srgb, var(--pg-button-tone-solid) 84%, black);
   color: var(--pg-button-tone-on-solid);
   filter: none;
 }

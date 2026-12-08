@@ -247,7 +247,7 @@
 
 - `src/ui/button/button.css`
 - `src/ui/button/button.js`
-- [Контракт Button](button.md) та [інвентар](button-inventory.md). `setButtonLoading` / `withButtonLoading`: сім центрованих морф-фігур Material 3, 22px або 18px mini; reduced motion — статична фігура. Production: активна кнопка Dialog (включно з Workspace Refresh), `refresh-glossary` і `refresh-e-additives` у Header, копіювання описів catalog-review (картка й таблиця, від запиту до Clipboard); демо: `button-demo.js`. Регресії refresh: `tests/e2e/material-loading.spec.js` ([984648ec](https://github.com/DSMykyta/pinguinV5/commit/984648ec4d486dff77fba418d58365c6ec0edec7)).
+- [Контракт Button](button.md) та [інвентар](button-inventory.md). Явний `foreground:'white'` для solid — спільний опційний API; копіювання картки catalog-review, демо Button, state layers від semantic solid ([кольори](semantic-colors.md)). `setButtonLoading` / `withButtonLoading`: сім центрованих морф-фігур Material 3, 22px або 18px mini; reduced motion — статична фігура. Production: активна кнопка Dialog (включно з Workspace Refresh), `refresh-glossary` і `refresh-e-additives` у Header, копіювання описів catalog-review (картка й таблиця, від запиту до Clipboard); демо: `button-demo.js`. Регресії refresh: `tests/e2e/material-loading.spec.js` ([984648ec](https://github.com/DSMykyta/pinguinV5/commit/984648ec4d486dff77fba418d58365c6ec0edec7)).
 
 ### src/ui/cell-editor — Floating Cell Editor, редагування без reflow
 
