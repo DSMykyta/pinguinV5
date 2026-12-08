@@ -1,8 +1,8 @@
 /**
  * ╔ PINGUIN NEXT — CATALOG REVIEW STORE
- * ╠ ПРИЗНАЧЕННЯ: Записує completed у наявний reviews.json.
+ * ╠ ПРИЗНАЧЕННЯ: Читає приватну чергу та записує тільки audit; JSON — тестовий архів.
  * ║ ЗАЛЕЖНОСТІ: Node fs/crypto, jsonc-parser, GitHub Contents API.
- * ║ ПУБЛІЧНИЙ API: createLocalReviewStore(), createGitHubReviewStore(), completedIds().
+ * ║ ПУБЛІЧНИЙ API: createSheetsReviewStore(), createLocalReviewStore(), createGitHubReviewStore(), completedIds().
  * ║ ПРИНЦИП: Зберігає тексти й форматування; повторює запис після конфлікту.
  * ╚
  */
@@ -129,11 +129,15 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
     const header=await request('/values/'+encodeURIComponent(tab+'!1:1')+'?valueRenderOption=UNFORMATTED_VALUE');
     const schema=resolveSheetColumns(header.values?.[0],REVIEW_KEYS,{allowUnknown:true});
     const params=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE',majorDimension:'COLUMNS'});
-    for(const key of REVIEW_KEYS){const letter=columnLetter(schema.index(key));params.append('ranges',tab+'!'+letter+'2:'+letter);}
+    for(const key of REVIEW_KEYS){const letter=columnLetter(schema.index(key));params.append('ranges',tab+'!'+letter+'1:'+letter);}
     const data=await request('/values:batchGet?'+params);
     if(!Array.isArray(data.valueRanges)||data.valueRanges.length!==REVIEW_KEYS.length)
       throw reviewError(503,'Неповний знімок таблиці.');
-    const cols=Object.fromEntries(REVIEW_KEYS.map((key,i)=>[key,data.valueRanges[i].values?.[0]??[]]));
+    const cols=Object.fromEntries(REVIEW_KEYS.map((key,i)=>{
+      const values=data.valueRanges[i].values?.[0];
+      if(!Array.isArray(values)||String(values[0]??'').trim()!==key)throw reviewError(409,'Шапка таблиці змінилася. Повторіть дію.');
+      return [key,values.slice(1)];
+    }));
     const rows=[],ids=new Set();
     for(let i=0;i<cols.local_id.length;i++){
       const raw=cols.local_id[i];

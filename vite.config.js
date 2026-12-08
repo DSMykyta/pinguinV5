@@ -18,7 +18,7 @@ import { createLocalReviewStore,createSheetsReviewStore } from './server/integra
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
 import { isWorkPreview } from './server/integrations/release-mode.js';
-import { createLocalApiProxy } from './server/integrations/local-api-proxy.js';
+import { createLocalApiProxy,verifyLocalApiSession } from './server/integrations/local-api-proxy.js';
 
 const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
@@ -37,6 +37,10 @@ function glossaryPlugin(environment, uiTest){
         const local = loopback(req.socket.remoteAddress) && localHost(req.headers.host);
         return serveReviewCompletion(req, res, {
           store: local ? reviewStore : null,
+          authorize: uiTest ? undefined : async (request,response)=>{
+            const account=await verifyLocalApiSession(request,response);
+            return request.method==='GET'?['admin','editor','viewer'].includes(account?.role):['admin','editor'].includes(account?.role);
+          },
           origin: local ? (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host : null,
         });
       }

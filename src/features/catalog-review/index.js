@@ -47,7 +47,6 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const fixture = typeof __PG_UI_TEST__ !== 'undefined' && __PG_UI_TEST__;
   let ordered = fixture ? [...catalog] : [];
   let complete = new Set(fixture ? Object.keys(reviews).filter(id => reviews[id].completed === true) : []);
-  const legacyNames = new Map(catalog.map(row=>[row.ids[0],row.name]));
   let loading = true, saving = false, refreshing = false, revision = 0;
   async function requestCompletion(body, id) {
     const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
@@ -69,7 +68,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
       if ((changed || !fixture) && !loading) paint();
-    } catch { if (loading && !events.signal.aborted) showToast('Не вдалося прочитати таблицю «Перевірка текстів».', { type: 'warning' }); }
+    } catch { if (!events.signal.aborted) showToast('Не вдалося прочитати таблицю «Перевірка текстів».', { type: 'warning' }); }
     finally {
       refreshing = false;
       if (loading && !events.signal.aborted) { loading = false; paint(); }
@@ -89,13 +88,13 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if (!events.signal.aborted) showToast('Не вдалося зберегти спільну галочку. Спробуй ще раз.', { type: 'warning' });
     } finally {
       saving = false;
-      if (!events.signal.aborted) paint();
+      if (!events.signal.aborted) { paint(); if(!fixture)void refreshCompletion(); }
     }
   }
   if (fixture) ordered.sort((a,b) => Number(Boolean(reviews[b.ids[0]])) - Number(Boolean(reviews[a.ids[0]])));
   let active = 'pending';
   let pageSize = 10;
-  const reviewOf = row => fixture || legacyNames.get(row.ids[0])===row.name ? reviews[row.ids[0]] : undefined;
+  const reviewOf = row => fixture ? reviews[row.ids[0]] : undefined;
   function matching() {
     return ordered.filter(row => complete.has(row.ids[0]) === (active === 'done'));
   }
@@ -203,6 +202,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       collection.setPage(1);
       paint();
       syncContext();
+      if(!fixture)void refreshCompletion();
     },
   });
   host.replaceChildren(tabs.element);

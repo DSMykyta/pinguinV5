@@ -8,7 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLocalApiProxy} from '../../server/integrations/local-api-proxy.js';
+import {createLocalApiProxy,verifyLocalApiSession} from '../../server/integrations/local-api-proxy.js';
 const origin='http://localhost:5173';
 function req({url='/api/auth',method='POST',headers={},remoteAddress='127.0.0.1',body='{"action":"verify"}'}={}) {
   return {url,method,headers:{host:'localhost:5173',origin,'content-type':'application/json',cookie:'other=private; __Host-pg-access=test',...headers},socket:{remoteAddress},async *[Symbol.asyncIterator](){yield Buffer.from(body);}};
@@ -34,4 +34,23 @@ test('local proxy rejects remote and cross-origin access and has no private arbi
     const output=res();await proxy(input,output,()=>assert.fail());assert.equal(output.statusCode,403);
   }
   let next=false;await proxy(req({url:'/api/other'}),res(),()=>{next=true;});assert.equal(next,true);
+});
+
+test('local private API verifies the shared session and forwards only account cookies',async()=>{
+  const output=res();
+  let calls=0;
+  const fetcher=async(url,options)=>{
+    calls++;
+    assert.equal(url,'https://pinguin-v5.vercel.app/api/auth');
+    assert.equal(options.headers.Cookie,'__Host-pg-access=test');
+    assert.equal(options.headers.Origin,'https://pinguin-v5.vercel.app');
+    assert.deepEqual(JSON.parse(options.body),{action:'verify'});
+    return Response.json({user:{id:'u1',role:'editor'}});
+  };
+  assert.equal(await verifyLocalApiSession(req({headers:{cookie:''}}),output,{fetcher}),null);
+  assert.equal(await verifyLocalApiSession(req({remoteAddress:'192.0.2.1'}),output,{fetcher}),null);
+  assert.equal(calls,0);
+  assert.deepEqual(await verifyLocalApiSession(req(),output,{fetcher}),{id:'u1',role:'editor'});
+  assert.equal(calls,1);
+  assert.equal(await verifyLocalApiSession(req(),output,{fetcher:async()=>Response.json({}, {status:401})}),null);
 });

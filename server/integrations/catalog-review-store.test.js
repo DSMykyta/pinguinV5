@@ -96,9 +96,9 @@ test('Sheets audit resolves reordered columns and rows by exact local_id; only t
     if(url.pathname.includes('/values/'))return Response.json({values:[keys]});
     const ranges=url.searchParams.getAll('ranges');
     return Response.json({valueRanges:ranges.map(range=>{
-      const letter=range.match(/!([A-Z]+)2:/)[1];
+      const letter=range.match(/!([A-Z]+)1:/)[1];
       const i=letter.charCodeAt(0)-65;
-      return {values:[rows.map(row=>row[i])]};
+      return {values:[[keys[i],...rows.map(row=>row[i])]]};
     })});
   }});
   const snapshot=await store.snapshot();
@@ -114,4 +114,16 @@ test('Sheets audit resolves reordered columns and rows by exact local_id; only t
   assert.deepEqual((await store.snapshot()).completed,[]);
   await assert.rejects(store.set('123',true),{status:409});
   assert.equal(writes.length,2);
+});
+
+test('completion API denies unverified sessions and viewer writes before storage',async()=>{
+  let calls=0;
+  const store={snapshot:async()=>{calls++;return {completed:[],rows:[]};},set:async()=>{calls++;}};
+  const origin='http://localhost:5173';
+  const response=()=>({statusCode:0,setHeader(){},end(){}});
+  const req={method:'PUT',headers:{origin,'content-type':'application/json'},body:{id:'188',completed:true}};
+  const res=response();
+  await serveReviewCompletion(req,res,{store,origin,authorize:async()=>false});
+  assert.equal(res.statusCode,403);
+  assert.equal(calls,0);
 });
