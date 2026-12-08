@@ -179,6 +179,8 @@ test('admin has Users page and creates account; other roles cannot open route',a
   await expect(page.getByRole('table',{name:'Користувачі'}).getByText('New Editor')).toBeVisible();
   const ownSwitch=page.getByRole('switch',{name:'Доступ: Test Admin'});
   await expect(ownSwitch).toBeDisabled();
+  await expect(page.locator('td[data-pg-column="status"] .pg-switch__copy')).toHaveCount(0);
+  await expect(page.locator('td[data-pg-column="status"] .pg-switch__label')).toHaveCount(0);
   const memberSwitch=page.getByRole('switch',{name:'Доступ: New Editor'});
   await expect(memberSwitch).toBeChecked();
   await memberSwitch.click();

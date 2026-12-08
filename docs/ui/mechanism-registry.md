@@ -522,6 +522,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/switch/switch.css`
 - `src/ui/switch/switch.js`
+- [Choice controls](choice-controls.md): `showLabel:false` — без видимого підпису чи тексту стану в клітинці; та сама геометрія, клавіатурний доступ і rollback.
 
 ### src/ui/tabs — Вкладки, спільний перехід панелей
 

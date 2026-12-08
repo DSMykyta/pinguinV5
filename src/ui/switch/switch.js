@@ -13,12 +13,13 @@ let nextSwitchId = 0;
 
 export function createSwitch({
   label, id, name, value = 'on', description = '',
-  checked = false, disabled = false, onChange,
+  checked = false, disabled = false, showLabel = true, onChange,
 } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Switch label is required');
   const uid = id || 'pg-switch-' + (++nextSwitchId);
   const element = document.createElement('div');
   element.className = 'pg-switch';
+  element.dataset.pgShowLabel=String(Boolean(showLabel));
   const row = document.createElement('label');
   row.className = 'pg-switch__row';
   row.htmlFor = uid;
@@ -33,6 +34,7 @@ export function createSwitch({
   input.setAttribute('role', 'switch');
   input.className = 'pg-switch__control';
   input.id = uid;
+  if (!showLabel) input.setAttribute('aria-label',label);
   input.checked = Boolean(checked);
   input.value = String(value);
   if (name !== undefined) input.name = String(name);
@@ -49,7 +51,9 @@ export function createSwitch({
   status.id = uid + '-status';
   status.setAttribute('role', 'status');
   status.hidden = true;
-  row.append(copy, input);
+  if(showLabel)row.append(copy);
+  else if(detail.textContent){detail.hidden=true;row.append(detail);}
+  row.append(input);
   element.append(row, status);
 
   const controller = new AbortController();

@@ -10,7 +10,7 @@ Status: contracts before implementation, 2026-11-08.
 
 ## Contracts
 `createCheckbox({label,showLabel?,description?,name?,value?,checked?,indeterminate?,required?,disabled?,onChange?})` returns `{element,input,getState,setChecked,setIndeterminate,focus,destroy}`; `onChange(checked)` on user action.
-`createSwitch({label,description?,name?,value?,checked?,disabled?,onChange?})` returns `{element,input,getChecked,setChecked,setBusy,focus,destroy}`. An async `onChange` can reject or return false; pending disables competing input; failure rolls back and shows a local status. Programmatic setChecked has no callbacks.
+`createSwitch({label,showLabel?,description?,name?,value?,checked?,disabled?,onChange?})` returns `{element,input,getChecked,setChecked,setBusy,focus,destroy}`. An async `onChange` can reject or return false; pending disables competing input; failure rolls back and shows a local status. Programmatic setChecked has no callbacks.
 `createRadioGroup({label,name?,options,value?,required?,disabled?,description?,onChange?})` returns `{element,getValue,setValue,setOptions,focus,destroy}`; options are `{value,label,disabled?,description?}`. Native fieldset/legend group; blank value means no selected radio. Do not invent a roving-tabindex layer.
 
 ## General
@@ -33,3 +33,7 @@ The native checkbox remains the source of truth and keyboard/form control. A vis
 - Нативний input і нативне натискання Space, form value, `indeterminate`/mixed, зняття позначки головним checkbox не змінюються.
 
 `32px` — ціль компонента; `24px` — видима частина **цього самого** checkbox, а не другий checkbox. Для форм із підписом увесь рядок додатково клікабельний завдяки нативному `label`.
+
+## Switch без видимого підпису (08.12.2026)
+
+У табличних клітинках `showLabel:false` залишає тільки штатний перемикач. Назва передається через `aria-label`; повідомлення асинхронного стану доступні для assistive technology без видимого тексту під контролом. Геометрія та поведінка Switch незмінні. У формах чинний `showLabel:true` зберігається. Не використовувати feature-specific CSS.
