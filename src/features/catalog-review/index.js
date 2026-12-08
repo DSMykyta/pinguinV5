@@ -82,7 +82,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   async function saveCompletion(id, completed) {
     if (saving) return;
-    if(!writable){showToast('Для запису audit налаштуй локальний Service Account.',{type:'warning'});paint();return;}
+    if(!writable){showToast('Запис audit недоступний для поточного підключення або ролі.',{type:'warning'});paint();return;}
     saving = true;
     revision++;
     const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
@@ -113,7 +113,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const id = row.ids[0], review = reviewOf(row);
     return createCheckbox({
       label: row.name, showLabel: false, checked: complete.has(id),
-      disabled: loading || saving || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
+      disabled: loading || saving || !writable || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
       onChange(checked) { void saveCompletion(id, checked); },
     }).element;
   }
@@ -180,7 +180,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     })), label: 'Джерела', signal }) : '—';
   }
   const availabilityLabel = row => row.available ? 'Є' : 'Немає';
-  const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак порушень'}[row.level]??row.level);
+  const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак'}[row.level]??row.level);
   const availabilityBadge = row => {
     const label=availabilityLabel(row);
     const {element,badge}=createBadge({variant:'text',value:label,label,tone:row.available?'success':'neutral',appearance:'soft'});
@@ -188,7 +188,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     badge.replaceChildren(createIcon(row.available?'check':'x'));
     return element;
   };
-  const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft',wrap:true}).element;
+  const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },

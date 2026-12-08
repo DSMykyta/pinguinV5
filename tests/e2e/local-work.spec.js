@@ -84,14 +84,14 @@ test('live catalog opens single product URL directly, uses status badges and fil
   const available=panel.getByRole('button',{name:'Фільтр: Наявність',exact:true});
   await available.click();
   const availability=page.getByRole('dialog',{name:'Фільтр: Наявність',exact:true});
-  await availability.getByRole('checkbox',{name:'Немає',exact:true}).uncheck();
+  await availability.getByRole('checkbox',{name:'Немає',exact:true}).press('Space');
   await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await panel.getByRole('button',{name:'Фільтр: Порушення',exact:true}).click();
   const violations=page.getByRole('dialog',{name:'Фільтр: Порушення',exact:true});
-  await expect(violations.getByRole('checkbox',{name:'Без ознак порушень',exact:true})).toBeVisible();
-  await violations.getByRole('checkbox',{name:'Високе',exact:true}).uncheck();
-  await violations.getByRole('checkbox',{name:'Умовне',exact:true}).uncheck();
+  await expect(violations.getByRole('checkbox',{name:'Без ознак',exact:true})).toBeVisible();
+  await violations.getByRole('checkbox',{name:'Високе',exact:true}).press('Space');
+  await violations.getByRole('checkbox',{name:'Умовне',exact:true}).press('Space');
   await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(1);
   await expect(panel.locator('tbody [data-pg-row-id="188"]')).toBeVisible();
 });

@@ -1,6 +1,6 @@
 # Тимчасова черга «Перевірка описів» — OPEN
 
-- Окремий маршрут `/catalog-review` у work. Production не містить сторінки та не дозволяє її API.
+- Окремий маршрут `/catalog-review` у work та production за рішенням власника 08.12.2026. Hosted доступ тільки за чинною сесією.
 - Використовуються чинні Tabs, CollectionView, Checkbox, Badge, Link, Pagination, Clipboard та Toast. Без нового UI-скіну.
 - Канонічне джерело — книга «Перевірка текстів», аркуш test_clean_grouped_etalon_legal_levels.csv, gid 1643675198. Один рядок — одна група; local_id є непрозорим ключем. ID Еталону та точне посилання беруться з etalon_id/product_url; складені ID не вгадуються. Опис UA/RU читається з new_description_ua/new_description_ru.
 - Сайт має право змінювати виключно булеву клітинку audit: TRUE/FALSE за підтвердженою дією користувача. Запис описів, міграція старих текстів, будь-які інші колонки, сортування аркуша або зміна sharing не належать до задачі. Наповнення текстами здійснює окремий агент.
@@ -11,7 +11,9 @@
 ## Серверне збереження
 
 - Local work: рішення власника 08.12.2026 — без входу, тільки loopback і same-origin. За відсутності локальних ключів читаємо саме дозволену Reader книгу через CSV; запис явно недоступний. За наявності чинного Service Account використовуємо Google Sheets API, PUT змінює виключно audit. Жодних секретів у клієнті. Hosted auth незмінний.
-- Work Preview: захищений Vercel Preview гілки work, CATALOG_REVIEW_SYNC_ENABLED=1, чинний Service Account та реальна авторизація. Production вимкнено. Ключі не передавати клієнту; не деплоїти без окремого запиту.
+- Work Preview: захищений Vercel Preview гілки work, CATALOG_REVIEW_SYNC_ENABLED=1, чинний Service Account та реальна авторизація. Production main використовує той самий Service Account, GET admin/editor/viewer, PUT admin/editor, same-origin; viewer отримує writable=false. Ключі не передавати клієнту; не деплоїти без окремого запиту.
 - 08.12.2026: метадані Drive підтверджують, що той самий Service Account, що й у Глосарію, має writer. Загальний доступ reader. Приймання реального кліку в браузері не завершено; не змінювати таблицю для тесту без погодженого тестового рядка.
 
 - ID Еталону: чинний createIconButton (mini, link, secondary/soft) відкриває єдиний product_url у новій вкладці одним кліком; звичайний Tooltip містить тільки URL. Не використовувати LinkGroup для цього переходу. Наявність і Порушення — штатні Text Badge (soft); наявність — лише штатні Material Symbols check/x у пасивному Badge success/neutral (доступні назви й текстові фільтри Є/Немає), критичне danger, високе warning, умовне info, без ознак neutral. Копіювання UA/RU відображається лише за наявності відповідного нового опису, інакше — тире. Наявність і Порушення мають штатні фільтри CollectionView за відображеними значеннями. Рівні джерела: critical, high, conditional, no_signals. Фільтри не змінюють Google Sheets.
+
+- Статус no_signals має короткий підпис «Без ознак»; усі severity Badge без переносу. Реліз не змінює даних таблиці.

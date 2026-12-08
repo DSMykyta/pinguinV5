@@ -89,7 +89,8 @@ export function createPageRegistry(manifests) {
 /** Only shipped, functional pages belong here. */
 const baseManifests = [
   instrumentsManifest, textEditorManifest, brandsManifest, imagesManifest,
-  ...(RELEASE_MODE ? [] : [catalogReviewManifest, toolsManifest, loginDemoManifest]),
+  catalogReviewManifest,
+  ...(RELEASE_MODE ? [] : [toolsManifest, loginDemoManifest]),
   glossaryManifest,
 ];
 export const pageRegistry = createPageRegistry(baseManifests);
