@@ -97,6 +97,7 @@ export function mountReleaseApp(host,{localWork=false}={}) {
     } finally { rechecking=false; }
   }
   const onFocus=()=>{if(loggedIn)void check();};
+  const sessionHeartbeat=window.setInterval(onFocus,30000);
   const onBack=()=>{if(!loggedIn&&location.pathname!==LOG_IN){replace(LOG_IN);showLogin();}};
   window.addEventListener('focus',onFocus);
   window.addEventListener('popstate',onBack);
@@ -107,5 +108,5 @@ export function mountReleaseApp(host,{localWork=false}={}) {
   const initialLoading=mountMaterialLoading(host,{label:'Перевірка сесії'});
   cleanup=()=>initialLoading.destroy();
   void check();
-  return ()=>{disposed=true;cleanup();window.removeEventListener('focus',onFocus);window.removeEventListener('popstate',onBack);};
+  return ()=>{disposed=true;window.clearInterval(sessionHeartbeat);cleanup();window.removeEventListener('focus',onFocus);window.removeEventListener('popstate',onBack);};
 }

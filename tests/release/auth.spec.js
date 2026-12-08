@@ -132,12 +132,17 @@ test('admin has Users page and creates account; other roles cannot open route',a
     const body=route.request().postDataJSON();
     calls.push(body.action);
     if(body.action==='verify')return route.fulfill({json:{user:actor}});
-    if(body.action==='listUsers')return route.fulfill(actor.role==='admin'?{json:{users:records}}:{status:403,json:{error:'Forbidden'}});
+    if(body.action==='listUsers')return route.fulfill(actor.role==='admin'?{json:{users:records,currentUserId:actor.id}}:{status:403,json:{error:'Forbidden'}});
     if(body.action==='createUser'){
       expect(actor.role).toBe('admin');
       expect(body.draft).toEqual({display_name:'New Editor',username:'new-editor',role:'editor',password:'abc123'});
       const user={id:'new',username:body.draft.username,role:body.draft.role,display_name:body.draft.display_name,status:'active'};
       records=[...records,user];return route.fulfill({status:201,json:{user}});
+    }
+    if(body.action==='setUserStatus'){
+      expect(actor.role).toBe('admin');expect(body.id).toBe('new');expect(typeof body.enabled).toBe('boolean');
+      records=records.map(user=>user.id===body.id?{...user,status:body.enabled?'active':'disabled'}:user);
+      return route.fulfill({json:{user:records.find(user=>user.id===body.id)}});
     }
     if(body.action==='updateName'){
       expect(Object.keys(body).sort()).toEqual(['action','display_name']);
@@ -172,6 +177,17 @@ test('admin has Users page and creates account; other roles cannot open route',a
   await dialog.getByRole('button',{name:'Створити',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('table',{name:'Користувачі'}).getByText('New Editor')).toBeVisible();
+  const ownSwitch=page.getByRole('switch',{name:'Доступ: Test Admin'});
+  await expect(ownSwitch).toBeDisabled();
+  const memberSwitch=page.getByRole('switch',{name:'Доступ: New Editor'});
+  await expect(memberSwitch).toBeChecked();
+  await memberSwitch.click();
+  await expect.poll(()=>records.find(u=>u.id==='new').status).toBe('disabled');
+  await expect(memberSwitch).not.toBeChecked();
+  await expect(memberSwitch).toBeEnabled();
+  await memberSwitch.click();
+  await expect.poll(()=>records.find(u=>u.id==='new').status).toBe('active');
+  await expect(memberSwitch).toBeChecked();
   for(const role of ['editor','viewer']){
     actor={...actor,role};
     calls=[];

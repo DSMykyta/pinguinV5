@@ -126,6 +126,26 @@ export function createAccounts({ environment = process.env, fetcher = globalThis
         return publicAccount({id,username,display_name,role,status:'active',avatar:'penguin'});
       });
     },
+    async setUserStatus(actor,id,enabled){
+      if(actor?.role!=='admin')reject(403,'Forbidden');
+      if(typeof id!=='string'||!id.trim()||id.length>128||typeof enabled!=='boolean')reject(400,'Invalid account data');
+      if(id===actor.id&&!enabled)reject(409,'Cannot disable own account');
+      return serialize(async()=>{
+        const {token,rows,accounts,schema,current}=await mutationContext(actor,true);
+        if(id===current.id&&!enabled)reject(409,'Cannot disable own account');
+        const target=accounts.find(a=>a.id===id);
+        if(!target)reject(400,'Unknown account');
+        if(!schema.keys.includes('status')||!schema.keys.includes('auth_version'))throw new Error('Users write schema unavailable');
+        const status=enabled?'active':'disabled';
+        if(target.status===status)return publicAccount(target);
+        if(target.authVersion>=Number.MAX_SAFE_INTEGER)throw new Error('Invalid Users security schema');
+        const rowIndex=rows.findIndex((r,i)=>i>0&&String(r[schema.index('id')]??'').trim()===target.id&&String(r[schema.index('username')]??'').trim().toLowerCase()===target.username.toLowerCase());
+        if(rowIndex<1)throw new Error('Users write schema unavailable');
+        const changes={status,auth_version:String(target.authVersion+1),updated_at:new Date().toISOString(),updated_by:current.id};
+        await writeBatch(token,Object.entries(changes).filter(([key])=>schema.keys.includes(key)).map(([key,value])=>({updateCells:{start:{sheetId:0,rowIndex,columnIndex:schema.index(key)},rows:[{values:[{userEnteredValue:{stringValue:value}}]}],fields:'userEnteredValue'}})));
+        return publicAccount({...target,status});
+      });
+    },
     async updateName(actor,display_name){
       if(!actor?.id)reject(401,'Authentication required');
       if(!validName(display_name))reject(400,'Invalid display name');
