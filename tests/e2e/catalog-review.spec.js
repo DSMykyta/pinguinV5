@@ -244,6 +244,7 @@ test('card action requires title activation and successful copies of both langua
   const panel=page.getByRole('tabpanel'),card=panel.locator('[data-pg-row-id="188"]');
   const waiting=panel.getByRole('button',{name:'Ще не все'}),ready=panel.getByRole('button',{name:'Готово'});
   await expect(waiting).toBeDisabled();
+  await expect(panel.getByRole('group',{name:'Завершення картки'})).toHaveAttribute('data-pg-size','xs');
   const popupPromise=page.waitForEvent('popup');
   await card.getByRole('heading').getByRole('link').click();
   const popup=await popupPromise;await popup.close();
@@ -255,7 +256,10 @@ test('card action requires title activation and successful copies of both langua
   await card.getByRole('button',{name:'Скопіювати UA'}).click();
   await expect(ready).toBeEnabled();
   await expect(ready).toHaveAttribute('data-pg-tone','success');
-  await expect(ready).toHaveAttribute('data-pg-appearance','ghost');
+  await expect(ready).toHaveAttribute('data-pg-appearance','soft');
+  await expect(ready).toHaveCSS('font-size','24px');
+  expect((await ready.boundingBox()).height).toBeGreaterThanOrEqual(96);
+  await expect(panel.getByRole('group',{name:'Завершення картки'})).toHaveAttribute('data-pg-size','l');
   await ready.click();
   await expect(card).toBeVisible();
   await expect(ready).toBeEnabled();

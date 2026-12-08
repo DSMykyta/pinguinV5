@@ -19,7 +19,7 @@ import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton, setButtonColor, withButtonLoading } from '../../ui/button/button.js';
-import { createButtonGroup } from '../../ui/button-group/button-group.js';
+import { createButtonGroup, configureButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -249,20 +249,36 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   function renderCardAction(row,{signal,card}){
     const id=row.ids[0],checkbox=card.querySelector('input[type="checkbox"]');
+    const group=document.createElement('div');
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Завершення картки');
     const button=document.createElement('button');
-    button.type='button';button.className='pg-button';
+    button.type='button';button.className='pg-button pg-button--group';
+    group.append(button);
     function sync(){
       const ready=allActionsDone(id);
+      const blocked=ready&&!writable;
+      configureButtonGroup(group,{variant:'standard',appearance:'ghost',shape:'round',size:ready?'l':'xs'});
       button.textContent=ready?'Готово':'Ще не все';
-      button.classList.toggle('pg-button--compact',!ready);
       button.disabled=!ready||!checkbox||checkbox.disabled||saving||complete.has(id);
-      setButtonColor(button,{tone:ready?'success':'secondary',appearance:'ghost'});
+      setButtonColor(button,{tone:ready?'success':'secondary',appearance:ready?'soft':'ghost'});
+      const reason=blocked?'Запис audit недоступний: підключення дозволяє лише читання.':
+        ready&&checkbox?.disabled&&!saving?'Завершення недоступне: перевірте готовність описів.':'';
+      if(reason){
+        group.dataset.pgTooltip=reason;
+        group.title=reason;
+        button.setAttribute('aria-description',reason);
+      }else{
+        delete group.dataset.pgTooltip;
+        group.removeAttribute('title');
+        button.removeAttribute('aria-description');
+      }
     }
     progressEvents.addEventListener('change',sync,{signal});
     button.addEventListener('click',()=>{
       if(!button.disabled&&checkbox&&!checkbox.disabled)checkbox.click();
     },{signal});
-    sync();return button;
+    sync();return group;
   }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },

@@ -1084,7 +1084,7 @@
 .pg-button--group {
   background: var(--pg-button-group-idle-bg);
   color: var(--pg-button-group-idle-ink);
-  font-size: 13px;
+  font-size: var(--pg-button-group-font-size, 13px);
   font-weight: 560;
   border: 0;
   white-space: nowrap;
