@@ -54,7 +54,7 @@ function createSidebarLink(page, onNavigate) {
   return link;
 }
 
-export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount, accountName = '' }) {
+export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount, accountName = '', accountRoleBadge = null, canManageUsers = false, onLogin }) {
   const sidebar = document.createElement('aside');
   sidebar.id = 'pg-sidebar-panel';
   sidebar.className = 'pg-sidebar';
@@ -135,16 +135,19 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   });
   themeButton.classList.add('pg-sidebar__theme-button');
   bottom.append(themeButton);
+  if(onLogin)bottom.append(createIconButton({label:'Увійти',icon:'person',action:'local-login',variant:'corner',tooltip:true,onClick:onLogin}));
   const accountItems = [
     ...(onAccount ? [{label:'Профіль', value:'profile', icon:'person'}] : []),
+    ...(canManageUsers ? [{label:'Користувачі',value:'users',icon:'table-2'}] : []),
     ...(onLogout ? [{label:'Вийти', value:'logout', icon:'logout'}] : []),
   ];
   const accountMenu = accountItems.length ? createMenu({
     label: 'Кабінет',
-    heading: accountName,
+    heading: accountName, headingAccessory:accountRoleBadge,
     items: accountItems,
     onSelect(value) {
-      if (value === 'profile') onAccount?.(accountMenu.trigger);
+      if (value === 'profile') onAccount?.(accountMenu.trigger,accountMenu.setHeading);
+      if (value === 'users' && canManageUsers) onNavigate('/users');
       if (value === 'logout') onLogout?.();
     },
   }) : null;

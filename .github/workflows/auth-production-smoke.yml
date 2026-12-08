@@ -1,3 +1,9 @@
+# ╔ PINGUIN NEXT — PRODUCTION AUTH SMOKE
+# ╠ ПРИЗНАЧЕННЯ: Перевіряє реальну авторизацію та приватність API.
+# ║ ЗАЛЕЖНОСТІ: GitHub Actions, curl, jq.
+# ║ ПУБЛІЧНИЙ API: push main, workflow_dispatch.
+# ║ ПРИНЦИП: Без реальних паролів, токенів та змін Users.
+# ╚
 name: Production auth smoke
 on:
   push:
@@ -25,6 +31,11 @@ jobs:
               sheet=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$base/api/sheets-read?source=translationBrands")
               echo "Anonymous verify: HTTP $verify; protected Sheets: HTTP $sheet"
               test "$verify" = 401 && test "$sheet" = 401
+              for action in listUsers createUser updateName; do
+                denied=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' -X POST "$base/api/auth" -H "Origin: $base" -H 'Content-Type: application/json' --data "{\"action\":\"$action\"}")
+                echo "Anonymous $action: HTTP $denied"
+                test "$denied" = 401
+              done
               exit 0
             fi
             if [ "$attempt" != 6 ]; then sleep 8; fi

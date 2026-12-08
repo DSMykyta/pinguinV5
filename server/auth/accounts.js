@@ -9,9 +9,14 @@
 import { resolveSheetColumns } from '../../src/core/sheet-columns.js';
 import { createServiceAccountToken } from '../integrations/glossary-source.js';
 import bcrypt from 'bcryptjs';
+import { createHash, randomUUID } from 'node:crypto';
 
 const required = ['id','username','password_hash','role','created_at','last_login','display_name','avatar','menu'];
 const optional = ['status','auth_version'];
+const writeOptional = ['status','auth_version','updated_at','updated_by','password_changed_at'];
+const publicAccount = ({id,username,role,display_name,status,avatar})=>({id,username,role,display_name,status,avatar});
+function reject(status,message){throw Object.assign(new Error(message),{accountStatus:status});}
+function validName(value){return typeof value==='string' && value.trim().length>0 && value.trim().length<=128 && !/[\u0000-\u001f\u007f]/.test(value);}
 const roles = new Set(['admin','editor','viewer']);
 const dummyHash = '$2a$12$xewujj83nIrUng90T3MRDOEyobqVuxRX2MY2j/4BwtF3mHRGBgZKa';
 
@@ -43,19 +48,97 @@ export function parseAccounts(rows) {
   });
 }
 
-export function createAccounts({ environment = process.env, fetcher = globalThis.fetch, getAccessToken = createServiceAccountToken(environment, fetcher) } = {}) {
-  async function load() {
+export function createAccounts({ environment = process.env, fetcher = globalThis.fetch, getAccessToken = createServiceAccountToken(environment, fetcher), getWriteToken = createServiceAccountToken(environment,fetcher,{scope:'https://www.googleapis.com/auth/spreadsheets'}) } = {}) {
+  async function readRows(tokenOverride) {
     const id = environment.SPREADSHEET_ID_USERS;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Users source not configured');
-    const token = await getAccessToken();
+    const token = tokenOverride ?? await getAccessToken();
     const response = await fetcher('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/Users', {
       headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) throw new Error('Users source unavailable');
-    return parseAccounts((await response.json()).values);
+    return (await response.json()).values;
+  }
+  async function load(){return parseAccounts(await readRows());}
+  const base=()=> 'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(environment.SPREADSHEET_ID_USERS);
+  function writeSchema(rows){
+    const normalizeHeader=value=>String(value??'').trim().toLowerCase();
+    return resolveSheetColumns(rows[0],[...required,...writeOptional.filter(k=>rows[0].some(v=>normalizeHeader(v)===k))],{allowUnknown:true,normalizeHeader});
+  }
+  async function writeBatch(token,requests){
+    const response=await fetcher(base()+':batchUpdate',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({requests}),redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error('Users write unavailable');
+  }
+  // The Users tab is the verified gid 0. Revalidate its identity before writes.
+  async function verifySheet(token){
+    const response=await fetcher(base()+'?fields=sheets.properties(sheetId,title)',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!response.ok||!(await response.json()).sheets?.some(s=>s.properties?.sheetId===0&&s.properties?.title==='Users'))throw new Error('Users write schema unavailable');
+  }
+  let mutations=Promise.resolve();
+  function serialize(task){const result=mutations.then(task);mutations=result.catch(()=>{});return result;}
+  async function mutationContext(actor,admin=false){
+    const token=await getWriteToken();
+    const rows=await readRows(token), accounts=parseAccounts(rows);
+    const current=accounts.find(a=>a.id===actor.id);
+    if(!active(current))reject(401,'Authentication required');
+    if(admin&&current.role!=='admin')reject(403,'Forbidden');
+    await verifySheet(token);
+    return {token,rows,accounts,current,schema:writeSchema(rows)};
   }
   const active = account => account?.status === 'active' && roles.has(account.role);
   return Object.freeze({
+    async listUsers(actor){
+      if(actor?.role!=='admin')reject(403,'Forbidden');
+      const accounts=await load();
+      if(!accounts.some(a=>a.id===actor.id&&active(a)&&a.role==='admin'))reject(403,'Forbidden');
+      return accounts.map(publicAccount);
+    },
+    async createUser(actor,draft){
+      if(actor?.role!=='admin')reject(403,'Forbidden');
+      if(!draft||typeof draft!=='object'||Array.isArray(draft)||
+        Object.keys(draft).some(k=>!['username','display_name','role','password'].includes(k))||
+        typeof draft.username!=='string'||! /^[a-zA-Z0-9._-]{3,64}$/.test(draft.username.trim())||
+        !validName(draft.display_name)||!roles.has(draft.role)||
+        typeof draft.password!=='string'||draft.password.length<8||Buffer.byteLength(draft.password,'utf8')>72)
+        reject(400,'Invalid account data');
+      const username=draft.username.trim(), display_name=draft.display_name.trim(), role=draft.role;
+      const passwordHash=await bcrypt.hash(draft.password,12);
+      return serialize(async()=>{
+        const {token,rows,accounts,schema,current}=await mutationContext(actor,true);
+        if(accounts.some(a=>a.username.toLowerCase()===username.toLowerCase()))reject(409,'Username already exists');
+        if(rows.length>=999)reject(409,'Users limit reached');
+        const id=randomUUID(), now=new Date().toISOString();
+        const record={id,username,password_hash:passwordHash,role,created_at:now,last_login:'',display_name,avatar:'penguin',menu:'FALSE',status:'active',auth_version:'1',updated_at:now,updated_by:current.id,password_changed_at:now};
+        const values=Array.from({length:rows[0].length},()=>({userEnteredValue:{stringValue:''}}));
+        for(const key of schema.keys)values[schema.index(key)]={userEnteredValue:{stringValue:record[key]??''}};
+        // Atomic creation: reserve a deterministic, non-secret username digest
+        // using a unique named-range ID in the same batch as appending the row.
+        const reservation='pg_user_'+createHash('sha256').update(username.toLowerCase()).digest('hex');
+        try{
+          await writeBatch(token,[
+            {addNamedRange:{namedRange:{namedRangeId:reservation,name:reservation,range:{sheetId:0,startRowIndex:0,endRowIndex:1,startColumnIndex:schema.index('username'),endColumnIndex:schema.index('username')+1}}}},
+            {appendCells:{sheetId:0,rows:[{values}],fields:'userEnteredValue'}}
+          ]);
+        }catch(error){
+          if((await load()).some(a=>a.username.toLowerCase()===username.toLowerCase()))reject(409,'Username already exists');
+          throw error;
+        }
+        return publicAccount({id,username,display_name,role,status:'active',avatar:'penguin'});
+      });
+    },
+    async updateName(actor,display_name){
+      if(!actor?.id)reject(401,'Authentication required');
+      if(!validName(display_name))reject(400,'Invalid display name');
+      return serialize(async()=>{
+        const {token,rows,schema,current}=await mutationContext(actor);
+        const name=display_name.trim();
+        const rowIndex=rows.findIndex((r,i)=>i>0&&String(r[schema.index('id')]??'').trim()===current.id&&String(r[schema.index('username')]??'').trim().toLowerCase()===current.username.toLowerCase());
+        if(rowIndex<1)throw new Error('Users write schema unavailable');
+        // Only the single display_name cell is writable through this action.
+        await writeBatch(token,[{updateCells:{start:{sheetId:0,rowIndex,columnIndex:schema.index('display_name')},rows:[{values:[{userEnteredValue:{stringValue:name}}]}],fields:'userEnteredValue'}}]);
+        return publicAccount({...current,display_name:name});
+      });
+    },
     async login(username, password) {
       const account = (await load()).find(item => item.username.toLowerCase() === username.trim().toLowerCase());
       const valid = await bcrypt.compare(password, active(account) ? account.passwordHash : dummyHash);

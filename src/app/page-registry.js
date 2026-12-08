@@ -18,6 +18,7 @@ import { manifest as brandsManifest } from '../features/brands/manifest.js';
 import { manifest as imagesManifest } from '../features/images/manifest.js';
 import { manifest as toolsManifest } from '../features/tools/manifest.js';
 import { manifest as catalogReviewManifest } from '../features/catalog-review/manifest.js';
+import { manifest as usersManifest } from '../features/account/users-manifest.js';
 import { manifest as loginDemoManifest } from '../features/login-demo/manifest.js';
 
 const PAGE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -86,8 +87,10 @@ export function createPageRegistry(manifests) {
 }
 
 /** Only shipped, functional pages belong here. */
-export const pageRegistry = createPageRegistry([
+const baseManifests = [
   instrumentsManifest, textEditorManifest, brandsManifest, imagesManifest,
   ...(RELEASE_MODE ? [] : [catalogReviewManifest, toolsManifest, loginDemoManifest]),
   glossaryManifest,
-]);
+];
+export const pageRegistry = createPageRegistry(baseManifests);
+export function registryForRole(role){return role==='admin'?createPageRegistry([...baseManifests,usersManifest]):pageRegistry;}

@@ -173,3 +173,56 @@ test('authenticated E guide returns ordinary document paragraphs from a fixed so
   assert.deepEqual(allowed.body,{paragraphs:[{text:'Група',heading:true},{text:'Опис',heading:false}]});
   assert.equal(calls,1);
 });
+
+test('admin-only user operations and self-name-only updates enforce session and payload allowlists',async()=>{
+  let actor=null,calls=[];
+  const accounts={
+    listUsers:async a=>{calls.push(['list',a.id]);return [{id:'1',role:'admin'}];},
+    createUser:async(a,d)=>{calls.push(['create',a.id,d.role]);return {id:'new',role:d.role};},
+    updateName:async(a,n)=>{calls.push(['name',a.id,n]);return {id:a.id,display_name:n};},
+  };
+  const handler=createAuthHandler({session:{read:async()=>actor},accounts});
+  const invoke=async(action,body={})=>{const res=response();await handler(req(action,body),res);return res;};
+  for(const action of ['listUsers','createUser','updateName'])assert.equal((await invoke(action)).statusCode,401);
+  for(const role of ['editor','viewer']){
+    actor={id:'2',role};
+    assert.equal((await invoke('listUsers')).statusCode,403);
+    assert.equal((await invoke('createUser',{draft:{role:'admin'}})).statusCode,403);
+    assert.equal((await invoke('updateName',{display_name:'New',id:'1',role:'admin'})).statusCode,400);
+    assert.equal((await invoke('updateName',{display_name:'New'})).statusCode,200);
+  }
+  actor={id:'1',role:'admin'};
+  assert.equal((await invoke('listUsers')).statusCode,200);
+  assert.equal((await invoke('createUser',{draft:{role:'viewer'}})).statusCode,201);
+  assert.deepEqual(calls,[['name','2','New'],['name','2','New'],['list','1'],['create','1','viewer']]);
+  const cross=response();await handler({...req('createUser',{draft:{}}),headers:{...headers,origin:'https://attacker.example'}},cross);
+  assert.equal(cross.statusCode,403);
+});
+
+test('account writes use current admin, column identity, bcrypt and only a single self-name cell',async()=>{
+  const admin=[...row];admin[3]='admin';
+  const rows=[header,admin];
+  let batch=[];
+  const accounts=createAccounts({environment,getAccessToken:async()=> 'read',getWriteToken:async()=> 'write',fetcher:async(url,opts)=>{
+    if(url.endsWith('/values/Users'))return {ok:true,json:async()=>({values:rows})};
+    if(url.includes('?fields='))return {ok:true,json:async()=>({sheets:[{properties:{sheetId:0,title:'Users'}}]})};
+    assert.match(url,/:batchUpdate$/);assert.equal(opts.headers.Authorization,'Bearer write');
+    batch.push(JSON.parse(opts.body).requests);
+    return {ok:true};
+  }});
+  const actor={id:'1',role:'admin'};
+  await assert.rejects(accounts.createUser({...actor,role:'viewer'},{}),e=>e.accountStatus===403);
+  await assert.rejects(accounts.createUser(actor,{username:'TEST-USER',display_name:'Duplicate',role:'viewer',password:'valid-password'}),e=>e.accountStatus===409);
+  const created=await accounts.createUser(actor,{username:'new-user',display_name:'New User',role:'editor',password:'valid-password'});
+  assert.equal(created.role,'editor');assert.equal(created.passwordHash,undefined);
+  assert.match(batch[0][0].addNamedRange.namedRange.namedRangeId,/^pg_user_[0-9a-f]{64}$/);
+  const cells=batch[0][1].appendCells.rows[0].values.map(v=>v.userEnteredValue.stringValue);
+  assert.equal(cells[1],'new-user');assert.equal(cells[3],'editor');assert.ok(await bcrypt.compare('valid-password',cells[2]));
+  assert.equal(cells[9],'');assert.equal(cells[10],'active');assert.equal(cells[11],'1');
+  await accounts.updateName(actor,'Renamed');
+  assert.deepEqual(batch[1],[{updateCells:{start:{sheetId:0,rowIndex:1,columnIndex:6},rows:[{values:[{userEnteredValue:{stringValue:'Renamed'}}]}],fields:'userEnteredValue'}}]);
+  admin[3]='editor';
+  await assert.rejects(accounts.listUsers(actor),e=>e.accountStatus===403);
+  await assert.rejects(accounts.createUser(actor,{username:'other',display_name:'Other',role:'viewer',password:'valid-password'}),e=>e.accountStatus===403);
+  assert.equal(batch.length,2);
+});

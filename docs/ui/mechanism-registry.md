@@ -15,6 +15,7 @@
 
 ### src/core — Тема та збереження налаштувань
 
+- `src/core/auth-api.js`
 - `src/core/claim-rules.js`
 - `src/core/claim-rules-source.js`
 - `src/core/clipboard.js`
@@ -35,6 +36,9 @@
 ### src/features/account — Кабінет поточного користувача
 
 - `src/features/account/account-dialog.js`
+- `src/features/account/role-badge.js`
+- `src/features/account/users-manifest.js`
+- `src/features/account/users-page.js`
 - [Контракт](account.md): чинний Auth verify, Sidebar IconButton, Menu («Профіль», «Вийти»), Dialog, Input; лише власний профіль, без окремого транспорту та CSS.
 
 ### src/features/brands — Окрема сторінка /brands між текстами й зображеннями
