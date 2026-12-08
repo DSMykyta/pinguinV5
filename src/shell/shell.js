@@ -343,6 +343,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   }
 
   function closeMobileNavigation() {
+    sidebar.closeAccountMenu();
     mobileNavOpen = false;
     updateView();
     mobileNavButton.focus();
@@ -422,6 +423,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       refreshSearch();
     },
     onRouteChange(page) {
+      sidebar.closeAccountMenu();
       // Route metadata controls visibility, not component placement or skin.
       headerActions.hidden = page?.shellControls?.headerActions === false;
       routeQuickActions=page?.shellControls?.quickActions!==false;
@@ -495,6 +497,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
   }
 
   function handleMediaChange() {
+    sidebar.closeAccountMenu();
     search.input.blur();
     asideFab.close();
     pageFab.close();
@@ -544,6 +547,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
     contextReveal.destroy();
     footerReveal.destroy();
     pageOutlet.dispose();
+    sidebar.destroy();
     aside.destroy();
     search.destroy();
     router.stop();

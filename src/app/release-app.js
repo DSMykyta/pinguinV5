@@ -66,8 +66,7 @@ export function mountReleaseApp(host) {
     try { await request('logout'); showLogin(); }
     catch { showToast('Не вдалося завершити сесію. Повторіть дію.',{type:'error'}); }
   }
-  async function openAccount(event) {
-    const button = event.currentTarget;
+  async function openAccount(button) {
     if (disposed || !loggedIn || button.disabled) return;
     try {
       const result = await withButtonLoading(button, () => request('verify'));

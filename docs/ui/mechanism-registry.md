@@ -35,7 +35,7 @@
 ### src/features/account — Кабінет поточного користувача
 
 - `src/features/account/account-dialog.js`
-- [Контракт](account.md): чинний Auth verify, Sidebar IconButton, Dialog, Input; лише власний профіль, без окремого транспорту та CSS.
+- [Контракт](account.md): чинний Auth verify, Sidebar IconButton, Menu («Профіль», «Вийти»), Dialog, Input; лише власний профіль, без окремого транспорту та CSS.
 
 ### src/features/brands — Окрема сторінка /brands між текстами й зображеннями
 
