@@ -41,3 +41,41 @@ test('local catalog renders only live columns and never requires account login',
   await expect(panel.locator('thead th .pg-collection-view__column-name')).toHaveText(['Виконано','Local ID','Назва','ID Еталону','Наявність','Порушення','Опис UA','Опис RU']);
   expect(authRequests).toBe(0);
 });
+
+
+test('live catalog uses the shared link group and combines availability and violation filters',async({page})=>{
+  test.skip(process.env.PG_TEST_LOCAL_WORK!=='1','Requires regular local development server');
+  await page.setViewportSize({width:1440,height:900});
+  const href='https://etalon.sport-atlet.ua/p/run/h=table&a%5Bfilter%5D%5BID%5D=IN%7C147';
+  const rows=[
+    ['188',true,'critical'],['189',false,'critical'],['190',true,'high'],['191',true,'conditional'],['192',false,'no_signals']
+  ].map(([id,available,level])=>({ids:[id],name:'Product '+id,etalonId:'147',productUrl:href,available,level,ready:true,hasUa:true,hasRu:true}));
+  await page.route('**/api/catalog-review-completion',route=>route.fulfill({json:{writable:false,completed:[],rows}}));
+  await page.goto('/catalog-review');
+  const panel=page.getByRole('tabpanel');
+  const trigger=panel.locator('[data-pg-row-id="188"] [data-pg-column="ID"]').getByRole('button',{name:'ID Еталону: 1'});
+  await expect(trigger).toBeVisible();
+  await expect(trigger).toHaveAttribute('data-pg-tone','secondary');
+  await expect(trigger).toHaveAttribute('data-pg-appearance','soft');
+  await expect(trigger).toHaveText('');
+  await trigger.hover();
+  const linkPanel=page.getByRole('dialog',{name:'ID Еталону',exact:true});
+  await expect(linkPanel).toBeVisible();
+  await expect(linkPanel.getByRole('link')).toHaveCount(1);
+  await expect(linkPanel.getByRole('link')).toHaveAttribute('href',href);
+  await expect(linkPanel.getByRole('link')).toHaveAttribute('target','_blank');
+  await page.keyboard.press('Escape');
+  const available=panel.getByRole('button',{name:'Фільтр: Наявність',exact:true});
+  await available.click();
+  const availability=page.getByRole('dialog',{name:'Фільтр: Наявність',exact:true});
+  await availability.getByRole('checkbox',{name:'Немає',exact:true}).uncheck();
+  await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await panel.getByRole('button',{name:'Фільтр: Порушення',exact:true}).click();
+  const violations=page.getByRole('dialog',{name:'Фільтр: Порушення',exact:true});
+  await expect(violations.getByRole('checkbox',{name:'Без ознак порушень',exact:true})).toBeVisible();
+  await violations.getByRole('checkbox',{name:'Високе',exact:true}).uncheck();
+  await violations.getByRole('checkbox',{name:'Умовне',exact:true}).uncheck();
+  await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(1);
+  await expect(panel.locator('tbody [data-pg-row-id="188"]')).toBeVisible();
+});

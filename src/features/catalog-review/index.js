@@ -131,8 +131,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     name.title = [row.name, status, row.level, review?.reason].filter(Boolean).join('\n');
     return name;
   }
-  function linkCell(row, kind) {
-    if (!fixture) return row.productUrl ? createLink({label: row.etalonId || 'ID',href:row.productUrl,newTab:true}) : '—';
+  function linkCell(row, kind, { signal } = {}) {
+    if (!fixture) return row.productUrl ? createLinkGroup({label:'ID Еталону',links:[{href:row.productUrl}],signal}) : '—';
     const link = getLink(row, kind);
     if (!link) return '—';
     const element = createLink({ label: kind + (link.confirmed ? '' : ' ?'), href: link.href, newTab: true });
@@ -167,16 +167,18 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       href, label: new URL(href).hostname,
     })), label: 'Джерела', signal }) : '—';
   }
+  const availabilityLabel = row => row.available ? 'Є' : 'Немає';
+  const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак порушень'}[row.level]??row.level);
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
-    { key: 'ID', label: fixture?'ID':'ID Еталону', width: fixture?65:110, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
+    { key: 'ID', label: fixture?'ID':'ID Еталону', width: fixture?65:110, align: fixture?'start':'center', sortable: false, filterable: false, render: (row,context) => linkCell(row, 'ID',context) },
     ...(fixture ? [{ key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') }] : []),
     ...(fixture ? [copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
       copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU')] : [
-      { key:'available',label:'Наявність',width:100,filterValue:row=>row.available?'В наявності':'Немає',render:row=>row.available?'Є':'Немає' },
-      { key:'level',label:'Порушення',width:120,render:row=>({critical:'Критичне',high:'Високе',medium:'Середнє',low:'Низьке'}[row.level]??row.level) },
+      { key:'available',label:'Наявність',width:100,filterable:true,filterValue:availabilityLabel,render:availabilityLabel },
+      { key:'level',label:'Порушення',width:120,filterable:true,filterValue:violationLabel,render:violationLabel },
     ]),
     copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),

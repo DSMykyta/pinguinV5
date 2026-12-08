@@ -13,3 +13,5 @@
 - Local work: рішення власника 08.12.2026 — без входу, тільки loopback і same-origin. За відсутності локальних ключів читаємо саме дозволену Reader книгу через CSV; запис явно недоступний. За наявності чинного Service Account використовуємо Google Sheets API, PUT змінює виключно audit. Жодних секретів у клієнті. Hosted auth незмінний.
 - Work Preview: захищений Vercel Preview гілки work, CATALOG_REVIEW_SYNC_ENABLED=1, чинний Service Account та реальна авторизація. Production вимкнено. Ключі не передавати клієнту; не деплоїти без окремого запиту.
 - 08.12.2026: метадані Drive підтверджують, що той самий Service Account, що й у Глосарію, має writer. Загальний доступ reader. Приймання реального кліку в браузері не завершено; не змінювати таблицю для тесту без погодженого тестового рядка.
+
+- ID Еталону: чинний createLinkGroup з одним точним product_url, без видимого числа або додаткового підпису URL; mini IconButton link, secondary/soft. Наявність і Порушення мають штатні фільтри CollectionView за відображеними значеннями. Рівні джерела: critical, high, conditional, no_signals. Фільтри не змінюють Google Sheets.
