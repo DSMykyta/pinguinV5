@@ -19,7 +19,7 @@ import { createBadge } from '../../ui/badge/badge.js';
 import { requestAuth } from '../../core/auth-api.js';
 import { createRoleBadge,ROLE_LABELS } from './role-badge.js';
 
-export function mount(host,{signal,setHeaderActions,setFooterContent}){
+export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideContext}){
   let authorized=false, pending=false, dialogOpen=false;
   const columns=[
     {key:'display_name',label:'Ім’я',primary:true},
@@ -29,16 +29,17 @@ export function mount(host,{signal,setHeaderActions,setFooterContent}){
   ];
   const collection=createCollectionView({label:'Користувачі',columns,initialSort:{key:'display_name',direction:'asc'},pageSize:25});
   const toolbar=document.createElement('div');configureToolbar(toolbar,{variant:'plain',density:'compact'});
-  const add=createIconButton({label:'Створити користувача',icon:'plus',action:'create-user',variant:'mini',tooltip:true,onClick:()=>void createUser()});
   const refresh=createIconButton({label:'Оновити користувачів',icon:'refresh',action:'refresh-users',variant:'mini',tooltip:true,onClick:()=>void load()});
-  add.disabled=true;toolbar.append(add,refresh);
+  toolbar.append(refresh);
+  function syncFab(){if(!signal.aborted)setAsideContext({title:'Користувачі',unavailable:true,fabAction:{label:'Створити користувача',icon:'plus',popup:'dialog',disabled:!authorized||pending,onActivate:()=>void createUser()}});}
+  syncFab();
   host.replaceChildren(collection.element);setHeaderActions(toolbar);setFooterContent(collection.footerContent);
   function deny(error){
-    authorized=false;add.disabled=true;collection.setRows([]);collection.setDataState('error',error.message);
+    authorized=false;syncFab();collection.setRows([]);collection.setDataState('error',error.message);
   }
   async function load(){
     if(pending||signal.aborted)return;
-    pending=true;add.disabled=true;
+    pending=true;syncFab();
     collection.setDataState('loading');
     try{
       const result=await withButtonLoading(refresh,()=>requestAuth('listUsers'));
@@ -46,7 +47,7 @@ export function mount(host,{signal,setHeaderActions,setFooterContent}){
       if(!Array.isArray(result.users))throw new Error('Реєстр користувачів недоступний.');
       authorized=true;collection.setRows(result.users);
     }catch(error){if(!signal.aborted)deny(error);}
-    finally{pending=false;if(!signal.aborted)add.disabled=!authorized;}
+    finally{pending=false;syncFab();}
   }
   async function createUser(){
     if(!authorized||dialogOpen||signal.aborted)return;

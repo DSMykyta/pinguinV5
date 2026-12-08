@@ -156,7 +156,10 @@ test('admin has Users page and creates account; other roles cannot open route',a
   await expect(page).toHaveURL(/\/users$/);
   await expect(page.getByRole('table',{name:'Користувачі'}).getByText('Test Admin')).toBeVisible();
   await expect(page.locator('tbody .pg-badge').getByText('Адміністратор',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Створити користувача'}).click();
+  const createFab=page.locator('[data-pg-action="aside-fab-toggle"]');
+  await expect(createFab).toHaveAccessibleName('Створити користувача');
+  await expect(page.locator('#pg-fab-actions .pg-fab__item')).toHaveCount(0);
+  await createFab.click();
   const dialog=page.getByRole('dialog',{name:'Створити користувача'});
   await dialog.getByLabel('Ім’я',{exact:true}).fill('New Editor');
   await dialog.getByLabel('Логін',{exact:true}).fill('new-editor');

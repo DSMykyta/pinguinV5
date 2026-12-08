@@ -96,54 +96,23 @@ test('reduced motion disables shell transitions', async ({ page }) => {
   await expect(page.locator('.pg-shell')).toHaveCSS('transition-duration', '0s');
 });
 
-test('fourth corner FAB is always visible and aligned with the other shell controls', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test('corner FAB only appears for actual page actions, never documentation links', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
   await page.goto('/tools');
-  const fab = page.locator('[data-pg-action="aside-fab-toggle"]');
-  const context = page.locator('[data-pg-action="aside-toggle"]');
-  const theme = page.locator('[data-pg-action="theme-cycle"]');
-  const aside = page.locator('#pg-aside-panel');
-
-  await expect(aside).toBeHidden();
+  const fab=page.locator('[data-pg-action="aside-fab-toggle"]');
+  await expect(fab).toBeHidden();
+  await page.getByRole('tab',{name:'Елементи'}).click();
+  await expect(fab).toBeHidden();
+  await expect(page.locator('#pg-fab-actions .pg-fab__item')).toHaveCount(0);
+  await page.goto('/instruments');
   await expect(fab).toBeVisible();
-  await expect(fab).toHaveCSS('border-radius', '9999px');
-
-  async function cornerAlignment() {
-    const [fabBox, contextBox, themeBox] = await Promise.all(
-      [fab, context, theme].map(el => el.boundingBox()));
-    expect(Math.abs((fabBox.x + fabBox.width / 2) -
-      (contextBox.x + contextBox.width / 2))).toBeLessThan(1);
-    expect(Math.abs((fabBox.y + fabBox.height / 2) -
-      (themeBox.y + themeBox.height / 2))).toBeLessThan(2);
-  }
-
-  await cornerAlignment();
-  await fab.click();
-  await expect(fab).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#pg-fab-actions')).toBeVisible();
-  await expect(page.locator('#pg-fab-actions .pg-fab__item')).toHaveCount(2);
-  await page.keyboard.press('Escape');
-  await expect(fab).toHaveAttribute('aria-expanded', 'false');
-  await expect(fab).toBeFocused();
-
-  await context.click();
-  await page.locator('[data-pg-action="aside-pin"]').click();
+  await expect(fab).toHaveAccessibleName('Магія');
+  await expect(fab).toHaveCSS('border-radius','9999px');
+  await expect(page.locator('#pg-fab-actions .pg-fab__item')).toHaveCount(0);
+  await page.setViewportSize({width:390,height:844});
   await expect(fab).toBeVisible();
-  await cornerAlignment();
-  await page.getByRole('tab', { name: 'Елементи' }).click();
-  await fab.click();
-  await expect(page.locator('#pg-fab-actions .pg-fab__item').first())
-    .toContainText('Редактор у legacy');
-  await page.locator('.pg-shell__content').click({ position: { x: 20, y: 20 } });
-  await expect(fab).toHaveAttribute('aria-expanded', 'false');
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(aside).toBeHidden();
-  await expect(fab).toBeVisible();
-  const [mobileFab, mobileContext] = await Promise.all(
-    [fab, context].map(el => el.boundingBox()));
-  expect(Math.abs((mobileFab.y + mobileFab.height / 2) -
-    (mobileContext.y + mobileContext.height / 2))).toBeLessThan(1);
-  expect(mobileFab.x).toBeGreaterThanOrEqual(mobileContext.x+mobileContext.width);
-  await expect(page.locator('.pg-shell__footer .pg-shell__context-button')).toHaveCount(1);
+  await expect(fab).toHaveAccessibleName('Магія');
+  await page.goto('/text-editor');
+  await expect(fab).toBeHidden();
 });
+

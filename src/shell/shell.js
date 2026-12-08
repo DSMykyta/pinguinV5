@@ -402,10 +402,10 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
     onAsideContext: context => {
       asideAvailable=context?.unavailable!==true;
       contextButton.hidden=!asideAvailable;
-      asideFab.element.hidden=!asideAvailable||!routeQuickActions;
       if(!asideAvailable)mobileAsideOpen=false;
       aside.setContext(context);
       asideFab.setContext(context);
+      asideFab.element.hidden=!routeQuickActions||!asideFab.hasActions();
       updateView();
     },
     onPageFabContext: context => {
@@ -429,7 +429,8 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       headerActions.hidden = page?.shellControls?.headerActions === false;
       routeQuickActions=page?.shellControls?.quickActions!==false;
       asideAvailable=true;contextButton.hidden=false;
-      asideFab.element.hidden = !routeQuickActions;
+      asideFab.setContext(null);
+      asideFab.element.hidden = true;
       setFooterContent(null);
       desiredHeaderActions = null;
       desiredHeaderPosition = 'before-search';
