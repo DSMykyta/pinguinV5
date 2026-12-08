@@ -36,3 +36,7 @@ Production збирається через існуючий `npm run build`. З�
 ## Рішення власника 05.12.2026 — паритет work/main
 
 Обидві збірки запускають mountReleaseApp, реальний Users login, cookie-сесію і авторизовані Sheets API. RELEASE_MODE керує лише включенням демонстрацій та тимчасової приватної черги Catalog Review. Локальний Vite передає дозволені same-origin API до чинного production backend без локальних ключів. `ui-test` є окремим тестовим режимом, недоступним у build або Vercel; старі браузерні демо-тести використовують його. Збережено приватність черги Catalog Review.
+
+## Рішення власника 08.12.2026 — локальний work без обов’язкового входу
+
+Тільки `npm run dev` (Vite serve development, без VERCEL, loopback) монтує Shell без сесії. Доступні публічні читання з чинного allowlist. Приватні книги, Catalog Review API та запис у Google Sheets не отримують привілейованого локального principal; залишаються під чинною перевіркою сесії. Кабінет без підтвердженої сесії не показує профіль. `npm run build`, `build:work`, hosted preview і production зберігають обов’язкову авторизацію. Локальний режим не повинен публікуватися через мережу. Перевірка: CI production/work login, окремий браузерний сценарій npm run dev без login і перевірка недоступності Users.

@@ -10,9 +10,10 @@
  */
 
 
-// All application builds use the authenticated API. Unbundled Node utilities
-// and the isolated UI fixture server retain the explicit public test transport.
-export const SHEETS_ACCESS_MODE = typeof __PG_UI_TEST__ === 'undefined' || __PG_UI_TEST__ ? 'public' : 'authenticated';
+// Hosted builds require authenticated API; local loopback development and
+// isolated UI fixtures may read only the explicit public sheet allowlist.
+export const SHEETS_ACCESS_MODE = typeof __PG_UI_TEST__ === 'undefined' || __PG_UI_TEST__ ||
+  (typeof __PG_LOCAL_WORK__ !== 'undefined' && __PG_LOCAL_WORK__) ? 'public' : 'authenticated';
 const book=(id,sheets)=>Object.freeze({id,sheets:Object.freeze(sheets)});
 // Only link-readable books; no Users, Roles, Tasks or private Price data.
 // IDs and GIDs checked against actual Google Sheets metadata, 2026-11-29.

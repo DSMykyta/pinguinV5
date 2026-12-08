@@ -88,7 +88,8 @@ const disposeToasts = mountToasts();
 const disposeDialogs = mountDialogs();
 let unmountShell = () => {};
 let disposed = false;
-if (typeof __PG_UI_TEST__ === 'undefined' || !__PG_UI_TEST__) {
+const localWork = typeof __PG_LOCAL_WORK__ !== 'undefined' && __PG_LOCAL_WORK__;
+if (!localWork && (typeof __PG_UI_TEST__ === 'undefined' || !__PG_UI_TEST__)) {
   void import('./app/release-app.js').then(({mountReleaseApp}) => {
     if (!disposed) unmountShell = mountReleaseApp(host);
   });
