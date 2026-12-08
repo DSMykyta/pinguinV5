@@ -40,7 +40,7 @@
   function create(dialog,title,createClose){
     const host=document.createElement('div');
     host.className='pget-cleanup-host';
-    for(const [prop,value] of Object.entries({position:'absolute',inset:'0',display:'block',width:'auto',height:'auto',margin:'0',padding:'0',overflow:'hidden','box-sizing':'border-box'}))host.style.setProperty(prop,value,'important');
+    for(const [prop,value] of Object.entries({position:'absolute',inset:'0',display:'block',width:'auto',height:'auto','min-width':'0','min-height':'0','max-width':'none','max-height':'none',margin:'0',padding:'0',overflow:'hidden','box-sizing':'border-box'}))host.style.setProperty(prop,value,'important');
     const shadow=host.attachShadow({mode:'open'});
     const style=document.createElement('style');style.textContent=css;
     const layout=document.createElement('div');layout.className='layout';
