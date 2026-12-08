@@ -278,6 +278,7 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
         currentFooterContent = null;
         footerPanel.replaceChildren();
         footerPanel.remove();
+        pageFab.setContext(null);
         pageFab.element.hidden = true;
       } });
     }
@@ -426,7 +427,9 @@ export function mountShell(host, {registry = pageRegistry, defaultRoute = regist
       if (context) {
         pageFab.element.hidden = false;
         pageFab.setContext({ fabActions: context });
-      } else if (!footerPanel.isConnected) {
+      } else if (footer.dataset.pgHasContent === 'true' || !footerPanel.isConnected) {
+        // A footer may retain navigation without a page-size action (card mode).
+        pageFab.setContext(null);
         pageFab.element.hidden = true;
       }
     },

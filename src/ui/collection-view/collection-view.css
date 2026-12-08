@@ -353,7 +353,14 @@
 }
 /* Universal single-record gallery. Only the center card accepts input. */
 .pg-collection-view[data-pg-view='card'] {overflow:hidden;}
+/* One stationary decorative backdrop; the card stage alone moves. */
+.pg-collection-view > .pg-collection-view__card-cloud {
+  position:absolute;inset:0;margin:auto;
+  inline-size:100%;block-size:100%;
+  z-index:0;
+}
 .pg-collection-view__card-stage {
+  position:relative;z-index:1;
   flex:1 1 auto;min-block-size:0;min-inline-size:0;
   display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);
   place-items:center;box-sizing:border-box;
@@ -365,6 +372,10 @@
   inline-size:min(28rem,80cqw,calc(100cqh - 2 * var(--pg-space-4)));
   aspect-ratio:1;
   min-block-size:min-content;
+  /* Opaque blue surface: text contrast is independent of the moving cloud.
+     Secondary/soft buttons layer a deeper blue fill without a new palette. */
+  background:color-mix(in srgb, var(--pg-tone-secondary-base) 14%, var(--pg-color-surface));
+  border-color:color-mix(in srgb, var(--pg-tone-secondary-on-soft) 65%, var(--pg-color-surface));
 }
 .pg-collection-view__card-stage > .pg-collection-view__card[data-pg-card-offset] {
   pointer-events:none;user-select:none;opacity:.48;
@@ -375,7 +386,10 @@
 .pg-collection-view__card-stage > [data-pg-card-offset='1'] {
   transform:translateX(calc(100% + var(--pg-space-3))) scale(.85);
 }
-.pg-collection-view__card-stage > .pg-collection-view__card:not([data-pg-card-offset]) {z-index:1;}
+.pg-collection-view__card-stage > .pg-collection-view__card:not([data-pg-card-offset]) {
+  z-index:1;
+  box-shadow:0 6px 22px var(--pg-color-shadow);
+}
 .pg-collection-view__record-content {
   flex:1 1 auto;display:grid;grid-template-rows:auto 1fr auto auto;
   gap:var(--pg-space-4);

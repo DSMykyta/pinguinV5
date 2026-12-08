@@ -156,6 +156,13 @@ test('pending single card reuses controls and advances only after confirmed audi
   await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Картка"]').click();
   const stage=panel.getByRole('region',{name:'Картка: До виконання'});
   await expect(stage).toBeVisible();
+  const cloud=panel.locator('.pg-collection-view__card-cloud');
+  await expect(cloud).toBeVisible();
+  await expect(cloud).toHaveAttribute('aria-hidden','true');
+  await cloud.evaluate(el=>el.dataset.testBackdrop='persistent');
+  const pageSizeFab=page.getByRole('button',{name:'Відкрити вибір кількості рядків'});
+  await expect(pageSizeFab).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'Сторінки: До виконання'})).toBeVisible();
   await expect(stage.locator('[data-pg-row-id]')).toHaveCount(1);
   await expect(stage.getByRole('button',{name:'Відкрити 1 картку товару'})).toBeEnabled();
   await expect(stage.getByRole('button',{name:'Скопіювати UA'})).toBeEnabled();
@@ -176,6 +183,10 @@ test('pending single card reuses controls and advances only after confirmed audi
   await stage.getByRole('checkbox').check();
   await expect(stage.locator('[data-pg-row-id="188"]')).toHaveCount(0);
   await expect(stage.locator('[data-pg-row-id]')).toHaveCount(1);
+  await expect(cloud).toHaveAttribute('data-test-backdrop','persistent');
+  await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Таблиця"]').click();
+  await expect(cloud).toHaveCount(0);
+  await expect(pageSizeFab).toBeVisible();
   await page.getByRole('tab',{name:'Виконані'}).click();
   await expect(rowFor(page)).toBeVisible();
   await expect(page.getByRole('radio',{name:'Картка',exact:true})).toHaveCount(0);

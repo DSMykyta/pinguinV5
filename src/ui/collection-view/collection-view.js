@@ -21,6 +21,7 @@ import { getFilterValues, matchesColumnFilters, getColumnOptions } from './colle
 import { createPagination, DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createEmptyState } from '../empty-state/empty-state.js';
+import { createCloudGradient } from '../cloud-gradient/cloud-gradient.js';
 import { createBodyTransition } from '../size-transition/body-transition.js';
 import { createFallbackPlan } from '../image-fallback/image-fallback.js';
 import { mountPhotoCharmHover } from '../photo-charm/photo-charm.js';
@@ -166,6 +167,27 @@ export function createCollectionView({
   // selection, pagination and keyboard focus update synchronously.
   const win=element.ownerDocument.defaultView;
   const bodyMotion=createBodyTransition({element});
+  // A single backdrop belongs to the gallery, not to a record.
+  // Its WebGL canvas never enters the outgoing animation clone.
+  let cardCloud=null,cardCloudFrame=0;
+  function clearCardCloud(){
+    if(cardCloudFrame)win.cancelAnimationFrame(cardCloudFrame);
+    cardCloudFrame=0;
+    cardCloud?.destroy();cardCloud=null;
+  }
+  function syncCardCloud(){
+    if(cardStage.hidden){clearCardCloud();return;}
+    if(!cardCloud){
+      cardCloud=createCloudGradient({tone:'tertiary',background:'page'});
+      cardCloud.element.classList.add('pg-collection-view__card-cloud');
+      element.insertBefore(cardCloud.element,cardStage);
+    }
+    const cloud=cardCloud;
+    if(!cardCloudFrame)cardCloudFrame=win.requestAnimationFrame(()=>{
+      cardCloudFrame=0;
+      if(cardCloud===cloud&&cloud.element.isConnected)cloud.mount();
+    });
+  }
   function snapshotBody(next,shown,page){
     if(currentMode==='card'&&presentation==='ready'&&!cardStage.hidden){
       const old=cardStage.firstElementChild;
@@ -745,6 +767,7 @@ export function createCollectionView({
     tableScroller.toggleAttribute('data-pg-no-results',showTable&&presentation==='no-results');
     tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
     cardStage.hidden=presentation!=='ready'||currentMode!=='card';
+    syncCardCloud();
     empty.hidden=presentation==='ready';
     empty.toggleAttribute('data-pg-centered',!empty.hidden);
     if(presentation==='ready'){
@@ -884,7 +907,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      bodyMotion.destroy();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
+      bodyMotion.destroy();clearCardCloud();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
     },
   });
 }

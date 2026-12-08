@@ -25,3 +25,7 @@ ViewSwitch: таблиця / картка тільки в pending; «Викон�
 ### Уточнення композиції
 
 Квадратна фокусна картка з приглушеними сусідами; бейджі ліворуч, чекбокс праворуч, без видимого підпису. Назва — великий h2 із переносом. Відкрити — спільний ButtonGroup m, blue secondary/ghost (tertiary tone палітри помаранчевий); копіювати — secondary/soft, m. Принципи W3C WAI [старші користувачі](https://www.w3.org/WAI/older-users/developing/), [зрозуміла структура](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o2p03-page-structure/), [розмір цілі](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html): чітка ієрархія, простір, великі дії, одна активна картка. Приймання OPEN до браузерної перевірки.
+
+### Колір та FAB
+
+Галерея використовує спільну блакитну непрозору поверхню, контрастний контур і рухому tertiary CloudGradient на фоні. Відкрити — secondary/ghost, копіювання — secondary/soft, без нових кольорів або feature CSS. FAB вибору кількості рядків відсутній у card, повертається в table; звичайна навігація між картками лишається. Приймання OPEN до браузерної перевірки.
