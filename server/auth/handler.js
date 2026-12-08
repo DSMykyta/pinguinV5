@@ -33,14 +33,15 @@ export function createAuthHandler({ session=defaultSession, accounts=createAccou
         if (!user) { session.clear(res); return sendJson(res,401,{error:'Authentication required'}); }
         return sendJson(res,200,{user});
       }
-      if (['listUsers','createUser','updateName'].includes(body.action)) {
+      if (['listUsers','createUser','updateName','setUserStatus'].includes(body.action)) {
         const actor=await session.read(req,res);
         if(!actor)return sendJson(res,401,{error:'Authentication required'});
         if(body.action!=='updateName'&&actor.role!=='admin')return sendJson(res,403,{error:'Forbidden'});
-        const allowed=body.action==='listUsers'?['action']:body.action==='createUser'?['action','draft']:['action','display_name'];
+        const allowed=body.action==='listUsers'?['action']:body.action==='createUser'?['action','draft']:body.action==='setUserStatus'?['action','id','enabled']:['action','display_name'];
         if(Object.keys(body).some(k=>!allowed.includes(k)))return sendJson(res,400,{error:'Invalid request'});
-        if(body.action==='listUsers')return sendJson(res,200,{users:await accounts.listUsers(actor)});
+        if(body.action==='listUsers')return sendJson(res,200,{users:await accounts.listUsers(actor),currentUserId:actor.id});
         if(body.action==='createUser')return sendJson(res,201,{user:await accounts.createUser(actor,body.draft)});
+        if(body.action==='setUserStatus')return sendJson(res,200,{user:await accounts.setUserStatus(actor,body.id,body.enabled)});
         return sendJson(res,200,{user:await accounts.updateName(actor,body.display_name)});
       }
       if (body.action !== 'login' || typeof body.username !== 'string' || typeof body.password !== 'string' ||

@@ -180,21 +180,25 @@ test('admin-only user operations and self-name-only updates enforce session and 
     listUsers:async a=>{calls.push(['list',a.id]);return [{id:'1',role:'admin'}];},
     createUser:async(a,d)=>{calls.push(['create',a.id,d.role]);return {id:'new',role:d.role};},
     updateName:async(a,n)=>{calls.push(['name',a.id,n]);return {id:a.id,display_name:n};},
+    setUserStatus:async(a,id,enabled)=>{calls.push(['status',a.id,id,enabled]);return {id,status:enabled?'active':'disabled'};},
   };
   const handler=createAuthHandler({session:{read:async()=>actor},accounts});
   const invoke=async(action,body={})=>{const res=response();await handler(req(action,body),res);return res;};
-  for(const action of ['listUsers','createUser','updateName'])assert.equal((await invoke(action)).statusCode,401);
+  for(const action of ['listUsers','createUser','updateName','setUserStatus'])assert.equal((await invoke(action)).statusCode,401);
   for(const role of ['editor','viewer']){
     actor={id:'2',role};
     assert.equal((await invoke('listUsers')).statusCode,403);
     assert.equal((await invoke('createUser',{draft:{role:'admin'}})).statusCode,403);
+    assert.equal((await invoke('setUserStatus',{id:'1',enabled:false})).statusCode,403);
     assert.equal((await invoke('updateName',{display_name:'New',id:'1',role:'admin'})).statusCode,400);
     assert.equal((await invoke('updateName',{display_name:'New'})).statusCode,200);
   }
   actor={id:'1',role:'admin'};
   assert.equal((await invoke('listUsers')).statusCode,200);
   assert.equal((await invoke('createUser',{draft:{role:'viewer'}})).statusCode,201);
-  assert.deepEqual(calls,[['name','2','New'],['name','2','New'],['list','1'],['create','1','viewer']]);
+  assert.equal((await invoke('setUserStatus',{id:'2',enabled:false})).statusCode,200);
+  assert.equal((await invoke('setUserStatus',{id:'2',enabled:false,role:'admin'})).statusCode,400);
+  assert.deepEqual(calls,[['name','2','New'],['name','2','New'],['list','1'],['create','1','viewer'],['status','1','2',false]]);
   const cross=response();await handler({...req('createUser',{draft:{}}),headers:{...headers,origin:'https://attacker.example'}},cross);
   assert.equal(cross.statusCode,403);
 });
@@ -227,4 +231,33 @@ test('account writes use current admin, column identity, bcrypt and only a singl
   await assert.rejects(accounts.listUsers(actor),e=>e.accountStatus===403);
   await assert.rejects(accounts.createUser(actor,{username:'other',display_name:'Other',role:'viewer',password:'valid-password'}),e=>e.accountStatus===403);
   assert.equal(batch.length,2);
+});
+
+test('disabled accounts cannot log in or restore old sessions; reactivation needs a new login',async()=>{
+  const admin=[...row];admin[3]='admin';
+  const member=[...row];member[0]='2';member[1]='member';member[3]='viewer';
+  const rows=[header,admin,member];
+  let writes=0;
+  const accounts=createAccounts({environment,getAccessToken:async()=> 'read',getWriteToken:async()=> 'write',fetcher:async(url,opts)=>{
+    if(url.endsWith('/values/Users'))return {ok:true,json:async()=>({values:rows})};
+    if(url.includes('?fields='))return {ok:true,json:async()=>({sheets:[{properties:{sheetId:0,title:'Users'}}]})};
+    assert.match(url,/:batchUpdate$/);
+    const requests=JSON.parse(opts.body).requests;
+    for(const {updateCells} of requests){const {rowIndex,columnIndex}=updateCells.start;assert.equal(rowIndex,2);assert.ok([10,11].includes(columnIndex));rows[rowIndex][columnIndex]=updateCells.rows[0].values[0].userEnteredValue.stringValue;}
+    writes++;return {ok:true};
+  }});
+  const actor={id:'1',role:'admin'};
+  const original=await accounts.login('member','test-password');assert.ok(original);
+  const claims={id:original.id,authVersion:original.authVersion};
+  assert.ok(await accounts.resolve(claims));
+  await assert.rejects(accounts.setUserStatus(actor,'1',false),e=>e.accountStatus===409);
+  await assert.rejects(accounts.setUserStatus({...actor,role:'viewer'},'2',false),e=>e.accountStatus===403);
+  assert.equal((await accounts.setUserStatus(actor,'2',false)).status,'disabled');
+  assert.equal(await accounts.login('member','test-password'),null);
+  assert.equal(await accounts.resolve(claims),null);
+  assert.equal((await accounts.setUserStatus(actor,'2',true)).status,'active');
+  assert.equal(await accounts.resolve(claims),null);
+  const restored=await accounts.login('member','test-password');assert.ok(restored);
+  assert.equal(restored.authVersion,original.authVersion+2);
+  assert.equal(writes,2);
 });

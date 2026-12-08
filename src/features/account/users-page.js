@@ -15,17 +15,23 @@ import { createSelect } from '../../ui/select/select.js';
 import { createFieldStack } from '../../ui/compound-field/compound-field.js';
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { showToast } from '../../ui/toast/toast.js';
-import { createBadge } from '../../ui/badge/badge.js';
+import { createSwitch } from '../../ui/switch/switch.js';
 import { requestAuth } from '../../core/auth-api.js';
 import { createRoleBadge,ROLE_LABELS } from './role-badge.js';
 
 export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideContext}){
-  let authorized=false, pending=false, dialogOpen=false;
+  let authorized=false, pending=false, dialogOpen=false,currentUserId=null,users=[];
+  const statusWrites=new Set();
   const columns=[
     {key:'display_name',label:'Ім’я',primary:true},
     {key:'username',label:'Логін',mobileSummary:true},
     {key:'role',label:'Роль',mobileSummary:true,render:row=>createRoleBadge(row.role)},
-    {key:'status',label:'Статус',render:row=>createBadge({variant:'text',tone:row.status==='active'?'success':'neutral',appearance:'soft',value:row.status==='active'?'Активний':'Вимкнений'}).element}
+    {key:'status',label:'Статус',width:140,align:'center',render:(row,{signal:rowSignal})=>{
+      const control=createSwitch({label:'Доступ',checked:row.status==='active',disabled:row.id===currentUserId||statusWrites.has(row.id),onChange:enabled=>setStatus(row.id,enabled)});
+      control.input.setAttribute('aria-label','Доступ: '+row.display_name);
+      rowSignal.addEventListener('abort',()=>control.destroy(),{once:true});
+      return control.element;
+    }}
   ];
   const collection=createCollectionView({label:'Користувачі',columns,initialSort:{key:'display_name',direction:'asc'},pageSize:25});
   const toolbar=document.createElement('div');configureToolbar(toolbar,{variant:'plain',density:'compact'});
@@ -34,18 +40,36 @@ export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideCon
   function syncFab(){if(!signal.aborted)setAsideContext({title:'Користувачі',unavailable:true,fabAction:{label:'Створити користувача',icon:'plus',popup:'dialog',disabled:!authorized||pending,onActivate:()=>void createUser()}});}
   syncFab();
   host.replaceChildren(collection.element);setHeaderActions(toolbar);setFooterContent(collection.footerContent);
+  async function setStatus(id,enabled){
+    if(!authorized||pending||statusWrites.has(id)||signal.aborted||id===currentUserId)return false;
+    statusWrites.add(id);
+    try{
+      const result=await requestAuth('setUserStatus',{id,enabled});
+      if(result.user?.id!==id||result.user.status!==(enabled?'active':'disabled'))throw new Error('Сервер не підтвердив зміну статусу.');
+      users=users.map(user=>user.id===id?result.user:user);
+      if(!signal.aborted){
+        showToast(enabled?'Доступ відновлено.':'Доступ вимкнено.',{type:'success'});
+        // Re-render only after all outstanding switches complete.
+        if(statusWrites.size===1)collection.setRows(users);
+      }
+      return true;
+    }catch(error){
+      if(!signal.aborted){if(error.status===401||error.status===403)deny(error);showToast(error.message,{type:'error'});}
+      return false;
+    }finally{statusWrites.delete(id);}
+  }
   function deny(error){
-    authorized=false;syncFab();collection.setRows([]);collection.setDataState('error',error.message);
+    authorized=false;users=[];syncFab();collection.setRows([]);collection.setDataState('error',error.message);
   }
   async function load(){
-    if(pending||signal.aborted)return;
+    if(pending||statusWrites.size||signal.aborted)return;
     pending=true;syncFab();
     collection.setDataState('loading');
     try{
       const result=await withButtonLoading(refresh,()=>requestAuth('listUsers'));
       if(signal.aborted)return;
       if(!Array.isArray(result.users))throw new Error('Реєстр користувачів недоступний.');
-      authorized=true;collection.setRows(result.users);
+      authorized=true;currentUserId=result.currentUserId??null;users=result.users;collection.setRows(users);
     }catch(error){if(!signal.aborted)deny(error);}
     finally{pending=false;syncFab();}
   }
