@@ -121,3 +121,67 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   await expect(page).toHaveURL(/\/login$/);
   expect(directGoogle).toBe(0);
 });
+
+test('admin has Users page and creates account; other roles cannot open route',async({page})=>{
+  let actor={id:'1',username:'test-admin',role:'admin',display_name:'Test Admin'};
+  let records=[{...actor,status:'active'}],calls=[];
+  await page.route('**/api/auth',async route=>{
+    const body=route.request().postDataJSON();
+    calls.push(body.action);
+    if(body.action==='verify')return route.fulfill({json:{user:actor}});
+    if(body.action==='listUsers')return route.fulfill(actor.role==='admin'?{json:{users:records}}:{status:403,json:{error:'Forbidden'}});
+    if(body.action==='createUser'){
+      expect(actor.role).toBe('admin');
+      expect(body.draft).toEqual({display_name:'New Editor',username:'new-editor',role:'editor',password:'valid-password'});
+      const user={id:'new',username:body.draft.username,role:body.draft.role,display_name:body.draft.display_name,status:'active'};
+      records=[...records,user];return route.fulfill({status:201,json:{user}});
+    }
+    if(body.action==='updateName'){
+      expect(Object.keys(body).sort()).toEqual(['action','display_name']);
+      actor={...actor,display_name:body.display_name};return route.fulfill({json:{user:actor}});
+    }
+    return route.fulfill({status:400,json:{error:'Invalid request'}});
+  });
+  await page.route('**/api/glossary',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
+  await page.route('**/api/sheets-read?*',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
+  await page.goto('/instruments');
+  const cabinet=page.getByRole('button',{name:'Кабінет',exact:true});
+  await cabinet.click();
+  const menu=page.getByRole('menu',{name:'Кабінет'});
+  await expect(menu.getByRole('menuitem',{name:'Користувачі'})).toBeVisible();
+  await menu.getByRole('menuitem',{name:'Користувачі'}).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(page.getByRole('table',{name:'Користувачі'}).getByText('Test Admin')).toBeVisible();
+  await expect(page.locator('tbody .pg-badge').getByText('Адміністратор',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Створити користувача'}).click();
+  const dialog=page.getByRole('dialog',{name:'Створити користувача'});
+  await dialog.getByLabel('Ім’я',{exact:true}).fill('New Editor');
+  await dialog.getByLabel('Логін',{exact:true}).fill('new-editor');
+  await dialog.getByLabel('Пароль',{exact:true}).fill('valid-password');
+  await dialog.getByRole('button',{name:/Роль/}).click();
+  await page.getByRole('option',{name:'Редактор',exact:true}).click();
+  await dialog.getByRole('button',{name:'Створити',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('table',{name:'Користувачі'}).getByText('New Editor')).toBeVisible();
+  for(const role of ['editor','viewer']){
+    actor={...actor,role};
+    calls=[];
+    await page.goto('/users');
+    await expect(page).toHaveURL(/\/instruments$/);
+    await expect(page.getByRole('table',{name:'Користувачі'})).toHaveCount(0);
+    expect(calls).not.toContain('listUsers');
+    await cabinet.click();
+    await expect(menu.getByRole('menuitem',{name:'Користувачі'})).toHaveCount(0);
+    await menu.getByRole('menuitem',{name:'Профіль'}).click();
+    const profile=page.getByRole('dialog',{name:'Кабінет'});
+    await expect(profile.getByLabel('Логін')).toHaveAttribute('readonly','');
+    await expect(profile.getByLabel('ID користувача')).toHaveAttribute('readonly','');
+    await expect(profile.getByLabel('Роль')).toHaveClass(/pg-badge/);
+    await profile.getByLabel('Ім’я').fill('Updated '+role);
+    await profile.getByRole('button',{name:'Зберегти',exact:true}).click();
+    await expect(profile).toHaveCount(0);
+    await cabinet.click();
+    await expect(page.getByText('Updated '+role,{exact:true})).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+});

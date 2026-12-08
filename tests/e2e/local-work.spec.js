@@ -85,3 +85,26 @@ test('live catalog opens single product URL directly, uses status badges and fil
   await expect(panel.locator('tbody [data-pg-row-id]')).toHaveCount(1);
   await expect(panel.locator('tbody [data-pg-row-id="188"]')).toBeVisible();
 });
+
+test('local work permits optional admin login but denies guest Users route',async({page})=>{
+  test.skip(process.env.PG_TEST_LOCAL_WORK!=='1','Requires regular local development server');
+  let signedIn=false;
+  const user={id:'1',username:'test-admin',role:'admin',display_name:'Admin'};
+  await page.route('**/api/auth',async route=>{
+    const {action}=route.request().postDataJSON();
+    if(action==='login')signedIn=true;
+    if(action==='listUsers')return route.fulfill(signedIn?{json:{users:[{...user,status:'active'}]}}:{status:401,json:{}});
+    return route.fulfill(signedIn?{json:{user}}:{status:401,json:{}});
+  });
+  await page.route('**/api/glossary',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
+  await page.goto('/users');
+  await expect(page.getByRole('heading',{name:'Сторінку не знайдено'})).toBeVisible();
+  await page.getByRole('button',{name:'Увійти',exact:true}).click();
+  await expect(page.getByRole('form',{name:'Вхід'})).toBeVisible();
+  await page.getByLabel('Логін').fill('test-admin');
+  await page.getByLabel('Пароль',{exact:true}).fill('valid-password');
+  await page.getByRole('button',{name:'Увійти',exact:true}).click();
+  await page.getByRole('button',{name:'Кабінет',exact:true}).click();
+  await page.getByRole('menuitem',{name:'Користувачі'}).click();
+  await expect(page.getByRole('table',{name:'Користувачі'})).toBeVisible();
+});
