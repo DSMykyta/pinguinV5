@@ -48,3 +48,5 @@
 4. Фізичні межі компонентів не змінюються. Окремих FAB, Menu, Confirm, Toast, інструментальних макетів та анімацій не додавати.
 
 Для чинного `ghost` доступний опційний `data-pg-tone-idle='neutral'`: у спокої використовується нейтральний колір іконки, а hover/focus/active застосовують уже наявний semantic tone та state layer. Без атрибута ghost лишається кольоровим у спокої. Перший споживач — × видалення рядка (`danger`). Власник стилю button.css.
+
+**Явний білий текст solid (08.12.2026):** `setButtonColor(button,{tone,appearance:'solid',foreground:'white'})` — спільна опція, тільки за авторською вимогою; використовує фіксований білий `--pg-color-gradient-on`. Усі стандартні `on-solid` лишаються незмінними. Idle = чинний solid; hover/focus/aria-pressed/active state = 92% solid + чорний; фізичне натискання = 84% solid + чорний без filter на тексті. У catalog-review власник обрав точний tertiary-base #ff4d00 і білий текст: контраст нормального тексту близько 3.3:1, нижче AA; це явне візуальне рішення, не нова контрастна пара за замовчуванням. Демо Button, Loading, регресія catalog-review.

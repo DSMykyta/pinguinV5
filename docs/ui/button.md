@@ -92,3 +92,5 @@ Playwright: однакова геометрія 32×32px mini і спільно�
 Ручне асинхронне оновлення даних: `createIconButton({variant:'mini', icon:'refresh'})` + `setButtonLoading(button,true)` перед запитом і `setButtonLoading(button,false)` у `finally`. Спільний Material 3 Expressive морфінг 18px у центрі; не обертати іконку refresh, не створювати окремий spinner і не обмежуватися native disabled. Повторна активація блокується, фокус і геометрія зберігаються, іконка відновлюється після успіху або помилки.
 
 Чинні споживачі: `refresh-glossary`, `refresh-e-additives` (коміт `984648ec`); Workspace Refresh уже використовує той самий механізм через Dialog. Recovery у порожній колекції та модальний BusyOverlay — інші сценарії. Перевірки success/error, aria, click guard, 18px морфінгу і геометрії додані до `tests/e2e/material-loading.spec.js`; браузерний прогін цих сценаріїв не підтверджено.
+
+Спільний опційний `foreground:'white'` у `setButtonColor` тільки для semantic solid; без нього очищається override. Білий текст зберігається в hover/pressed, фізичне натискання затемнює тільки заливку. [Колірний контракт](semantic-colors.md).

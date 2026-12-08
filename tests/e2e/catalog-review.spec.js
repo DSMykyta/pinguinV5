@@ -175,7 +175,18 @@ test('pending single card reuses controls and advances only after confirmed audi
   await expect(current.getByRole('heading',{level:2})).toBeVisible();
   await expect(current.getByRole('heading',{level:2}).getByRole('link')).toHaveAttribute('href',/%5BID%5D=IN%7C147/);
   await expect(panel.getByRole('button',{name:'Ще не все'})).toBeDisabled();
-  await expect(current.getByRole('button',{name:'Скопіювати UA'})).toHaveAttribute('data-pg-tone','secondary');
+  for(const label of ['Скопіювати UA','Скопіювати RU']){
+    const copy=current.getByRole('button',{name:label});
+    await expect(copy).toHaveAttribute('data-pg-tone','tertiary');
+    await expect(copy).toHaveAttribute('data-pg-appearance','solid');
+    await expect(copy).toHaveAttribute('data-pg-foreground','white');
+    await expect(copy).toHaveCSS('color','rgb(255, 255, 255)');
+    const idle=await copy.evaluate(el=>getComputedStyle(el).backgroundColor);
+    expect(idle).toBe('rgb(255, 77, 0)');
+    await copy.hover();
+    await expect(copy).toHaveCSS('color','rgb(255, 255, 255)');
+    await expect.poll(()=>copy.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(idle);
+  }
   const bounds=await current.boundingBox();
   expect(Math.abs(bounds.width-bounds.height)).toBeLessThan(3);
   await stage.getByRole('checkbox').check();

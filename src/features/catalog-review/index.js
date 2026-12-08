@@ -242,7 +242,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
         }};
       })
     });
-    for(const button of copy.element.children)setButtonColor(button,{tone:'secondary',appearance:'soft'});
+    for(const button of copy.element.children)setButtonColor(button,{tone:'tertiary',appearance:'solid',foreground:'white'});
     signal?.addEventListener('abort',()=>copy.destroy(),{once:true});
     content.append(header,name,copy.element);card.append(content);
     return card;
