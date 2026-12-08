@@ -1,0 +1,23 @@
+
+/* Focused collection; reuse existing V6 tokens and native collection adapter. */
+html[data-pget-shell][data-pget-text-cleanup]:root :is(#pget-shell-tools,#pget-v6-title,#pget-v6-rail,#pget-create-fab,.pget-collection-tabs,[data-pget-header],[data-pget-footer],[data-pget-filter-aside],[data-pget-pagination-source],[data-id=eArticleBefore]){display:none!important;}
+html[data-pget-shell][data-pget-text-cleanup]:root [data-pget-workspace]{inset:0!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;}
+html[data-pget-shell][data-pget-text-cleanup]:root [data-pget-main-table]{min-width:0!important;width:100%!important;table-layout:auto!important;}
+html[data-pget-shell][data-pget-text-cleanup]:root [data-pget-main-table] [data-pget-cleanup-column]{display:none!important;}
+/* Native form stays in its original dialog for serialization and validation. */
+html[data-pget-shell]:root .pget-row-editor[data-pget-cleanup-editor] > .pg-workspace-layout{position:absolute!important;inset:0!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;clip-path:inset(50%);}
+.pget-cleanup-layout{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;box-sizing:border-box;width:100%;height:100%;padding:16px 24px 20px;font:14px/1.45 var(--pget-font);color:var(--pget-ink);background:var(--pget-surface);}
+.pget-cleanup-header{display:grid;grid-template-columns:1fr minmax(0,4fr) 1fr;align-items:center;gap:12px;}
+.pget-cleanup-header h2{font:620 19px/1.35 var(--pget-font);letter-spacing:-.025em;margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:0;}
+.pget-cleanup-header > :last-child{justify-self:end;}.pget-cleanup-header .pget-cleanup-close{justify-self:start;}
+.pget-cleanup-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-height:0;}
+.pget-cleanup-field{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;margin:0;font:450 13px/1.4 var(--pget-font);color:var(--pget-muted);}
+.pget-cleanup-field > span{align-self:start;padding:3px 8px;border-radius:8px;background:var(--pget-selected);font-weight:600;}
+html[data-pget-shell]:root .pget-cleanup-field > textarea{flex:1 1 auto;box-sizing:border-box;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:14px!important;resize:none!important;border:1px solid var(--pget-strong)!important;border-radius:10px!important;background:var(--pget-surface)!important;color:var(--pget-ink)!important;box-shadow:none;font:400 14px/1.55 var(--pget-font)!important;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;}
+html[data-pget-shell]:root .pget-cleanup-field > textarea:focus{border-color:var(--pget-focus)!important;box-shadow:0 0 0 2px var(--pget-accent-soft)!important;}
+.pget-cleanup-footer{display:grid;gap:6px;min-width:0;}.pget-cleanup-footer p{margin:0;color:var(--pget-muted);font:12px/1.4 var(--pget-font);}.pget-cleanup-footer p:empty{display:none;}
+html[data-pget-shell]:root .pget-cleanup-layout :is(.pget-cleanup-close,.pget-cleanup-save){border:0!important;border-radius:10px!important;font:600 14px/1.4 var(--pget-font)!important;cursor:pointer;padding:0 16px!important;height:40px;min-height:40px;}
+html[data-pget-shell]:root .pget-cleanup-layout .pget-cleanup-close{background:var(--pget-selected)!important;color:var(--pget-ink)!important;}
+html[data-pget-shell]:root .pget-cleanup-layout .pget-cleanup-save{width:100%;height:48px;min-height:48px;background:var(--pget-accent)!important;color:var(--pget-on-accent)!important;}
+.pget-cleanup-layout button:focus-visible{outline:2px solid var(--pget-focus);outline-offset:2px;}.pget-cleanup-layout button:disabled{opacity:.45;cursor:default!important;}
+@media(max-width:700px){.pget-cleanup-layout{padding:12px;gap:12px}.pget-cleanup-fields{gap:8px}.pget-cleanup-header h2{font-size:15px}}
