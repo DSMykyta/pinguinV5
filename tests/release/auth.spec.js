@@ -98,9 +98,9 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('Ім’я')).toHaveValue(displayName);
   await expect(dialog.getByLabel('Логін')).toHaveValue('test');
-  await expect(dialog.getByLabel('Роль')).toHaveValue('Редактор');
+  await expect(dialog.getByLabel('Роль')).toHaveText('Редактор');
   await expect(dialog.getByLabel('Логін')).toHaveAttribute('readonly','');
-  await dialog.getByRole('button',{name:'Закрити',exact:true}).last().click();
+  await dialog.getByRole('button',{name:'Скасувати',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(menu).not.toBeVisible();
   await page.setViewportSize({width:390,height:844});

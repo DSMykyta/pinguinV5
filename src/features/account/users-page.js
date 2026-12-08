@@ -1,0 +1,81 @@
+/**
+ * ╔ PINGUIN NEXT — USERS PAGE
+ * ╠ ПРИЗНАЧЕННЯ: Адміністратор переглядає і створює реальні акаунти.
+ * ║ ЗАЛЕЖНОСТІ: CollectionView, Dialog, Input, Select, Badge, Auth API.
+ * ║ ПУБЛІЧНИЙ API: mount(host,context).
+ * ║ ПРИНЦИП: Спільні компоненти та перевірена сервером сесія.
+ * ╚
+ */
+import { createCollectionView } from '../../ui/collection-view/collection-view.js';
+import { createIconButton, withButtonLoading } from '../../ui/button/button.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
+import { createInput } from '../../ui/input/input.js';
+import { createPasswordInput } from '../../ui/input/password-input.js';
+import { createSelect } from '../../ui/select/select.js';
+import { createFieldStack } from '../../ui/compound-field/compound-field.js';
+import { showDialog } from '../../ui/dialog/dialog.js';
+import { showToast } from '../../ui/toast/toast.js';
+import { createBadge } from '../../ui/badge/badge.js';
+import { requestAuth } from '../../core/auth-api.js';
+import { createRoleBadge,ROLE_LABELS } from './role-badge.js';
+
+export function mount(host,{signal,setHeaderActions,setFooterContent}){
+  let authorized=false, pending=false, dialogOpen=false;
+  const columns=[
+    {key:'display_name',label:'Ім’я',primary:true},
+    {key:'username',label:'Логін',mobileSummary:true},
+    {key:'role',label:'Роль',mobileSummary:true,render:row=>createRoleBadge(row.role)},
+    {key:'status',label:'Статус',render:row=>createBadge({variant:'text',tone:row.status==='active'?'success':'neutral',appearance:'soft',value:row.status==='active'?'Активний':'Вимкнений'}).element}
+  ];
+  const collection=createCollectionView({label:'Користувачі',columns,initialSort:{key:'display_name',direction:'asc'},pageSize:25});
+  const toolbar=document.createElement('div');configureToolbar(toolbar,{variant:'plain',density:'compact'});
+  const add=createIconButton({label:'Створити користувача',icon:'plus',action:'create-user',variant:'mini',tooltip:true,onClick:()=>void createUser()});
+  const refresh=createIconButton({label:'Оновити користувачів',icon:'refresh',action:'refresh-users',variant:'mini',tooltip:true,onClick:()=>void load()});
+  add.disabled=true;toolbar.append(add,refresh);
+  host.replaceChildren(collection.element);setHeaderActions(toolbar);setFooterContent(collection.footerContent);
+  function deny(error){
+    authorized=false;add.disabled=true;collection.setRows([]);collection.setDataState('error',error.message);
+  }
+  async function load(){
+    if(pending||signal.aborted)return;
+    pending=true;add.disabled=true;
+    collection.setDataState('loading');
+    try{
+      const result=await withButtonLoading(refresh,()=>requestAuth('listUsers'));
+      if(signal.aborted)return;
+      if(!Array.isArray(result.users))throw new Error('Реєстр користувачів недоступний.');
+      authorized=true;collection.setRows(result.users);
+    }catch(error){if(!signal.aborted)deny(error);}
+    finally{pending=false;if(!signal.aborted)add.disabled=!authorized;}
+  }
+  async function createUser(){
+    if(!authorized||dialogOpen||signal.aborted)return;
+    dialogOpen=true;
+    const name=createInput({label:'Ім’я',required:true});
+    const login=createInput({label:'Логін',required:true,autocomplete:'off'});
+    const password=createPasswordInput({label:'Пароль',required:true,autocomplete:'new-password'});
+    const role=createSelect({label:'Роль',options:Object.entries(ROLE_LABELS).map(([value,label])=>({value,label})),value:'viewer',required:true});
+    const controls=[name,login,password,role];
+    const content=createFieldStack(...controls.map(c=>c.element));
+    const draft=()=>({display_name:name.getValue().trim(),username:login.getValue().trim(),password:password.getValue(),role:role.getValue()});
+    function validate(){
+      const d=draft();
+      const errors=[!d.display_name||d.display_name.length>128?'Вкажіть ім’я (до 128 символів)':'',
+        !/^[a-zA-Z0-9._-]{3,64}$/.test(d.username)?'Логін: 3–64 латинські літери, цифри, крапка, дефіс або підкреслення':'',
+        d.password.length<8||new TextEncoder().encode(d.password).length>72?'Пароль: мінімум 8 символів, максимум 72 байти':'',
+        !Object.hasOwn(ROLE_LABELS,d.role)?'Оберіть роль':''];
+      controls.forEach((c,i)=>c.setError(errors[i]));
+      return errors.every(e=>!e);
+    }
+    try{
+      await showDialog({title:'Створити користувача',content,confirmText:'Створити',cancelText:'Скасувати',validate,
+        onConfirm:async()=>{
+          if(signal.aborted||!authorized)return false;
+          try{await requestAuth('createUser',{draft:draft()});password.setValue('');showToast('Користувача створено.',{type:'success'});await load();return true;}
+          catch(error){if(error.status===401||error.status===403)deny(error);showToast(error.message,{type:'error'});return false;}
+        }});
+    }finally{password.setValue('');controls.forEach(c=>c.destroy());dialogOpen=false;}
+  }
+  void load();
+  return ()=>{collection.destroy();toolbar.remove();};
+}

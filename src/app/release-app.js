@@ -6,7 +6,9 @@
  * ║ ПРИНЦИП: Сервер перевіряє сесію, клієнт не зберігає токени.
  * ╚
  */
-import { pageRegistry } from './page-registry.js';
+import { requestAuth as request } from '../core/auth-api.js';
+import { createRoleBadge } from '../features/account/role-badge.js';
+import { pageRegistry, registryForRole, normalizePathname } from './page-registry.js';
 import { loadPreferences } from '../core/preferences.js';
 import { applyTheme } from '../core/theme.js';
 import { mountShell } from '../shell/shell.js';
@@ -16,30 +18,18 @@ import { withButtonLoading } from '../ui/button/button.js';
 import { showToast } from '../ui/toast/toast.js';
 import { mountMaterialLoading } from '../ui/busy-overlay/busy-overlay.js';
 
-async function request(action, payload = {}) {
-  const response = await fetch('/api/auth', {
-    method:'POST', credentials:'same-origin', cache:'no-store',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({ action, ...payload }), signal:AbortSignal.timeout(25000),
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(()=>null);
-    const code = typeof error?.code==='string' && /^(?:E[A-Z0-9_]+|UND_ERR_[A-Z_]+|BACKEND_[A-Z_]+|AbortError|TimeoutError|TypeError)$/.test(error.code) ? error.code : '';
-    const message = response.status === 401 ? 'Невірний логін, пароль або завершена сесія.' :
-      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.' + (code?' ('+code+')':'');
-    throw Object.assign(new Error(message),{status:response.status});
-  }
-  return response.json();
-}
 const LOG_IN = '/login';
-export function mountReleaseApp(host) {
+export function mountReleaseApp(host,{localWork=false}={}) {
   let cleanup = () => {}, disposed = false, rechecking = false, loggedIn = false;
   const home = pageRegistry.getNavigation()[0].route;
-  let destination = pageRegistry.resolve(location.pathname)?.route ?? home;
+  let destination = normalizePathname(location.pathname)==='/users' ? '/users' : pageRegistry.resolve(location.pathname)?.route ?? home;
+  let currentUser=null;
+  function rememberLocal(active){if(localWork)try{if(active)sessionStorage.setItem('pg:local-sign-in','1');else sessionStorage.removeItem('pg:local-sign-in');}catch{}}
   const replace = path => history.replaceState(null,'',path);
   function showLogin() {
     if (disposed) return;
     loggedIn=false;
+    currentUser=null;
     cleanup();
     replace(LOG_IN);
     document.title='Вхід · Pinguin';
@@ -63,20 +53,20 @@ export function mountReleaseApp(host) {
     };
   }
   async function logout() {
-    try { await request('logout'); showLogin(); }
+    try { await request('logout'); rememberLocal(false); if(localWork)location.assign(home);else showLogin(); }
     catch { showToast('Не вдалося завершити сесію. Повторіть дію.',{type:'error'}); }
   }
-  async function openAccount(button) {
+  async function openAccount(button,setName) {
     if (disposed || !loggedIn || button.disabled) return;
     try {
       const result = await withButtonLoading(button, () => request('verify'));
       if (disposed || !loggedIn || !button.isConnected) return;
       if (!result.user?.id) throw new Error('Invalid profile');
-      await showAccountDialog(result.user);
+      await showAccountDialog(result.user,{onSaved:user=>{if(disposed||!loggedIn)return;currentUser=user;setName?.(user.display_name||user.username);}});
     } catch (error) {
       if (disposed || !loggedIn || !button.isConnected) return;
       if (error.status === 401) {
-        destination = pageRegistry.resolve(location.pathname)?.route ?? home;
+        destination = registryForRole(currentUser?.role).resolve(location.pathname)?.route ?? home;
         showLogin();
       } else {
         showToast('Не вдалося завантажити кабінет. Повторіть дію.', {type:'error'});
@@ -87,8 +77,11 @@ export function mountReleaseApp(host) {
     if (disposed) return;
     cleanup();
     loggedIn=true;
-    replace(destination);
-    cleanup=mountShell(host,{onLogout:logout,onAccount:openAccount,accountName:user.display_name || user.username || ''});
+    currentUser=user;
+    rememberLocal(true);
+    const registry=registryForRole(user.role);
+    replace(registry.resolve(destination)?.route??home);
+    cleanup=mountShell(host,{registry,onLogout:logout,onAccount:openAccount,accountName:user.display_name || user.username || '',accountRoleBadge:createRoleBadge(user.role)});
   }
   async function check() {
     if (disposed||rechecking) return;
@@ -97,6 +90,7 @@ export function mountReleaseApp(host) {
       const result=await request('verify');
       if (!result.user?.id) throw new Error('Invalid session');
       if (!loggedIn) showWorkspace(result.user);
+      else if(currentUser?.role!==result.user.role||currentUser?.id!==result.user.id){destination=normalizePathname(location.pathname);showWorkspace(result.user);}
     } catch(error) {
       if (loggedIn && error.status===401) { destination=pageRegistry.resolve(location.pathname)?.route??home; showLogin(); }
       else if (!loggedIn) showLogin();

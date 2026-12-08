@@ -1,28 +1,31 @@
 /**
  * ╔ PINGUIN NEXT — ACCOUNT DIALOG
- * ╠ ПРИЗНАЧЕННЯ: Показує підтверджений сервером профіль поточного користувача.
- * ║ ЗАЛЕЖНОСТІ: спільні Dialog, Input.
+ * ╠ ПРИЗНАЧЕННЯ: Змінює лише ім’я власного підтвердженого профілю.
+ * ║ ЗАЛЕЖНОСТІ: Dialog, Input, Badge, Auth API.
  * ║ ПУБЛІЧНИЙ API: showAccountDialog().
- * ║ ПРИНЦИП: Лише власний профіль; без локальної копії облікової бази.
+ * ║ ПРИНЦИП: Спільні компоненти та перевірена сервером сесія.
  * ╚
  */
 import { showDialog } from '../../ui/dialog/dialog.js';
 import { createInput } from '../../ui/input/input.js';
+import { createFieldStack } from '../../ui/compound-field/compound-field.js';
+import { requestAuth } from '../../core/auth-api.js';
+import { showToast } from '../../ui/toast/toast.js';
+import { createRoleBadge } from './role-badge.js';
 
-const ROLE_LABELS = Object.freeze({admin:'Адміністратор',editor:'Редактор',viewer:'Переглядач'});
-
-export async function showAccountDialog(user) {
-  const content = document.createElement('div');
-  const fields = [
-    ['Ім’я', user.display_name || user.username],
-    ['Логін', user.username],
-    ['Роль', ROLE_LABELS[user.role] || user.role],
-    ['ID користувача', user.id],
-  ].map(([label,value]) => createInput({label,value,readOnly:true}));
-  content.append(...fields.map(field => field.element));
-  try {
-    return await showDialog({title:'Кабінет',content,confirmText:'Закрити'});
-  } finally {
-    fields.forEach(field => field.destroy());
-  }
+export async function showAccountDialog(user,{onSaved}={}){
+  const name=createInput({label:'Ім’я',value:user.display_name||user.username,required:true});
+  const login=createInput({label:'Логін',value:user.username,readOnly:true});
+  const id=createInput({label:'ID користувача',value:user.id,readOnly:true});
+  const role=createRoleBadge(user.role);
+  const content=createFieldStack(name.element,login.element,role,id.element);
+  const validate=()=>{const value=name.getValue().trim();const valid=Boolean(value)&&value.length<=128;name.setError(valid?'':'Вкажіть ім’я (до 128 символів)');return valid;};
+  try{
+    return await showDialog({title:'Кабінет',content,confirmText:'Зберегти',cancelText:'Скасувати',validate,
+      onConfirm:async()=>{
+        if(name.getValue().trim()===(user.display_name||user.username))return true;
+        try{const result=await requestAuth('updateName',{display_name:name.getValue().trim()});onSaved?.(result.user);showToast('Ім’я збережено.',{type:'success'});return true;}
+        catch(error){showToast(error.message,{type:'error'});return false;}
+      }});
+  }finally{[name,login,id].forEach(field=>field.destroy());}
 }

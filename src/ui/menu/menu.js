@@ -52,10 +52,11 @@ function normalizeEntries(items, stack = new Set()) {
   return entries;
 }
 
-export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, heading = '', sections = [], sectionDividers = true, preferredWidth = 170, interaction = 'action', onSelect } = {}) {
+export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, heading = '', headingAccessory = null, sections = [], sectionDividers = true, preferredWidth = 170, interaction = 'action', onSelect } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Menu label is required');
   if (!['start', 'end'].includes(align)) throw new TypeError('Invalid menu alignment');
   if (!['action', 'settings'].includes(interaction)) throw new TypeError('Invalid menu interaction');
+  if (headingAccessory!==null && !(headingAccessory instanceof HTMLElement)) throw new TypeError('Menu heading accessory must be an element');
   if (typeof heading !== 'string') throw new TypeError('Menu heading must be text');
   const settings = interaction === 'settings';
   const entries = normalizeEntries(items);
@@ -100,6 +101,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     typeBuffer = '';
   }
 
+  let headingText=null;
   function createNode(nodeLabel, nodeId, nodeEntries, parent = null, parentButton = null) {
     const panel = document.createElement('div');
     panel.className = 'pg-menu__panel pg-scrollbar';
@@ -114,13 +116,15 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     panel.setAttribute('role', 'menu');
     panel.setAttribute('aria-label', nodeLabel);
     if (supportsPopover) panel.setAttribute('popover', 'manual');
-    if (!parent && heading.trim()) {
+    if (!parent && (heading.trim()||headingAccessory)) {
       const summary = document.createElement('div');
       summary.className = 'pg-menu__section-row';
       summary.setAttribute('role', 'presentation');
       const name = document.createElement('strong');
       name.textContent = heading;
+      headingText=name;
       summary.append(name);
+      if(headingAccessory)summary.append(headingAccessory);
       const separator = document.createElement('div');
       separator.className = 'pg-menu__separator';
       separator.setAttribute('role', 'separator');
@@ -533,6 +537,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   return Object.freeze({
     element, trigger, panel: root.panel, open, openAt, close,
+    setHeading(value){if(headingText)headingText.textContent=String(value??'');if(openState)position();},
     setCheckedRadio(value) {
       if (value != null && !entries.some(entry => entry.type === 'radio' && entry.value === String(value))) return false;
       entries.forEach((entry, index) => {

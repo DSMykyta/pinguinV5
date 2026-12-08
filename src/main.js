@@ -89,11 +89,13 @@ const disposeDialogs = mountDialogs();
 let unmountShell = () => {};
 let disposed = false;
 const localWork = typeof __PG_LOCAL_WORK__ !== 'undefined' && __PG_LOCAL_WORK__;
-if (!localWork && (typeof __PG_UI_TEST__ === 'undefined' || !__PG_UI_TEST__)) {
+let localSignIn=false;
+if(localWork)try{localSignIn=sessionStorage.getItem('pg:local-sign-in')==='1';}catch{}
+if ((!localWork || localSignIn || location.pathname==='/login') && (typeof __PG_UI_TEST__ === 'undefined' || !__PG_UI_TEST__)) {
   void import('./app/release-app.js').then(({mountReleaseApp}) => {
-    if (!disposed) unmountShell = mountReleaseApp(host);
+    if (!disposed) unmountShell = mountReleaseApp(host,{localWork});
   });
-} else unmountShell = mountShell(host);
+} else unmountShell = mountShell(host,localWork?{onLogin:()=>location.assign('/login')}:{ });
 const unmountPlaceholders = mountRotatingPlaceholders(host);
 
 // Native showModal() already makes the underlying Shell inert. Its infinite
