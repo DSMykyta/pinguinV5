@@ -71,7 +71,7 @@ function validateColumns(columns) {
   }
 }
 export function createCollectionView({
-  label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,tileColumns=null,
+  label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,renderCardAction=null,tileColumns=null,
   modes=['table'],initialMode='table',modeStorageKey=null,initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
@@ -85,6 +85,7 @@ export function createCollectionView({
     (modes.includes('card')&&typeof renderCard!=='function')) {
     throw new TypeError('Collection requires valid view modes and matching renderers');
   }
+  if(renderCardAction!==null&&(typeof renderCardAction!=='function'||!modes.includes('card')))throw new TypeError('Card action requires card mode and a renderer');
   if(initialSort!==null&&(!columns.some(col=>col.key===initialSort.key&&col.sortable!==false)||
       !['asc','desc'].includes(initialSort.direction)))throw new TypeError('Invalid initial sort');
   if(!Array.isArray(rowActions)||rowActions.some(item=>!item||
@@ -132,6 +133,9 @@ export function createCollectionView({
   cardStage.setAttribute('role','region');
   cardStage.setAttribute('aria-label','Картка: '+label);
   cardStage.hidden=true;
+  const cardActionHost=document.createElement('div');
+  cardActionHost.className='pg-collection-view__card-action';
+  cardActionHost.hidden=true;
   const empty=document.createElement('div');
   empty.className='pg-collection-view__empty';
   empty.textContent='Немає записів';
@@ -375,7 +379,7 @@ export function createCollectionView({
   thead.append(heading);
   table.append(caption,thead,tbody);
   tableScroller.append(table);
-  element.append(tableScroller,tiles,cardStage,empty);
+  element.append(tableScroller,tiles,cardStage,cardActionHost,empty);
   // Pagination has exactly one visual owner: the Shell Footer. Never append it to Main.
 
   function closeHeaders() {
@@ -553,6 +557,7 @@ export function createCollectionView({
     tbody.replaceChildren();
     tiles.replaceChildren();
     cardStage.replaceChildren();
+    cardActionHost.replaceChildren();
     const fallbackPlan=currentMode==='tiles'?createFallbackPlan(all.map(row=>String(getRowId(row)))):null;
     for(const row of shown) {
       const id=String(getRowId(row));
@@ -746,13 +751,18 @@ export function createCollectionView({
         card.classList.add('pg-collection-view__card');
         card.dataset.pgRowId=id;
         cardStage.append(card);
+        if(renderCardAction){
+          const action=renderCardAction(row,{signal:rowController.signal,card});
+          if(!(action instanceof HTMLElement))throw new TypeError('renderCardAction must return HTMLElement');
+          cardActionHost.append(action);
+        }
       }
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
     }
     // Only the active record is interactive; adjacent real records show the queue.
     // They share the renderer and are disposed with the active record.
     if(currentMode==='card'&&shown.length){
-      for(const offset of [-1,1]){
+      for(const offset of renderCardAction?[1]:[-1,1]){
         const row=all[start+offset];
         if(!row)continue;
         const rowController=new AbortController();
@@ -777,6 +787,7 @@ export function createCollectionView({
     tableScroller.toggleAttribute('data-pg-no-results',showTable&&presentation==='no-results');
     tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
     cardStage.hidden=presentation!=='ready'||currentMode!=='card';
+    cardActionHost.hidden=cardStage.hidden||!cardActionHost.childElementCount;
     syncCardCloud();
     empty.hidden=presentation==='ready';
     empty.toggleAttribute('data-pg-centered',!empty.hidden);
