@@ -14,9 +14,11 @@ const work = process.env.PG_TEST_WORK === '1';
 test('bundle includes demonstration pages only in work',async()=>{
   const files=(await readdir('dist/assets')).filter(x=>x.endsWith('.js'));
   const bundle=(await Promise.all(files.map(x=>readFile('dist/assets/'+x,'utf8')))).join('\n');
-  for (const marker of ['Демо входу','Демонстрації','Справжній вхід не виконується','/login-demo','/catalog-review','catalog-review-completion']) {
+  for (const marker of ['Демо входу','Демонстрації','Справжній вхід не виконується','/login-demo']) {
     expect(bundle.includes(marker),marker).toBe(work);
   }
+  expect(bundle.includes('/catalog-review')).toBe(true);
+  expect(bundle.includes('catalog-review-completion')).toBe(true);
 });
 test('both builds authenticate deep links, restore session and enforce demo visibility',async({page})=>{
   let signedIn=false;
@@ -58,7 +60,8 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   await expect(page).toHaveURL(/\/brands$/);
   await expect(page.locator('.pg-shell')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
-  await expect(page.locator('a[href="/tools"], a[href="/login-demo"], a[href="/catalog-review"]')).toHaveCount(work ? 3 : 0);
+  await expect(page.locator('a[href="/tools"], a[href="/login-demo"]')).toHaveCount(work ? 2 : 0);
+  await expect(page.locator('a[href="/catalog-review"]')).toHaveCount(1);
   await page.reload();
   await expect(page.getByRole('heading',{name:'Бренди',exact:true}).first()).toBeVisible();
   await page.goto('/tools');
@@ -184,4 +187,27 @@ test('admin has Users page and creates account; other roles cannot open route',a
     await expect(page.getByText('Updated '+role,{exact:true})).toBeVisible();
     await page.keyboard.press('Escape');
   }
+});
+
+test('release catalog loads and writes only audit through authenticated endpoint',async({page})=>{
+  await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
+  let completed=false;
+  const row={ids:['188'],name:'Test review',etalonId:'147',productUrl:'https://etalon.sport-atlet.ua/p/run/h=table',available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true};
+  await page.route('**/api/catalog-review-completion*',route=>{
+    if(route.request().method()==='PUT'){
+      expect(route.request().postDataJSON()).toEqual({id:'188',completed:true});
+      completed=true;return route.fulfill({json:{id:'188',completed:true}});
+    }
+    return route.fulfill({json:{writable:true,completed:completed?['188']:[],rows:[row]}});
+  });
+  await page.goto('/catalog-review');
+  await expect(page.getByRole('heading',{name:'Перевірка описів',exact:true}).first()).toBeVisible();
+  const panel=page.getByRole('tabpanel');
+  const badge=panel.locator('[data-pg-column="level"] .pg-badge');
+  await expect(badge).toHaveText('Без ознак');
+  await expect(badge).toHaveCSS('white-space','nowrap');
+  await panel.locator('[data-pg-row-id="188"] .pg-checkbox__row').click();
+  await page.getByRole('tab',{name:'Виконані',exact:true}).click();
+  await expect(panel.locator('[data-pg-row-id="188"]')).toBeVisible();
+  expect(completed).toBe(true);
 });

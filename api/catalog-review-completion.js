@@ -1,9 +1,9 @@
 /**
  * ╔ PINGUIN NEXT — HOSTED CATALOG REVIEW
- * ╠ ПРИЗНАЧЕННЯ: Спільні галочки на захищеному Vercel Preview.
+ * ╠ ПРИЗНАЧЕННЯ: Спільні галочки у production та захищеному Vercel Preview.
  * ║ ЗАЛЕЖНОСТІ: Vercel Deployment Protection, Google Sheets ReviewStore.
  * ║ ПУБЛІЧНИЙ API: GET/PUT /api/catalog-review-completion.
- * ║ ПРИНЦИП: Лише дозвіл Preview і серверний Service Account; Production вимкнено.
+ * ║ ПРИНЦИП: Реальна сесія, ролі та серверний Service Account.
  * ╚
  */
 import { createSheetsReviewStore } from '../server/integrations/catalog-review-store.js';
@@ -11,20 +11,30 @@ import { createServiceAccountToken } from '../server/integrations/glossary-sourc
 import { session } from '../server/auth/session.js';
 import { serveReviewCompletion } from '../server/integrations/catalog-review-handler.js';
 
-const store = createSheetsReviewStore({getAccessToken:createServiceAccountToken(process.env,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
-export default function handler(req, res) {
-  const host = req.headers.host;
-  const env = process.env;
-  const enabled = env.VERCEL_ENV === 'preview' && env.CATALOG_REVIEW_SYNC_ENABLED === '1' &&
-    env.VERCEL_GIT_COMMIT_REF === 'work' &&
-    typeof host === 'string' && host.endsWith('.vercel.app') &&
-    [env.VERCEL_URL, env.VERCEL_BRANCH_URL].includes(host);
-  return serveReviewCompletion(req, res, {
-    store: enabled ? store : null,
-    authorize: async (request,response) => {
-      const account=await session.read(request,response);
-      return request.method==='GET'?['admin','editor','viewer'].includes(account?.role):['admin','editor'].includes(account?.role);
-    },
-    origin: enabled ? 'https://' + host : null,
-  });
+export function createHostedReviewHandler({environment=process.env,accountSession=session,
+  store=createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})})}={}){
+  return function handler(req,res){
+    const host=req.headers.host,env=environment;
+    const production=env.VERCEL_ENV==='production'&&env.VERCEL_GIT_COMMIT_REF==='main'&&
+      typeof host==='string'&&['pinguin-v5.vercel.app',env.VERCEL_URL,env.VERCEL_BRANCH_URL].includes(host);
+    const preview=env.VERCEL_ENV==='preview'&&env.CATALOG_REVIEW_SYNC_ENABLED==='1'&&env.VERCEL_GIT_COMMIT_REF==='work'&&
+      typeof host==='string'&&host.endsWith('.vercel.app')&&[env.VERCEL_URL,env.VERCEL_BRANCH_URL].includes(host);
+    const enabled=production||preview;
+    let writable=false;
+    const scopedStore={
+      snapshot:async()=>({...await store.snapshot(),writable}),
+      detail:id=>store.detail(id),
+      set:(id,completed)=>store.set(id,completed)
+    };
+    return serveReviewCompletion(req,res,{
+      store:enabled?scopedStore:null,
+      authorize:async(request,response)=>{
+        const account=await accountSession.read(request,response);
+        writable=['admin','editor'].includes(account?.role);
+        return request.method==='GET'?writable||account?.role==='viewer':writable;
+      },
+      origin:enabled?'https://'+host:null
+    });
+  };
 }
+export default createHostedReviewHandler();

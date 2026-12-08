@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import jsonc from 'jsonc-parser';
 import { resolveSheetColumns } from '../../src/core/sheet-columns.js';
+import { parseSheetCsv } from '../../src/core/sheet-access.js';
 
 const path = 'src/features/catalog-review/reviews.json';
 const githubUrl = 'https://api.github.com/repos/DSMykyta/pinguinV5/contents/' + path;
@@ -117,7 +118,6 @@ function safeProductUrl(value){
 export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch}){
   const base='https://sheets.googleapis.com/v4/spreadsheets/'+REVIEW_SPREADSHEET_ID;
   const tab="'"+REVIEW_TAB+"'";
-  let queue=Promise.resolve();
   async function request(path,options={}){
     const token=await getAccessToken();
     if(typeof token!=='string'||!token)throw reviewError(503,'Google Sheets не налаштовано.');
@@ -138,6 +138,16 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
       if(!Array.isArray(values)||String(values[0]??'').trim()!==key)throw reviewError(409,'Шапка таблиці змінилася. Повторіть дію.');
       return [key,values.slice(1)];
     }));
+    return projectReviewColumns(cols,schema.index('audit'));
+  }
+  return createReviewOperations(load,async(row,completed,auditIndex)=>{
+    await request(':batchUpdate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{
+      updateCells:{start:{sheetId:REVIEW_SHEET_ID,rowIndex:row.rowIndex,columnIndex:auditIndex},
+        rows:[{values:[{userEnteredValue:{boolValue:completed}}]}],fields:'userEnteredValue'}
+    }]})});
+  });
+}
+function projectReviewColumns(cols,auditIndex){
     const rows=[],ids=new Set();
     for(let i=0;i<cols.local_id.length;i++){
       const raw=cols.local_id[i];
@@ -155,8 +165,10 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
         productUrl:safeProductUrl(cols.product_url[i]),available:cols.available[i]===true,
         level:textValue(cols.violation_level[i]),ua,ru,ready:Boolean(ua.trim()&&ru.trim()),completed:audit===true});
     }
-    return {rows,auditIndex:schema.index('audit')};
-  }
+    return {rows,auditIndex};
+}
+function createReviewOperations(load,writeAudit){
+  let queue=Promise.resolve();
   const find=(data,id)=>{
     if(!validReviewId(id))throw reviewError(400,'Некоректний local_id.');
     const row=data.rows.find(item=>item.id===id);
@@ -166,25 +178,57 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
   return {
     async snapshot(){
       const {rows}=await load();
-      return {completed:rows.filter(r=>r.completed).map(r=>r.id),rows:rows.map(({id,name,etalonId,productUrl,available,level,ready,ua,ru})=>({
+      return {writable:Boolean(writeAudit),completed:rows.filter(r=>r.completed).map(r=>r.id),rows:rows.map(({id,name,etalonId,productUrl,available,level,ready,ua,ru})=>({
         ids:[id],name,etalonId,productUrl,available,level,ready,hasUa:Boolean(ua.trim()),hasRu:Boolean(ru.trim())
       }))};
     },
     async detail(id){const {ua,ru}=find(await load(),id);return {id,ua,ru};},
     set(id,completed){
       if(!validReviewId(id)||typeof completed!=='boolean')throw reviewError(400,'Неправильний local_id або стан галочки.');
+      if(!writeAudit)throw reviewError(503,'Запис audit потребує локального Service Account.');
       const next=queue.then(async()=>{
         const data=await load(),row=find(data,id);
         if(completed&&!row.ready)throw reviewError(409,'Спочатку підготуйте обидва описи.');
         if(row.completed===completed)return;
-        await request(':batchUpdate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{
-          updateCells:{start:{sheetId:REVIEW_SHEET_ID,rowIndex:row.rowIndex,columnIndex:data.auditIndex},
-            rows:[{values:[{userEnteredValue:{boolValue:completed}}]}],fields:'userEnteredValue'}
-        }]})});
+        await writeAudit(row,completed,data.auditIndex);
         if(find(await load(),id).completed!==completed)throw reviewError(409,'Google Sheets не підтвердив стан audit.');
       });
       queue=next.catch(()=>{});
       return next;
     }
   };
+}
+
+
+// Only the explicitly link-readable audit book; no public writer or other book.
+export function createPublicReviewStore({fetcher=globalThis.fetch}={}){
+  let pending=null;
+  const load=()=>{
+    if(pending)return pending;
+    pending=(async()=>{
+      const url=new URL('https://docs.google.com/spreadsheets/d/'+REVIEW_SPREADSHEET_ID+'/export');
+      url.searchParams.set('format','csv');
+      url.searchParams.set('gid',String(REVIEW_SHEET_ID));
+      const response=await fetcher(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(60000)});
+      if(!response.ok||!/^((text|application)\/csv|application\/octet-stream)(?:;|$)/i.test(response.headers.get('content-type')??''))
+        throw reviewError(503,'Не вдалося прочитати CSV таблиці «Перевірка текстів».');
+      // One export keeps identities, descriptions and audit aligned even if
+      // columns are reordered. Do not return the original descriptions.
+      const rows=parseSheetCsv(await response.text(),{maxChars:48_000_000});
+      if(rows.length>10000)throw reviewError(503,'Перевищено ліміт рядків таблиці.');
+      const schema=resolveSheetColumns(rows[0],REVIEW_KEYS,{allowUnknown:true});
+      const cols=Object.fromEntries(REVIEW_KEYS.map(key=>[key,rows.slice(1).map(row=>row[schema.index(key)]??'')]));
+      const bool=(value)=>{
+        const s=String(value).trim().toUpperCase();
+        if(s==='TRUE')return true;
+        if(s==='FALSE')return false;
+        if(!s)return '';
+        throw reviewError(503,'Некоректне булеве значення таблиці.');
+      };
+      cols.audit=cols.audit.map(bool);cols.available=cols.available.map(bool);
+      return projectReviewColumns(cols,schema.index('audit'));
+    })().finally(()=>{pending=null;});
+    return pending;
+  };
+  return createReviewOperations(load,null);
 }

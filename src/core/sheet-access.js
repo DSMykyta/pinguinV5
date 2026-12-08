@@ -10,9 +10,10 @@
  */
 
 
-// All application builds use the authenticated API. Unbundled Node utilities
-// and the isolated UI fixture server retain the explicit public test transport.
-export const SHEETS_ACCESS_MODE = typeof __PG_UI_TEST__ === 'undefined' || __PG_UI_TEST__ ? 'public' : 'authenticated';
+// Hosted builds require authenticated API; local loopback development and
+// isolated UI fixtures may read only the explicit public sheet allowlist.
+export const SHEETS_ACCESS_MODE = typeof __PG_UI_TEST__ === 'undefined' || __PG_UI_TEST__ ||
+  (typeof __PG_LOCAL_WORK__ !== 'undefined' && __PG_LOCAL_WORK__) ? 'public' : 'authenticated';
 const book=(id,sheets)=>Object.freeze({id,sheets:Object.freeze(sheets)});
 // Only link-readable books; no Users, Roles, Tasks or private Price data.
 // IDs and GIDs checked against actual Google Sheets metadata, 2026-11-29.
@@ -140,8 +141,8 @@ export async function readLocalSheet(key,{fetcher=globalThis.fetch,label=key}={}
   return data;
 }
 // RFC 4180 literal CSV; no formulas, HTML or network access.
-export function parseSheetCsv(input){
-  if(typeof input!=='string'||input.length>8_000_000)throw new Error('Invalid CSV size');
+export function parseSheetCsv(input,{maxChars=8_000_000}={}){
+  if(typeof input!=='string'||input.length>maxChars)throw new Error('Invalid CSV size');
   const s=input.replace(/^\uFEFF/u,''),rows=[];let row=[],field='',quoted=false,closed=false;
   for(let i=0;i<s.length;i++){
     const c=s[i];

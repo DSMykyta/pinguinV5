@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { serveReviewCompletion } from './catalog-review-handler.js';
-import { completedIds, createLocalReviewStore, createGitHubReviewStore, createSheetsReviewStore, REVIEW_SHEET_ID } from './catalog-review-store.js';
+import { completedIds, createLocalReviewStore, createGitHubReviewStore, createSheetsReviewStore, createPublicReviewStore, REVIEW_SHEET_ID } from './catalog-review-store.js';
 
 const original = {
   '188': { ua: 'Опис', ru: 'Описание', sources: ['https://example.com'] },
@@ -126,4 +126,50 @@ test('completion API denies unverified sessions and viewer writes before storage
   await serveReviewCompletion(req,res,{store,origin,authorize:async()=>false});
   assert.equal(res.statusCode,403);
   assert.equal(calls,0);
+});
+
+test('public catalog reader projects actual CSV headers without login and cannot write',async()=>{
+  const csv='audit,local_id,category_id,etalon_id,product_url,available,violation_level,name_ua,new_description_ua,new_description_ru\r\nFALSE,"536,537",78,495,https://etalon.sport-atlet.ua/p/run/h=table,TRUE,critical,Product,"<p>UA, text</p>","<p>RU</p>"\r\nTRUE,123,78,124,,FALSE,high,Done,,';
+  let reads=0;
+  const store=createPublicReviewStore({fetcher:async(raw,options)=>{
+    reads++;const url=new URL(raw);
+    assert.equal(url.origin,'https://docs.google.com');
+    assert.equal(url.searchParams.get('gid'),String(REVIEW_SHEET_ID));
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.method,undefined);
+    return new Response(csv,{headers:{'content-type':'text/csv'}});
+  }});
+  const data=await store.snapshot();
+  assert.equal(data.writable,false);
+  assert.equal(data.rows.length,2);
+  assert.equal(data.rows[0].ids[0],'536,537');
+  assert.equal(data.rows[0].available,true);
+  assert.deepEqual(data.completed,['123']);
+  assert.deepEqual(await store.detail('536,537'),{id:'536,537',ua:'<p>UA, text</p>',ru:'<p>RU</p>'});
+  assert.throws(()=>store.set('536,537',true),{status:503});
+  assert.equal(reads,2);
+});
+
+test('hosted production review requires a session and disables viewer writes',async()=>{
+  const {createHostedReviewHandler}=await import('../../api/catalog-review-completion.js');
+  let role=null,writes=0;
+  const host='pinguin-v5.vercel.app';
+  const handler=createHostedReviewHandler({environment:{VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'main'},
+    accountSession:{read:async()=>role?{role}:null},
+    store:{snapshot:async()=>({writable:true,completed:[],rows:[]}),set:async()=>{writes++;}}
+  });
+  const call=async(method,origin='https://'+host)=>{
+    let data;const res={setHeader(){},end(body){data=JSON.parse(body);}};
+    await handler({method,headers:{host,origin,'content-type':'application/json'},body:{id:'188',completed:true}},res);
+    return [res.statusCode,data];
+  };
+  assert.equal((await call('GET'))[0],403);
+  role='viewer';
+  assert.equal((await call('GET'))[1].writable,false);
+  assert.equal((await call('PUT'))[0],403);
+  role='editor';
+  assert.equal((await call('GET'))[1].writable,true);
+  assert.equal((await call('PUT','https://example.org'))[0],403);
+  assert.equal((await call('PUT'))[0],200);
+  assert.equal(writes,1);
 });

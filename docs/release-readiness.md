@@ -2,7 +2,7 @@
 
 ## Межа релізу
 
-Production збирається через існуючий `npm run build`. Залишено робочі маршрути `/instruments`, `/text-editor`, `/brands`, `/images`, `/glossary` (останній пункт меню, три глосарії). `/instruments` має назву «Таблиці» та тільки генератор. `/tools` (усі демонстраційні вкладки), `/login-demo` та тимчасову `/catalog-review` прибрано з релізного bundle. Catalog Review залишається в work: її серверний запис раніше був дозволений лише локально або на захищеному work Preview, дані черги не публікуємо у Production. `npm run dev` і `npm run build:work` зберігають робочу поведінку. Звичайний Vercel Preview гілки work також зберігає демо.
+Production збирається через існуючий `npm run build`. Залишено робочі маршрути `/instruments`, `/text-editor`, `/brands`, `/images`, `/glossary` (останній пункт меню, три глосарії). `/instruments` має назву «Таблиці» та тільки генератор. `/tools` (усі демонстраційні вкладки) і `/login-demo` прибрано з релізного bundle. За рішенням власника 08.12.2026 `/catalog-review` включено до production із серверною авторизацією та записом лише audit. `npm run dev` і `npm run build:work` зберігають робочу поведінку. Звичайний Vercel Preview гілки work також зберігає демо.
 
 Для окремого Vercel Preview-приймання production-режиму використати серверну змінну `PG_RELEASE_MODE=release` лише для цільового Preview. Ідентифікувати deployment за SHA. Не змінювати налаштування або деплоїти вручну до окремого етапу приймання.
 
@@ -36,3 +36,10 @@ Production збирається через існуючий `npm run build`. З�
 ## Рішення власника 05.12.2026 — паритет work/main
 
 Обидві збірки запускають mountReleaseApp, реальний Users login, cookie-сесію і авторизовані Sheets API. RELEASE_MODE керує лише включенням демонстрацій та тимчасової приватної черги Catalog Review. Локальний Vite передає дозволені same-origin API до чинного production backend без локальних ключів. `ui-test` є окремим тестовим режимом, недоступним у build або Vercel; старі браузерні демо-тести використовують його. Збережено приватність черги Catalog Review.
+
+## Рішення власника 08.12.2026 — локальний work без обов’язкового входу
+
+Тільки `npm run dev` (Vite serve development, без VERCEL, loopback) монтує Shell без сесії. Доступні публічні читання з чинного allowlist. Приватні книги, Catalog Review API та запис у Google Sheets не отримують привілейованого локального principal; залишаються під чинною перевіркою сесії. Кабінет без підтвердженої сесії не показує профіль. `npm run build`, `build:work`, hosted preview і production зберігають обов’язкову авторизацію. Локальний режим не повинен публікуватися через мережу. Перевірка: CI production/work login, окремий браузерний сценарій npm run dev без login і перевірка недоступності Users.
+
+## Рішення власника 08.12.2026 — реліз усіх актуальних змін work
+Catalog Review включено до робочого production; demo залишаються виключеними. Hosted GET дозволено admin/editor/viewer, PUT тільки admin/editor; viewer read-only. Чинний Service Account, без зміни описів чи sharing. Точне дерево актуального work переноситься поверх main з історією rollback.

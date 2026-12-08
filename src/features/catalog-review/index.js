@@ -15,10 +15,11 @@ import { TABS } from './manifest.js';
 import { createTabs } from '../../ui/tabs/tabs.js';
 import { createCollectionView } from '../../ui/collection-view/collection-view.js';
 import { createCheckbox } from '../../ui/checkbox/checkbox.js';
-import { createBadgeSummary } from '../../ui/badge/badge.js';
+import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
+import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
 
@@ -47,11 +48,11 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const fixture = typeof __PG_UI_TEST__ !== 'undefined' && __PG_UI_TEST__;
   let ordered = fixture ? [...catalog] : [];
   let complete = new Set(fixture ? Object.keys(reviews).filter(id => reviews[id].completed === true) : []);
-  let loading = true, saving = false, refreshing = false, revision = 0;
+  let loading = true, saving = false, refreshing = false, revision = 0, writable = fixture, loadError = '';
   async function requestCompletion(body, id) {
     const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
     const response = await fetch(COMPLETION_URL + (id===undefined?'':'?id='+encodeURIComponent(id)), { ...request, cache: 'no-store', signal: events.signal });
-    if (!response.ok) throw new Error('Completion unavailable');
+    if (!response.ok) { const error=await response.json().catch(()=>null); throw new Error(error?.error||'Таблиця недоступна.'); }
     return response.json();
   }
   async function refreshCompletion() {
@@ -63,12 +64,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
       if (started !== revision || events.signal.aborted) return;
       if (!fixture && (!Array.isArray(data.rows) || !data.rows.every(row=>Array.isArray(row.ids)&&row.ids.length===1&&typeof row.ids[0]==='string'&&typeof row.ready==='boolean'))) throw new Error('Invalid sheet snapshot');
-      if (!fixture) ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available));
+      if (!fixture) {
+        writable=data.writable===true;
+        const priority={critical:3,high:2,medium:1};
+        ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+      }
+      loadError='';
       const latest = new Set(data.completed);
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
       if ((changed || !fixture) && !loading) paint();
-    } catch { if (!events.signal.aborted) showToast('Не вдалося прочитати таблицю «Перевірка текстів».', { type: 'warning' }); }
+    } catch(error) { if (!events.signal.aborted) { loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».'; if(!loading)paint(); } }
     finally {
       refreshing = false;
       if (loading && !events.signal.aborted) { loading = false; paint(); }
@@ -76,6 +82,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }
   async function saveCompletion(id, completed) {
     if (saving) return;
+    if(!writable){showToast('Запис audit недоступний для поточного підключення або ролі.',{type:'warning'});paint();return;}
     saving = true;
     revision++;
     const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
@@ -84,8 +91,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       const data = await requestCompletion({ id, completed });
       if (data.id !== id || data.completed !== completed) throw new Error('Unconfirmed completion');
       if (completed) complete.add(id); else complete.delete(id);
-    } catch {
-      if (!events.signal.aborted) showToast('Не вдалося зберегти спільну галочку. Спробуй ще раз.', { type: 'warning' });
+    } catch(error) {
+      if (!events.signal.aborted) showToast(error.message||'Не вдалося зберегти галочку.', { type: 'warning' });
     } finally {
       saving = false;
       if (!events.signal.aborted) { paint(); if(!fixture)void refreshCompletion(); }
@@ -106,7 +113,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const id = row.ids[0], review = reviewOf(row);
     return createCheckbox({
       label: row.name, showLabel: false, checked: complete.has(id),
-      disabled: loading || saving || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
+      disabled: loading || saving || !writable || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
       onChange(checked) { void saveCompletion(id, checked); },
     }).element;
   }
@@ -125,8 +132,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     name.title = [row.name, status, row.level, review?.reason].filter(Boolean).join('\n');
     return name;
   }
-  function linkCell(row, kind) {
-    if (!fixture) return row.productUrl ? createLink({label: row.etalonId || 'ID',href:row.productUrl,newTab:true}) : '—';
+  function linkCell(row, kind, { signal } = {}) {
+    if (!fixture) {
+      if (!row.productUrl) return '—';
+      const button = createIconButton({
+        label:'Відкрити товар в Еталоні (нова вкладка)',icon:'link',variant:'mini',
+        tone:'secondary',appearance:'soft',tooltip:true,
+        onClick:()=>view.open(row.productUrl,'_blank','noopener,noreferrer'),
+      });
+      button.dataset.pgTooltip=row.productUrl;
+      return button;
+    }
     const link = getLink(row, kind);
     if (!link) return '—';
     const element = createLink({ label: kind + (link.confirmed ? '' : ' ?'), href: link.href, newTab: true });
@@ -142,6 +158,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       render(row) {
         const live = !fixture && (key==='ua'||key==='ru');
         const value = reviewOf(row)?.[key];
+        const hasDescription=live ? (key==='ua'?row.hasUa:row.hasRu)===true : typeof value==='string'&&Boolean(value.trim());
+        if(live&&!hasDescription)return '—';
         const button = createIconButton({
           label: actionLabel, icon: 'copy', variant: 'mini', tooltip: true,
           onClick: async () => {
@@ -150,7 +168,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
             catch { showToast('Опис недоступний у таблиці.', {type:'warning'}); }
           },
         });
-        button.disabled = live ? !(key==='ua'?row.hasUa:row.hasRu) : typeof value !== 'string' || !value.trim();
+        button.disabled = !hasDescription;
         return button;
       },
     };
@@ -161,24 +179,40 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       href, label: new URL(href).hostname,
     })), label: 'Джерела', signal }) : '—';
   }
+  const availabilityLabel = row => row.available ? 'Є' : 'Немає';
+  const violationLabel = row => ({critical:'Критичне',high:'Високе',conditional:'Умовне',no_signals:'Без ознак'}[row.level]??row.level);
+  const availabilityBadge = row => {
+    const label=availabilityLabel(row);
+    const {element,badge}=createBadge({variant:'text',value:label,label,tone:row.available?'success':'neutral',appearance:'soft'});
+    badge.setAttribute('role','img');
+    badge.replaceChildren(createIcon(row.available?'check':'x'));
+    return element;
+  };
+  const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
-    { key: 'ids', label: 'XML', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
+    { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
     { key: 'name', label: 'Назва', primary: true, wrap: true, render: nameCell },
-    { key: 'ID', label: 'ID', width: 65, sortable: false, filterable: false, render: row => linkCell(row, 'ID') },
+    { key: 'ID', label: fixture?'ID':'ID Еталону', width: fixture?65:110, align: fixture?'start':'center', sortable: false, filterable: false, render: (row,context) => linkCell(row, 'ID',context) },
     ...(fixture ? [{ key: 'extID', label: 'extID', width: 72, sortable: false, filterable: false, render: row => linkCell(row, 'extID') }] : []),
-    copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
-    copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU'),
+    ...(fixture ? [copyColumn('beforeUa', 'Назва UA', 'Копіювати назву UA'),
+      copyColumn('beforeRu', 'Назва RU', 'Копіювати назву RU')] : [
+      { key:'available',label:'Наявність',width:124,filterable:true,filterValue:availabilityLabel,render:availabilityBadge },
+      { key:'level',label:'Порушення',width:156,filterable:true,filterValue:violationLabel,render:violationBadge },
+    ]),
     copyColumn('ua', 'Опис UA', 'Копіювати опис UA'),
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),
-    { key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell },
+    ...(fixture ? [{ key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell }] : []),
   ];
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],
     rows: null, pageSize, modes: ['table'],
   })]));
   function paint() {
-    if (!loading) collections[active].setRows(matching());
+    if (!loading) {
+      if(loadError)collections[active].setDataState('error',loadError);
+      else collections[active].setRows(matching());
+    }
   }
   function syncContext() {
     const collection = collections[active];

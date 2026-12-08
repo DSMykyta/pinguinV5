@@ -14,7 +14,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { createGlossarySource,createServiceAccountToken } from './server/integrations/glossary-source.js';
 import { createGlossaryWriter } from './server/integrations/glossary-writer.js';
 import { createSheetTransport } from './server/integrations/sheet-transport.js';
-import { createLocalReviewStore,createSheetsReviewStore } from './server/integrations/catalog-review-store.js';
+import { createLocalReviewStore,createSheetsReviewStore,createPublicReviewStore } from './server/integrations/catalog-review-store.js';
 import { serveReviewCompletion } from './server/integrations/catalog-review-handler.js';
 import { SHEETS_ACCESS_MODE } from './src/core/sheet-access.js';
 import { isWorkPreview } from './server/integrations/release-mode.js';
@@ -22,29 +22,37 @@ import { createLocalApiProxy,verifyLocalApiSession } from './server/integrations
 
 const loopback=address=>['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
 const localHost=host=>/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host??'');
-function glossaryPlugin(environment, uiTest){
+function glossaryPlugin(environment, uiTest, localWork){
   const proxy = createLocalApiProxy();
-  const reviewStore=uiTest?createLocalReviewStore():createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
+  const hasReviewCredentials=Boolean(environment.GOOGLE_APPLICATION_CREDENTIALS||
+    environment.GOOGLE_SERVICE_ACCOUNT_EMAIL&&environment.GOOGLE_PRIVATE_KEY);
+  const reviewStore=uiTest?createLocalReviewStore():localWork&&!hasReviewCredentials?createPublicReviewStore():
+    createSheetsReviewStore({getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
   const authorize=principal=>principal?.local===true;
-  const read=createGlossarySource({environment,authorize});
+  const read=createGlossarySource({environment,authorize,mode:'public'});
   const write=createGlossaryWriter({environment,authorize,getAccessToken:createServiceAccountToken(environment,globalThis.fetch,{scope:'https://www.googleapis.com/auth/spreadsheets'})});
-  const transportOptions={environment,authorize,getAccessToken:createServiceAccountToken(environment)};
+  const transportOptions={environment,authorize,mode:'public',getAccessToken:createServiceAccountToken(environment)};
   const transport=createSheetTransport(transportOptions);
   function install(server){
     server.middlewares.use(async(req,res,next)=>{
       const url=new URL(req.url??'/', 'http://localhost');
+      if(localWork && (!loopback(req.socket.remoteAddress)||!localHost(req.headers.host))){
+        res.statusCode=403;res.end('Local work is loopback only');return;
+      }
       if (url.pathname === '/api/catalog-review-completion') {
         const local = loopback(req.socket.remoteAddress) && localHost(req.headers.host);
         return serveReviewCompletion(req, res, {
           store: local ? reviewStore : null,
-          authorize: uiTest ? undefined : async (request,response)=>{
+          authorize: uiTest || localWork ? undefined : async (request,response)=>{
             const account=await verifyLocalApiSession(request,response);
             return request.method==='GET'?['admin','editor','viewer'].includes(account?.role):['admin','editor'].includes(account?.role);
           },
           origin: local ? (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host : null,
         });
       }
-      if (!uiTest) return proxy(req,res,next);
+      // Local work can read only the same public allowlist as UI-test. All
+      // privileged operations retain the authenticated production proxy.
+      if (!uiTest && (!localWork || req.method!=='GET' || url.searchParams.get('source')==='eAdditiveGuide')) return proxy(req,res,next);
       if(!['/api/glossary','/api/sheets-read'].includes(url.pathname))return next();
       res.setHeader('Content-Type','application/json; charset=utf-8');
       res.setHeader('Cache-Control','no-store');
@@ -109,5 +117,6 @@ export default defineConfig(({mode,command})=>{
   const workPreview=isWorkPreview(environment);
   const release=mode==='release'||(mode==='production'&&!workPreview);
   const uiTest=command==='serve' && mode==='ui-test' && !environment.VERCEL;
-  return {define:{__PG_RELEASE__:JSON.stringify(release),__PG_UI_TEST__:JSON.stringify(uiTest)},plugins:environment.VERCEL?[]:[glossaryPlugin(environment,uiTest)]};
+  const localWork=command==='serve' && mode==='development' && !environment.VERCEL;
+  return {define:{__PG_RELEASE__:JSON.stringify(release),__PG_UI_TEST__:JSON.stringify(uiTest),__PG_LOCAL_WORK__:JSON.stringify(localWork)},server:localWork?{host:'127.0.0.1'}:undefined,plugins:environment.VERCEL?[]:[glossaryPlugin(environment,uiTest,localWork)]};
 });
