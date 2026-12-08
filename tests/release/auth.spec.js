@@ -205,6 +205,9 @@ test('release catalog loads and writes only audit through authenticated endpoint
   });
   await page.goto('/catalog-review');
   await expect(page.getByRole('heading',{name:'Перевірка описів',exact:true}).first()).toBeVisible();
+  await expect(page.locator('#pg-aside-panel')).toHaveCount(0);
+  await expect(page.locator('[data-pg-action="aside-toggle"]')).toBeHidden();
+  await expect(page.locator('.pg-shell')).toHaveAttribute('data-pg-aside-mode','floating');
   const panel=page.getByRole('tabpanel');
   const badge=panel.locator('[data-pg-column="level"] .pg-badge');
   await expect(badge).toHaveText('Без ознак');
