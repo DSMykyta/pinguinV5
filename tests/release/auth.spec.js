@@ -135,7 +135,7 @@ test('admin has Users page and creates account; other roles cannot open route',a
     if(body.action==='listUsers')return route.fulfill(actor.role==='admin'?{json:{users:records}}:{status:403,json:{error:'Forbidden'}});
     if(body.action==='createUser'){
       expect(actor.role).toBe('admin');
-      expect(body.draft).toEqual({display_name:'New Editor',username:'new-editor',role:'editor',password:'valid-password'});
+      expect(body.draft).toEqual({display_name:'New Editor',username:'new-editor',role:'editor',password:'abc123'});
       const user={id:'new',username:body.draft.username,role:body.draft.role,display_name:body.draft.display_name,status:'active'};
       records=[...records,user];return route.fulfill({status:201,json:{user}});
     }
@@ -163,9 +163,12 @@ test('admin has Users page and creates account; other roles cannot open route',a
   const dialog=page.getByRole('dialog',{name:'Створити користувача'});
   await dialog.getByLabel('Ім’я',{exact:true}).fill('New Editor');
   await dialog.getByLabel('Логін',{exact:true}).fill('new-editor');
-  await dialog.getByLabel('Пароль',{exact:true}).fill('valid-password');
+  await dialog.getByLabel('Пароль',{exact:true}).fill('abc12');
   await dialog.getByRole('button',{name:/Роль/}).click();
   await page.getByRole('option',{name:'Редактор',exact:true}).click();
+  await dialog.getByRole('button',{name:'Створити',exact:true}).click();
+  await expect(dialog.getByText('Пароль: мінімум 6 символів',{exact:true})).toBeVisible();
+  await dialog.getByLabel('Пароль',{exact:true}).fill('abc123');
   await dialog.getByRole('button',{name:'Створити',exact:true}).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('table',{name:'Користувачі'}).getByText('New Editor')).toBeVisible();

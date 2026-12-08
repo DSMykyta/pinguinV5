@@ -63,7 +63,7 @@ export function mount(host,{signal,setHeaderActions,setFooterContent,setAsideCon
       const d=draft();
       const errors=[!d.display_name||d.display_name.length>128?'Вкажіть ім’я (до 128 символів)':'',
         !/^[a-zA-Z0-9._-]{3,64}$/.test(d.username)?'Логін: 3–64 латинські літери, цифри, крапка, дефіс або підкреслення':'',
-        d.password.length<8||new TextEncoder().encode(d.password).length>72?'Пароль: мінімум 8 символів, максимум 72 байти':'',
+        [...d.password].length<6?'Пароль: мінімум 6 символів':new TextEncoder().encode(d.password).length>72?'Пароль надто довгий':'',
         !Object.hasOwn(ROLE_LABELS,d.role)?'Оберіть роль':''];
       controls.forEach((c,i)=>c.setError(errors[i]));
       return errors.every(e=>!e);
