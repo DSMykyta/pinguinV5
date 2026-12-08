@@ -83,6 +83,7 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   await cabinet.click();
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('menuitem')).toHaveText(['Профіль','Вийти']);
+  await expect(page.getByText(displayName,{exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).not.toBeVisible();
   await expect(cabinet).toBeFocused();

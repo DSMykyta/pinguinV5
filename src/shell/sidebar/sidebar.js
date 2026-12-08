@@ -54,7 +54,7 @@ function createSidebarLink(page, onNavigate) {
   return link;
 }
 
-export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount }) {
+export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount, accountName = '' }) {
   const sidebar = document.createElement('aside');
   sidebar.id = 'pg-sidebar-panel';
   sidebar.className = 'pg-sidebar';
@@ -141,6 +141,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   ];
   const accountMenu = accountItems.length ? createMenu({
     label: 'Кабінет',
+    heading: accountName,
     items: accountItems,
     onSelect(value) {
       if (value === 'profile') onAccount?.(accountMenu.trigger);

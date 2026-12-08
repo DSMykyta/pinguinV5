@@ -52,10 +52,11 @@ function normalizeEntries(items, stack = new Set()) {
   return entries;
 }
 
-export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, sections = [], sectionDividers = true, preferredWidth = 170, interaction = 'action', onSelect } = {}) {
+export function createMenu({ label, id, items = [], align = 'start', disabled = false, anchorGroup = false, heading = '', sections = [], sectionDividers = true, preferredWidth = 170, interaction = 'action', onSelect } = {}) {
   if (typeof label !== 'string' || !label.trim()) throw new TypeError('Menu label is required');
   if (!['start', 'end'].includes(align)) throw new TypeError('Invalid menu alignment');
   if (!['action', 'settings'].includes(interaction)) throw new TypeError('Invalid menu interaction');
+  if (typeof heading !== 'string') throw new TypeError('Menu heading must be text');
   const settings = interaction === 'settings';
   const entries = normalizeEntries(items);
   if (!Array.isArray(sections) || sections.some(section => !(section instanceof HTMLElement))) throw new TypeError('Menu sections must be elements');
@@ -113,7 +114,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
     panel.setAttribute('role', 'menu');
     panel.setAttribute('aria-label', nodeLabel);
     if (supportsPopover) panel.setAttribute('popover', 'manual');
-    const composed = !parent && sections.length > 0;
+    const composed = !parent && (sections.length > 0 || Boolean(heading.trim()));
     const list = composed ? document.createElement('div') : panel;
     if (composed) {
       panel.setAttribute('role', 'group');
@@ -121,6 +122,17 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
       list.id = nodeId + '-items';
       list.setAttribute('role', 'menu');
       list.setAttribute('aria-label', nodeLabel);
+      if (heading.trim()) {
+        const summary = document.createElement('div');
+        summary.className = 'pg-menu__section-row';
+        const name = document.createElement('strong');
+        name.textContent = heading;
+        summary.append(name);
+        const separator = document.createElement('div');
+        separator.className = 'pg-menu__separator';
+        separator.setAttribute('role', 'separator');
+        panel.append(summary, separator);
+      }
       panel.append(list);
     }
     const node = { panel, list, parent, parentButton, buttons: [], children: new Map(),
@@ -316,7 +328,7 @@ export function createMenu({ label, id, items = [], align = 'start', disabled = 
 
   const root = createNode(label, uid + '-panel', entries);
   element.append(trigger, root.panel);
-  if (sections.length) trigger.setAttribute('aria-controls', root.list.id);
+  if (sections.length || heading.trim()) trigger.setAttribute('aria-controls', root.list.id);
 
   function focusItem(node, index) {
     const enabled = node.buttons.filter(button => !button.disabled);

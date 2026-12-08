@@ -55,7 +55,7 @@ export function mountReleaseApp(host) {
     const disposeForm=mountLoginForm(host,{authenticate:async(username,password)=>{
       const result=await request('login',{username,password});
       if (!result.user?.id) throw new Error('Сервер не підтвердив вхід.');
-      showWorkspace();
+      showWorkspace(result.user);
     }});
     cleanup=()=>{
       systemColor.removeEventListener('change',syncTheme);
@@ -83,12 +83,12 @@ export function mountReleaseApp(host) {
       }
     }
   }
-  function showWorkspace() {
+  function showWorkspace(user) {
     if (disposed) return;
     cleanup();
     loggedIn=true;
     replace(destination);
-    cleanup=mountShell(host,{onLogout:logout,onAccount:openAccount});
+    cleanup=mountShell(host,{onLogout:logout,onAccount:openAccount,accountName:user.display_name || user.username || ''});
   }
   async function check() {
     if (disposed||rechecking) return;
@@ -96,7 +96,7 @@ export function mountReleaseApp(host) {
     try {
       const result=await request('verify');
       if (!result.user?.id) throw new Error('Invalid session');
-      if (!loggedIn) showWorkspace();
+      if (!loggedIn) showWorkspace(result.user);
     } catch(error) {
       if (loggedIn && error.status===401) { destination=pageRegistry.resolve(location.pathname)?.route??home; showLogin(); }
       else if (!loggedIn) showLogin();
