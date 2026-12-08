@@ -33,7 +33,11 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   await page.route('https://docs.google.com/**',route=>{directGoogle++;return route.abort();});
   await page.goto('/brands');
   const form=page.getByRole('form',{name:'Вхід'});
+  const keyErrors=[];
+  page.on('pageerror',error=>keyErrors.push(error.message));
   await expect(form).toBeVisible();
+  await page.evaluate(()=>document.dispatchEvent(new Event('keydown',{bubbles:true})));
+  expect(keyErrors).toEqual([]);
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator('.pg-shell, .pg-sidebar, .pg-shell__header, .pg-shell__footer')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Вхід',exact:true})).toHaveCount(0);

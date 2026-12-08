@@ -46,6 +46,23 @@ export function createAuthHandler({ session=defaultSession, now=Date.now }={}) {
       if (!user) return sendJson(res,401,{error:'Invalid username or password'});
       attempts.delete(key);
       return sendJson(res,200,{user});
-    } catch { return sendJson(res,503,{error:'Authentication service unavailable'}); }
+    } catch (error) {
+      // Only fixed, non-sensitive classifications reach runtime logs.
+      // Never log credentials, sheet values, error stacks or token bodies.
+      const reason = ({
+        'Invalid Users response':'users-response',
+        'Invalid Users identity':'users-identity',
+        'Invalid Users security schema':'users-security-schema',
+        'Users source not configured':'users-config',
+        'Users source unavailable':'users-read',
+        'Google credentials not configured':'google-config',
+        'Google authorization failed':'google-authorization',
+        'Invalid Google token response':'google-token-response',
+        'JWT not configured':'jwt-config',
+        'Data in unnamed sheet column':'users-unnamed-column',
+      })[error?.message];
+      console.warn('Auth unavailable:', typeof reason==='string' ? reason : 'unclassified');
+      return sendJson(res,503,{error:'Authentication service unavailable'});
+    }
   };
 }

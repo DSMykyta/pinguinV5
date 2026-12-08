@@ -25,6 +25,11 @@ export function parseAccounts(rows) {
     // Legacy sheet contains standalone notes outside the account records.
     // Only rows identified as accounts can participate in authentication.
     if (['id','username','password_hash'].every(key => !String(row[schema.index(key)]??'').trim())) return [];
+    // A preallocated numeric ID alone is not an account. The live Users
+    // sheet contains such a row; it must not deny service to real accounts.
+    const idIndex = schema.index('id');
+    if (/^\d+$/.test(String(row[idIndex]??'').trim()) &&
+        row.every((value,index) => index===idIndex || !String(value??'').trim())) return [];
     const projected = schema.project(row);
     const account = Object.fromEntries(keys.map((key, index) => [key, projected[index]]));
     const id = String(account.id).trim(), username = String(account.username).trim();
