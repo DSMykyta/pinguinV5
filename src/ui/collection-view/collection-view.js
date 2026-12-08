@@ -176,7 +176,14 @@ export function createCollectionView({
           node.removeAttribute('id');node.removeAttribute('data-pg-row-id');
         });
         const exit=bodyMotion.capture(cardStage,{content:clone});
-        if(exit){exit.direction=sortedRows().some(row=>String(getRowId(row))===old.dataset.pgRowId)&&page<previousCardPage?-1:1;return exit;}
+        if(exit){
+          exit.direction=sortedRows().some(row=>String(getRowId(row))===old.dataset.pgRowId)&&page<previousCardPage?-1:1;
+          exit.axis='x';
+          const neighbor=cardStage.querySelector('[data-pg-card-offset="'+exit.direction+'"]');
+          const bounds=old.getBoundingClientRect(),other=neighbor?.getBoundingClientRect();
+          exit.distance=other?Math.abs((other.left+other.width/2)-(bounds.left+bounds.width/2)):bounds.width;
+          return exit;
+        }
       }
     }
     if(!bodyMotion.canAnimate()||!['ready','no-results'].includes(presentation)||
@@ -709,6 +716,23 @@ export function createCollectionView({
         cardStage.append(card);
       }
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
+    }
+    // Only the active record is interactive; adjacent real records show the queue.
+    // They share the renderer and are disposed with the active record.
+    if(currentMode==='card'&&shown.length){
+      for(const offset of [-1,1]){
+        const row=all[start+offset];
+        if(!row)continue;
+        const rowController=new AbortController();
+        const preview=renderCard(row,{signal:rowController.signal,preview:true});
+        if(!(preview instanceof HTMLElement))throw new TypeError('renderCard must return HTMLElement');
+        preview.classList.add('pg-collection-view__card');
+        preview.dataset.pgCardOffset=String(offset);
+        preview.inert=true;
+        preview.setAttribute('aria-hidden','true');
+        cardStage.append(preview);
+        rowControls.push({rowController});
+      }
     }
     // Data existence and filtered result count are distinct. All collections
     // share this presentation contract; neither state changes Shell geometry.

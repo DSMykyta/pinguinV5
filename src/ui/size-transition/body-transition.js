@@ -32,13 +32,17 @@ export function createBodyTransition({element}) {
     const direction=next.direction;
     const spatial=direction===1||direction===-1;
     const timing=options(spatial);
+    const axis=next.axis==='x'?'X':'Y';
+    const distance=Number.isFinite(next.distance)&&next.distance>0?next.distance:100;
+    const unit=Number.isFinite(next.distance)&&next.distance>0?'px':'%';
+    const translate=sign=>'translate'+axis+'('+(sign*distance)+unit+')';
     const exitFrames=spatial
-      ?[{transform:'translateY(0)',opacity:next.opacity},{transform:'translateY('+(-direction*100)+'%)',opacity:0}]
+      ?[{transform:translate(0),opacity:next.opacity},{transform:translate(-direction),opacity:0}]
       :[{opacity:next.opacity},{opacity:0}];
     next.animation=next.layer.animate(exitFrames,timing);
     if(incoming){
       const enterFrames=spatial
-        ?[{transform:'translateY('+(direction*100)+'%)',opacity:0},{transform:'translateY(0)',opacity:1}]
+        ?[{transform:translate(direction),opacity:0},{transform:translate(0),opacity:1}]
         :[{opacity:next.incomingOpacity},{opacity:1}];
       const current=incoming.animate(enterFrames,timing);
       enter=current;

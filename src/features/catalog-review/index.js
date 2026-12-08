@@ -18,7 +18,7 @@ import { createCheckbox } from '../../ui/checkbox/checkbox.js';
 import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
-import { createIconButton } from '../../ui/button/button.js';
+import { createIconButton, setButtonColor } from '../../ui/button/button.js';
 import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
@@ -204,32 +204,38 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   function renderCard(row,{signal}={}){
     const card=document.createElement('article');
     const content=document.createElement('div');
-    content.className='pg-collection-view__card-content';
+    content.className='pg-collection-view__record-content';
+    const header=document.createElement('div');
+    header.className='pg-collection-view__record-header';
     const status=document.createElement('div');
     status.className='pg-catalog-review__links';
     if(!fixture)status.append(violationBadge(row),availabilityBadge(row));
-    status.append(completionCell(row,{signal}));
-    const name=document.createElement('strong');
+    header.append(status,completionCell(row,{signal}));
+    const name=document.createElement('h2');
+    name.className='pg-collection-view__record-title';
     name.append(nameCell(row));
     const ids=fixture?row.ids:String(row.etalonId??'').split(',');
     const count=new Set(ids.map(id=>String(id).trim()).filter(Boolean)).size;
     const noun=count%100>=11&&count%100<=14?'карток товару':count%10===1?'картку товару':[2,3,4].includes(count%10)?'картки товару':'карток товару';
     const url=fixture?getLink(row,'ID')?.href:row.productUrl;
-    const link=document.createElement('button');
-    link.type='button';link.className='pg-button pg-button--secondary';
-    link.disabled=!url||!count;
+    const open=createButtonGroup({label:'Відкрити товар в Еталоні',selection:'none',fill:true,size:'m',appearance:'ghost',
+      items:[{id:'open',label:'Відкрити '+count+' '+noun,icon:'link',disabled:!url||!count,
+        onClick:()=>{if(url)view.open(url,'_blank','noopener,noreferrer');}}]
+    });
+    const link=open.element.firstElementChild;
+    setButtonColor(link,{tone:'secondary',appearance:'ghost'});
     if(url)link.dataset.pgTooltip=url;
     const number=document.createElement('strong');number.textContent=String(count);
-    link.append(createIcon('link'),document.createTextNode('Відкрити '),number,document.createTextNode(' '+noun));
-    link.addEventListener('click',()=>{if(url)view.open(url,'_blank','noopener,noreferrer');},{signal});
+    link.lastElementChild.replaceChildren(document.createTextNode('Відкрити '),number,document.createTextNode(' '+noun));
     const copy=createButtonGroup({label:'Копіювання описів',selection:'none',fill:true,size:'m',
       items:['ua','ru'].map(key=>{
         const action=copyAction(row,key);
         return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,onClick:action.run};
       })
     });
-    signal?.addEventListener('abort',()=>copy.destroy(),{once:true});
-    content.append(status,name,link,copy.element);card.append(content);
+    for(const button of copy.element.children)setButtonColor(button,{tone:'secondary',appearance:'soft'});
+    signal?.addEventListener('abort',()=>{open.destroy();copy.destroy();},{once:true});
+    content.append(header,name,open.element,copy.element);card.append(content);
     return card;
   }
   const columns = [
