@@ -11,6 +11,8 @@ import { loadPreferences } from '../core/preferences.js';
 import { applyTheme } from '../core/theme.js';
 import { mountShell } from '../shell/shell.js';
 import { mountLoginForm } from '../features/login-demo/index.js';
+import { showAccountDialog } from '../features/account/account-dialog.js';
+import { withButtonLoading } from '../ui/button/button.js';
 import { showToast } from '../ui/toast/toast.js';
 import { mountMaterialLoading } from '../ui/busy-overlay/busy-overlay.js';
 
@@ -62,12 +64,30 @@ export function mountReleaseApp(host) {
     try { await request('logout'); showLogin(); }
     catch { showToast('Не вдалося завершити сесію. Повторіть дію.',{type:'error'}); }
   }
+  async function openAccount(event) {
+    const button = event.currentTarget;
+    if (disposed || !loggedIn || button.disabled) return;
+    try {
+      const result = await withButtonLoading(button, () => request('verify'));
+      if (disposed || !loggedIn || !button.isConnected) return;
+      if (!result.user?.id) throw new Error('Invalid profile');
+      await showAccountDialog(result.user);
+    } catch (error) {
+      if (disposed || !loggedIn || !button.isConnected) return;
+      if (error.status === 401) {
+        destination = pageRegistry.resolve(location.pathname)?.route ?? home;
+        showLogin();
+      } else {
+        showToast('Не вдалося завантажити кабінет. Повторіть дію.', {type:'error'});
+      }
+    }
+  }
   function showWorkspace() {
     if (disposed) return;
     cleanup();
     loggedIn=true;
     replace(destination);
-    cleanup=mountShell(host,{onLogout:logout});
+    cleanup=mountShell(host,{onLogout:logout,onAccount:openAccount});
   }
   async function check() {
     if (disposed||rechecking) return;

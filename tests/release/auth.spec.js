@@ -20,11 +20,12 @@ test('bundle includes demonstration pages only in work',async()=>{
 });
 test('both builds authenticate deep links, restore session and enforce demo visibility',async({page})=>{
   let signedIn=false;
+  let displayName='Тестовий користувач';
   await page.route('**/api/auth',async route=>{
     const {action,username,password}=route.request().postDataJSON();
     if(action==='logout'){signedIn=false;return route.fulfill({json:{success:true}});}
     if(action==='login')signedIn=username==='test'&&password==='valid';
-    return route.fulfill(signedIn?{json:{user:{id:'1',username:'test',role:'editor'}}}:{status:401,json:{error:'Authentication required'}});
+    return route.fulfill(signedIn?{json:{user:{id:'1',username:'test',role:'editor',display_name:displayName}}}:{status:401,json:{error:'Authentication required'}});
   });
   await page.route('**/api/glossary',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
   await page.route('**/api/sheets-read?*',route=>route.fulfill({status:503,json:{error:'Fixture'}}));
@@ -77,6 +78,19 @@ test('both builds authenticate deep links, restore session and enforce demo visi
   expect(logoutBox.width).toBeCloseTo(themeBox.width,0);
   expect(logoutBox.height).toBeCloseTo(themeBox.height,0);
   expect(logoutBox.y).toBeGreaterThanOrEqual(themeBox.y+themeBox.height);
+  const cabinet = page.getByRole('button',{name:'Кабінет',exact:true});
+  await expect(cabinet).toHaveClass(/pg-icon-button--corner/);
+  await expect(page.locator('.pg-sidebar__bottom [data-pg-action="account"]')).toHaveCount(1);
+  displayName='Оновлений профіль';
+  await cabinet.click();
+  const dialog=page.getByRole('dialog',{name:'Кабінет'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Ім’я')).toHaveValue(displayName);
+  await expect(dialog.getByLabel('Логін')).toHaveValue('test');
+  await expect(dialog.getByLabel('Роль')).toHaveValue('Редактор');
+  await expect(dialog.getByLabel('Логін')).toHaveAttribute('readonly','');
+  await dialog.getByRole('button',{name:'Закрити',exact:true}).last().click();
+  await expect(dialog).toHaveCount(0);
   await logout.click();
   await expect(form).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);

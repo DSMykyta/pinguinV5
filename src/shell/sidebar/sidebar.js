@@ -53,7 +53,7 @@ function createSidebarLink(page, onNavigate) {
   return link;
 }
 
-export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout }) {
+export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeRoute = pages[0]?.route ?? '/instruments', onLogout, onAccount }) {
   const sidebar = document.createElement('aside');
   sidebar.id = 'pg-sidebar-panel';
   sidebar.className = 'pg-sidebar';
@@ -133,6 +133,12 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
     onClick: onCycleTheme,
   });
   themeButton.classList.add('pg-sidebar__theme-button');
+  if (onAccount) {
+    bottom.append(createIconButton({
+      label: 'Кабінет', icon: 'person', action: 'account',
+      variant: 'corner', tooltip: true, onClick: onAccount,
+    }));
+  }
   bottom.append(themeButton);
   if (onLogout) {
     bottom.append(createIconButton({
