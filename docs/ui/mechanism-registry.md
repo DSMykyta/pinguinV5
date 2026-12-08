@@ -32,6 +32,11 @@
 - `src/core/theme.js`
 - `src/core/yield-to-paint.js`
 
+### src/features/account — Кабінет поточного користувача
+
+- `src/features/account/account-dialog.js`
+- [Контракт](account.md): чинний Auth verify, Sidebar IconButton, Dialog, Input; лише власний профіль, без окремого транспорту та CSS.
+
 ### src/features/brands — Окрема сторінка /brands між текстами й зображеннями
 
 - `src/features/brands/manifest.js`

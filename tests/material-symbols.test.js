@@ -27,7 +27,7 @@ test('Material Symbols registry contains the existing public aliases', () => {
     'format-bold', 'format-italic', 'format-underlined', 'format-paragraph',
     'format-h1', 'format-h2', 'format-h3', 'format-list-bulleted',
     'format-list-numbered', 'format-quote', 'undo', 'redo', 'chevron-right',
-    'visibility', 'visibility-off', 'fit-page', 'crop-portrait',
+    'visibility', 'visibility-off', 'fit-page', 'crop-portrait', 'logout', 'person',
     'science', 'call-split', 'nutrition', 'local-pharmacy', 'pill', 'notes',
   ];
   assert.equal(Object.keys(MATERIAL_SYMBOLS).length, required.length);
