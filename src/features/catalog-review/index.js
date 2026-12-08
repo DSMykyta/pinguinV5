@@ -211,6 +211,16 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return element;
   };
   const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
+  function productCountBadge(row){
+    const ids=fixture?row.ids.map(id=>CONFIRMED[id]?CONFIRMED[id].ID:id):String(row.etalonId??'').split(',');
+    const count=new Set(ids.map(id=>String(id??'').trim()).filter(Boolean)).size;
+    const label='Кількість карток товарів: '+count;
+    const {element}=createBadge({variant:'text',value:String(count),label,tone:'secondary',appearance:'soft'});
+    element.dataset.pgTooltip=label;
+    element.dataset.pgTooltipAlways='';
+    element.tabIndex=0;
+    return element;
+  }
   function renderCard(row,{signal,preview=false}={}){
     const card=document.createElement('article');
     const content=document.createElement('div');
@@ -220,6 +230,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const status=document.createElement('div');
     status.className='pg-catalog-review__links';
     if(!fixture)status.append(violationBadge(row),availabilityBadge(row));
+    status.append(productCountBadge(row));
     header.append(status,completionCell(row,{signal}));
     const name=document.createElement('h2');
     name.className='pg-collection-view__record-title';
