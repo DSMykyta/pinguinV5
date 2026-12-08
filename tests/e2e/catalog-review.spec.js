@@ -169,6 +169,11 @@ test('pending single card reuses controls and advances only after confirmed audi
   await expect(stage.getByRole('button',{name:'Скопіювати UA'})).toBeEnabled();
   await expect(stage.getByRole('button',{name:'Скопіювати RU'})).toBeEnabled();
   const current=stage.locator('[data-pg-row-id]');
+  const count=current.locator('.pg-badge[aria-label="Кількість карток товарів: 1"]');
+  await expect(count).toHaveText('1');
+  await expect(count).toHaveAttribute('data-pg-tone','secondary');
+  await expect(count).toHaveAttribute('data-pg-appearance','soft');
+  await expect(count).toHaveAttribute('data-pg-tooltip','Кількість карток товарів: 1');
   const neighbor=stage.locator('[data-pg-card-offset="1"]');
   await expect(neighbor).toHaveAttribute('inert','');
   await expect(neighbor).toHaveAttribute('aria-hidden','true');
