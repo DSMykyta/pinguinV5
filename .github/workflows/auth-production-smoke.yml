@@ -1,0 +1,32 @@
+name: Production auth smoke
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify real Users read without account credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://pinguin-v5.vercel.app
+          probe="__pg_health_${GITHUB_RUN_ID}"
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS --max-time 25 -o "$RUNNER_TEMP/auth-response.json" -D "$RUNNER_TEMP/auth-headers.txt" -w '%{http_code}' -X POST "$base/api/auth" -H "Origin: $base" -H 'Content-Type: application/json' --data "{\"action\":\"login\",\"username\":\"$probe\",\"password\":\"not-a-real-credential\"}") || code=000
+            echo "Invalid account login: HTTP $code"
+            if [ "$code" = 401 ] && jq -e '.error == "Invalid username or password"' "$RUNNER_TEMP/auth-response.json" >/dev/null && ! grep -qi '^set-cookie:' "$RUNNER_TEMP/auth-headers.txt"; then
+              echo "Live Users read reached bcrypt denial without issuing session."
+              verify=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' -X POST "$base/api/auth" -H "Origin: $base" -H 'Content-Type: application/json' --data '{"action":"verify"}')
+              sheet=$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$base/api/sheets-read?source=translationBrands")
+              echo "Anonymous verify: HTTP $verify; protected Sheets: HTTP $sheet"
+              test "$verify" = 401 && test "$sheet" = 401
+              exit 0
+            fi
+            if [ "$attempt" != 6 ]; then sleep 8; fi
+          done
+          exit 1

@@ -38,6 +38,13 @@ test('Users schema handles current legacy header, reordered columns, disabled an
   assert.equal(parseAccounts([header,row,[...Array(12).fill(''),'standalone note']]).length,1);
   assert.throws(()=>parseAccounts([header.filter(x=>x!=='password_hash'),row]),/Missing/);
   assert.throws(()=>parseAccounts([header,row,row]),/identity/);
+  // Reproduce the live legacy shape: ID-only placeholder and standalone notes.
+  const legacyHeader=header.slice(0,10);
+  const legacyRow=row.slice(0,10);
+  const placeholder=['4'];
+  const note=[...Array(14).fill(''),'note'];
+  assert.equal(parseAccounts([legacyHeader,legacyRow,placeholder,[],note,note]).length,1);
+  assert.throws(()=>parseAccounts([legacyHeader,legacyRow,['4','','','editor']]),/identity/);
 });
 test('real login handler uses private Users, validates bcrypt and denies revoked/disabled session',async()=>{
   let current=[...row],calls=0;
@@ -45,7 +52,7 @@ test('real login handler uses private Users, validates bcrypt and denies revoked
     calls++;
     assert.match(url,/sheets.googleapis.com\/v4\/spreadsheets\/test-users\/values\/Users$/);
     assert.equal(opts.headers.Authorization,'Bearer test-google-token');
-    return {ok:true,json:async()=>({values:[header,current]})};
+    return {ok:true,json:async()=>({values:[header,current,['4'],[],[...Array(14).fill(''),'note']]})};
   }});
   const session=createSession({environment,accounts});
   const handler=createAuthHandler({session});
