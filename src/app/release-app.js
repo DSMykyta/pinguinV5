@@ -23,8 +23,10 @@ async function request(action, payload = {}) {
     body:JSON.stringify({ action, ...payload }), signal:AbortSignal.timeout(25000),
   });
   if (!response.ok) {
+    const error = await response.json().catch(()=>null);
+    const code = typeof error?.code==='string' && /^(?:E[A-Z0-9_]+|UND_ERR_[A-Z_]+|BACKEND_[A-Z_]+|AbortError|TimeoutError|TypeError)$/.test(error.code) ? error.code : '';
     const message = response.status === 401 ? 'Невірний логін, пароль або завершена сесія.' :
-      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.';
+      response.status === 429 ? 'Забагато спроб. Спробуйте пізніше.' : 'Сервер входу недоступний.' + (code?' ('+code+')':'');
     throw Object.assign(new Error(message),{status:response.status});
   }
   return response.json();
