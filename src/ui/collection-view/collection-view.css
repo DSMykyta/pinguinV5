@@ -57,7 +57,7 @@
   outline: 2px solid var(--pg-color-focus); outline-offset: 2px;
 }
 .pg-collection-view__table-scroll[hidden], .pg-collection-view__tiles[hidden],
-.pg-collection-view__empty[hidden] { display: none; }
+.pg-collection-view__card-stage[hidden], .pg-collection-view__empty[hidden] { display: none; }
 .pg-table {
   width: 100%;
   border-collapse: separate; border-spacing: 0;
@@ -351,6 +351,15 @@
   gap: var(--pg-collection-tile-gap); align-content: start; align-items: start; min-inline-size: 0;
   padding: var(--pg-collection-tile-padding);
 }
+/* Universal single-record stage; card chrome and controls keep their shared styles. */
+.pg-collection-view[data-pg-view='card'] {overflow:hidden;}
+.pg-collection-view__card-stage {
+  flex:1 1 auto;min-block-size:0;min-inline-size:0;
+  display:grid;place-items:center;box-sizing:border-box;
+  padding:var(--pg-collection-tile-padding);
+}
+.pg-collection-view__card-stage > .pg-collection-view__card {inline-size:min(100%,42rem);}
+.pg-body-transition__exit > .pg-collection-view__card-stage {inline-size:100%;block-size:100%;}
 /* Fixed grids retain their column count and intrinsic readable tile width.
  * The existing scrollport handles overflow on narrow screens. */
 .pg-collection-view[data-pg-fixed-tile-columns] .pg-collection-view__tiles {

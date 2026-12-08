@@ -19,7 +19,7 @@ export function createCollectionPageControls({
   searchPlaceholder, searchLabel, allPageLabel, pageUnit,
   initialSort = { key: 'name', direction: 'asc' }, fixedDensity = null,
 } = {}) {
-  if (typeof storageKey !== 'string' || !Array.isArray(modes) || !modes.length || modes.some(mode => !['table', 'tiles'].includes(mode)) || !modes.includes(defaultMode) ||
+  if (typeof storageKey !== 'string' || !Array.isArray(modes) || !modes.length || modes.some(mode => !['table', 'tiles', 'card'].includes(mode)) || !modes.includes(defaultMode) ||
     !Array.isArray(columns) || !columns.length ||
     (fixedDensity !== null && !['compact', 'comfortable'].includes(fixedDensity)) ||
     (selectedActions !== null && (!selectedActions.element || typeof selectedActions.setSelection !== 'function')) ||

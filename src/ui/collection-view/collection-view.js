@@ -18,7 +18,7 @@ import { createIcon } from '../icon/icon.js';
 import { createIconButton } from '../button/button.js';
 import { createCollectionHeader } from './collection-header.js';
 import { getFilterValues, matchesColumnFilters, getColumnOptions } from './collection-filters.js';
-import { createPagination } from '../pagination/pagination.js';
+import { createPagination, DEFAULT_PAGE_SIZES } from '../pagination/pagination.js';
 import { createCellEditor } from '../cell-editor/cell-editor.js';
 import { createEmptyState } from '../empty-state/empty-state.js';
 import { createBodyTransition } from '../size-transition/body-transition.js';
@@ -69,7 +69,7 @@ function validateColumns(columns) {
   }
 }
 export function createCollectionView({
-  label,rows=null,columns,getRowId=row=>row.id,renderTile,tileColumns=null,
+  label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,tileColumns=null,
   modes=['table'],initialMode='table',initialSort=null,
   selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
@@ -78,9 +78,10 @@ export function createCollectionView({
   if(typeof getRowId!=='function')throw new TypeError('getRowId must be a function');
   validateColumns(columns);
   if(!Array.isArray(modes)||!modes.length||new Set(modes).size!==modes.length||
-    modes.some(mode=>!['table','tiles'].includes(mode))||!modes.includes(initialMode)||
-    (modes.includes('tiles')&&typeof renderTile!=='function')) {
-    throw new TypeError('Collection requires valid view modes and tile renderer');
+    modes.some(mode=>!['table','tiles','card'].includes(mode))||!modes.includes(initialMode)||
+    (modes.includes('tiles')&&typeof renderTile!=='function')||
+    (modes.includes('card')&&typeof renderCard!=='function')) {
+    throw new TypeError('Collection requires valid view modes and matching renderers');
   }
   if(initialSort!==null&&(!columns.some(col=>col.key===initialSort.key&&col.sortable!==false)||
       !['asc','desc'].includes(initialSort.direction)))throw new TypeError('Invalid initial sort');
@@ -124,6 +125,11 @@ export function createCollectionView({
   tiles.className='pg-collection-view__tiles pg-scrollbar';
   tiles.setAttribute('role','list');
   tiles.setAttribute('aria-label','Плитки: '+label);
+  const cardStage=document.createElement('div');
+  cardStage.className='pg-collection-view__card-stage';
+  cardStage.setAttribute('role','region');
+  cardStage.setAttribute('aria-label','Картка: '+label);
+  cardStage.hidden=true;
   const empty=document.createElement('div');
   empty.className='pg-collection-view__empty';
   empty.textContent='Немає записів';
@@ -148,6 +154,8 @@ export function createCollectionView({
     ? createCellEditor({host:element}) : null;
   let dataset=[];
   let currentMode=initialMode;
+  let listPageSize=pageSize,changingMode=false,previousCardPage=1;
+  const viewBody=()=>currentMode==='table'?tbody:currentMode==='card'?cardStage:tiles;
   let currentDensity=density;
   let sort=initialSort?{...initialSort}:null;
   let query='';
@@ -158,10 +166,22 @@ export function createCollectionView({
   // selection, pagination and keyboard focus update synchronously.
   const win=element.ownerDocument.defaultView;
   const bodyMotion=createBodyTransition({element});
-  function snapshotBody(next){
+  function snapshotBody(next,shown,page){
+    if(currentMode==='card'&&presentation==='ready'&&!cardStage.hidden){
+      const old=cardStage.firstElementChild;
+      const nextId=shown.length?String(getRowId(shown[0])):null;
+      if(old&&old.dataset.pgRowId!==nextId&&['ready','no-results'].includes(next)){
+        const clone=cardStage.cloneNode(true);
+        clone.querySelectorAll('[id],[data-pg-row-id]').forEach(node=>{
+          node.removeAttribute('id');node.removeAttribute('data-pg-row-id');
+        });
+        const exit=bodyMotion.capture(cardStage,{content:clone});
+        if(exit){exit.direction=sortedRows().some(row=>String(getRowId(row))===old.dataset.pgRowId)&&page<previousCardPage?-1:1;return exit;}
+      }
+    }
     if(!bodyMotion.canAnimate()||!['ready','no-results'].includes(presentation)||
         !['ready','no-results'].includes(next)||presentation===next)return null;
-    const outgoing=presentation==='no-results'?empty:currentMode==='table'?tbody:tiles;
+    const outgoing=presentation==='no-results'?empty:viewBody();
     if(outgoing.hidden||!outgoing.getClientRects().length)return null;
     const opacity=Number(win.getComputedStyle(outgoing).opacity);
     const incomingOpacity=bodyMotion.isRunning()?1-opacity:0;
@@ -203,7 +223,7 @@ export function createCollectionView({
       }
       copy.append(colgroup,tbody.cloneNode(true));content.append(copy);
     }else {
-      const copy=tiles.cloneNode(true);
+      const copy=outgoing.cloneNode(true);
       copy.style.height=rect.height+'px';
       content.append(copy);
     }
@@ -248,8 +268,9 @@ export function createCollectionView({
   const compact=win.matchMedia('(max-width: 640px)');
   compact.addEventListener('change',()=>setColumnsOpen(false),{signal:controller.signal});
   const pageControl=createPagination({
-    total:0,pageSize,
-    onChange:()=>renderData(),
+    total:0,pageSize:initialMode==='card'?1:pageSize,
+    sizes:modes.includes('card')?[1,...DEFAULT_PAGE_SIZES]:DEFAULT_PAGE_SIZES,
+    onChange:()=>{if(!changingMode)renderData();},
     label:'Сторінки: '+label,
   });
 
@@ -315,7 +336,7 @@ export function createCollectionView({
   thead.append(heading);
   table.append(caption,thead,tbody);
   tableScroller.append(table);
-  element.append(tableScroller,tiles,empty);
+  element.append(tableScroller,tiles,cardStage,empty);
   // Pagination has exactly one visual owner: the Shell Footer. Never append it to Main.
 
   function closeHeaders() {
@@ -407,7 +428,7 @@ export function createCollectionView({
   }
   function restoreRowFocus(previous) {
     if(!previous)return;
-    const view=currentMode==='table'?tbody:tiles;
+    const view=viewBody();
     const hosts=[...view.children];
     const host=hosts.find(item=>item.dataset.pgRowId===previous.id)
       ??hosts[Math.min(previous.index,hosts.length-1)];
@@ -479,18 +500,20 @@ export function createCollectionView({
     // Temporary status must preserve the page and item count.
     // setRows() updates and clamps on recovery.
     if(dataState==='ready')pageControl.setTotal(all.length);
-    const {start,end}=pageControl.getState();
+    const {start,end,page}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
     const nextPresentation=dataState==='error'?'unavailable'
       :dataState==='loading'?'loading'
       :all.length===0?'no-results':'ready';
     // Cancel any previous visual layer before measuring. Rapid toggles always
     // keep the newest real data, never queue delayed renders.
-    const exit=snapshotBody(nextPresentation);
+    const exit=snapshotBody(nextPresentation,shown,page);
+    if(currentMode==='card')previousCardPage=page;
     bodyMotion.cancel();
     cleanupRows();
     tbody.replaceChildren();
     tiles.replaceChildren();
+    cardStage.replaceChildren();
     const fallbackPlan=currentMode==='tiles'?createFallbackPlan(all.map(row=>String(getRowId(row)))):null;
     for(const row of shown) {
       const id=String(getRowId(row));
@@ -678,6 +701,13 @@ export function createCollectionView({
         }
         tiles.append(wrapper);
       }
+      if(currentMode==='card'){
+        const card=renderCard(row,{signal:rowController.signal});
+        if(!(card instanceof HTMLElement))throw new TypeError('renderCard must return HTMLElement');
+        card.classList.add('pg-collection-view__card');
+        card.dataset.pgRowId=id;
+        cardStage.append(card);
+      }
       rowControls.push({id,checkbox,menu,tileCheckbox,tileMenu,rowController});
     }
     // Data existence and filtered result count are distinct. All collections
@@ -690,6 +720,7 @@ export function createCollectionView({
     tableScroller.hidden=!showTable;
     tableScroller.toggleAttribute('data-pg-no-results',showTable&&presentation==='no-results');
     tiles.hidden=presentation!=='ready'||currentMode!=='tiles';
+    cardStage.hidden=presentation!=='ready'||currentMode!=='card';
     empty.hidden=presentation==='ready';
     empty.toggleAttribute('data-pg-centered',!empty.hidden);
     if(presentation==='ready'){
@@ -721,7 +752,7 @@ export function createCollectionView({
     for(const [key,{control}] of headers)control.sync(sort,filters.has(key));
     syncSelection();
     restoreRowFocus(previousFocus);
-    bodyMotion.play(exit,presentation==='no-results'?empty:currentMode==='table'?tbody:tiles);
+    bodyMotion.play(exit,presentation==='no-results'?empty:viewBody());
   }
   function setRows(next) {
     if(!Array.isArray(next))throw new TypeError('Rows must be array');
@@ -768,12 +799,24 @@ export function createCollectionView({
     if(!modes.includes(next))throw new RangeError('Unsupported view mode');
     closeHeaders();
     const changed=currentMode!==next;
+    const before=pageControl.getState(),wasCard=currentMode==='card';
     currentMode=next;
     switcher?.setValue(next);
     element.dataset.pgView=next;
     columnsButton.hidden=next!=='table';
-    if(changed)setColumnsOpen(false);
-    if(changed)renderData();
+    if(changed){
+      setColumnsOpen(false);
+      if(wasCard||next==='card'){
+        changingMode=true;
+        try{
+          if(!wasCard)listPageSize=before.pageSize;
+          const size=next==='card'?1:listPageSize;
+          pageControl.setPageSize(size);
+          pageControl.setPage(size?Math.floor(before.start/size)+1:1);
+        }finally{changingMode=false;}
+      }
+      renderData();
+    }
   }
   function setDensity(next) {
     if(!DENSITIES.has(next))throw new RangeError('Unsupported collection density');
@@ -809,7 +852,11 @@ export function createCollectionView({
       if(!selected.size)return;selected.clear();syncSelection();notifySelection();
     },
     getPagination:pageControl.getState,setPage:pageControl.setPage,
-    setPageSize:pageControl.setPageSize,setRows,
+    setPageSize(next){
+      if(currentMode==='card')return;
+      if(!DEFAULT_PAGE_SIZES.includes(next))throw new RangeError('Unsupported collection page size');
+      listPageSize=next;pageControl.setPageSize(next);
+    },setRows,
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();

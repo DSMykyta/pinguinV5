@@ -19,6 +19,7 @@ import { createBadge, createBadgeSummary } from '../../ui/badge/badge.js';
 import { createLink, createLinkGroup } from '../../ui/link/link.js';
 import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton } from '../../ui/button/button.js';
+import { createButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
@@ -64,16 +65,20 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
       if (started !== revision || events.signal.aborted) return;
       if (!fixture && (!Array.isArray(data.rows) || !data.rows.every(row=>Array.isArray(row.ids)&&row.ids.length===1&&typeof row.ids[0]==='string'&&typeof row.ready==='boolean'))) throw new Error('Invalid sheet snapshot');
+      const recovered=Boolean(loadError);
+      let snapshotChanged=false;
       if (!fixture) {
-        writable=data.writable===true;
+        const nextWritable=data.writable===true;
         const priority={critical:3,high:2,medium:1};
-        ordered = [...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+        const nextRows=[...data.rows].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.available)-Number(a.available)||(priority[b.level]??0)-(priority[a.level]??0));
+        snapshotChanged=writable!==nextWritable||JSON.stringify(ordered)!==JSON.stringify(nextRows);
+        writable=nextWritable;ordered=nextRows;
       }
       loadError='';
       const latest = new Set(data.completed);
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
-      if ((changed || !fixture) && !loading) paint();
+      if ((changed || snapshotChanged || recovered) && !loading) paint();
     } catch(error) { if (!events.signal.aborted) { loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».'; if(!loading)paint(); } }
     finally {
       refreshing = false;
@@ -109,13 +114,15 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     try { await copyText(value); showToast('Скопійовано.', { type: 'success' }); }
     catch { showToast('Не вдалося скопіювати.', { type: 'error' }); }
   }
-  function completionCell(row) {
+  function completionCell(row, {signal}={}) {
     const id = row.ids[0], review = reviewOf(row);
-    return createCheckbox({
+    const checkbox=createCheckbox({
       label: row.name, showLabel: false, checked: complete.has(id),
       disabled: loading || saving || !writable || (fixture ? !review?.ua || !review?.ru : !row.ready && !complete.has(id)),
       onChange(checked) { void saveCompletion(id, checked); },
-    }).element;
+    });
+    signal?.addEventListener('abort',()=>checkbox.destroy(),{once:true});
+    return checkbox.element;
   }
   function xmlCell(row) {
     const group = document.createElement('span');
@@ -152,23 +159,28 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     }
     return element;
   }
+  function copyAction(row,key) {
+    const live=!fixture&&(key==='ua'||key==='ru');
+    const value=reviewOf(row)?.[key];
+    const enabled=live?(key==='ua'?row.hasUa:row.hasRu)===true:typeof value==='string'&&Boolean(value.trim());
+    return {enabled,async run(){
+      if(!enabled)return;
+      if(!live)return copyValue(value);
+      try {
+        const data=await requestCompletion(null,row.ids[0]);
+        if(data.id!==row.ids[0]||typeof data[key]!=='string'||!data[key].trim())throw new Error('Missing description');
+        await copyValue(data[key]);
+      }catch{showToast('Опис недоступний у таблиці.',{type:'warning'});}
+    }};
+  }
   function copyColumn(key, label, actionLabel) {
     return {
-      key, label, width: 92, align: 'center', sortable: false, filterable: false,
-      render(row) {
-        const live = !fixture && (key==='ua'||key==='ru');
-        const value = reviewOf(row)?.[key];
-        const hasDescription=live ? (key==='ua'?row.hasUa:row.hasRu)===true : typeof value==='string'&&Boolean(value.trim());
-        if(live&&!hasDescription)return '—';
-        const button = createIconButton({
-          label: actionLabel, icon: 'copy', variant: 'mini', tooltip: true,
-          onClick: async () => {
-            if(!live) return copyValue(value);
-            try { const data=await requestCompletion(null,row.ids[0]); if(data.id!==row.ids[0]||typeof data[key]!=='string'||!data[key].trim())throw new Error('Missing description'); await copyValue(data[key]); }
-            catch { showToast('Опис недоступний у таблиці.', {type:'warning'}); }
-          },
-        });
-        button.disabled = !hasDescription;
+      key,label,width:92,align:'center',sortable:false,filterable:false,
+      render(row){
+        const action=copyAction(row,key);
+        if(!fixture&&!action.enabled)return '—';
+        const button=createIconButton({label:actionLabel,icon:'copy',variant:'mini',tooltip:true,onClick:action.run});
+        button.disabled=!action.enabled;
         return button;
       },
     };
@@ -189,6 +201,37 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return element;
   };
   const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
+  function renderCard(row,{signal}={}){
+    const card=document.createElement('article');
+    const content=document.createElement('div');
+    content.className='pg-collection-view__card-content';
+    const status=document.createElement('div');
+    status.className='pg-catalog-review__links';
+    if(!fixture)status.append(violationBadge(row),availabilityBadge(row));
+    status.append(completionCell(row,{signal}));
+    const name=document.createElement('strong');
+    name.append(nameCell(row));
+    const ids=fixture?row.ids:String(row.etalonId??'').split(',');
+    const count=new Set(ids.map(id=>String(id).trim()).filter(Boolean)).size;
+    const noun=count%100>=11&&count%100<=14?'карток товару':count%10===1?'картку товару':[2,3,4].includes(count%10)?'картки товару':'карток товару';
+    const url=fixture?getLink(row,'ID')?.href:row.productUrl;
+    const link=document.createElement('button');
+    link.type='button';link.className='pg-button pg-button--secondary';
+    link.disabled=!url||!count;
+    if(url)link.dataset.pgTooltip=url;
+    const number=document.createElement('strong');number.textContent=String(count);
+    link.append(createIcon('link'),document.createTextNode('Відкрити '),number,document.createTextNode(' '+noun));
+    link.addEventListener('click',()=>{if(url)view.open(url,'_blank','noopener,noreferrer');},{signal});
+    const copy=createButtonGroup({label:'Копіювання описів',selection:'none',fill:true,size:'m',
+      items:['ua','ru'].map(key=>{
+        const action=copyAction(row,key);
+        return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,onClick:action.run};
+      })
+    });
+    signal?.addEventListener('abort',()=>copy.destroy(),{once:true});
+    content.append(status,name,link,copy.element);card.append(content);
+    return card;
+  }
   const columns = [
     { key: 'completed', label: 'Виконано', width: 84, align: 'center', sortable: false, filterable: false, mobileSummary: true, render: completionCell },
     { key: 'ids', label: fixture?'XML':'Local ID', width: 132, sortable: false, filterValue: row => row.ids, render: xmlCell },
@@ -206,7 +249,8 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   ];
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns, getRowId: row => row.ids[0],
-    rows: null, pageSize, modes: ['table'],
+    rows: null, pageSize, modes: tab.id==='pending'?['table','card']:['table'],
+    renderCard,onModeChange:()=>syncContext(),
   })]));
   function paint() {
     if (!loading) {
@@ -218,7 +262,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const collection = collections[active];
     setHeaderActions?.(collection.headerActions);
     setFooterContent(collection.footerContent);
-    setPageFabContext?.(createPaginationFabContext({
+    setPageFabContext?.(collection.getMode()==='card'?null:createPaginationFabContext({
       getState: collection.getPagination, setPageSize: value => {
         pageSize = value;
         collection.setPageSize(value);
@@ -232,7 +276,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     onChange(id) {
       active = id;
       const collection = collections[id];
-      collection.setPageSize(pageSize);
+      if(collection.getMode()!=='card')collection.setPageSize(pageSize);
       collection.setPage(1);
       paint();
       syncContext();

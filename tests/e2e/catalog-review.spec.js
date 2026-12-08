@@ -136,3 +136,38 @@ test('XML uses the E-additives first-value and overflow badge contract', async (
   await expect(page.locator('#pg-global-tooltip')).toBeVisible();
   await expect(page.locator('#pg-global-tooltip')).toHaveText(ids.join('\n'));
 });
+
+
+test('pending single card reuses controls and advances only after confirmed audit; done remains table',async({page})=>{
+  let completed=[],reject=true;
+  await page.route('**/api/catalog-review-completion*',async route=>{
+    const request=route.request();
+    if(request.method()==='PUT'){
+      const {id,completed:checked}=request.postDataJSON();
+      if(reject)return route.fulfill({status:409,json:{error:'Не підтверджено'}});
+      completed=checked?[id]:[];
+      return route.fulfill({json:{id,completed:checked}});
+    }
+    return route.fulfill({json:{completed}});
+  });
+  await page.goto('/catalog-review');
+  const panel=page.getByRole('tabpanel');
+  await expect(rowFor(page)).toBeVisible();
+  await page.getByRole('radio',{name:'Картка',exact:true}).check();
+  const stage=panel.getByRole('region',{name:'Картка: До виконання'});
+  await expect(stage).toBeVisible();
+  await expect(stage.locator('[data-pg-row-id]')).toHaveCount(1);
+  await expect(stage.getByRole('button',{name:'Відкрити 1 картку товару'})).toBeEnabled();
+  await expect(stage.getByRole('button',{name:'Скопіювати UA'})).toBeEnabled();
+  await expect(stage.getByRole('button',{name:'Скопіювати RU'})).toBeEnabled();
+  await stage.getByRole('checkbox').check();
+  await expect(stage.locator('[data-pg-row-id="188"]')).toBeVisible();
+  await expect(stage.getByRole('checkbox')).not.toBeChecked();
+  reject=false;
+  await stage.getByRole('checkbox').check();
+  await expect(stage.locator('[data-pg-row-id="188"]')).toHaveCount(0);
+  await expect(stage.locator('[data-pg-row-id]')).toHaveCount(1);
+  await page.getByRole('tab',{name:'Виконані'}).click();
+  await expect(rowFor(page)).toBeVisible();
+  await expect(page.getByRole('radio',{name:'Картка',exact:true})).toHaveCount(0);
+});
