@@ -140,7 +140,6 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
     label: 'Встановити Pinguin', icon: 'download', action: 'install-pwa',
     variant: 'corner', tooltip: true,
   });
-  installButton.classList.add('pg-sidebar__install-button');
   const disposeInstallButton = bindInstallButton(installButton);
   bottom.append(installButton);
   if(onLogin)bottom.append(createIconButton({label:'Увійти',icon:'person',action:'local-login',variant:'corner',tooltip:true,onClick:onLogin}));
