@@ -414,7 +414,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/pagination/pagination.css`
 - `src/ui/pagination/pagination.js`
-- [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB.
+- [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB; необов’язковий additionalTotal у дужках, CollectionView getRowWeight.
 
 ### src/ui/photo-gallery — Глобальна галерея, файли, URL, головне фото, порядок і undo
 

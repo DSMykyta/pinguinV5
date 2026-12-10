@@ -229,15 +229,13 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     return element;
   };
   const violationBadge = row => createBadge({variant:'text',value:violationLabel(row),tone:({critical:'danger',high:'warning',conditional:'info',no_signals:'neutral'}[row.level]??'neutral'),appearance:'soft'}).element;
-  function productCountBadge(row){
+  function productCount(row){
     const ids=fixture?row.ids.map(id=>CONFIRMED[id]?CONFIRMED[id].ID:id):String(row.etalonId??'').split(',');
-    const count=new Set(ids.map(id=>String(id??'').trim()).filter(Boolean)).size;
-    const label='Кількість карток товарів: '+count;
-    const {element}=createBadge({variant:'text',value:String(count),label,tone:'secondary',appearance:'soft'});
-    element.dataset.pgTooltip=label;
-    element.dataset.pgTooltipAlways='';
-    element.tabIndex=0;
-    return element;
+    return new Set(ids.map(id=>String(id??'').trim()).filter(Boolean)).size;
+  }
+  function productCountBadge(row){
+    const count=productCount(row);
+    return createBadge({variant:'text',value:String(count),label:'Кількість карток товарів: '+count,tone:'secondary',appearance:'soft'}).element;
   }
   function renderCard(row,{signal,preview=false}={}){
     const card=document.createElement('article');
@@ -330,7 +328,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   }] : [column]);
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
     label: tab.label, columns:tab.id==='done'?doneColumns:columns, getRowId: row => row.ids[0],
-    rows: null, pageSize, modes: tab.id==='pending'?['table','card']:['table'],
+    rows: null, pageSize, getRowWeight:productCount, modes: tab.id==='pending'?['table','card']:['table'],
     modeStorageKey:'pg:v1:catalog-review:'+tab.id+':view',
     renderCard,renderCardAction:tab.id==='pending'?renderCardAction:null,onModeChange:()=>syncContext(),
   })]));
