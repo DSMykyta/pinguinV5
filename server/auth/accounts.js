@@ -7,7 +7,7 @@
  * ╚
  */
 import { resolveSheetColumns } from '../../src/core/sheet-columns.js';
-import { createServiceAccountToken } from '../integrations/glossary-source.js';
+import { createServiceAccountToken, fetchSheetsRead } from '../integrations/glossary-source.js';
 import bcrypt from 'bcryptjs';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -49,15 +49,21 @@ export function parseAccounts(rows) {
 }
 
 export function createAccounts({ environment = process.env, fetcher = globalThis.fetch, getAccessToken = createServiceAccountToken(environment, fetcher), getWriteToken = createServiceAccountToken(environment,fetcher,{scope:'https://www.googleapis.com/auth/spreadsheets'}) } = {}) {
-  async function readRows(tokenOverride) {
+  let pendingRead=null;
+  async function readRowsFresh(tokenOverride) {
     const id = environment.SPREADSHEET_ID_USERS;
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('Users source not configured');
     const token = tokenOverride ?? await getAccessToken();
-    const response = await fetcher('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/Users', {
+    const response = await fetchSheetsRead(fetcher,'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/Users', {
       headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) throw new Error('Users source unavailable');
+    if (!response.ok) {console.warn('Sheets Users read HTTP:',Number(response.status)||0);throw new Error('Users source unavailable');}
     return (await response.json()).values;
+  }
+  function readRows(tokenOverride){
+    if(tokenOverride!==undefined)return readRowsFresh(tokenOverride);
+    if(pendingRead)return pendingRead;
+    pendingRead=readRowsFresh().finally(()=>{pendingRead=null;});return pendingRead;
   }
   async function load(){return parseAccounts(await readRows());}
   const base=()=> 'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(environment.SPREADSHEET_ID_USERS);

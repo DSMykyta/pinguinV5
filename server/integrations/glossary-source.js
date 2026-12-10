@@ -16,6 +16,16 @@ import { createSheetTransport } from './sheet-transport.js';
 import { SHEETS_ACCESS_MODE, glossaryReadOperations, assembleGlossarySnapshot } from '../../src/core/sheet-access.js';
 import { createGlossary } from '../../src/core/glossary.js';
 
+// Retry only idempotent Sheets reads, never mutations or authentication writes.
+export async function fetchSheetsRead(fetcher,url,options={}){
+  for(let attempt=0;;attempt++){
+    const response=await fetcher(url,options);
+    if(![429,500,502,503,504].includes(response.status)||attempt>=2)return response;
+    await response.body?.cancel?.().catch(()=>{});
+    await new Promise(resolve=>setTimeout(resolve,1000*2**attempt+Math.floor(Math.random()*250)));
+    options.signal?.throwIfAborted();
+  }
+}
 export function createServiceAccountToken(environment,fetcher=globalThis.fetch,{scope='https://www.googleapis.com/auth/spreadsheets.readonly'}={}){
   let cached=null,pending=null;
   return async function getAccessToken(){

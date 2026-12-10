@@ -6,7 +6,7 @@
  * ║ ПРИНЦИП: Реальна сесія, ролі та серверний Service Account.
  * ╚
  */
-import { createSheetsReviewStore } from '../server/integrations/catalog-review-store.js';
+import { createSheetsReviewStore, reviewError } from '../server/integrations/catalog-review-store.js';
 import { createServiceAccountToken } from '../server/integrations/glossary-source.js';
 import { session } from '../server/auth/session.js';
 import { serveReviewCompletion } from '../server/integrations/catalog-review-handler.js';
@@ -29,7 +29,9 @@ export function createHostedReviewHandler({environment=process.env,accountSessio
     return serveReviewCompletion(req,res,{
       store:enabled?scopedStore:null,
       authorize:async(request,response)=>{
-        const account=await accountSession.read(request,response);
+        let account;
+        try{account=await accountSession.read(request,response);}
+        catch{throw reviewError(503,'Сервіс авторизації тимчасово недоступний. Повторіть дію.');}
         writable=['admin','editor'].includes(account?.role);
         return request.method==='GET'?writable||account?.role==='viewer':writable;
       },

@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import jsonc from 'jsonc-parser';
 import { resolveSheetColumns } from '../../src/core/sheet-columns.js';
 import { parseSheetCsv } from '../../src/core/sheet-access.js';
+import { fetchSheetsRead } from './glossary-source.js';
 
 const path = 'src/features/catalog-review/reviews.json';
 const githubUrl = 'https://api.github.com/repos/DSMykyta/pinguinV5/contents/' + path;
@@ -121,8 +122,12 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
   async function request(path,options={}){
     const token=await getAccessToken();
     if(typeof token!=='string'||!token)throw reviewError(503,'Google Sheets не налаштовано.');
-    const response=await fetcher(base+path,{...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.headers??{})},redirect:'error',signal:AbortSignal.timeout(30000)});
-    if(!response.ok)throw reviewError(503,'Google Sheets не прийняв запит.');
+    const config={...options,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(options.headers??{})},redirect:'error',signal:AbortSignal.timeout(30000)};
+    const response=options.method&&options.method!=='GET'?await fetcher(base+path,config):await fetchSheetsRead(fetcher,base+path,config);
+    if(!response.ok){
+      console.warn('Sheets Catalog Review HTTP:',Number(response.status)||0);
+      throw reviewError(503,response.status===429?'Google Sheets: перевищено ліміт запитів. Повторіть дію пізніше.':response.status===403?'Google Sheets відхилив доступ.':'Google Sheets тимчасово недоступний.');
+    }
     return response.json();
   }
   async function load(){
@@ -145,7 +150,7 @@ export function createSheetsReviewStore({getAccessToken,fetcher=globalThis.fetch
       updateCells:{start:{sheetId:REVIEW_SHEET_ID,rowIndex:row.rowIndex,columnIndex:auditIndex},
         rows:[{values:[{userEnteredValue:{boolValue:completed}}]}],fields:'userEnteredValue'}
     }]})});
-  });
+  },{detailTtl:10000});
 }
 function projectReviewColumns(cols,auditIndex){
     const rows=[],ids=new Set();
@@ -167,8 +172,16 @@ function projectReviewColumns(cols,auditIndex){
     }
     return {rows,auditIndex};
 }
-function createReviewOperations(load,writeAudit){
-  let queue=Promise.resolve();
+function createReviewOperations(load,writeAudit,{detailTtl=0}={}){
+  let queue=Promise.resolve(), pending=null, cached=null, generation=0;
+  function invalidate(){generation++;cached=null;pending=null;}
+  function read(allowCached=false){
+    if(allowCached&&cached&&Date.now()<cached.until)return Promise.resolve(cached.data);
+    if(pending)return pending;
+    const started=generation;
+    const task=load().then(data=>{if(detailTtl&&started===generation)cached={data,until:Date.now()+detailTtl};return data;}).finally(()=>{if(pending===task)pending=null;});
+    pending=task;return task;
+  }
   const find=(data,id)=>{
     if(!validReviewId(id))throw reviewError(400,'Некоректний local_id.');
     const row=data.rows.find(item=>item.id===id);
@@ -177,21 +190,24 @@ function createReviewOperations(load,writeAudit){
   };
   return {
     async snapshot(){
-      const {rows}=await load();
+      const {rows}=await read();
       return {writable:Boolean(writeAudit),completed:rows.filter(r=>r.completed).map(r=>r.id),rows:rows.map(({id,name,etalonId,productUrl,available,level,ready,ua,ru})=>({
         ids:[id],name,etalonId,productUrl,available,level,ready,hasUa:Boolean(ua.trim()),hasRu:Boolean(ru.trim())
       }))};
     },
-    async detail(id){const {ua,ru}=find(await load(),id);return {id,ua,ru};},
+    async detail(id){const {ua,ru}=find(await read(true),id);return {id,ua,ru};},
     set(id,completed){
       if(!validReviewId(id)||typeof completed!=='boolean')throw reviewError(400,'Неправильний local_id або стан галочки.');
       if(!writeAudit)throw reviewError(503,'Запис audit потребує локального Service Account.');
       const next=queue.then(async()=>{
+        invalidate();
         const data=await load(),row=find(data,id);
         if(completed&&!row.ready)throw reviewError(409,'Спочатку підготуйте обидва описи.');
         if(row.completed===completed)return;
         await writeAudit(row,completed,data.auditIndex);
-        if(find(await load(),id).completed!==completed)throw reviewError(409,'Google Sheets не підтвердив стан audit.');
+        try{
+          if(find(await load(),id).completed!==completed)throw reviewError(409,'Google Sheets не підтвердив стан audit.');
+        }finally{invalidate();}
       });
       queue=next.catch(()=>{});
       return next;
