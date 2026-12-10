@@ -68,6 +68,8 @@
   padding: 8px 0 0;
 }
 
+.pg-sidebar__install-button[hidden] { display: none; }
+
 .pg-sidebar__theme-button > .pg-icon {
   animation: pg-theme-icon-enter var(--pg-duration-normal) var(--pg-ease-layout) both;
 }

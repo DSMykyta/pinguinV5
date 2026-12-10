@@ -14,6 +14,7 @@ import { createIconButton } from '../../ui/button/button.js';
 import { hasTabChoices } from '../../ui/tabs/tabs.js';
 import { createDisclosure } from '../../ui/disclosure/disclosure.js';
 import { createMenu } from '../../ui/menu/menu.js';
+import { bindInstallButton } from '../../core/pwa.js';
 
 const THEME_LABELS = Object.freeze({
   light: 'Світла',
@@ -135,6 +136,13 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   });
   themeButton.classList.add('pg-sidebar__theme-button');
   bottom.append(themeButton);
+  const installButton = createIconButton({
+    label: 'Встановити Pinguin', icon: 'download', action: 'install-pwa',
+    variant: 'corner', tooltip: true,
+  });
+  installButton.classList.add('pg-sidebar__install-button');
+  const disposeInstallButton = bindInstallButton(installButton);
+  bottom.append(installButton);
   if(onLogin)bottom.append(createIconButton({label:'Увійти',icon:'person',action:'local-login',variant:'corner',tooltip:true,onClick:onLogin}));
   const accountItems = [
     ...(onAccount ? [{label:'Профіль', value:'profile', icon:'person'}] : []),
@@ -193,5 +201,5 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
   return { element: sidebar, brand, toggleButton: toggle,
     themeButton, localNavigation, setTheme, setActiveRoute,
     closeAccountMenu: () => accountMenu?.close(),
-    destroy: () => accountMenu?.destroy() };
+    destroy: () => { disposeInstallButton(); accountMenu?.destroy(); } };
 }
