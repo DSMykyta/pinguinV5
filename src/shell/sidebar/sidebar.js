@@ -141,7 +141,7 @@ export function createSidebar({ pages, onToggle, onNavigate, onCycleTheme, homeR
     variant: 'corner', tooltip: true,
   });
   const disposeInstallButton = bindInstallButton(installButton);
-  bottom.append(installButton);
+  bottom.prepend(installButton);
   if(onLogin)bottom.append(createIconButton({label:'Увійти',icon:'person',action:'local-login',variant:'corner',tooltip:true,onClick:onLogin}));
   const accountItems = [
     ...(onAccount ? [{label:'Профіль', value:'profile', icon:'person'}] : []),
