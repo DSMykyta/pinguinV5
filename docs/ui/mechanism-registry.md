@@ -244,6 +244,7 @@
 
 - `src/ui/button-group/button-group.css`
 - `src/ui/button-group/button-group.js`
+- [ButtonGroup](button-group.md): опційний `disabledLabel` для пасивного тексту у слоті недоступної action-дії.
 
 ### src/ui/button — Кнопки, варіанти та іконкові дії
 
