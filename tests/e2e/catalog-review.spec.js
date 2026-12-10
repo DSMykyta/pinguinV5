@@ -173,7 +173,7 @@ test('pending single card reuses controls and advances only after confirmed audi
   await expect(count).toHaveText('1');
   await expect(count).toHaveAttribute('data-pg-tone','secondary');
   await expect(count).toHaveAttribute('data-pg-appearance','soft');
-  await expect(count).toHaveAttribute('data-pg-tooltip','Кількість карток товарів: 1');
+  await expect(count).not.toHaveAttribute('data-pg-tooltip',/./);
   const neighbor=stage.locator('[data-pg-card-offset="1"]');
   await expect(neighbor).toHaveAttribute('inert','');
   await expect(neighbor).toHaveAttribute('aria-hidden','true');

@@ -73,11 +73,12 @@ function validateColumns(columns) {
 export function createCollectionView({
   label,rows=null,columns,getRowId=row=>row.id,renderTile,renderCard,renderCardAction=null,tileColumns=null,
   modes=['table'],initialMode='table',modeStorageKey=null,initialSort=null,
-  selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,
+  selectable=false,rowActions=[],pageSize=25,density='compact',errorPresentation=null,getRowWeight=null,
   onModeChange,onSortChange,onSelectionChange,onRowAction,onEditRow,onEditCell,onDensityChange,onFiltersChange,onPresentationChange,
 }={}) {
   if(typeof label!=='string'||!label.trim())throw new TypeError('Collection label is required');
   if(typeof getRowId!=='function')throw new TypeError('getRowId must be a function');
+  if(getRowWeight!==null&&typeof getRowWeight!=='function')throw new TypeError('getRowWeight must be a function');
   validateColumns(columns);
   if(!Array.isArray(modes)||!modes.length||new Set(modes).size!==modes.length||
     modes.some(mode=>!['table','tiles','card'].includes(mode))||!modes.includes(initialMode)||
@@ -557,7 +558,14 @@ export function createCollectionView({
     const all=sortedRows();
     // Temporary status must preserve the page and item count.
     // setRows() updates and clamps on recovery.
-    if(dataState==='ready')pageControl.setTotal(all.length);
+    if(dataState==='ready'){
+      const additionalTotal=getRowWeight===null?null:all.reduce((sum,row)=>{
+        const weight=getRowWeight(row);
+        if(!Number.isSafeInteger(weight)||weight<0)throw new TypeError('Row weight must be a non-negative integer');
+        return sum+weight;
+      },0);
+      pageControl.setTotal(all.length,additionalTotal);
+    }
     const {start,end}=pageControl.getState();
     const shown=dataState==='ready'?all.slice(start,end):[];
     const nextPresentation=dataState==='error'?'unavailable'

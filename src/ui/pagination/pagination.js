@@ -38,14 +38,19 @@ export function getPageNumbers(total,page,maxVisible=7) {
   return [1,'…',page-1,page,page+1,'…',total];
 }
 
+export function formatPaginationStatus({start,end,total},additionalTotal=null){
+  return 'Показано '+(end-start)+' з '+total+(additionalTotal===null?'':' ('+additionalTotal+')');
+}
+const validAdditionalTotal=value=>value===null||(Number.isSafeInteger(value)&&value>=0);
+
 export function createPagination({
-  total=0,page=1,pageSize=25,sizes=DEFAULT_PAGE_SIZES,
+  total=0,page=1,pageSize=25,sizes=DEFAULT_PAGE_SIZES,additionalTotal=null,
   label='Пагінація',onChange,
 }={}) {
   if(!Number.isInteger(total)||total<0||!Number.isInteger(page)||page<1||
     !Array.isArray(sizes)||!sizes.length||
     sizes.some(n=>!Number.isInteger(n)||n<0)||new Set(sizes).size!==sizes.length||
-    !sizes.includes(pageSize))throw new TypeError('Invalid pagination configuration');
+    !sizes.includes(pageSize)||!validAdditionalTotal(additionalTotal))throw new TypeError('Invalid pagination configuration');
 
   const element=document.createElement('nav');
   element.className='pg-pagination';
@@ -60,7 +65,7 @@ export function createPagination({
 
   const controller=new AbortController();
   const compact=window.matchMedia('(max-width: 640px)');
-  let count=total,current=page,limit=pageSize;
+  let count=total,current=page,limit=pageSize,extra=additionalTotal;
   const pages=()=>limit===0?1:Math.max(1,Math.ceil(count/limit));
 
   // One reusable non-modal popup per Pagination, shared by both ellipses.
@@ -178,7 +183,7 @@ export function createPagination({
     const state=getState();
     const focusOwner=nav.contains(document.activeElement)?document.activeElement:null;
     const focusName=focusOwner?.getAttribute('aria-label')??null;
-    status.textContent='Показано '+(state.end-state.start)+' з '+count;
+    status.textContent=formatPaginationStatus(state,extra);
     nav.replaceChildren();
     addButton('‹','Попередня сторінка',current-1,current===1);
     if(compact.matches) {
@@ -225,10 +230,13 @@ export function createPagination({
     limit=next;current=1;
     render();onChange?.(getState());
   }
-  function setTotal(next){
-    if(!Number.isInteger(next)||next<0)throw new TypeError('Total must be non-negative integer');
-    if(count===next)return;
-    count=next;current=Math.max(1,Math.min(pages(),current));render();
+  function setTotal(next,nextAdditionalTotal=null){
+    if(!Number.isInteger(next)||next<0||!validAdditionalTotal(nextAdditionalTotal))throw new TypeError('Totals must be non-negative integers');
+    if(count===next){
+      if(extra!==nextAdditionalTotal){extra=nextAdditionalTotal;status.textContent=formatPaginationStatus(getState(),extra);}
+      return;
+    }
+    extra=nextAdditionalTotal;count=next;current=Math.max(1,Math.min(pages(),current));render();
   }
 
   nav.addEventListener('click',event=>{

@@ -47,7 +47,8 @@ export function createButtonGroup({
   if (!Array.isArray(items) || items.length === 0 || !SELECTIONS.has(selection) ||
       items.some(item => !item || !ID_PATTERN.test(item.id) ||
         typeof item.label !== 'string' || !item.label.trim() ||
-        (item.iconOnly && !item.icon)) ||
+        (item.iconOnly && !item.icon) ||
+        (item.disabledLabel!==undefined&&(selection!=='none'||typeof item.disabledLabel!=='string'||!item.disabledLabel.trim()))) ||
       new Set(items.map(item => item.id)).size !== items.length) {
     throw new TypeError('Button Group requires unique labeled items and a selection mode');
   }
@@ -108,6 +109,14 @@ export function createButtonGroup({
   }
 
   for (const item of items) {
+    if(item.disabled&&item.disabledLabel!==undefined){
+      const text=document.createElement('span');
+      text.className='pg-button-group__unavailable';
+      text.textContent=item.disabledLabel;
+      text.setAttribute('aria-label',item.label+': '+item.disabledLabel);
+      root.append(text);
+      continue;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'pg-button pg-button--group';

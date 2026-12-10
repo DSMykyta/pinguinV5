@@ -114,3 +114,15 @@
   padding-inline: var(--pg-space-1);
   white-space: normal;
 }
+
+/* Optional passive text in action groups, preserving equal-width slots. */
+.pg-button-group > .pg-button-group__unavailable {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  flex: 0 0 auto; min-block-size: var(--pg-button-group-height);
+  padding-inline: var(--pg-button-group-padding);
+  font-size: var(--pg-button-group-font-size, 13px);
+  font-weight: 600; color: var(--pg-tone-main-on-soft);
+}
+.pg-button-group[data-pg-fill='true'] > .pg-button-group__unavailable {
+  flex: 1 1 0; min-inline-size: 0; padding-inline: var(--pg-space-1);
+}

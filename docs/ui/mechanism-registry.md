@@ -244,6 +244,7 @@
 
 - `src/ui/button-group/button-group.css`
 - `src/ui/button-group/button-group.js`
+- [ButtonGroup](button-group.md): опційний `disabledLabel` для пасивного тексту у слоті недоступної action-дії.
 
 ### src/ui/button — Кнопки, варіанти та іконкові дії
 
@@ -414,7 +415,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/pagination/pagination.css`
 - `src/ui/pagination/pagination.js`
-- [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB.
+- [Compact Pagination](pagination.md): prev/current-total jump/next, 44px, чинний NumberField і page-size FAB; необов’язковий additionalTotal у дужках, CollectionView getRowWeight.
 
 ### src/ui/photo-gallery — Глобальна галерея, файли, URL, головне фото, порядок і undo
 

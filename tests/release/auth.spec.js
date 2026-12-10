@@ -234,22 +234,25 @@ test('release catalog loads and writes only audit through authenticated endpoint
   await expect(badge).toHaveText('Без ознак');
   await expect(badge).toHaveCSS('white-space','nowrap');
   await expect(panel.locator('th[data-pg-column="productCount"]')).toHaveCount(0);
+  await expect(page.locator('.pg-shell__footer .pg-pagination__status')).toHaveText('Показано 1 з 1 (3)');
   await panel.locator('[data-pg-row-id="188"] .pg-checkbox__row').click();
   await page.getByRole('tab',{name:'Виконані',exact:true}).click();
   await expect(panel.locator('[data-pg-row-id="188"]')).toBeVisible();
   await expect(panel.locator('th[data-pg-column="ID"] + th[data-pg-column="productCount"]')).toHaveText('К-сть');
   const count=panel.locator('[data-pg-row-id="188"] [data-pg-column="productCount"] .pg-badge');
   await expect(count).toHaveText('3');
-  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="productCount"] [data-pg-tooltip="Кількість карток товарів: 3"]')).toHaveCount(1);
+  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="productCount"] [data-pg-tooltip]')).toHaveCount(0);
+  await expect(count).toHaveAttribute('aria-label','Кількість карток товарів: 3');
+  await expect(page.locator('.pg-shell__footer .pg-pagination__status')).toHaveText('Показано 1 з 1 (3)');
   expect(completed).toBe(true);
 });
 
 test('catalog refresh recovers from 503 and preserves last successful rows',async({page})=>{
   await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
-  let failed=true, label='First review', reads=0;
+  let failed=true, label='First review', reads=0, etalonId='147,148';
   await page.route('**/api/catalog-review-completion*',route=>{
     reads++;
-    return failed?route.fulfill({status:503,json:{error:'Google Sheets temporarily unavailable'}}):route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:label,available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true}]}});
+    return failed?route.fulfill({status:503,json:{error:'Google Sheets temporarily unavailable'}}):route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:label,etalonId,available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true}]}});
   });
   await page.goto('/catalog-review');
   const refresh=page.getByRole('button',{name:'Оновити з Google Sheets',exact:true});
@@ -260,7 +263,22 @@ test('catalog refresh recovers from 503 and preserves last successful rows',asyn
   failed=true;await refresh.click();
   await expect(refresh).toBeEnabled();
   await expect(page.getByRole('tabpanel').locator('[data-pg-row-id="188"] [data-pg-column="name"]').getByText('First review',{exact:true})).toBeVisible();
-  failed=false;label='Updated review';await refresh.click();
+  failed=false;label='Updated review';etalonId='147,148,149';await refresh.click();
   await expect(page.getByRole('tabpanel').locator('[data-pg-row-id="188"] [data-pg-column="name"]').getByText('Updated review',{exact:true})).toBeVisible();
+  await expect(page.locator('.pg-shell__footer .pg-pagination__status')).toHaveText('Показано 1 з 1 (3)');
   expect(reads).toBeGreaterThanOrEqual(4);
+});
+
+test('unavailable card description is passive main-tone text, active copy remains a button',async({page})=>{
+  await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
+  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:'Partial description',etalonId:'147,148',available:true,level:'no_signals',ready:false,hasUa:true,hasRu:false}]}}));
+  await page.goto('/catalog-review');
+  await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Картка"]').click();
+  const card=page.getByRole('region',{name:'Картка: До виконання'}).locator('[data-pg-row-id="188"]');
+  await expect(card.getByRole('button',{name:'Скопіювати UA'})).toBeEnabled();
+  await expect(card.getByRole('button',{name:'Скопіювати RU'})).toHaveCount(0);
+  const missing=card.locator('.pg-button-group__unavailable');
+  await expect(missing).toHaveText('Тексту поки нема');
+  await expect(missing).toHaveCSS('color','rgb(17, 56, 85)');
+  await expect(missing).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
 });

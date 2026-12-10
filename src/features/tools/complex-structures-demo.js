@@ -80,7 +80,7 @@ export function createComplexStructuresDemo() {
   hint.textContent = 'Демо перекладу: три фіксовані фрази, з імітацією затримки запиту, без зовнішнього сервісу.';
   const paginationTitle = document.createElement('p');
   paginationTitle.textContent = 'Демо пагінації: 1249 сторінок — createPagination()';
-  const pagination = createPagination({ total: 31225, page: 3, pageSize: 25, label: 'Демо пагінації' });
+  const pagination = createPagination({ total: 31225, additionalTotal: 46500, page: 3, pageSize: 25, label: 'Демо пагінації' });
   void loadGlossary();
   const triple=createBilingualField({label:'Тримовне поле',english:true});
   // Keep the original accessible field names; annotate only the demo headings.
