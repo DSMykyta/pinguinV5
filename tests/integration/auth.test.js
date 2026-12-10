@@ -261,3 +261,15 @@ test('disabled accounts cannot log in or restore old sessions; reactivation need
   assert.equal(restored.authVersion,original.authVersion+2);
   assert.equal(writes,2);
 });
+
+test('simultaneous Users reads are coalesced without stale authorization',async()=>{
+  let calls=0,current=[...row],release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const accounts=createAccounts({environment,getAccessToken:async()=> 'test-token',fetcher:async()=>{
+    calls++;await gate;return {ok:true,json:async()=>({values:[header,[...current]]})};
+  }});
+  const actor={id:'1',role:'editor',authVersion:2};
+  const first=accounts.resolve(actor),second=accounts.resolve(actor);
+  release();await Promise.all([first,second]);assert.equal(calls,1);
+  current[11]=3;assert.equal(await accounts.resolve(actor),null);assert.equal(calls,2);
+});

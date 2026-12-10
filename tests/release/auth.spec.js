@@ -238,3 +238,24 @@ test('release catalog loads and writes only audit through authenticated endpoint
   await expect(panel.locator('[data-pg-row-id="188"]')).toBeVisible();
   expect(completed).toBe(true);
 });
+
+test('catalog refresh recovers from 503 and preserves last successful rows',async({page})=>{
+  await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
+  let failed=true, label='First review', reads=0;
+  await page.route('**/api/catalog-review-completion*',route=>{
+    reads++;
+    return failed?route.fulfill({status:503,json:{error:'Google Sheets temporarily unavailable'}}):route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:label,available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true}]}});
+  });
+  await page.goto('/catalog-review');
+  const refresh=page.getByRole('button',{name:'Оновити з Google Sheets',exact:true});
+  await expect(refresh).toBeVisible();
+  await expect(refresh).toBeEnabled();
+  failed=false;await refresh.click();
+  await expect(page.getByRole('tabpanel').getByText('First review',{exact:true})).toBeVisible();
+  failed=true;await refresh.click();
+  await expect(refresh).toBeEnabled();
+  await expect(page.getByRole('tabpanel').getByText('First review',{exact:true})).toBeVisible();
+  failed=false;label='Updated review';await refresh.click();
+  await expect(page.getByRole('tabpanel').getByText('Updated review',{exact:true})).toBeVisible();
+  expect(reads).toBeGreaterThanOrEqual(4);
+});

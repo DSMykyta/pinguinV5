@@ -21,6 +21,7 @@ import { createPaginationFabContext } from '../../ui/pagination/pagination.js';
 import { createIconButton, setButtonColor, withButtonLoading } from '../../ui/button/button.js';
 import { createButtonGroup, configureButtonGroup } from '../../ui/button-group/button-group.js';
 import { createIcon } from '../../ui/icon/icon.js';
+import { configureToolbar } from '../../ui/toolbar/toolbar.js';
 import { copyText } from '../../core/clipboard.js';
 import { showToast } from '../../ui/toast/toast.js';
 
@@ -49,7 +50,16 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   const fixture = typeof __PG_UI_TEST__ !== 'undefined' && __PG_UI_TEST__;
   let ordered = fixture ? [...catalog] : [];
   let complete = new Set(fixture ? Object.keys(reviews).filter(id => reviews[id].completed === true) : []);
-  let loading = true, saving = false, refreshing = false, revision = 0, writable = fixture, loadError = '';
+  let loading = true, saving = false, refreshing = false, revision = 0, writable = fixture, loadError = '', hasSnapshot = false, lastRefresh = 0;
+  const headerActions=document.createElement('div');
+  configureToolbar(headerActions,{variant:'plain',density:'compact'});
+  const refreshButton=createIconButton({label:'Оновити з Google Sheets',icon:'refresh',action:'refresh-catalog-review',variant:'mini',tooltip:true,onClick:()=>{
+    if(saving||refreshing)return;
+    void withButtonLoading(refreshButton,async()=>{
+      if(await refreshCompletion(true)&&!events.signal.aborted)showToast('Дані оновлено.',{type:'success'});
+    });
+  }});
+  function syncRefreshButton(){refreshButton.disabled=saving||refreshing;}
   // Ephemeral per-record workflow, separate from the persisted audit flag.
   const progress=new Map(),progressEvents=new EventTarget();
   function markProgress(id,key){
@@ -62,17 +72,17 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   async function requestCompletion(body, id) {
     const request = body ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
     const response = await fetch(COMPLETION_URL + (id===undefined?'':'?id='+encodeURIComponent(id)), { ...request, cache: 'no-store', signal: events.signal });
-    if (!response.ok) { const error=await response.json().catch(()=>null); throw new Error(error?.error||'Таблиця недоступна.'); }
+    if (!response.ok) { const error=await response.json().catch(()=>null); throw Object.assign(new Error(error?.error||'Не вдалося підключитися до таблиці.'),{status:response.status}); }
     return response.json();
   }
-  async function refreshCompletion() {
-    if (saving || refreshing) return;
-    refreshing = true;
+  async function refreshCompletion(manual=false) {
+    if (saving || refreshing || events.signal.aborted) return false;
+    refreshing = true;lastRefresh=Date.now();syncRefreshButton();
     const started = revision;
     try {
       const data = await requestCompletion();
       if (!Array.isArray(data.completed) || !data.completed.every(id => typeof id === 'string')) throw new Error('Invalid completion snapshot');
-      if (started !== revision || events.signal.aborted) return;
+      if (started !== revision || events.signal.aborted) return false;
       if (!fixture && (!Array.isArray(data.rows) || !data.rows.every(row=>Array.isArray(row.ids)&&row.ids.length===1&&typeof row.ids[0]==='string'&&typeof row.ready==='boolean'))) throw new Error('Invalid sheet snapshot');
       const recovered=Boolean(loadError);
       let snapshotChanged=false;
@@ -83,21 +93,28 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
         snapshotChanged=writable!==nextWritable||JSON.stringify(ordered)!==JSON.stringify(nextRows);
         writable=nextWritable;ordered=nextRows;
       }
-      loadError='';
+      loadError='';hasSnapshot=true;
       const latest = new Set(data.completed);
       const changed = latest.size !== complete.size || [...latest].some(id => !complete.has(id));
       complete = latest;
       if ((changed || snapshotChanged || recovered) && !loading) paint();
-    } catch(error) { if (!events.signal.aborted) { loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».'; if(!loading)paint(); } }
-    finally {
-      refreshing = false;
+      return true;
+    } catch(error) {
+      if (!events.signal.aborted && started===revision) {
+        loadError=error.message||'Не вдалося прочитати таблицю «Перевірка текстів».';
+        if(manual||hasSnapshot)showToast(loadError,{type:'warning'});
+        if(!loading&&!hasSnapshot)paint();
+      }
+      return false;
+    } finally {
+      refreshing = false;syncRefreshButton();
       if (loading && !events.signal.aborted) { loading = false; paint(); }
     }
   }
   async function saveCompletion(id, completed) {
     if (saving) return;
     if(!writable){showToast('Запис audit недоступний для поточного підключення або ролі.',{type:'warning'});paint();return;}
-    saving = true;
+    saving = true;syncRefreshButton();
     revision++;
     const disabled = host.querySelectorAll('input[type="checkbox"]:not(:disabled)');
     for (const input of disabled) input.disabled = true;
@@ -109,7 +126,7 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     } catch(error) {
       if (!events.signal.aborted) showToast(error.message||'Не вдалося зберегти галочку.', { type: 'warning' });
     } finally {
-      saving = false;
+      saving = false;syncRefreshButton();
       if (!events.signal.aborted) { paint(); if(!fixture)void refreshCompletion(); }
     }
   }
@@ -178,9 +195,10 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       if(!live)return copyValue(value);
       try {
         const data=await requestCompletion(null,row.ids[0]);
-        if(data.id!==row.ids[0]||typeof data[key]!=='string'||!data[key].trim())throw new Error('Missing description');
+        if(data.id!==row.ids[0])throw new Error('Сервер повернув інший запис. Оновіть дані.');
+        if(typeof data[key]!=='string'||!data[key].trim()){showToast('Опис недоступний у таблиці.',{type:'warning'});return false;}
         return await copyValue(data[key]);
-      }catch{showToast('Опис недоступний у таблиці.',{type:'warning'});return false;}
+      }catch(error){if(!events.signal.aborted)showToast(error.status===404?'Запис відсутній у таблиці. Оновіть дані.':error.status===503?'Не вдалося отримати опис: '+error.message:error.status===403?'Доступ до опису заборонено.':error.status===401?'Сесія завершилася. Увійдіть знову.':error.status?error.message:'Не вдалося отримати опис. Перевірте підключення та повторіть дію.',{type:'warning'});return false;}
     }};
   }
   function copyColumn(key, label, actionLabel) {
@@ -314,13 +332,14 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
   })]));
   function paint() {
     if (!loading) {
-      if(loadError)collections[active].setDataState('error',loadError);
+      if(loadError&&!hasSnapshot)collections[active].setDataState('error',loadError);
       else collections[active].setRows(matching());
     }
   }
   function syncContext() {
     const collection = collections[active];
-    setHeaderActions?.(collection.headerActions);
+    headerActions.replaceChildren(collection.headerActions,refreshButton);
+    setHeaderActions?.(headerActions,'after-search');
     setFooterContent(collection.footerContent);
     setPageFabContext?.(collection.getMode()==='card'?null:createPaginationFabContext({
       getState: collection.getPagination, setPageSize: value => {
@@ -340,16 +359,16 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
       collection.setPage(1);
       paint();
       syncContext();
-      if(!fixture)void refreshCompletion();
+      if(!fixture&&Date.now()-lastRefresh>=60000)void refreshCompletion();
     },
   });
   host.replaceChildren(tabs.element);
   registerLocalTabs(tabs);
   setSearchContext(false);
-  view?.addEventListener('focus', () => void refreshCompletion(), { signal: events.signal });
+  view?.addEventListener('focus', () => {if(Date.now()-lastRefresh>=60000)void refreshCompletion();}, { signal: events.signal });
   void refreshCompletion();
   return () => {
-    events.abort();
+    events.abort();headerActions.remove();
     Object.values(collections).forEach(collection => collection.destroy());
     tabs.destroy();
   };
