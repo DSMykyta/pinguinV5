@@ -268,3 +268,17 @@ test('catalog refresh recovers from 503 and preserves last successful rows',asyn
   await expect(page.locator('.pg-shell__footer .pg-pagination__status')).toHaveText('Показано 1 з 1 (3)');
   expect(reads).toBeGreaterThanOrEqual(4);
 });
+
+test('unavailable card description is passive main-tone text, active copy remains a button',async({page})=>{
+  await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
+  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:'Partial description',etalonId:'147,148',available:true,level:'no_signals',ready:false,hasUa:true,hasRu:false}]}}));
+  await page.goto('/catalog-review');
+  await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Картка"]').click();
+  const card=page.getByRole('region',{name:'Картка: До виконання'}).locator('[data-pg-row-id="188"]');
+  await expect(card.getByRole('button',{name:'Скопіювати UA'})).toBeEnabled();
+  await expect(card.getByRole('button',{name:'Скопіювати RU'})).toHaveCount(0);
+  const missing=card.locator('.pg-button-group__unavailable');
+  await expect(missing).toHaveText('Тексту поки нема');
+  await expect(missing).toHaveCSS('color','rgb(17, 56, 85)');
+  await expect(missing).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+});

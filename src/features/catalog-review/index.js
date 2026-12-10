@@ -263,13 +263,13 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     const copy=createButtonGroup({label:'Копіювання описів',selection:'none',fill:true,size:'m',
       items:['ua','ru'].map(key=>{
         const action=copyAction(row,key);
-        return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,onClick:async()=>{
+        return {id:key,label:'Скопіювати '+key.toUpperCase(),disabled:!action.enabled,disabledLabel:'Тексту поки нема',onClick:async()=>{
           const button=copy.element.querySelector('[data-pg-group-item="'+key+'"]');
           if(await withButtonLoading(button,action.run)&&!preview)markProgress(id,key);
         }};
       })
     });
-    for(const button of copy.element.children)setButtonColor(button,{tone:'tertiary',appearance:'solid',foreground:'white'});
+    for(const button of copy.element.querySelectorAll('button'))setButtonColor(button,{tone:'tertiary',appearance:'solid',foreground:'white'});
     signal?.addEventListener('abort',()=>copy.destroy(),{once:true});
     content.append(header,name,copy.element);card.append(content);
     return card;
