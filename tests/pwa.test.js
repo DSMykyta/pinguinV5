@@ -12,6 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { isExternalWebUrl, initPwa, bindInstallButton } from '../src/core/pwa.js';
 
 test('PWA manifest and real PNG dimensions', () => {
@@ -29,6 +30,13 @@ test('PWA manifest and real PNG dimensions', () => {
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16), size);
     assert.equal(png.readUInt32BE(20), size);
+    const chunks = [];
+    for (let offset = 8; offset + 12 <= png.length;) {
+      const length = png.readUInt32BE(offset);
+      if (png.toString('ascii', offset + 4, offset + 8) === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + length));
+      offset += length + 12;
+    }
+    assert.equal(inflateSync(Buffer.concat(chunks)).length, size * (size * 4 + 1));
   }
 });
 
@@ -60,4 +68,30 @@ test('installation action is only visible with a live browser prompt', async () 
     assert.equal(called, 1);
     assert.equal(button.hidden, true);
   } finally { unbind(); dispose(); }
+});
+
+test('standalone link click preserves the app and sets safe target', () => {
+  const win = new EventTarget();
+  win.navigator = {};
+  win.location = { origin: 'https://pinguin.example' };
+  let standalone = true;
+  win.matchMedia = query => Object.assign(new EventTarget(), { matches: standalone && query.includes('standalone') });
+  const doc = new EventTarget();
+  const dispose = initPwa(win, doc);
+  function click(href, download = false) {
+    const rel = new Set();
+    const link = { href, target: '', relList: { add: (...values) => values.forEach(value => rel.add(value)) },
+      hasAttribute: name => name === 'download' && download, getAttribute: () => null };
+    const event = new Event('click', { cancelable: true });
+    Object.defineProperty(event, 'target', { value: { closest: () => link } });
+    doc.dispatchEvent(event);
+    return { target: link.target, rel: [...rel], prevented: event.defaultPrevented };
+  }
+  try {
+    assert.deepEqual(click('https://shop.example/product'), { target: '_blank', rel: ['noopener', 'noreferrer'], prevented: false });
+    assert.equal(click('https://pinguin.example/instruments').target, '');
+    assert.equal(click('https://shop.example/file', true).target, '');
+    standalone = false;
+    assert.equal(click('https://shop.example/product').target, '');
+  } finally { dispose(); }
 });
