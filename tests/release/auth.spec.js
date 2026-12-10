@@ -216,7 +216,7 @@ test('admin has Users page and creates account; other roles cannot open route',a
 test('release catalog loads and writes only audit through authenticated endpoint',async({page})=>{
   await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
   let completed=false;
-  const row={ids:['188'],name:'Test review',etalonId:'147',productUrl:'https://etalon.sport-atlet.ua/p/run/h=table',available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true};
+  const row={ids:['188'],name:'Test review',etalonId:'147, 148, 147, ,149',productUrl:'https://etalon.sport-atlet.ua/p/run/h=table',available:true,level:'no_signals',ready:true,hasUa:true,hasRu:true};
   await page.route('**/api/catalog-review-completion*',route=>{
     if(route.request().method()==='PUT'){
       expect(route.request().postDataJSON()).toEqual({id:'188',completed:true});
@@ -233,9 +233,14 @@ test('release catalog loads and writes only audit through authenticated endpoint
   const badge=panel.locator('[data-pg-column="level"] .pg-badge');
   await expect(badge).toHaveText('Без ознак');
   await expect(badge).toHaveCSS('white-space','nowrap');
+  await expect(panel.locator('th[data-pg-column="productCount"]')).toHaveCount(0);
   await panel.locator('[data-pg-row-id="188"] .pg-checkbox__row').click();
   await page.getByRole('tab',{name:'Виконані',exact:true}).click();
   await expect(panel.locator('[data-pg-row-id="188"]')).toBeVisible();
+  await expect(panel.locator('th[data-pg-column="ID"] + th[data-pg-column="productCount"]')).toHaveText('К-сть');
+  const count=panel.locator('[data-pg-row-id="188"] [data-pg-column="productCount"] .pg-badge');
+  await expect(count).toHaveText('3');
+  await expect(panel.locator('[data-pg-row-id="188"] [data-pg-column="productCount"] [data-pg-tooltip="Кількість карток товарів: 3"]')).toHaveCount(1);
   expect(completed).toBe(true);
 });
 
