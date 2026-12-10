@@ -397,10 +397,20 @@
   transform:translateY(-50%);
   display:grid;place-items:center;
 }
+/* With a previous record, reserve a separate action row rather than
+ * covering the preview. The stage remains the single centered gallery. */
+.pg-collection-view__card-action[data-pg-has-previous] {
+  position:relative;inset:auto;transform:none;
+  align-self:flex-start;flex:none;
+  min-block-size:96px;
+  padding-block:var(--pg-space-2);
+  box-sizing:border-box;
+}
 @container (max-width: 760px) {
-  .pg-collection-view__card-action {
+  .pg-collection-view__card-action,
+  .pg-collection-view__card-action[data-pg-has-previous] {
     position:relative;inset:auto;transform:none;inline-size:auto;
-    flex:none;padding:var(--pg-space-3);
+    flex:none;padding:var(--pg-space-3);align-self:stretch;min-block-size:96px;
   }
 }
 .pg-collection-view__record-content {

@@ -72,6 +72,7 @@ import './shell/route-message.css';
 import './shell/shell.css';
 
 import { mountShell } from './shell/shell.js';
+import { initPwa } from './core/pwa.js';
 import { initTooltips } from './ui/tooltip/tooltip.js';
 import { initImageShow } from './ui/image-show/image-show.js';
 import { externalLinkHint } from './ui/link/link.js';
@@ -81,6 +82,7 @@ import {
   mountRotatingPlaceholders, setRotatingPlaceholdersPaused,
 } from './ui/input/rotating-placeholder.js';
 
+const disposePwa = initPwa();
 const host = document.getElementById('app');
 const disposeTooltips = initTooltips({ implicitHint: externalLinkHint });
 const disposeImageShow = initImageShow();
@@ -119,5 +121,6 @@ if (import.meta.hot) {
     disposeImageShow();
     disposeToasts();
     disposeDialogs();
+    disposePwa();
   });
 }

@@ -10,7 +10,10 @@ export function createBodyTransition({element}) {
   const win=element.ownerDocument.defaultView;
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   let exit=null,enter=null;
+  const moves=new Set();
   function cancel(){
+    for(const move of moves)move.cancel();
+    moves.clear();
     enter?.cancel();enter=null;
     if(exit){const old=exit;exit=null;old.animation?.cancel();old.cleanup?.();old.layer.remove();}
   }
@@ -66,6 +69,28 @@ export function createBodyTransition({element}) {
     layer.append(content);element.append(layer);
     return {layer,cleanup,opacity,incomingOpacity:exit?1-opacity:0};
   }
+  // Move surviving keyed surfaces from measured old bounds to their new
+  // slots. Individual transform properties preserve the destination's own
+  // CSS transform (e.g. a scaled gallery preview).
+  function reposition(items){
+    if(!canAnimate())return;
+    for(const {element:target,from} of items){
+      if(!target.isConnected)continue;
+      const to=target.getBoundingClientRect();
+      if(!to.width||!to.height||!from.rect.width||!from.rect.height)continue;
+      const dx=from.rect.left+from.rect.width/2-to.left-to.width/2;
+      const dy=from.rect.top+from.rect.height/2-to.top-to.height/2;
+      const sx=from.rect.width/to.width,sy=from.rect.height/to.height;
+      const opacity=Number(win.getComputedStyle(target).opacity);
+      if(Math.abs(dx)<.5&&Math.abs(dy)<.5&&Math.abs(sx-1)<.01&&Math.abs(sy-1)<.01&&Math.abs(from.opacity-opacity)<.01)continue;
+      const move=target.animate([
+        {translate:dx+'px '+dy+'px',scale:sx+' '+sy,opacity:from.opacity},
+        {translate:'0px 0px',scale:'1 1',opacity}
+      ],options(true));
+      moves.add(move);
+      move.finished.then(()=>{if(moves.delete(move))move.cancel();}).catch(()=>{moves.delete(move);});
+    }
+  }
   // Entry only (e.g. an initially empty list) uses the identical timing.
   function appear(incoming){
     if(!canAnimate())return;
@@ -74,6 +99,6 @@ export function createBodyTransition({element}) {
   }
   const onMotionChange=()=>{if(reduced.matches)cancel();};
   reduced.addEventListener('change',onMotionChange);
-  return Object.freeze({canAnimate,isRunning:()=>Boolean(exit),capture,play,appear,cancel,
+  return Object.freeze({canAnimate,isRunning:()=>Boolean(exit)||moves.size>0,capture,play,appear,reposition,cancel,
     destroy(){cancel();reduced.removeEventListener('change',onMotionChange);}});
 }
