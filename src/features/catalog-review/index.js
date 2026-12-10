@@ -324,8 +324,12 @@ export function mount(host, { localNavigation, registerLocalTabs, setSearchConte
     copyColumn('ru', 'Опис RU', 'Копіювати опис RU'),
     ...(fixture ? [{ key: 'sources', label: 'Джерела', width: 110, align: 'center', sortable: false, filterable: false, render: sourceCell }] : []),
   ];
+  const doneColumns = columns.flatMap(column => column.key==='ID' ? [column, {
+    key:'productCount', label:'К-сть', width:80, align:'center', sortable:false, filterable:false,
+    render:productCountBadge,
+  }] : [column]);
   const collections = Object.fromEntries(TABS.map(tab => [tab.id, createCollectionView({
-    label: tab.label, columns, getRowId: row => row.ids[0],
+    label: tab.label, columns:tab.id==='done'?doneColumns:columns, getRowId: row => row.ids[0],
     rows: null, pageSize, modes: tab.id==='pending'?['table','card']:['table'],
     modeStorageKey:'pg:v1:catalog-review:'+tab.id+':view',
     renderCard,renderCardAction:tab.id==='pending'?renderCardAction:null,onModeChange:()=>syncContext(),
