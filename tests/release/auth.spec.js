@@ -251,11 +251,11 @@ test('catalog refresh recovers from 503 and preserves last successful rows',asyn
   await expect(refresh).toBeVisible();
   await expect(refresh).toBeEnabled();
   failed=false;await refresh.click();
-  await expect(page.getByRole('tabpanel').getByText('First review',{exact:true})).toBeVisible();
+  await expect(page.getByRole('tabpanel').locator('[data-pg-row-id="188"] [data-pg-column="name"]').getByText('First review',{exact:true})).toBeVisible();
   failed=true;await refresh.click();
   await expect(refresh).toBeEnabled();
-  await expect(page.getByRole('tabpanel').getByText('First review',{exact:true})).toBeVisible();
+  await expect(page.getByRole('tabpanel').locator('[data-pg-row-id="188"] [data-pg-column="name"]').getByText('First review',{exact:true})).toBeVisible();
   failed=false;label='Updated review';await refresh.click();
-  await expect(page.getByRole('tabpanel').getByText('Updated review',{exact:true})).toBeVisible();
+  await expect(page.getByRole('tabpanel').locator('[data-pg-row-id="188"] [data-pg-column="name"]').getByText('Updated review',{exact:true})).toBeVisible();
   expect(reads).toBeGreaterThanOrEqual(4);
 });
