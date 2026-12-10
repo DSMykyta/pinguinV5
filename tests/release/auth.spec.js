@@ -271,7 +271,8 @@ test('catalog refresh recovers from 503 and preserves last successful rows',asyn
 
 test('unavailable card description is passive main-tone text, active copy remains a button',async({page})=>{
   await page.route('**/api/auth',route=>route.fulfill({json:{user:{id:'1',username:'test',role:'editor',display_name:'Editor'}}}));
-  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:'Partial description',etalonId:'147,148',available:true,level:'no_signals',ready:false,hasUa:true,hasRu:false}]}}));
+  let hasUa=true;
+  await page.route('**/api/catalog-review-completion*',route=>route.fulfill({json:{writable:true,completed:[],rows:[{ids:['188'],name:'Partial description',etalonId:'147,148',available:true,level:'no_signals',ready:false,hasUa,hasRu:false}]}}));
   await page.goto('/catalog-review');
   await page.locator('.pg-view-switch .pg-segment-switch__label[aria-label="Картка"]').click();
   const card=page.getByRole('region',{name:'Картка: До виконання'}).locator('[data-pg-row-id="188"]');
@@ -281,4 +282,13 @@ test('unavailable card description is passive main-tone text, active copy remain
   await expect(missing).toHaveText('Тексту поки нема');
   await expect(missing).toHaveCSS('color','rgb(17, 56, 85)');
   await expect(missing).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  hasUa=false;
+  await page.getByRole('button',{name:'Оновити з Google Sheets',exact:true}).click();
+  await expect(card.getByRole('button',{name:/Скопіювати/})).toHaveCount(0);
+  await expect(missing).toHaveCount(1);
+  await expect(missing).toHaveText('Тексту поки нема');
+  const group=card.getByRole('group',{name:'Копіювання описів'});
+  await expect(group.locator(':scope > *')).toHaveCount(1);
+  const [slot,bounds]=await Promise.all([missing.boundingBox(),group.boundingBox()]);
+  expect(Math.abs(slot.x+slot.width/2-bounds.x-bounds.width/2)).toBeLessThanOrEqual(1);
 });
