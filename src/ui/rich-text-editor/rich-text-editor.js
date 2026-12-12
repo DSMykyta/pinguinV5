@@ -97,7 +97,7 @@ export function createRichTextEditor({
   const syntax = code ? mountSourceSyntax({ main, source }) : null;
   const scrollFade = layout === 'contained' ? mountScrollFade(main, {
     scrollers: [input, source], topAnchor: header, bottomAnchor: statusHost,
-    maxFadeHeight: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pg-glass-edge-extent')) || 22,
+    maxFadeHeight: 22,
   }) : null;
   const aborter = new AbortController();
   const subscribers = new Set();

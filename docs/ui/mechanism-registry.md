@@ -153,6 +153,8 @@
 - `src/features/tools/holographic-foil-demo.js`
 - `src/features/tools/scroll-fade-demo.js`
 - `src/features/tools/scroll-fade-demo.css`
+- `src/features/tools/stamp-demo.js`
+- `src/features/tools/stamp-demo.css`
 - `src/features/tools/image-field-demo.css`
 - `src/features/tools/image-field-demo.js`
 - `src/features/tools/index.js`
@@ -478,11 +480,17 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/rich-text-editor/stats.js`
 - `src/ui/rich-text-editor/toolbar.js`
 
+### src/ui/stamp — Перфорована статична форма поштової марки
+
+- `src/ui/stamp/stamp.js`
+- `src/ui/stamp/stamp.css`
+- [Контракт](stamp.md): demo-only, кандидат четвертого подання; CollectionView не змінено для Stamp.
+
 ### src/ui/scroll-fade — Динамічні градієнтні краї прокрутки
 
 - `src/ui/scroll-fade/scroll-fade.js`
 - `src/ui/scroll-fade/scroll-fade.css`
-- [Контракт](scroll-fade.md): plain/glass, споживачі contained RichTextEditor та демо «Ефекти».
+- [Контракт](scroll-fade.md): plain/anchored/self, без скла; contained RichTextEditor, Listbox (panel/tray), Combobox, Menu, CollectionView (фільтри/плитки/низ таблиці) та демо «Ефекти».
 
 ### src/ui/scrollbar — Глобальний scrollbar, синхронізована вертикальна смуга на краю Shell
 

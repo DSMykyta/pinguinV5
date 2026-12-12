@@ -12,6 +12,7 @@
  */
 
 import { createViewSwitch } from '../view-switch/view-switch.js';
+import { mountScrollFade } from '../scroll-fade/scroll-fade.js';
 import { createStoredChoice } from '../../core/preferences.js';
 import { createCheckbox } from '../checkbox/checkbox.js';
 import { createMenu } from '../menu/menu.js';
@@ -396,6 +397,8 @@ export function createCollectionView({
   table.append(caption,thead,tbody);
   tableScroller.append(table);
   element.append(tableScroller,tiles,cardStage,cardActionHost,empty);
+  const tileFade = mountScrollFade(tiles, { scrollers: [tiles] });
+  const tableFade = mountScrollFade(tableScroller, { scrollers: [tableScroller], edges: 'bottom' });
   // Pagination has exactly one visual owner: the Shell Footer. Never append it to Main.
 
   function closeHeaders() {
@@ -959,7 +962,7 @@ export function createCollectionView({
     destroy(){
       for(const {control} of headers.values())control.destroy();
       cellEditor?.destroy();controller.abort();cleanupRows();allCheckbox?.destroy();
-      bodyMotion.destroy();clearCardCloud();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
+      tileFade.destroy();tableFade.destroy();bodyMotion.destroy();clearCardCloud();clearErrorCloud();clearLoader();pageControl.destroy();switcher?.destroy();headerActions.remove();element.remove();
     },
   });
 }

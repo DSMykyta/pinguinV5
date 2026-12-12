@@ -61,3 +61,30 @@ test('contained editor shares fade state across visual and source modes', async 
   });
   expect(result).toEqual({ first: [0, 22], middle: [22, 22], empty: [0, 0], restored: true });
 });
+
+test('existing scrollport fades without wrapper and does not retain old overflow after filtering', async ({ page }) => {
+  await page.goto('/tools');
+  const result = await page.evaluate(async () => {
+    const { mountScrollFade } = await import('/src/ui/scroll-fade/scroll-fade.js');
+    const list = document.createElement('div');
+    list.style.cssText = 'height:100px;width:220px;overflow:auto';
+    const content = document.createElement('div');
+    content.style.height = '600px';
+    list.append(content);
+    document.body.append(list);
+    const fade = mountScrollFade(list, { scrollers: [list] });
+    const flush = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    list.scrollTop = 400;
+    await flush();
+    const mid = parseFloat(list.style.getPropertyValue('--pg-scroll-fade-top'));
+    content.style.height = '20px';
+    await flush();
+    await flush();
+    const end = [list.scrollHeight, list.clientHeight, parseFloat(list.style.getPropertyValue('--pg-scroll-fade-bottom'))];
+    fade.destroy();
+    list.remove();
+    return { mid, end };
+  });
+  expect(result.mid).toBe(50);
+  expect(result.end).toEqual([100, 100, 0]);
+});
