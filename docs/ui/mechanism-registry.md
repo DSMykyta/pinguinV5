@@ -151,6 +151,8 @@
 - `src/features/tools/focus-carousel-demo.js`
 - `src/features/tools/holographic-foil-demo.css`
 - `src/features/tools/holographic-foil-demo.js`
+- `src/features/tools/scroll-fade-demo.js`
+- `src/features/tools/scroll-fade-demo.css`
 - `src/features/tools/image-field-demo.css`
 - `src/features/tools/image-field-demo.js`
 - `src/features/tools/index.js`
@@ -356,6 +358,7 @@ Native top layer, світлий за темою veil і спільні Material
 
 - `src/ui/holographic-foil/holographic-foil.css`
 - `src/ui/holographic-foil/holographic-foil.js`
+- [Ticket motion](holographic-foil.md#ticket-motion--2026-12-12-замінює-попередні-параметри-руху): ±6°, 1100px, 1.018, 220ms; оптичний матеріал не змінено.
 
 ### src/ui/icon — Material Symbols та API іконок
 
@@ -474,6 +477,12 @@ Native top layer, світлий за темою veil і спільні Material
 - `src/ui/rich-text-editor/source-syntax.js`
 - `src/ui/rich-text-editor/stats.js`
 - `src/ui/rich-text-editor/toolbar.js`
+
+### src/ui/scroll-fade — Динамічні градієнтні краї прокрутки
+
+- `src/ui/scroll-fade/scroll-fade.js`
+- `src/ui/scroll-fade/scroll-fade.css`
+- [Контракт](scroll-fade.md): plain/glass, споживачі contained RichTextEditor та демо «Ефекти».
 
 ### src/ui/scrollbar — Глобальний scrollbar, синхронізована вертикальна смуга на краю Shell
 

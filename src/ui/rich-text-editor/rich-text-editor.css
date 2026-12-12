@@ -153,24 +153,9 @@
   position: relative;
   inset-block-start: auto;
   --pg-rich-editor-header-surface: var(--pg-rich-editor-glass-surface);
+  --pg-scroll-fade-surface: var(--pg-rich-editor-header-surface);
   /* The translucent blur belongs to the fading overlay, not this hard-edged box. */
   background: transparent;
-}
-.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__header::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  inset-block-end: calc(-1 * var(--pg-glass-edge-extent));
-  z-index: -1;
-  pointer-events: none;
-  border-radius: var(--pg-radius-md) var(--pg-radius-md) 0 0;
-  background: color-mix(in srgb, var(--pg-rich-editor-header-surface) var(--pg-glass-edge-tint), transparent);
-  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
-  backdrop-filter: blur(var(--pg-glass-edge-blur));
-  /* Both tint and backdrop blur dissolve instead of ending at a straight edge. */
-  -webkit-mask-image: var(--pg-glass-edge-mask-top);
-  mask-image: var(--pg-glass-edge-mask-top);
 }
 .pg-rich-text-editor[data-pg-layout='contained'][data-pg-mode='html'] {
   --pg-rich-editor-glass-surface: var(--pg-color-code-surface);
@@ -184,23 +169,10 @@
   position: relative;
   z-index: 2;
   isolation: isolate;
+  --pg-scroll-fade-surface: var(--pg-rich-editor-glass-surface);
 }
 /* Same softened glass as the header, fading upward into the scrolled document.
  * The footer is overlaid, not an opaque end to the document viewport. */
-.pg-rich-text-editor[data-pg-layout='contained'] .pg-rich-text-editor__stats-host::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(-1 * var(--pg-glass-edge-extent));
-  inset-block-end: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--pg-rich-editor-glass-surface) var(--pg-glass-edge-tint), transparent);
-  -webkit-backdrop-filter: blur(var(--pg-glass-edge-blur));
-  backdrop-filter: blur(var(--pg-glass-edge-blur));
-  -webkit-mask-image: var(--pg-glass-edge-mask-bottom);
-  mask-image: var(--pg-glass-edge-mask-bottom);
-}
 
 
 .pg-rich-text-editor__format-reel { inline-size: 17px; }
