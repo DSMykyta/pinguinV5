@@ -1182,6 +1182,8 @@
   background-repeat: no-repeat;
   background-position: left center;
   background-size: var(--pg-button-hold-progress, 0%) 100%;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
   user-select: none;
 }
 :is(.pg-button, .pg-icon-button)[data-pg-hold-confirm='idle']:not([data-pg-loading='true']) {

@@ -295,7 +295,8 @@ export function mountButtonHoldConfirm(button, {
   button.addEventListener('click', handleClick, { ...options, capture: true });
   button.addEventListener('blur', cancelGesture, options);
   button.addEventListener('contextmenu', event => {
-    if (pointer !== null) { event.preventDefault(); cancel(); }
+    // Touch long-press must not open a browser callout or cancel a valid hold.
+    if (pointer !== null) event.preventDefault();
   }, options);
   win.addEventListener('blur', cancelGesture, options);
   doc.addEventListener('keydown', handleEscape, options);

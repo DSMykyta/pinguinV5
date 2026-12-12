@@ -79,3 +79,31 @@ test('loading cancels active gesture, destroy restores original state', async ({
   });
   expect(result).toEqual({ state: 'idle', calls: 0, restored: true });
 });
+
+test('touch hold prevents context menu without confirming before release', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { mountButtonHoldConfirm } = await import('/src/ui/button/button.js');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pg-button';
+    button.textContent = 'Touch';
+    document.body.append(button);
+    let calls = 0;
+    const handle = mountButtonHoldConfirm(button, { duration: 25,
+      onConfirm: () => calls++, confirmAlternative: () => false });
+    const rect = button.getBoundingClientRect();
+    const props = { pointerId: 2, pointerType: 'touch', isPrimary: true,
+      button: 0, clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2 };
+    button.dispatchEvent(new PointerEvent('pointerdown', props));
+    const menu = new MouseEvent('contextmenu', { cancelable: true });
+    button.dispatchEvent(menu);
+    await new Promise(resolve => setTimeout(resolve, 70));
+    const beforeRelease = calls;
+    button.dispatchEvent(new PointerEvent('pointerup', props));
+    const afterRelease = calls;
+    handle.destroy();
+    button.remove();
+    return { menuPrevented: menu.defaultPrevented, beforeRelease, afterRelease };
+  });
+  expect(result).toEqual({ menuPrevented: true, beforeRelease: 0, afterRelease: 1 });
+});
