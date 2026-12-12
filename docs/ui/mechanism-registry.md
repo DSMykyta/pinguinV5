@@ -89,7 +89,7 @@
 - `src/features/catalog-review/manifest.js`
 - `src/features/catalog-review/catalog.json`
 - `src/features/catalog-review/reviews.json`
-- [Контракт](catalog-review.md): існуючі Tabs, CollectionView, Checkbox, Badge, Link, Pagination, Clipboard; feature CSS лише для групування бейджів і посилань, без нового табличного UI.
+- [Контракт](catalog-review.md): існуючі Tabs, CollectionView, Checkbox, Badge, Link, Pagination, Clipboard; feature CSS лише для групування бейджів і посилань, без нового табличного UI. Ідентичність 12.12.2026: постійний восьмизначний `local_id`, вихідні XML ID у `offer_ids`, `etalon_id` окремий; нові імпорти не перегенеровують ключі.
 
 ### src/features/table-generator — Незалежний документ складу
 
