@@ -271,8 +271,7 @@ test('the bottom stats glass softens the top edge and stays put when the documen
   const first = await read();
   expect(first.backdrop).toBe('none');
   expect(first.mask).toContain('linear-gradient(');
-  expect(first.mask).toContain('transparent');
-  expect(first.mask).toContain('linear-gradient(');
+  expect(first.mask).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
 
   await visual.evaluate(node => {
     node.insertAdjacentHTML('beforeend', '<p>Прокручування під нижнім склом</p>'.repeat(80));
@@ -680,10 +679,9 @@ test('glass header stays stationary as long text passes beneath it', async ({ pa
   expect(before.position).toBe('relative');
   expect(before.backdrop).toBe('none');
   expect(before.mask).toContain('linear-gradient(');
-  expect(before.mask).toContain('transparent');
+  expect(before.mask).toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
   expect(before.headerBackground).toBe('rgba(0, 0, 0, 0)');
   // The opaque panel uses a gradient extension, not backdrop blur.
-  expect(before.mask).toContain('linear-gradient(');
   expect(before.mainBottom).toBeCloseTo(before.panelBottom, 0);
   await visual.evaluate(node => { node.scrollTop = 360; });
   const after = await root.evaluate(node => ({
