@@ -608,6 +608,10 @@ Native top layer, світлий за темою veil і спільні Material
 - [Focus Carousel](focus-carousel.md) — фокус від положення в scrollport, незалежний від Section Navigator.
 - [Holographic Foil](holographic-foil.md) — окремий оптичний матеріал, не дублює CloudGradient або PhotoCharm.
 
+## Глобальні серверні механізми — дизайн
+
+- [Activity Audit](../activity-audit.md) — DESIGN / OPEN: єдина серверна атрибуція від Accounts/Session, поточний audit_by та приватний журнал операцій. Перша інтеграція Catalog Review; live схеми й права ще не змінено.
+
 ## Припарковані механізми (не імпортувати)
 
 [Архів 13.11.2026](../../trash/2026-11-13-decorative-effects/README.md): AnimatedGradient (радіальні рухомі поля), Sparkles (іскри), CloudGradient Aurora (багатоколірна експериментальна хмара). Активна одноколірна CloudGradient — спільний renderer для входу й вітання. Перед новим аналогічним ефектом перевірити архів і причину відключення. Відновлення тільки за відповідним запитом, не автоматично.
